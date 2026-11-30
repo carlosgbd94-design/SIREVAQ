@@ -1480,13 +1480,14 @@ async function cargarSIS06PTotalesParaComparar(anio, mes) {
   if (!clues) return;
   try {
     const [{ data: captura }, { data: mapa, error: errMapa }, { data: comparativo, error: errComp }] = await Promise.all([
-      estado.db.from('sis06p_capturas').select('estado, envio_programado_en, envio_programado_para').eq('clues', clues).eq('mes', mes).eq('anio', anio).maybeSingle(),
+      estado.db.from('sis06p_capturas').select('estado, envio_programado_en, envio_programado_para, programacion_autorizada_en').eq('clues', clues).eq('mes', mes).eq('anio', anio).maybeSingle(),
       estado.db.from('sis_biovac_mapa').select('biovac_clave, grupo_conciliacion, etiqueta'),
       estado.db.rpc('sis06p_comparativo', { p_mes: mes, p_anio: anio, p_clues: clues })
     ]);
     // «PROGRAMADO»: la unidad cerró y programó el envío (BORRADOR congelado hasta que salga solo): para ella es solo lectura.
     estado.sis06pEstadoActual = captura ? ((captura.estado === 'BORRADOR' && captura.envio_programado_en) ? 'PROGRAMADO' : captura.estado) : 'BORRADOR';
     estado.sis06pProgramadoPara = captura && captura.envio_programado_en ? captura.envio_programado_para : null;
+    estado.sis06pProgramadoAutorizada = Boolean(captura && captura.envio_programado_en && captura.programacion_autorizada_en);
     if (errMapa) throw errMapa;
     if (errComp) throw errComp;
 
@@ -3291,7 +3292,7 @@ function renderBannerMovimiento(m, esJurisdiccional) {
   if (rol === 'UNIDAD' && movimientoBloqueadoParaUnidad()) {
     cont.innerHTML = (movimientoEnviadoParaUnidad() && estado.sis06pEstadoActual === 'PROGRAMADO')
       ? `<div class="banner-mov cerrado"><span class="material-symbols-rounded">schedule_send</span>
-      <div class="texto"><b>Cerrado y programado: solo lectura</b>Tu SINBA-SIS se enviará solo el ${(estado.sis06pProgramadoPara ? String(estado.sis06pProgramadoPara).slice(8, 10) + '/' + String(estado.sis06pProgramadoPara).slice(5, 7) + '/' + String(estado.sis06pProgramadoPara).slice(0, 4) : 'día programado')}. Si necesitas editar, cancela la programación en la hoja SIS-06-P.</div></div>`
+      <div class="texto"><b>Cerrado y programado: solo lectura</b>${estado.sis06pProgramadoAutorizada ? 'Tu municipal autorizó el envío: se enviará solo el' : 'Tu municipal debe autorizar el envío del'} ${(estado.sis06pProgramadoPara ? String(estado.sis06pProgramadoPara).slice(8, 10) + '/' + String(estado.sis06pProgramadoPara).slice(5, 7) + '/' + String(estado.sis06pProgramadoPara).slice(0, 4) : 'día programado')}${estado.sis06pProgramadoAutorizada ? '' : ' (si no lo autoriza a tiempo, lo envías tú)'}. Si necesitas editar, cancela la programación en la hoja SIS-06-P.</div></div>`
       : movimientoEnviadoParaUnidad()
       ? `<div class="banner-mov cerrado"><span class="material-symbols-rounded">lock</span>
       <div class="texto"><b>Enviado: solo lectura</b>Ya enviaste el SINBA-SIS de este mes, así que el Movimiento de Biológico no se puede modificar. Si algo está mal, pide la corrección al municipal.</div></div>`

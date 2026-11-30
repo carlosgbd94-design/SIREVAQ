@@ -986,6 +986,10 @@
   function estaProgramada(captura) {
     return Boolean(captura && captura.estado === 'BORRADOR' && captura.envio_programado_en);
   }
+  // La programación solo se envía cuando el municipal la autoriza; mientras tanto está PENDIENTE (la unidad sigue congelada).
+  function programacionAutorizada(captura) {
+    return Boolean(estaProgramada(captura) && captura.programacion_autorizada_en);
+  }
   function soloLecturaPara(captura) {
     const est = captura ? captura.estado : 'BORRADOR';
     if (esUnidadSesion()) return est !== 'BORRADOR' || fueraDeVentanaDeCaptura(captura) || estaProgramada(captura);
@@ -1123,7 +1127,7 @@
     const badge = document.getElementById('sis06pBadgeEstado');
     if (badge) {
       badge.className = 'estado-badge estado-' + estadoActual;
-      badge.textContent = estadoActual === 'BORRADOR' ? (esUnidad && estaProgramada(currentReport) ? 'Cerrado — envío programado' : 'Borrador') : estadoActual === 'ENVIADO' ? 'Enviado — pendiente de validación' : 'Información validada';
+      badge.textContent = estadoActual === 'BORRADOR' ? (esUnidad && estaProgramada(currentReport) ? (programacionAutorizada(currentReport) ? 'Cerrado — envío autorizado' : 'Cerrado — por autorizar') : 'Borrador') : estadoActual === 'ENVIADO' ? 'Enviado — pendiente de validación' : 'Información validada';
     }
     _sinMov = Boolean(currentReport && currentReport.sin_movimiento);
     renderSinMovimiento(currentReport, estadoActual, fueraDeVentana);
@@ -3307,7 +3311,7 @@
 
     let t3;
     if (enviado) t3 = `Enviado${captura && captura.enviado_en ? ' el ' + fechaMesCorta(captura.enviado_en) : ''}`;
-    else if (estaProgramada(captura)) t3 = `Programado: se envía solo el ${fechaMesCorta(captura.envio_programado_para)}`;
+    else if (estaProgramada(captura)) t3 = programacionAutorizada(captura) ? `Autorizado: se envía solo el ${fechaMesCorta(captura.envio_programado_para)}` : `Por autorizar: pediste enviar el ${fechaMesCorta(captura.envio_programado_para)}`;
     else if (v) t3 = v.dentro_envio ? `Ya puedes enviar (hasta el ${fechaMesCorta(v.fin_envio)})` : `Se habilita del ${fechaMesCorta(v.inicio_envio)} al ${fechaMesCorta(v.fin_envio)}`;
     else t3 = 'En la ventana de fin de mes';
 
@@ -3602,7 +3606,7 @@
     _progUltima = { id: captura.id, fila: null, cargada: false };
     try {
       const { data } = await estado.db.from('sis06p_programaciones').select('accion, motivo, usuario, rol, created_at')
-        .eq('captura_id', captura.id).in('accion', ['REVOCADO', 'FALLIDO', 'PROGRAMADO', 'DESPROGRAMADO']).order('created_at', { ascending: false }).limit(1);
+        .eq('captura_id', captura.id).in('accion', ['REVOCADO', 'FALLIDO', 'PROGRAMADO', 'DESPROGRAMADO', 'VENCIDA']).order('created_at', { ascending: false }).limit(1);
       _progUltima = { id: captura.id, fila: (data && data[0]) || null, cargada: true };
     } catch (e) { _progUltima = { id: captura.id, fila: null, cargada: true }; }
     renderProgramacion();
@@ -3617,7 +3621,7 @@
     const prog = estaProgramada(captura);
     if (!prog && (_progUltima.id !== captura.id || !_progUltima.cargada)) cargarProgUltima(captura);
     const u = !prog && _progUltima.id === captura.id ? _progUltima.fila : null;
-    const aviso = u && (u.accion === 'REVOCADO' || u.accion === 'FALLIDO') ? u : null;
+    const aviso = u && (u.accion === 'REVOCADO' || u.accion === 'FALLIDO' || u.accion === 'VENCIDA') ? u : null;
     if (!prog && !aviso) { if (el) el.style.display = 'none'; return; }
     if (!el) {
       const ref = document.getElementById('rutaMes');
@@ -3630,16 +3634,18 @@
     if (prog) {
       el.className = 'abierto';
       el.setAttribute('role', 'status');
-      el.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">schedule_send</span>
-        <div><b>Cerrado y programado: se enviará solo el ${_esc(fechaMesCorta(captura.envio_programado_para))}</b>
-        <p>Tu SINBA-SIS está bloqueado para edición. Tu municipal ve que lo cerraste${captura.envio_programado_dias_antes > 0 ? ` ${captura.envio_programado_dias_antes} día${captura.envio_programado_dias_antes === 1 ? '' : 's'} antes del fin de mes` : ''} y puede revocarlo. Si todavía tienes aplicaciones por registrar, cancela la programación.</p></div>
+      const aut = programacionAutorizada(captura);
+      el.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">${aut ? 'schedule_send' : 'hourglass_top'}</span>
+        <div><b>${aut ? `Autorizado por tu municipal: se enviará solo el ${_esc(fechaMesCorta(captura.envio_programado_para))}` : `Pendiente de que tu municipal autorice el envío del ${_esc(fechaMesCorta(captura.envio_programado_para))}`}</b>
+        <p>Tu SINBA-SIS está bloqueado para edición. ${aut ? 'Tu municipal ya lo autorizó' : 'Tu municipal ve que lo cerraste' + (captura.envio_programado_dias_antes > 0 ? ` ${captura.envio_programado_dias_antes} día${captura.envio_programado_dias_antes === 1 ? '' : 's'} antes del fin de mes` : '') + ' y debe autorizarlo; si no lo autoriza antes de esa fecha, la programación se cancela y lo envías tú dentro de la ventana de envío'}. Si todavía tienes aplicaciones por registrar, cancela la programación.</p></div>
         <button type="button" class="btn-secundario btn-mini" data-cancelar-prog><span class="material-symbols-rounded">event_busy</span> Cancelar programación</button>`;
     } else {
       const revocado = aviso.accion === 'REVOCADO';
+      const vencida = aviso.accion === 'VENCIDA';
       el.className = 'espera';
       el.setAttribute('role', 'alert');
-      el.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">${revocado ? 'event_repeat' : 'error'}</span>
-        <div><b>${revocado ? 'Tu municipal revocó el envío programado' : 'El envío programado no se pudo hacer'}</b>
+      el.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">${revocado || vencida ? 'event_repeat' : 'error'}</span>
+        <div><b>${revocado ? 'Tu municipal rechazó el envío programado' : vencida ? 'Tu municipal no autorizó el envío programado a tiempo' : 'El envío programado no se pudo hacer'}</b>
         <p>${_esc(aviso.motivo || '')}${/[.!?]$/.test(String(aviso.motivo || '').trim()) ? '' : '.'}${revocado ? ' Tu captura quedó abierta: sigue registrando y envía cuando abra la ventana de envío (no podrás volver a programar este mes antes de esa fecha).' : ' Tu captura quedó abierta: corrígelo y vuelve a cerrarlo o envíalo.'}</p></div>`;
     }
     el.style.display = 'flex';
@@ -3658,10 +3664,10 @@
     const dias = Math.max(0, Math.round((finMes - hoy) / 86400000));
     const confirma = await mostrarModal({
       titulo: 'Cerrar y programar el envío',
-      mensaje: `Tu SINBA-SIS de ${mesNombre(mes)} ${anio} se cerrará AHORA (ya no podrás editar el paloteo, el Movimiento ni Influenza) y se enviará solo el ${v ? fechaMesCorta(v.inicio_envio) : 'último día del mes'}. ` +
+      mensaje: `Tu SINBA-SIS de ${mesNombre(mes)} ${anio} se cerrará AHORA (ya no podrás editar el paloteo, el Movimiento ni Influenza) y quedará PENDIENTE de que tu municipal autorice enviarlo el ${v ? fechaMesCorta(v.inicio_envio) : 'último día del mes'}. Solo se envía si lo autoriza; si no lo hace antes de esa fecha, se cancela y lo envías tú. ` +
         (dias > 0 ? `Todavía faltan ${dias} día${dias === 1 ? '' : 's'} para que termine el mes: lo que apliques de aquí al último día NO entrará, y tu municipal verá que cerraste antes de tiempo y puede revocarlo. Si vas a seguir vacunando, mejor no lo programes y envía el último día del mes. ` : '') +
         '¿Cerrar y programar el envío?',
-      textoAceptar: 'Sí, cerrar y programar'
+      textoAceptar: 'Sí, cerrar y pedir autorización'
     });
     if (!confirma) return;
     mostrarCargando('Programando el envío...');
@@ -3670,7 +3676,7 @@
       if (error) throw error;
       _progUltima = { id: null, fila: null };
       await recargarTrasProgramacion(activa.clues, mes, anio);
-      toast('Listo: tu SINBA-SIS quedó cerrado y se enviará solo.', 'ok');
+      toast('Listo: tu SINBA-SIS quedó cerrado y espera la autorización de tu municipal.', 'ok');
     } catch (err) {
       console.error('[SIS-06-P] Error al programar el envío:', err);
       toast('No se pudo programar: ' + err.message, 'error');
@@ -3754,7 +3760,7 @@
     if (est === 'VALIDADO') detalle = esU ? (captura && captura.liberado_en ? 'Ya puedes exportar el Excel oficial e imprimir' : 'Validado por tu municipal: podrás exportar e imprimir cuando el municipio cierre el mes') : `Validado${captura && captura.validado_por ? ' por ' + captura.validado_por : ''}${captura && captura.validado_en ? ' el ' + fechaMesCorta(captura.validado_en) : ''} — la unidad ya fue avisada`;
     else if (est === 'ENVIADO') detalle = esU ? 'Esperando al municipal' : (hayDifRevisor() ? 'No se puede validar: paloteo y Movimiento no coinciden' : 'Cuadra con el Movimiento — pulsa Validar para aprobarlo');
     else if (!esU) detalle = 'La unidad aún no lo envía: no hay nada que validar';
-    else if (estaProgramada(captura)) detalle = `Cerrado: se enviará solo el ${fechaMesCorta(captura.envio_programado_para)}`;
+    else if (estaProgramada(captura)) detalle = programacionAutorizada(captura) ? `Cerrado y autorizado: se enviará solo el ${fechaMesCorta(captura.envio_programado_para)}` : `Cerrado: tu municipal debe autorizar el envío del ${fechaMesCorta(captura.envio_programado_para)}`;
     else if (_sinGuardar) detalle = 'Cambios sin guardar';
     else if (fueraDeVentanaDeCaptura(captura)) detalle = 'Este mes está fuera de su ventana de captura';
     else if (!captura) detalle = 'Aún sin guardar este mes';
@@ -3767,7 +3773,7 @@
     caja.classList.toggle('clicable', clicable);
     if (clicable) { caja.setAttribute('tabindex', '0'); caja.title = 'Toca para ver qué falta para enviar'; }
     else { caja.removeAttribute('tabindex'); caja.removeAttribute('title'); }
-    document.getElementById('dockEstadoTitulo').textContent = est === 'BORRADOR' ? (estaProgramada(captura) ? 'Programado' : 'Borrador') : est === 'ENVIADO' ? 'Enviado' : 'Validado';
+    document.getElementById('dockEstadoTitulo').textContent = est === 'BORRADOR' ? (estaProgramada(captura) ? (programacionAutorizada(captura) ? 'Autorizado' : 'Por autorizar') : 'Borrador') : est === 'ENVIADO' ? 'Enviado' : 'Validado';
     document.getElementById('dockPunto').className = 'dock-punto ' + (est === 'ENVIADO' ? 'enviado' : est === 'VALIDADO' ? 'validado' : '');
     // Rojo solo cuando el envío ya abrió: antes, lo que falta por cuadrar es parte normal de la captura
     const btnEnv = document.getElementById('btnEnviarSIS06P');

@@ -317,13 +317,14 @@
     if (e === 'VALIDADO') return `Validado por ${f.validado_por || '—'}${f.validado_en ? ', ' + fechaCorta(f.validado_en) : ''}${sm}`;
     if (e === 'ENVIADO') return `Enviado por ${responsableSIS(f)}${f.enviado_en ? ', ' + fechaCorta(f.enviado_en) : ''}${sm}`;
     if (e === 'OMITIDA') return `Se continúa sin ella: ${f.sin_envio_motivo || 'sin motivo'}`;
-    if (programada(f)) return `Cerró y programó su envío para el ${fechaDia(f.prog_para)} (${fechaCorta(f.prog_en)}, ${textoAnticipo(f)})`;
+    if (programada(f)) return `${f.prog_aut ? 'Autorizado por ' + (f.prog_aut_por || 'el municipal') + ': ' : 'Pendiente de tu autorización: '}cerró y programó su envío para el ${fechaDia(f.prog_para)} (${fechaCorta(f.prog_en)}, ${textoAnticipo(f)})`;
     return detalleAvance(f);
   }
   function pillProgramada(f) {
     if (!programada(f)) return '';
     const anticipado = f.prog_dias > 0;
-    return `<span class="mun-pill ${anticipado ? 'aviso' : 'sinmov'}" title="Cerró su SINBA-SIS ${esc(textoAnticipo(f))} y lo programó para enviarse el ${esc(fechaDia(f.prog_para))}. Su captura está congelada.">Programó envío${anticipado ? ` · ${f.prog_dias} d antes` : ''}</span>`;
+    if (f.prog_aut) return `<span class="mun-pill sinmov" title="Autorizaste el envío programado para el ${esc(fechaDia(f.prog_para))}. Su captura está congelada y se enviará sola.">Envío autorizado</span>`;
+    return `<span class="mun-pill aviso" title="Cerró su SINBA-SIS ${esc(textoAnticipo(f))} y pidió enviarlo el ${esc(fechaDia(f.prog_para))}. No se envía hasta que lo autorices; si no lo haces antes de esa fecha, se cancela y lo envía la unidad. Su captura está congelada.">Por autorizar${anticipado ? ` · ${f.prog_dias} d antes` : ''}</span>`;
   }
   function pillSinMovimiento(f) {
     return f.sin_movimiento && (estadoDe(f) === 'ENVIADO' || estadoDe(f) === 'VALIDADO') ? '<span class="mun-pill sinmov" title="La unidad declaró que no recibió ni aplicó biológico este mes">Sin movimiento</span>' : '';
@@ -485,7 +486,8 @@
         <select id="munRevSelect" class="mun-select" aria-label="Elegir unidad">${lista.map((x) => `<option value="${esc(x.clues)}" ${f && x.clues === f.clues ? 'selected' : ''}>${esc(x.unidad || x.clues)}</option>`).join('')}</select>
         <button type="button" class="btn-secundario btn-mini" id="munSigPend" ${r.enviado - (e === 'ENVIADO' ? 1 : 0) > 0 ? '' : 'disabled'}><span class="material-symbols-rounded">skip_next</span> Siguiente por validar (${r.enviado})</button>
         ${e === 'SIN' ? '<button type="button" class="btn-secundario btn-mini" id="munSinEnvio" title="Esta unidad no va a enviar este mes: se continúa sin ella (queda registrado y se puede deshacer)"><span class="material-symbols-rounded" aria-hidden="true">event_busy</span> Continuar sin esta unidad</button>' : ''}
-        ${f && programada(f) ? `<button type="button" class="btn-secundario btn-mini" id="munRevocarProg" title="La unidad cerró antes de tiempo (${esc(textoAnticipo(f))}). Revoca la programación para que vuelva a poder capturar."><span class="material-symbols-rounded" aria-hidden="true">event_repeat</span> Revocar programación</button>` : ''}
+        ${f && programada(f) && !f.prog_aut ? `<button type="button" class="btn-primario btn-mini" id="munAutorizarProg" title="La unidad cerró su SINBA-SIS (${esc(textoAnticipo(f))}) y pidió enviarlo el ${esc(fechaDia(f.prog_para))}. Al autorizar, se enviará sola ese día."><span class="material-symbols-rounded" aria-hidden="true">task_alt</span> Autorizar envío programado</button>` : ''}
+        ${f && programada(f) ? `<button type="button" class="btn-secundario btn-mini" id="munRevocarProg" title="${f.prog_aut ? 'Ya autorizaste este envío. Revócalo para que la unidad vuelva a poder capturar.' : 'Rechaza la programación para que la unidad vuelva a poder capturar (debes escribir el motivo).'}"><span class="material-symbols-rounded" aria-hidden="true">event_repeat</span> ${f.prog_aut ? 'Revocar programación' : 'Rechazar programación'}</button>` : ''}
         ${e === 'OMITIDA' ? '<button type="button" class="btn-secundario btn-mini" id="munQuitarSinEnvio" title="Volver a esperar el envío de esta unidad"><span class="material-symbols-rounded" aria-hidden="true">undo</span> Volver a esperarla</button>' : ''}
       </div>
       <div class="puntos mun-rev-puntos">${puntosHtml(lista, f && f.clues)}</div>
@@ -999,15 +1001,31 @@
     if (!f || !programada(f)) return;
     const { mes, anio } = periodo();
     const motivo = await mostrarModal({
-      titulo: 'Revocar el envío programado',
+      titulo: f.prog_aut ? 'Revocar el envío programado' : 'Rechazar el envío programado',
       mensaje: `${f.unidad || clues} cerró su SINBA-SIS de ${nombreMes(mes)} ${anio} ${textoAnticipo(f)} y lo programó para enviarse el ${fechaDia(f.prog_para)}. Si lo revocas, su captura se reabre y tendrá que volver a cerrarlo al terminar el mes. Escribe el motivo: la unidad lo verá.`,
-      pedirMotivo: true, placeholderMotivo: 'Ej. El mes aún no termina: sigue vacunando hasta el último día', textoAceptar: 'Revocar programación'
+      pedirMotivo: true, placeholderMotivo: 'Ej. El mes aún no termina: sigue vacunando hasta el último día', textoAceptar: f.prog_aut ? 'Revocar programación' : 'Rechazar programación'
     });
     if (!motivo) return;
     if (String(motivo).trim().length < 15) { toast('El motivo debe tener al menos 15 caracteres.', 'error'); return; }
     const { error } = await estado.db.rpc('sis06p_revocar_programacion', { p_captura_id: await capturaId(clues, mes, anio), p_usuario: nombreRevisor(), p_motivo: String(motivo).trim() });
     if (error) { toast('No se pudo revocar: ' + error.message, 'error'); return; }
     toast('Programación revocada: la unidad vuelve a poder capturar.', 'ok');
+    await refrescarFilas();
+  }
+  // Autorizar la programación que pidió la unidad: solo entonces el sistema la envía el día elegido.
+  async function autorizarProgramacion(clues) {
+    const f = st.filas.find((x) => x.clues === clues);
+    if (!f || !programada(f) || f.prog_aut) return;
+    const { mes, anio } = periodo();
+    const ok = await mostrarModal({
+      titulo: 'Autorizar el envío programado',
+      mensaje: `${f.unidad || clues} cerró su SINBA-SIS de ${nombreMes(mes)} ${anio} ${textoAnticipo(f)} y pidió enviarlo el ${fechaDia(f.prog_para)}. Si lo autorizas, se enviará solo ese día (quedará por validar). Antes de autorizar revisa el paloteo y el Movimiento de la unidad.`,
+      textoAceptar: 'Autorizar envío'
+    });
+    if (!ok) return;
+    const { error } = await estado.db.rpc('sis06p_autorizar_programacion', { p_captura_id: await capturaId(clues, mes, anio), p_usuario: nombreRevisor() });
+    if (error) { toast('No se pudo autorizar: ' + error.message, 'error'); return; }
+    toast('Envío programado autorizado: la unidad lo enviará sola el ' + fechaDia(f.prog_para) + '.', 'ok');
     await refrescarFilas();
   }
   async function capturaId(clues, mes, anio) {
@@ -1073,6 +1091,7 @@
       else if (t.closest('#munSinEnvio')) marcarSinEnvio(st.clues);
       else if (t.closest('#munQuitarSinEnvio')) quitarSinEnvio(st.clues);
       else if (t.closest('#munRevocarProg')) revocarProgramacion(st.clues);
+      else if (t.closest('#munAutorizarProg')) autorizarProgramacion(st.clues);
       else if (t.closest('#munVolverConcentrado') || t.closest('#munVolverConcentradoEnt')) irAPaso(3);
       else if (t.closest('#munVolverUnidades') || t.closest('#munVolverLista')) irAPaso(1);
       else if (t.closest('#munIrEntrega')) irAPaso(4);

@@ -287,7 +287,7 @@
       if (f.sin_envio && f.estado !== 'ENVIADO' && f.estado !== 'VALIDADO') detalle = `Se continúa sin ella: ${f.sin_envio_motivo || 'sin motivo'}`;
       else if (f.estado === 'VALIDADO') detalle = `Validado por ${f.validado_por || '—'}, ${f.validado_en ? new Date(f.validado_en).toLocaleDateString('es-MX') : ''}`;
       else if (f.estado === 'ENVIADO') detalle = `Enviado por ${responsableSIS(f)}, ${f.enviado_en ? new Date(f.enviado_en).toLocaleDateString('es-MX') : ''}`;
-      else if (f.prog_para) detalle = `Cerró y programó su envío para el ${new Date(String(f.prog_para).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-MX')}${f.prog_dias > 0 ? ` (${f.prog_dias} ${f.prog_dias === 1 ? 'día' : 'días'} antes del fin de mes)` : ''}`;
+      else if (f.prog_para) detalle = `${f.prog_aut ? 'Autorizado: ' : 'Por autorizar: '}cerró y programó su envío para el ${new Date(String(f.prog_para).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-MX')}${f.prog_dias > 0 ? ` (${f.prog_dias} ${f.prog_dias === 1 ? 'día' : 'días'} antes del fin de mes)` : ''}`;
       else detalle = detalleAvance(f);
 
       return `
@@ -875,7 +875,7 @@
   async function anotarProgramacion(filas, mes, anio) {
     try {
       const { data: pr } = await unaVez('prog:' + mes + ':' + anio, () => estado.db.from('sis06p_capturas')
-        .select('clues,envio_programado_en,envio_programado_para,envio_programado_por,envio_programado_dias_antes,programacion_revocada_en')
+        .select('clues,envio_programado_en,envio_programado_para,envio_programado_por,envio_programado_dias_antes,programacion_revocada_en,programacion_autorizada_en,programacion_autorizada_por')
         .eq('mes', mes).eq('anio', anio).not('envio_programado_en', 'is', null));
       const por = new Map((pr || []).map((r) => [r.clues, r]));
       filas.forEach((f) => {
@@ -884,6 +884,8 @@
         f.prog_para = r ? r.envio_programado_para : null;
         f.prog_por = r ? r.envio_programado_por : null;
         f.prog_dias = r ? Number(r.envio_programado_dias_antes) || 0 : 0;
+        f.prog_aut = r ? r.programacion_autorizada_en : null;
+        f.prog_aut_por = r ? r.programacion_autorizada_por : null;
       });
     } catch (e) { /* sin las columnas en la base: todo sigue como antes */ }
   }

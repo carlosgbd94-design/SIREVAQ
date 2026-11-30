@@ -88,7 +88,7 @@ test('Programar envío (unidad): antes de la ventana se ofrece «Programar», co
   await expect(page.locator('#modalMensaje')).toContainText('se cerrará AHORA');
   await page.click('#modalBtnAceptar');
   await expect(page.locator('#sisProgramacion')).toBeVisible();
-  await expect(page.locator('#sisProgramacion')).toContainText('Cerrado y programado');
+  await expect(page.locator('#sisProgramacion')).toContainText('Pendiente de que tu municipal autorice');
   const llamada = await page.evaluate(() => window.__rpcs.find((r) => r[0] === 'sis06p_programar_envio'));
   expect(llamada[1].p_captura_id).toBe('c1');
   expect(llamada[1].p_usuario).toBe('MARIA LOPEZ RUIZ');
@@ -98,8 +98,8 @@ test('Programar envío (unidad): antes de la ventana se ofrece «Programar», co
   await expect(page.locator('#btnEnviarSIS06P')).toBeHidden();
   await expect(page.locator('#btnGuardarSIS06P')).toBeHidden();
   await expect(page.locator('#btnCancelarProgSIS06P')).toBeVisible();
-  await expect(page.locator('#sis06pBadgeEstado')).toHaveText('Cerrado — envío programado');
-  await expect(page.locator('#dockEstadoTitulo')).toHaveText('Programado');
+  await expect(page.locator('#sis06pBadgeEstado')).toHaveText('Cerrado — por autorizar');
+  await expect(page.locator('#dockEstadoTitulo')).toHaveText('Por autorizar');
   await expect(page.locator('#selUsuario')).toHaveJSProperty('readOnly', true);
   expect(await page.evaluate(() => estado.sis06pEstadoActual)).toBeDefined();
   expect(await page.locator('#sis06pCaptureGroupsContainer input:not([disabled]):not([readonly])').count()).toBe(0);
@@ -119,7 +119,7 @@ test('Programar envío (unidad): si el municipal revocó, ve el motivo y ya no s
   const errores = await abrir(page, 'MUNICIPAL');
   await prepararUnidad(page, { revocada: true });
   await expect(page.locator('#sisProgramacion')).toBeVisible();
-  await expect(page.locator('#sisProgramacion')).toContainText('Tu municipal revocó el envío programado');
+  await expect(page.locator('#sisProgramacion')).toContainText('Tu municipal rechazó el envío programado');
   await expect(page.locator('#sisProgramacion')).toContainText('sigue vacunando hasta el último día.');
   await expect(page.locator('#btnProgramarSIS06P')).toBeHidden();      // el servidor tampoco lo permitiría hasta que abra el envío
   await expect(page.locator('#btnGuardarSIS06P')).toBeVisible();       // sigue capturando
@@ -151,11 +151,11 @@ test('Programar envío (municipal): ve quién programó y cuántos días antes, 
   await page.click('#dockPasosMun .hoja-tab[data-mpaso="1"]');
 
   const beta = page.locator('#munEnvios .mun-unidad[data-clues="QTSSA000002"]');
-  await expect(beta.locator('.mun-pill.aviso')).toContainText('Programó envío · 5 d antes');
-  await expect(beta).toContainText('Cerró y programó su envío');
+  await expect(beta.locator('.mun-pill.aviso')).toContainText('Por autorizar · 5 d antes');
+  await expect(beta).toContainText('Pendiente de tu autorización: cerró y programó su envío');
   await expect(beta).toContainText('5 días antes del fin de mes');
   // Las demás no llevan la insignia
-  await expect(page.locator('#munEnvios .mun-unidad[data-clues="QTSSA000001"]')).not.toContainText('Programó envío');
+  await expect(page.locator('#munEnvios .mun-unidad[data-clues="QTSSA000001"]')).not.toContainText('Por autorizar');
 
   // La única unidad sin enviar ya programó: no se le «recuerda» (se enviará sola), así que no hay mensaje de pendientes
   await expect(page.locator('#munCopiarPendientes')).toHaveCount(0);
@@ -168,7 +168,7 @@ test('Programar envío (municipal): ve quién programó y cuántos días antes, 
   await beta.click();
   await expect(page.locator('#munRevocarProg')).toBeVisible();
   await page.click('#munRevocarProg');
-  await expect(page.locator('#modalTitulo')).toHaveText('Revocar el envío programado');
+  await expect(page.locator('#modalTitulo')).toHaveText('Rechazar el envío programado');
   await page.fill('#modalInputMotivo', 'corto');
   await page.click('#modalBtnAceptar');
   expect(await page.evaluate(() => window.__revocadas.length)).toBe(0);            // motivo corto: no manda nada
@@ -187,5 +187,45 @@ test('Programar envío (municipal): ve quién programó y cuántos días antes, 
   await expect(page.locator('#munRevocarProg')).toBeHidden();
   await page.click('#munVolverLista');
   await expect(page.locator('#munCopiarPendientes')).toHaveCount(1);       // ya sin programar vuelve a ser una pendiente
+  expect(errores).toEqual([]);
+});
+
+test('Programar envío (municipal): la programación queda por autorizar y solo al autorizarla cambia de estado; luego se puede revocar', async ({ page }) => {
+  const errores = await abrir(page, 'MUNICIPAL');
+  await page.evaluate(() => {
+    const F = window.__FAKE;
+    const cap = F.tables.sis06p_capturas.find((c) => c.clues === 'QTSSA000002');
+    Object.assign(cap, { envio_programado_en: '2026-09-25T15:00:00Z', envio_programado_para: '2026-09-30', envio_programado_por: 'Ana', envio_programado_dias_antes: 5, programacion_autorizada_en: null });
+    window.__autorizadas = [];
+    const real = estado.db;
+    estado.db = new Proxy(real, { get(t, p) {
+      if (p === 'rpc') return async (n, a) => {
+        if (n === 'sis06p_autorizar_programacion') {
+          window.__autorizadas.push(a);
+          Object.assign(cap, { programacion_autorizada_en: new Date().toISOString(), programacion_autorizada_por: a.p_usuario });
+          return { data: null, error: null };
+        }
+        return t.rpc(n, a);
+      };
+      return t[p];
+    } });
+  });
+  await page.evaluate(() => SIS06PDashboard.cargarFilas(Number(document.getElementById('selMes').value), Number(document.getElementById('selAnio').value)).then((f) => window.__sis06pUltimasFilas = f));
+  await page.click('#dockPasosMun .hoja-tab[data-mpaso="2"]');
+  await page.click('#dockPasosMun .hoja-tab[data-mpaso="1"]');
+  const beta = page.locator('#munEnvios .mun-unidad[data-clues="QTSSA000002"]');
+  await expect(beta.locator('.mun-pill.aviso')).toContainText('Por autorizar');
+  await beta.click();
+  // Pendiente: se ofrece Autorizar y Rechazar
+  await expect(page.locator('#munAutorizarProg')).toBeVisible();
+  await expect(page.locator('#munRevocarProg')).toContainText('Rechazar programación');
+  await page.click('#munAutorizarProg');
+  await expect(page.locator('#modalTitulo')).toHaveText('Autorizar el envío programado');
+  await page.click('#modalBtnAceptar');
+  await expect.poll(() => page.evaluate(() => window.__autorizadas.length)).toBe(1);
+  expect((await page.evaluate(() => window.__autorizadas[0])).p_captura_id).toBeTruthy();
+  // Autorizada: ya no se ofrece Autorizar; el botón pasa a «Revocar programación»
+  await expect(page.locator('#munAutorizarProg')).toBeHidden();
+  await expect(page.locator('#munRevocarProg')).toContainText('Revocar programación');
   expect(errores).toEqual([]);
 });
