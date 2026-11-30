@@ -6,7 +6,7 @@
 -- Qué bloquea (solo rol UNIDAD, unidades reales, meses >= sis_config.inicio_unidad_sin_anterior_ni_lotes):
 --   * DELETE directo de un renglón y UPDATE de lote_id (trigger trg_biovac_16).
 --   * La función biovac_eliminar_renglon (la que usaba el botón de borrar).
--- No bloquea: municipal/jurisdicción/admin, hospitales (NHG/HENM), JS1-*, el servidor (bypass_lock) ni las demás funciones
+-- No bloquea: municipal/jurisdicción/admin, cuentas JS1-* (los hospitales con cuenta propia, NHGQ y HENM, SÍ quedan sujetos), el servidor (bypass_lock) ni las demás funciones
 -- (Dictamen, Canje, Mover...). ADITIVA e idempotente.
 -- ===========================================================================
 create or replace function public._biovac_unidad_solo_aplicadas(p_movimiento uuid) returns boolean
@@ -17,7 +17,7 @@ begin
   if _sis_rol_actual() is distinct from 'UNIDAD' then return false; end if;
   select bu.clues, bu.municipio, m.anio, m.mes into v_clues, v_muni, v_anio, v_mes
   from biovac_movimientos m join biovac_unidades bu on bu.id = m.unidad_id where m.id = p_movimiento;
-  if v_clues is null or v_clues like 'JS1-%' or v_muni in ('NHG', 'HENM') then return false; end if;
+  if v_clues is null or v_clues like 'JS1-%' then return false; end if;
   select valor::date into v_desde from sis_config where clave = 'inicio_unidad_sin_anterior_ni_lotes';
   return make_date(v_anio, v_mes, 1) >= coalesce(v_desde, date '2026-11-01');
 end;

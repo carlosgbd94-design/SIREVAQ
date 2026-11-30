@@ -24,7 +24,7 @@ begin
   v_mov := new.movimiento_id;
   select bu.clues, bu.municipio, m.anio, m.mes into v_clues, v_muni, v_anio, v_mes
   from biovac_movimientos m join biovac_unidades bu on bu.id = m.unidad_id where m.id = v_mov;
-  if v_clues is null or v_clues like 'JS1-%' or v_muni in ('NHG', 'HENM') then return new; end if;
+  if v_clues is null or v_clues like 'JS1-%' then return new; end if;
   select valor::date into v_desde from sis_config where clave = 'inicio_unidad_sin_anterior_ni_lotes';
   if make_date(v_anio, v_mes, 1) < coalesce(v_desde, date '2026-11-01') then return new; end if;
   if tg_op = 'INSERT' then

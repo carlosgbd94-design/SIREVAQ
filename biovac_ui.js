@@ -3114,7 +3114,7 @@ function unidadSoloAplicadasYDesechadas() {
   const mv = estado.movimiento;
   if (rol !== 'UNIDAD' || !mv) return false;
   const u = unidadDelMovimiento(mv);
-  if (u && ((u.clues && u.clues.startsWith('JS1-')) || MUNICIPIOS_HOSPITAL.indexOf(u.municipio) >= 0)) return false;
+  if (u && u.clues && u.clues.startsWith('JS1-')) return false;
   return `${mv.anio}-${String(mv.mes).padStart(2, '0')}-01` >= (estado.inicioUnidadSinLotes || '2026-11-01');
 }
 

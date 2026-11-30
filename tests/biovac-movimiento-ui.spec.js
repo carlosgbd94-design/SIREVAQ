@@ -418,6 +418,10 @@ test('Noviembre 2026 en adelante: la unidad solo registra aplicadas y desechadas
   // aunque se invoque a mano, la función se niega y no llama al servidor
   const llamo = await page.evaluate(async () => { window.__rpcN = 0; estado.db.rpc = async () => { window.__rpcN++; return { data: 1, error: null }; }; await eliminarRenglon(estado.renglones[0].id); return window.__rpcN; });
   expect(llamo).toBe(0);
+  // los hospitales con cuenta propia (NHGQ, HENM) quedan sujetos a la misma regla
+  const hosp = await page.evaluate(() => { estado.unidades = [{ id: 'un-a', clues: 'QTSSA002901', municipio: 'NHG', nombre: 'NHGQ' }]; render(); return unidadSoloAplicadasYDesechadas(); });
+  expect(hosp).toBe(true);
+  await expect(page.locator('[data-action="eliminar-renglon"]')).toHaveCount(0);
   // el municipal sí conserva sus herramientas en el mismo mes
   await pintar(page, { rol: 'MUNICIPAL', estadoMov: 'EN_CORRECCION' });
   await page.evaluate(() => { estado.movimiento.mes = 11; render(); });
