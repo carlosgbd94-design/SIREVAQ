@@ -405,3 +405,21 @@ test('Barra de abajo: el botón de corrección cambia Reabrir y corregir → Gua
   await pintar(page, { rol: 'UNIDAD', estadoMov: 'CERRADO' });
   await expect(dock).toBeHidden();
 });
+
+test('Noviembre 2026 en adelante: la unidad solo registra aplicadas y desechadas (sin bote, sin cambiar lote, sin lápiz de anterior)', async ({ page }) => {
+  await abrir(page, 'UNIDAD');
+  await pintar(page, { rol: 'UNIDAD' });
+  await page.evaluate(() => { estado.movimiento.mes = 11; estado.movimiento.fecha_corte = '2026-11-30'; render(); });
+  await expect(page.locator('[data-action="eliminar-renglon"]')).toHaveCount(0);
+  await expect(page.locator('[data-action="cambiar-lote"]')).toHaveCount(0);
+  await expect(page.locator('[data-action="editar-ant"]')).toHaveCount(0);
+  await expect(page.locator('input.ant-input')).toHaveCount(0);
+  await expect(page.locator('#btnEliminados')).toBeHidden();
+  // aunque se invoque a mano, la función se niega y no llama al servidor
+  const llamo = await page.evaluate(async () => { window.__rpcN = 0; estado.db.rpc = async () => { window.__rpcN++; return { data: 1, error: null }; }; await eliminarRenglon(estado.renglones[0].id); return window.__rpcN; });
+  expect(llamo).toBe(0);
+  // el municipal sí conserva sus herramientas en el mismo mes
+  await pintar(page, { rol: 'MUNICIPAL', estadoMov: 'EN_CORRECCION' });
+  await page.evaluate(() => { estado.movimiento.mes = 11; render(); });
+  await expect(page.locator('[data-action="eliminar-renglon"]')).toHaveCount(2);
+});

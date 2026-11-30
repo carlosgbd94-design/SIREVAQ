@@ -579,10 +579,11 @@ async function cargarCatalogo() {
   // Primer mes en que TODO se captura por unidad (sis_config) -- desde ahí el
   // Movimiento del municipio/hospital pseudo ya no se captura, se concentra.
   try {
-    const { data: cfg } = await estado.db.from('sis_config').select('clave, valor').in('clave', ['inicio_captura_por_unidad', 'inicio_captura_hospitales']);
+    const { data: cfg } = await estado.db.from('sis_config').select('clave, valor').in('clave', ['inicio_captura_por_unidad', 'inicio_captura_hospitales', 'inicio_unidad_sin_anterior_ni_lotes']);
     (cfg || []).forEach((c) => {
       if (c.clave === 'inicio_captura_por_unidad' && c.valor) estado.inicioPorUnidad = c.valor;
       if (c.clave === 'inicio_captura_hospitales' && c.valor) estado.inicioHospitales = c.valor;
+      if (c.clave === 'inicio_unidad_sin_anterior_ni_lotes' && c.valor) estado.inicioUnidadSinLotes = c.valor;
     });
   } catch (e) { /* se queda el valor por omisión */ }
   // RLS ya filtra qué unidades puede ver este perfil (MUNICIPAL solo las
@@ -2475,7 +2476,7 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
     ${split ? `<td class="col-mov c-des col-dosis-1">${campo('desechadas_b', r.desechadas_b)}</td>` : ''}
     <td class="col-final c-fin"><span class="valor-final ${negativa ? 'existencia-negativa' : ''}"${negativa ? ` title="${TEXTO_NEGATIVA}"` : ''} data-existencia-final="${r.id}">${dosis}</span></td>
     <td>${editable ? `<input type="text" data-renglon="${r.id}" data-campo="observaciones" value="${(r.observaciones || '').replace(/"/g, '&quot;')}">` : (r.observaciones || '')}${notaUnidadesHtml}</td>
-    <td>${editable && recibidoDeRequisicion && Number(r.recibido_frascos) > 0 ? `<div class="acciones-fila">${puedeEditarAnt ? `<button class="btn-fantasma" data-action="editar-ant" data-renglon="${r.id}" title="Anotar o corregir lo que tenías de este lote del mes pasado (solo este primer mes)" aria-label="Anotar o corregir la existencia anterior de este lote"><span class="material-symbols-rounded">edit</span></button>` : ''}<span class="nota-lote-requi" role="img" aria-label="Este lote llegó por Requisiciones: no se quita aquí" title="Este lote llegó por Requisiciones: no se quita aquí."><span class="material-symbols-rounded" aria-hidden="true">lock</span></span></div>` : editable ? `<div class="acciones-fila">${puedeEditarAnt ? `<button class="btn-fantasma" data-action="editar-ant" data-renglon="${r.id}" title="Corregir la existencia anterior de este lote"><span class="material-symbols-rounded">edit</span></button>` : ''}${(porUnidades || estado.anteriorEditable === false || Number(r.recibido_frascos) > 0) ? '' : `<button class="btn-fantasma" data-action="cambiar-lote" data-renglon="${r.id}" title="Cambiar el lote de esta existencia anterior (por ejemplo, si se capturó el lote 1 y era el 2): conserva las cantidades" aria-label="Cambiar el lote ${escHtmlBV(String(lote.numero_lote || ''))} sin perder las cantidades"><span class="material-symbols-rounded">sync</span></button>`}<button class="btn-fantasma" data-action="eliminar-renglon" data-renglon="${r.id}" title="Quitar este lote del SINBA-SIS (se pierden sus cantidades). Si solo el lote está mal, usa «Cambiar lote»."><span class="material-symbols-rounded">delete</span></button></div>` : ''}</td>
+    <td>${editable && unidadSoloAplicadasYDesechadas() ? `<div class="acciones-fila"><span class="nota-lote-requi" role="img" aria-label="Los lotes no se quitan ni se cambian: solo registras aplicadas y desechadas" title="Los lotes no se quitan ni se cambian: solo registras aplicadas y desechadas. Si algo no coincide, avisa al municipal."><span class="material-symbols-rounded" aria-hidden="true">lock</span></span></div>` : editable && recibidoDeRequisicion && Number(r.recibido_frascos) > 0 ? `<div class="acciones-fila">${puedeEditarAnt ? `<button class="btn-fantasma" data-action="editar-ant" data-renglon="${r.id}" title="Anotar o corregir lo que tenías de este lote del mes pasado (solo este primer mes)" aria-label="Anotar o corregir la existencia anterior de este lote"><span class="material-symbols-rounded">edit</span></button>` : ''}<span class="nota-lote-requi" role="img" aria-label="Este lote llegó por Requisiciones: no se quita aquí" title="Este lote llegó por Requisiciones: no se quita aquí."><span class="material-symbols-rounded" aria-hidden="true">lock</span></span></div>` : editable ? `<div class="acciones-fila">${puedeEditarAnt ? `<button class="btn-fantasma" data-action="editar-ant" data-renglon="${r.id}" title="Corregir la existencia anterior de este lote"><span class="material-symbols-rounded">edit</span></button>` : ''}${(porUnidades || estado.anteriorEditable === false || Number(r.recibido_frascos) > 0) ? '' : `<button class="btn-fantasma" data-action="cambiar-lote" data-renglon="${r.id}" title="Cambiar el lote de esta existencia anterior (por ejemplo, si se capturó el lote 1 y era el 2): conserva las cantidades" aria-label="Cambiar el lote ${escHtmlBV(String(lote.numero_lote || ''))} sin perder las cantidades"><span class="material-symbols-rounded">sync</span></button>`}<button class="btn-fantasma" data-action="eliminar-renglon" data-renglon="${r.id}" title="Quitar este lote del SINBA-SIS (se pierden sus cantidades). Si solo el lote está mal, usa «Cambiar lote»."><span class="material-symbols-rounded">delete</span></button></div>` : ''}</td>
   </tr>${filaResolver}${filaMover}${porUnidades ? filaPorUnidadHtml(r, aporte, cols) : ''}`;
 }
 
@@ -3106,8 +3107,20 @@ function irACasillaRecibido(renglonId) {
 // La unidad no edita la anterior de un mes encadenado (queda bloqueada). El municipal y la jurisdicción sí:
 // al corregirla, el servidor guarda la diferencia contra el cierre del mes pasado como "ajuste" y, si ese
 // mes cambia después, la anterior se recalcula como cierre + ajuste (la secuencia no se rompe).
+// Desde noviembre 2026 la UNIDAD solo registra aplicadas y desechadas: no agrega, cambia ni elimina lotes y no toca la
+// existencia anterior (lo hace cumplir el servidor: trg_biovac_15 y trg_biovac_16). Hospitales y JS1-* quedan fuera.
+function unidadSoloAplicadasYDesechadas() {
+  const rol = estado.perfil ? estado.perfil.rol : null;
+  const mv = estado.movimiento;
+  if (rol !== 'UNIDAD' || !mv) return false;
+  const u = unidadDelMovimiento(mv);
+  if (u && ((u.clues && u.clues.startsWith('JS1-')) || MUNICIPIOS_HOSPITAL.indexOf(u.municipio) >= 0)) return false;
+  return `${mv.anio}-${String(mv.mes).padStart(2, '0')}-01` >= (estado.inicioUnidadSinLotes || '2026-11-01');
+}
+
 function anteriorEditablePorRol() {
   const rol = estado.perfil ? estado.perfil.rol : null;
+  if (unidadSoloAplicadasYDesechadas()) return false;
   // Movimiento del municipio armado con unidades: la anterior es la del cierre del mes pasado (solo mantenimiento ADMIN la toca).
   if (movimientoDelMunicipioPorUnidades() && rol !== 'ADMIN') return false;
   return estado.anteriorEditable !== false || Boolean(rol && rol !== 'UNIDAD');
@@ -3461,12 +3474,13 @@ function renderGuiaCaptura(m, editable) {
       ? '<div class="paso rec"><b><i class="n">2</i>Recibido</b>Viene <u>solo</u> de Requisiciones (candado): ya está cargado, no se captura. Si no coincide con lo que llegó, avisa a tu municipal.</div>'
       : '<div class="paso rec"><b><i class="n">2</i>Recibido</b>Entradas de este mes. ¿Es un lote que ya tienes? Captúralo en <u>su misma fila</u>, no lo agregues otra vez.</div>'}
     <div class="paso sal"><b><i class="n">3</i>Aplicadas y desechadas</b>Lo que salió durante el mes.</div>
-    <div class="paso fin"><b><i class="n">4</i>Final</b>Se calcula sola.${estado.anteriorEditable === false ? ' Con el bote quitas un lote que no corresponde.' : ' Con el lápiz corriges una cifra; con el bote quitas el lote.'}</div>`;
+    <div class="paso fin"><b><i class="n">4</i>Final</b>Se calcula sola.${unidadSoloAplicadasYDesechadas() ? ' Los lotes no se quitan ni se cambian: tú solo registras aplicadas y desechadas.' : estado.anteriorEditable === false ? ' Con el bote quitas un lote que no corresponde.' : ' Con el lápiz corriges una cifra; con el bote quitas el lote.'}</div>`;
 }
 
 // Cambia el lote de un renglón SIN perder lo capturado (existencia anterior, recibido, aplicadas, desechadas, observaciones):
 // la unidad puso el lote 1 y era el 2. El lote nuevo sale del catálogo central, igual que al agregar un lote.
 async function cambiarLoteRenglon(renglonId) {
+  if (unidadSoloAplicadasYDesechadas()) { toast('La unidad no cambia lotes: solo registra aplicadas y desechadas. Avisa a tu municipal si algo no coincide.', 'error'); return; }
   const usuario = usuarioActual();
   if (!usuario) return;
   const r = estado.renglones.find((x) => x.id === renglonId);
@@ -3541,7 +3555,7 @@ function deshacerActualizarBoton() {
   const enPantalla = Boolean(mov && mov.id && panel && panel.offsetParent !== null);
   const editable = Boolean(mov && (mov.estado === 'BORRADOR' || mov.estado === 'EN_CORRECCION'));
   btn.style.display = enPantalla && (editable || ult) ? 'inline-flex' : 'none';
-  if (btnElim) btnElim.style.display = enPantalla && editable ? 'inline-flex' : 'none';
+  if (btnElim) btnElim.style.display = enPantalla && editable && !unidadSoloAplicadasYDesechadas() ? 'inline-flex' : 'none';
   btn.disabled = !ult;
   btn.title = ult ? 'Deshacer: ' + (ult.tipo === 'borrado' ? 'restaurar el renglón eliminado de ' : 'devolver ') + ult.etiqueta + ' (Ctrl+Z)' : 'Nada que deshacer (Ctrl+Z)';
 }
@@ -3610,7 +3624,8 @@ async function abrirEliminados() {
 }
 
 async function eliminarRenglon(renglonId) {
-  const r = estado.renglones.find((x) => x.id === renglonId);
+  if (unidadSoloAplicadasYDesechadas()) { toast('La unidad no elimina lotes: solo registra aplicadas y desechadas. Avisa a tu municipal si algo no coincide.', 'error'); return; }
+  const r =estado.renglones.find((x) => x.id === renglonId);
   const ok = await mostrarModal({ titulo: 'Eliminar renglón', mensaje: '¿Eliminar este renglón (lote) con todas sus cantidades? Puedes recuperarlo con «Deshacer» (Ctrl+Z) o desde «Eliminados». Si solo el número de lote está mal, cancela y usa «Cambiar lote» (el ícono de flechas), que conserva las cantidades.', textoAceptar: 'Eliminar', peligro: true });
   if (!ok) return;
   const { data, error } = await estado.db.rpc('biovac_eliminar_renglon', { p_renglon_id: renglonId, p_usuario: usuarioActual() || '' });
