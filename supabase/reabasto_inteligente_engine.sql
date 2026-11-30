@@ -102,6 +102,13 @@ insert into public.biologico_sis_variable_mapping (biologico, variable_sis) valu
     ('VSR', 'VS001')
 on conflict (biologico, variable_sis) do nothing;
 
+-- Neumocócica 20 (2026-11-30): se reparte a la vez que la 13 y debe tener su propio renglón de
+-- sugerencias. Variables = MOTHER_NEUMO_20 de sis_variables_mapeo 2026 (VCC01..VCC07).
+insert into public.biologico_sis_variable_mapping (biologico, variable_sis) values
+    ('NEUMOCOCICA 20','VCC01'), ('NEUMOCOCICA 20','VCC02'), ('NEUMOCOCICA 20','VCC03'), ('NEUMOCOCICA 20','VCC04'),
+    ('NEUMOCOCICA 20','VCC05'), ('NEUMOCOCICA 20','VCC06'), ('NEUMOCOCICA 20','VCC07')
+on conflict (biologico, variable_sis) do nothing;
+
 
 -- ----------------------------------------------------------------------------
 -- 2. Staging de sugerencias pendientes de aprobación
@@ -248,8 +255,17 @@ begin
             ('BCG', 10), ('HEPATITIS B', 10), ('HEXAVALENTE', 1), ('DPT', 10),
             ('ROTAVIRUS', 1), ('NEUMOCOCICA 13', 1), ('SRP', 1), ('SR', 10),
             ('VPH', 1), ('VARICELA', 1), ('HEPATITIS A', 1), ('TD', 10),
-            ('TDPA', 1), ('INFLUENZA', 10), ('VSR', 1)
+            ('TDPA', 1), ('INFLUENZA', 10), ('VSR', 1), ('NEUMOCOCICA 20', 1)
         ) as t(biologico, valor)
+    ),
+    multiplo_pedido_frascos as (
+        -- Múltiplo en que se PUEDE pedir (frascos), distinto de las dosis por frasco: igual que
+        -- main.js/pedido_municipal.js, Hexavalente y Neumo 13/20 de 10 en 10; SRP y Rotavirus de 5 en 5.
+        -- El Promedio sugerido se redondea hacia arriba a este múltiplo (pedir 41 = pedir 50).
+        select * from (values
+            ('HEXAVALENTE', 10), ('NEUMOCOCICA 13', 10), ('NEUMOCOCICA 20', 10),
+            ('ROTAVIRUS', 5), ('SRP', 5)
+        ) as t(biologico, multiplo)
     ),
     grid as (
         select u.clues, u.unidad, u.municipio, b.biologico, m.mes
@@ -325,12 +341,26 @@ begin
     -- comparar aplicaciones contra lo pedido (esa señal se contamina con errores
     -- de captura). Una semana en cero solo cuenta si ADEMÁS hubo consumo real ese
     -- mes (evidencia de demanda real, no solo "nadie lo está usando").
+    consumo_familia as (
+        select clues, mes,
+               case when biologico in ('NEUMOCOCICA 13', 'NEUMOCOCICA 20') then 'NEUMO' else biologico end as familia,
+               sum(total_dosis_crudo) as total_dosis
+        from consumo_mensual_crudo
+        group by 1, 2, 3
+    ),
     existencia_semanal as (
         select
             b.biologico,
             e.clues,
             e.fecha,
-            (to_jsonb(e) ->> lower(replace(b.biologico, ' ', '_')))::numeric as existencia_valor,
+            -- Neumo 13 y 20 se reparten a la vez (transición): para cada una cuenta la existencia
+            -- de AMBAS; quedarse sin una no es faltante si la otra cubre. (Temporal: cuando solo
+            -- quede la 20, la suma sigue dando lo correcto.)
+            case when b.biologico in ('NEUMOCOCICA 13', 'NEUMOCOCICA 20')
+                 then case when (to_jsonb(e) ->> 'neumococica_13') is null and (to_jsonb(e) ->> 'neumococica_20') is null then null
+                           else coalesce((to_jsonb(e) ->> 'neumococica_13')::numeric, 0) + coalesce((to_jsonb(e) ->> 'neumococica_20')::numeric, 0) end
+                 else (to_jsonb(e) ->> lower(replace(b.biologico, ' ', '_')))::numeric
+            end as existencia_valor,
             extract(year from e.fecha)::int as anio_semana,
             extract(month from e.fecha)::int as mes_semana,
             row_number() over (partition by e.clues, b.biologico order by e.fecha desc) as rn
@@ -344,12 +374,13 @@ begin
     existencia_con_consumo as (
         select
             ee.clues, ee.biologico, ee.existencia_valor,
-            coalesce(cm.total_dosis_crudo, 0) as consumo_del_mes
+            -- Neumo 13/20: el consumo cuenta como familia (misma razón que la existencia)
+            coalesce(cf.total_dosis, 0) as consumo_del_mes
         from existencia_evaluada ee
-        left join consumo_mensual_crudo cm
-            on cm.clues = ee.clues
-            and cm.biologico = ee.biologico
-            and cm.mes = ee.mes_semana
+        left join consumo_familia cf
+            on cf.clues = ee.clues
+            and cf.familia = (case when ee.biologico in ('NEUMOCOCICA 13', 'NEUMOCOCICA 20') then 'NEUMO' else ee.biologico end)
+            and cf.mes = ee.mes_semana
             and ee.anio_semana = p_anio
     ),
     brecha as (
@@ -402,12 +433,14 @@ begin
         select
             r.*,
             coalesce(dm.valor, bp.multiplo_pedido, 1) as multiplo_pedido,
+            coalesce(mp.multiplo, 1) as multiplo_frascos,
             coalesce(bp.promedio_frascos, 0) as promedio_frascos_actual,
             coalesce(bp.min_dosis, 0) as min_dosis_actual,
             coalesce(bp.max_dosis, 0) as max_dosis_actual
         from resultado r
         left join biologicos_params bp on bp.clues = r.clues and bp.biologico = r.biologico
         left join default_multiplo dm on dm.biologico = r.biologico
+        left join multiplo_pedido_frascos mp on mp.biologico = r.biologico
     ),
     final_calc as (
         select
@@ -415,13 +448,16 @@ begin
             -- Multidosis: el objetivo está en DOSIS y se divide entre dosis/frasco.
             -- Paso máximo por ciclo: no más de 2x lo vigente (o +1 frasco), para que
             -- el ajuste sea gradual; si no hay valor vigente, no aplica el tope.
-            case
+            -- Después se redondea hacia arriba al múltiplo de pedido (10 o 5): la unidad no puede
+            -- pedir 41 de Hexavalente, solo 50, así que el Promedio propuesto ya debe ser pedible.
+            (ceil((case
                 when promedio_frascos_actual > 0 then least(
                     ceil(promedio_dosis_objetivo / multiplo_pedido),
                     greatest(promedio_frascos_actual * v_paso_maximo, promedio_frascos_actual + 1)
                 )
                 else ceil(promedio_dosis_objetivo / multiplo_pedido)
-            end::numeric as promedio_frascos_sugerido,
+            end) / multiplo_frascos) * multiplo_frascos)::numeric as promedio_frascos_sugerido,
+            multiplo_frascos, multiplo_pedido,
             greatest(v_min_dosis_floor, round(consumo_min_mes * v_buffer_multiplier))::integer as min_dosis_sugerido,
             round(consumo_max_mes * v_buffer_multiplier)::integer as max_dosis_base,
             promedio_dosis_objetivo,
@@ -434,7 +470,12 @@ begin
             -- El Máximo nunca queda por debajo del propio objetivo de Promedio (el
             -- Promedio cubre varias semanas de cobertura y puede superar el máximo
             -- histórico mensual).
-            greatest(f.min_dosis_sugerido, f.max_dosis_base, round(f.promedio_dosis_objetivo)::integer) as max_dosis_sugerido
+            -- Con múltiplos, existencia + pedido puede pasar del Promedio hasta (múltiplo - 1) frascos
+            -- (ej. Promedio 90, existencia 3 -> pide 90 -> 93): el Máximo lo deja pasar sin "rebasa el máximo".
+            greatest(f.min_dosis_sugerido, f.max_dosis_base, round(f.promedio_dosis_objetivo)::integer,
+                     case when f.multiplo_frascos > 1
+                          then (f.promedio_frascos_sugerido * f.multiplo_pedido + f.multiplo_frascos - 1)::integer
+                          else 0 end) as max_dosis_sugerido
         from final_calc f
     )
     insert into biologicos_params_sugeridos (
@@ -461,6 +502,9 @@ begin
     -- Alcance dirigido: SOLO unidades con evidencia real de desabasto recurrente,
     -- no un reemplazo universal del cálculo de parámetros.
     where ciclos_insuficientes_recientes > 0
+      -- Neumo 13/20: el desabasto se mide como familia, pero solo se sugiere para la que sí
+      -- tiene consumo propio en el periodo (sin esto la 20 recién repartida saldría 0 -> 0).
+      and consumo_max_mes > 0
       and (
         promedio_frascos_sugerido <> promedio_frascos_actual
         or min_dosis_sugerido <> min_dosis_actual

@@ -26,6 +26,7 @@ const OFFICIAL_BIO_ORDER = [
     "DPT",
     "ROTAVIRUS",
     "NEUMOCOCICA 13", // Sin acento: coincide con el valor real guardado en biologicos_params.biologico
+    "NEUMOCOCICA 20", // Se reparte a la vez que la 13 (transición); luego quedará solo esta
     "SRP",
     "SR",
     "VPH",
@@ -72,10 +73,31 @@ window.spmLoadBioSisMapping = async function() {
 // Multidosis (10 dosis/frasco): BCG, HEPATITIS B, DPT, SR, TD — el resto es monodosis (1)
 const DEFAULT_DOSES_PER_BOTTLE = {
     "BCG": 10, "HEPATITIS B": 10, "HEXAVALENTE": 1, "DPT": 10,
-    "ROTAVIRUS": 1, "NEUMOCÓCICA 13": 1, "NEUMOCOCICA 13": 1,
+    "ROTAVIRUS": 1, "NEUMOCÓCICA 13": 1, "NEUMOCOCICA 13": 1, "NEUMOCOCICA 20": 1,
     "SRP": 1, "SR": 10, "VPH": 1, "VARICELA": 1, "HEPATITIS A": 1,
     "TD": 10, "TDPA": 1, "TDPa": 1, "INFLUENZA": 10, "VSR": 1
 };
+
+// Múltiplo en que se puede PEDIR cada biológico (en frascos). Mismas reglas que el formulario de la unidad
+// (main.js) y pedido_municipal.js: Hexavalente y Neumo 13/20 de 10 en 10; SRP y Rotavirus de 5 en 5.
+// (No confundir con las dosis por frasco.) El Promedio propuesto se redondea hacia arriba a este múltiplo:
+// proponer 41 equivale a pedir 50.
+function spmMultiploPedido(bio) {
+    const k = String(bio || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toUpperCase();
+    if (k === 'HEXAVALENTE' || k === 'NEUMOCOCICA 13' || k === 'NEUMOCOCICA 20') return 10;
+    if (k === 'ROTAVIRUS' || k === 'SRP') return 5;
+    return 1;
+}
+function spmRedondearAMultiplo(frascos, bio) {
+    const m = spmMultiploPedido(bio);
+    return m > 1 ? Math.ceil(frascos / m) * m : frascos;
+}
+/** Máximo (dosis) con holgura: existencia + pedido puede pasar del Promedio hasta (múltiplo - 1) frascos. */
+function spmMaxConMultiplo(maxDosis, promedioFrascos, bio) {
+    const m = spmMultiploPedido(bio);
+    return m > 1 ? Math.max(maxDosis, promedioFrascos + m - 1) : maxDosis;
+}
+if (typeof window !== 'undefined') { window.spmMultiploPedido = spmMultiploPedido; window.spmRedondearAMultiplo = spmRedondearAMultiplo; window.spmMaxConMultiplo = spmMaxConMultiplo; }
 
 // 1. INICIALIZADOR PRINCIPAL DE LA CONSOLA CON CONTROL ESTRICTO DE ROLES
 window.initConsoleParametros = async function() {
@@ -573,7 +595,7 @@ const SPM_PROY_EXCLUIDOS = ['INFLUENZA', 'VPH'];
 // Columna de biologicos_existencia (frascos en existencia por captura semanal) de cada biológico
 const SPM_COL_EXISTENCIA = {
     "BCG": "bcg", "HEPATITIS B": "hepatitis_b", "HEXAVALENTE": "hexavalente", "DPT": "dpt", "ROTAVIRUS": "rotavirus",
-    "NEUMOCOCICA 13": "neumococica_13", "SRP": "srp", "SR": "sr", "VARICELA": "varicela", "HEPATITIS A": "hepatitis_a",
+    "NEUMOCOCICA 13": "neumococica_13", "NEUMOCOCICA 20": "neumococica_20", "SRP": "srp", "SR": "sr", "VARICELA": "varicela", "HEPATITIS A": "hepatitis_a",
     "TD": "td", "TDPA": "tdpa"
 };
 
@@ -597,7 +619,13 @@ async function spmCargarExistenciaReciente() {
 function spmSenalesExistencia(filas, bio, promedioActualFrascos, consumoReciente) {
     const col = SPM_COL_EXISTENCIA[bio];
     if (!col || !filas || filas.length < 3) return { mesesSinExistencia: 0, sobreexistencia: false };
-    const vals = filas.map((r) => (r[col] === null || r[col] === undefined ? null : Number(r[col]))).filter((v) => v !== null);
+    // Neumo 13 y 20 se reparten a la vez (transición): la existencia es la de ambas, así que quedarse
+    // sin una no cuenta como desabasto si la otra cubre.
+    const cols = bio === 'NEUMOCOCICA 13' ? ['neumococica_13', 'neumococica_20'] : [col];
+    const vals = filas.map((r) => {
+        const xs = cols.map((c) => r[c]).filter((v) => v !== null && v !== undefined);
+        return xs.length ? xs.reduce((a, v) => a + Number(v), 0) : null;
+    }).filter((v) => v !== null);
     if (vals.length < 3) return { mesesSinExistencia: 0, sobreexistencia: false };
     // En cero solo cuenta como desabasto si la unidad sí consumía ese biológico
     const ceros = consumoReciente > 0 ? vals.filter((v) => v === 0).length : 0;
@@ -708,6 +736,9 @@ window.spmRunSmartProjection = async function(opts) {
                     indiceGrupo, eventos, senales, pisoMin: MIN_DOSIS_FLOOR
                 });
                 if (!r) return;
+                // Solo se puede pedir en múltiplos (10 o 5): el Promedio propuesto ya debe ser pedible
+                r.promedioFrascos = spmRedondearAMultiplo(r.promedioFrascos, bio);
+                r.maxDosis = spmMaxConMultiplo(r.maxDosis, r.promedioFrascos, bio);
                 const oldProm = existing.promedio_frascos !== undefined ? existing.promedio_frascos : 0;
                 const oldMin = existing.min_dosis !== undefined ? existing.min_dosis : 0;
                 const oldMax = existing.max_dosis !== undefined ? existing.max_dosis : 0;
@@ -997,14 +1028,14 @@ window.spmRunAdminCalculation = async function() {
                 const defaultMultiplo = DEFAULT_DOSES_PER_BOTTLE[bio.toUpperCase()] || 1;
 
                 // Promedio de frascos redondeado hacia arriba (nunca decimales)
-                const promedioFrascos = Math.ceil(avgWithBuffer / defaultMultiplo);
+                const promedioFrascos = spmRedondearAMultiplo(Math.ceil(avgWithBuffer / defaultMultiplo), bio);
                 // Mínimo nunca por debajo de 5 dosis (piso operativo)
                 const minDosis = Math.max(MIN_DOSIS_FLOOR, Math.round(minWithBuffer));
                 // Máximo nunca por debajo del mínimo (caso de meses en 0) NI por debajo del propio
                 // objetivo de Promedio (en "Reabasto inteligente" el Promedio cubre varias semanas
                 // de cobertura y puede superar el máximo histórico mensual — el Máximo mostrado en
                 // pantalla debe seguir siendo, por definición, mayor o igual al Promedio).
-                const maxDosis = Math.max(minDosis, Math.round(maxWithBuffer), Math.round(avgWithBuffer));
+                const maxDosis = spmMaxConMultiplo(Math.max(minDosis, Math.round(maxWithBuffer), Math.round(avgWithBuffer)), promedioFrascos, bio);
 
                 const key = `${u.clues}|${bio}`;
                 const existing = window._spmParamsMap[key] || {};
