@@ -15635,7 +15635,7 @@ html.dark .live-legend-chip { background: #1e293b; color: #f1f5f9; border-color:
 #secInfluenzaFrascos .marca-btn.activo small { color: #ede9fe; }
 #secInfluenzaFrascos .marca-btn:focus-visible { outline: 3px solid #0f172a; outline-offset: 2px; }
 
-#secInfluenzaFrascos .frs-tope { display: block; font-size: 17px; font-weight: 900; color: #4c1d95; line-height: 1.1; }
+#secInfluenzaFrascos .frs-tope { display: block; text-align: center; font-size: 17px; font-weight: 900; color: #4c1d95; line-height: 1.1; }
 #secInfluenzaFrascos .frs-tope--cero { color: #047857; }   /* 0 por recibir = meta completa, no un error */
 #secInfluenzaFrascos .frs-tope-sub { display: block; margin-top: 2px; font-size: 10px; font-weight: 700; color: #475569; line-height: 1.25; }
 
