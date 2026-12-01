@@ -227,12 +227,12 @@
       --bg:#ffffff;--surface:#f3f5f8;--fg:#0f172a;--muted:#4b5a6e;--line:#e3e8ef;--track:#e3e8ef;--field:#f3f5f8;
       --brand:#0f172a;--brand-fg:#ffffff;--accent:#0369a1;--accent-soft:rgba(14,165,233,.12);--ring:#0ea5e9;--ring-fg:#ffffff;
       --ok:#047857;--ok-bg:#e8f7f0;--warn:#a15c07;--warn-bg:#fff4dc;--bad:#b42318;--bad-bg:#fdecea;
-      --glass:rgba(255,255,255,.72);--glass-line:rgba(255,255,255,.75);--tonal:rgba(15,23,42,.07);--tonal-h:rgba(15,23,42,.13);
+      --glass:rgba(255,255,255,.94);--glass-line:rgba(255,255,255,.75);--tonal:rgba(15,23,42,.07);--tonal-h:rgba(15,23,42,.13);
       --ease:cubic-bezier(.2,.7,.2,1)}
     :host(.dark){--bg:#0b0d10;--surface:#13171c;--fg:#f1f5f9;--muted:#a9b4c3;--line:#262d36;--track:#262d36;--field:#1a2027;
       --brand:#f1f5f9;--brand-fg:#0b0d10;--accent:#5cc8fb;--accent-soft:rgba(92,200,251,.13);--ring:#5cc8fb;--ring-fg:#06222f;
       --ok:#4ade9a;--ok-bg:rgba(74,222,154,.12);--warn:#f4b73f;--warn-bg:rgba(244,183,63,.13);--bad:#ff8a80;--bad-bg:rgba(255,138,128,.12);
-      --glass:rgba(24,29,35,.72);--glass-line:rgba(255,255,255,.1);--tonal:rgba(255,255,255,.09);--tonal-h:rgba(255,255,255,.16)}
+      --glass:rgba(24,29,35,.94);--glass-line:rgba(255,255,255,.1);--tonal:rgba(255,255,255,.09);--tonal-h:rgba(255,255,255,.16)}
     *{box-sizing:border-box;font-family:'Inter','Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
     [hidden]{display:none!important}
     .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -313,8 +313,8 @@
     .eqh[aria-expanded=true] .chev{transform:rotate(180deg)}
     .acc{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s var(--ease)}
     .acc.open{grid-template-rows:1fr}
-    .acc>.form{min-height:0;overflow:clip;opacity:0;transition:opacity .3s .05s}
-    .acc.open>.form{opacity:1;overflow:visible;transition:opacity .35s .1s,overflow 0s .4s}
+    .acc>.form{min-height:0;overflow:clip}
+    .acc.open>.form{overflow:visible}
     .form{padding:0 16px 18px}
     .form:focus{outline:none}
     .intro{margin:2px 6px 0;font-size:13.5px;color:var(--muted);line-height:1.5}
@@ -381,9 +381,8 @@
 
     /* Barra flotante (misma que el SINBA-SIS: cápsula de vidrio esmerilado, botones de píldora) */
     .dock{position:sticky;bottom:14px;z-index:8;width:max-content;max-width:100%;margin:28px auto 0;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 20px;border-radius:999px;color:var(--fg);
-      background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);border:1px solid var(--glass-line);
-      box-shadow:0 0 0 1px rgba(15,23,42,.07),0 12px 32px rgba(15,23,42,.18);animation:up .5s var(--ease) both}
-    @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.dock{background:var(--bg)}}
+      background:var(--glass);border:1px solid var(--glass-line);
+      box-shadow:0 0 0 1px rgba(15,23,42,.07),0 12px 32px rgba(15,23,42,.18);animation:up .5s var(--ease) backwards}
     .dock-estado{min-width:0;max-width:300px;display:flex;flex-direction:column;gap:1px;padding-right:8px}
     .dock-estado b{display:flex;align-items:center;gap:7px;font-size:12.5px;font-family:'Poppins','Inter',sans-serif;white-space:nowrap}
     .dock-estado b .ico{font-size:17px}
@@ -461,7 +460,7 @@
     .pilas i{display:block;height:100%;transition:flex .8s var(--ease)}
     .pilas .a{background:var(--ok)}.pilas .b{background:var(--warn)}.pilas .c{background:var(--track)}
 
-    .in-anim{animation:up .5s var(--ease) both;animation-delay:calc(var(--i,0) * 40ms)}
+    .in-anim{animation:up .5s var(--ease) backwards;animation-delay:calc(var(--i,0) * 40ms)}
     @keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
     @keyframes fade{from{opacity:0}to{opacity:1}}
     @keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
