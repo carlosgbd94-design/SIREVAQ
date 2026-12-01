@@ -13,7 +13,7 @@ Complemento para las unidades de salud que reportan la campaña de Influenza en 
 Cómo funciona:
 1. En SIREVAQ valida tu reporte semanal y pulsa «Abrir CeNSIA y rellenar».
 2. Inicia sesión en CeNSIA como siempre (con tu verificación en 2 pasos).
-3. Al entrar a Dosis Aplicadas → Captura, las casillas aparecen rellenas con tus cifras, la unidad y la fecha de aplicación.
+3. En el menú pulsa Captura en la tarjeta «Influenza y COVID-19». Al abrirse la pantalla de captura, las casillas aparecen rellenas con tus cifras, la unidad y la fecha de aplicación.
 4. Revisa y pulsa Guardar tú mismo.
 
 Qué NO hace: no guarda ni envía nada por ti, no ve ni almacena tu usuario o contraseña, no se comunica con ningún servidor y solo actúa en SIREVAQ y en la pantalla de captura de Influenza de CeNSIA.

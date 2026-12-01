@@ -919,7 +919,7 @@ const CENSIA_URL = "https://siscensia.salud.gob.mx/influenza26/ssa/captura.php";
 const CENSIA_EXT_URL = "https://chromewebstore.google.com/detail/noofpbkapekpjcfegnmcndjejmkpmbin";
 const censiaExtInstalada = () => document.documentElement.hasAttribute("data-sirevaq-censia-ext");
 // Última versión publicada del complemento (debe coincidir con extension-censia/manifest.json; lo vigila una prueba).
-const CENSIA_EXT_VERSION_ACTUAL = "1.1.3";
+const CENSIA_EXT_VERSION_ACTUAL = "1.1.4";
 /** ¿La versión instalada es anterior a la última? Solo con versión legible («1.1.1»); si no se puede leer, no se avisa nada. */
 function censiaExtDesactualizada() {
   const v = document.documentElement.getAttribute("data-sirevaq-censia-ext") || "";
@@ -977,10 +977,10 @@ const CENSIA_GUIA_PASOS = [
     alt: "Tarjeta «Siguiente paso» con el complemento instalado y el botón Abrir CeNSIA y rellenar",
     titulo: "Pulsa «Abrir CeNSIA y rellenar»",
     texto: "CeNSIA se abre en otra pestaña y el complemento le entrega tus cifras." },
-  { fase: "Cada reporte", img: "06-campana.webp", w: 500, h: 390, t: [73, 20, 350, 99],
-    alt: "Menú de CeNSIA con la campaña Influenza-COVID-19 2026-2027",
-    titulo: "Entra a CeNSIA y elige la campaña",
-    texto: "Inicia sesión si te lo pide y pulsa <b>Campaña Influenza-COVID-19 2026-2027</b>. Si no llegas solo a la captura, en el menú de la izquierda ve a <b>Dosis Aplicadas → Captura</b>." },
+  { fase: "Cada reporte", img: "06-menu.webp", w: 1118, h: 143, t: [8, 33, 358, 92],
+    alt: "Menú de vacunación de CeNSIA con la tarjeta Influenza y COVID-19, Campaña 2026–2027, y su enlace Captura",
+    titulo: "Inicia sesión y pulsa «Captura»",
+    texto: "CeNSIA te pide usuario, contraseña y una <b>verificación de dos pasos</b>. Al terminar llegas al <b>Menú de vacunación</b>: en la tarjeta <b>Influenza y COVID-19 · Campaña 2026–2027</b> pulsa <b>Captura</b>. Al abrirse la pantalla, las casillas se llenan solas." },
   { fase: "Cada reporte", img: "07-revisar.webp", w: 700, h: 260, tarjeta: [70, 8],
     alt: "Pantalla de captura de CeNSIA con el aviso de que SIREVAQ rellenó las casillas",
     titulo: "Verifica y revisa las dosis, y guarda",
@@ -1096,7 +1096,7 @@ function censiaGuiaExtension() {
       ${censiaExtDesactualizada() ? `<p class="inf-censia__aviso" data-ext-vieja><span class="material-symbols-rounded" aria-hidden="true">info</span><span><b>Hay una versión nueva del complemento</b> (tienes la ${document.documentElement.getAttribute("data-sirevaq-censia-ext")}; la última es la ${CENSIA_EXT_VERSION_ACTUAL}). Chrome la instala sola en unas horas. Para adelantarla, escribe <b>chrome://extensions</b> en una pestaña nueva, activa «Modo de desarrollador» (arriba a la derecha) y pulsa <b>Actualizar</b>.</span></p>` : ""}
       <ol class="inf-censia__pasos inf-censia__pasos--grandes">
         <li>Pulsa <b>Abrir CeNSIA y rellenar</b>. CeNSIA se abre en otra pestaña.</li>
-        <li>Si CeNSIA te pide usuario y contraseña, entra como siempre y ve a <b>Dosis Aplicadas → Captura</b>.</li>
+        <li>Inicia sesión en CeNSIA (usuario, contraseña y verificación de dos pasos) y, en el menú, pulsa <b>Captura</b> en la tarjeta <b>Influenza y COVID-19</b>.</li>
         <li>Las casillas aparecen llenas solas. Revisa las cifras y pulsa <b>Guardar</b> en CeNSIA.</li>
       </ol>
       <div class="inf-censia__acciones"><button type="button" class="inf-censia__btn is-sec" data-guia>Ver guía paso a paso</button></div>`;
@@ -1141,7 +1141,7 @@ function censiaMarcadorFn() {
     b.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:560px;padding:12px 18px;border-radius:14px;font:600 14px/1.4 system-ui,sans-serif;background:#fff;color:#0f172a;border:1px solid " + (ok ? "#cbd5e1" : "#fca5a5") + ";box-shadow:0 8px 24px rgba(15,23,42,.18)";
     b.textContent = msg;
   };
-  if (!document.getElementById("BIE01")) { aviso("SIREVAQ: abre primero la pantalla «Captura» de Dosis Aplicadas en CeNSIA y vuelve a pulsar el marcador.", false); return; }
+  if (!document.getElementById("BIE01")) { aviso("SIREVAQ: abre primero la pantalla «Captura» de Influenza y COVID-19 en CeNSIA y vuelve a pulsar el marcador.", false); return; }
   var decodificar = function (tx) {
     try {
       var d = JSON.parse(decodeURIComponent(escape(atob(String(tx).replace(/^SIREVAQ1:/, "").trim()))));
@@ -1226,7 +1226,7 @@ function renderPasoCensia(container, fechaSemana, reporte) {
     </div>
     <ol id="infCensiaPasos" class="inf-censia__pasos" hidden>
       <li>Una sola vez: arrastra <a href="#" id="infCensiaMarcador" class="inf-censia__marcador">Rellenar CeNSIA</a> a tu barra de marcadores.</li>
-      <li>Pulsa «Abrir CeNSIA y rellenar», inicia sesión si te lo pide y entra a <b>Dosis Aplicadas → Captura</b>.</li>
+      <li>Pulsa «Abrir CeNSIA y rellenar», inicia sesión (con la verificación de dos pasos) y pulsa <b>Captura</b> en la tarjeta <b>Influenza y COVID-19</b> del menú.</li>
       <li>Pulsa el marcador «Rellenar CeNSIA» (si Chrome pregunta por el portapapeles, permítelo). Revisa las cifras y pulsa GUARDAR.</li>
     </ol>`;
   box.querySelector("#infCensiaGuia").replaceWith(censiaGuiaExtension());

@@ -637,6 +637,13 @@ test.describe('Paso a CeNSIA', () => {
     await page.evaluate(() => { document.documentElement.setAttribute('data-sirevaq-censia-ext', '1.1.1'); renderCaptureGrid(); });
     await page.locator('[data-guia]').first().click();
     await expect(page.locator('#cgCuenta')).toHaveText('Paso 6 de 8');
+    // El paso 7 explica el acceso nuevo de CeNSIA: verificación de dos pasos y menú con la tarjeta «Influenza y COVID-19 → Captura»
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#cgCuenta')).toHaveText('Paso 7 de 8');
+    await expect(page.locator('#cgTit')).toHaveText('Inicia sesión y pulsa «Captura»');
+    await expect(page.locator('#cgTxt')).toContainText('verificación de dos pasos');
+    await expect(page.locator('#cgTxt')).toContainText('Influenza y COVID-19');
+    await expect(page.locator('#cgTxt')).not.toContainText('Dosis Aplicadas');
     expect(errores).toEqual([]);
   });
 });
