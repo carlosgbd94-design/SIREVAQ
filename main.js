@@ -5346,6 +5346,29 @@ function ensureCalendarioCap() {
   return true;
 }
 
+// Diagnóstico de la red de frío (red_frio.js): panel de captura por unidad, con exportación al formato oficial
+function ensureRedFrio() {
+  if (!window.RedFrio) return false;
+  if (!window.__redFrioInit) {
+    window.RedFrio.init({
+      getClient: () => window.supabase,
+      getUser: () => USER,
+      toast: (msg, kind) => showToast(msg, kind !== "bad", kind === "bad" ? "bad" : "good")
+    });
+    window.__redFrioInit = true;
+  }
+  return true;
+}
+
+window.openRedFrio = function () {
+  if (!ensureRedFrio()) {
+    showToast("No se pudo cargar el diagnóstico de red de frío. Recarga la página.", false, "bad");
+    return;
+  }
+  $("profileDropdown")?.classList.add("hidden");
+  window.RedFrio.openModal();
+};
+
 window.openCalendarioCapacitaciones = function () {
   if (!ensureCalendarioCap()) {
     showToast("No se pudo cargar el calendario. Recarga la página.", false, "bad");
@@ -15660,6 +15683,13 @@ function activateMain(tab) {
   const pSec = document.getElementById("panelSEC");
   const pRda = document.getElementById("rdaDashboardOverlay");
 
+  const pRedFrioU = document.getElementById("panelREDFRIOUNIDAD");
+  if (pRedFrioU) {
+    const ver = (tab === "REDFRIO" && AppState.rol === "UNIDAD");
+    pRedFrioU.classList.toggle("hidden", !ver);
+    pRedFrioU.style.setProperty("display", ver ? "block" : "none", ver ? "" : "important");
+  }
+
   if (pWelcome) pWelcome.style.display = (tab === "WELCOME") ? "block" : "none";
   if (pAdmin) pAdmin.style.display = (tab === "ADMIN") ? "block" : "none";
   if (pSec) pSec.style.display = (tab === "SEC") ? "block" : "none";
@@ -16106,6 +16136,7 @@ window.activateOpsTab = function (tab) {
       "LOTES": "tabLOTES",
       "NOTIFICATIONS": "tabOPS_NOTIFS",
       "CALENDARIO": "tabOPS_CALENDARIO",
+      "REDFRIO": "tabOPS_REDFRIO",
       "SECURITY": "tabOPS_ADMIN",
       "PARAMS": "tabOPS_PARAMS",
       "JERINGAS": "tabOPS_JERINGAS"
@@ -16132,6 +16163,7 @@ window.activateOpsTab = function (tab) {
     "LOTES": "panelLOTES",
     "NOTIFICATIONS": "panelNOTIFS",
     "CALENDARIO": "panelCALENDARIO",
+    "REDFRIO": "panelREDFRIO",
     "SECURITY": "panelADMIN",
     "PARAMS": "panelADMIN",
     "JERINGAS": "panelADMIN"
@@ -16238,6 +16270,9 @@ window.activateOpsTab = function (tab) {
   if (tab === "CALENDARIO") {
     if (ensureCalendarioCap()) window.CalendarioCap.mount(document.getElementById("panelCALENDARIO"));
   }
+  if (tab === "REDFRIO") {
+    if (ensureRedFrio()) window.RedFrio.mount(document.getElementById("panelREDFRIO"));
+  }
   if (tab === "NOTIFICATIONS") {
     if (AppState.rol !== "UNIDAD" && typeof initNotificationCenter === 'function') {
       initNotificationCenter().catch(err => console.error("initNotificationCenter error:", err));
@@ -16257,7 +16292,7 @@ function activateUnidadTab(tab) {
   const container = document.querySelector('#panelUnidadOpsTabs .nav-container');
   if (container) {
     container.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
-    let targetId = (tab === "RDA") ? "tabUNIDAD_RDA" : "tabUNIDAD_CAPTURE";
+    let targetId = (tab === "RDA") ? "tabUNIDAD_RDA" : (tab === "REDFRIO") ? "tabUNIDAD_REDFRIO" : "tabUNIDAD_CAPTURE";
     const btn = document.getElementById(targetId);
     if (btn) btn.classList.add('active');
     if (typeof syncTabGroupIndicator === 'function') syncTabGroupIndicator('#panelUnidadOpsTabs .nav-container');
@@ -16270,6 +16305,9 @@ function activateUnidadTab(tab) {
     if (typeof reloadCaptureSummarySilent === 'function') runSinglePanelTask("ops-tab-capture", () => reloadCaptureSummarySilent());
   } else if (tab === "RDA") {
     activateMain("RDA");
+  } else if (tab === "REDFRIO") {
+    activateMain("REDFRIO");
+    if (ensureRedFrio()) window.RedFrio.mount(document.getElementById("panelREDFRIOUNIDAD"));
   }
 }
 window.activateUnidadTab = activateUnidadTab;

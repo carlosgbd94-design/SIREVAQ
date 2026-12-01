@@ -17522,3 +17522,14 @@ th.text-slate-500, #panelINFLUENZAADMIN .vac-seg .vac-btn:not(.activo) { color: 
 #rdaLecturaCorte .rl-grid-b{grid-template-columns:repeat(var(--rl-cols,3),minmax(0,1fr))}
 @media (max-width:1000px){#rdaLecturaCorte .rl-grid-b{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){#rdaLecturaCorte .rl-grid-b{grid-template-columns:1fr}}
+
+/* Diagnóstico de red de frío: icono propio (refrigerador + termómetro). En reposo hereda el color del menú; al elegir la pestaña
+   pasa a azul frío y el mercurio del termómetro sube una vez. Sin brillos. */
+.rf-ico svg{display:block;width:1em;height:1em;overflow:visible}
+.rf-ico .rf-a,.rf-ico .rf-b,.rf-ico .rf-m{stroke:currentColor;transition:stroke .3s ease}
+.rf-ico .rf-m{stroke-dasharray:9;stroke-dashoffset:0}
+.nav-tab.active .rf-ico .rf-a{stroke:#38bdf8}
+.nav-tab.active .rf-ico .rf-b,.nav-tab.active .rf-ico .rf-m{stroke:#0ea5e9}
+.nav-tab.active .rf-ico .rf-m{animation:rfMerc .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rfMerc{from{stroke-dashoffset:9}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.nav-tab.active .rf-ico .rf-m{animation:none}}

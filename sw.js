@@ -4,7 +4,7 @@
  * Versión: 2026.4
  */
 
-const CACHE_NAME = 'js1-reportes-v2026-358';
+const CACHE_NAME = 'js1-reportes-v2026-359';
 
 // IMPORTANTE: index.html YA NO carga main.js/rda_ui.js/etc. sueltos -- desde que existe
 // build-bundle.js carga dist/bundle-head.js y dist/bundle-body.js (empaquetados). Antes
@@ -54,6 +54,10 @@ const STATIC_ASSETS = [
   './perfil_cuenta.js',
   './calendario_capacitaciones.js',
   './diagnostico_unidad.js',
+  './red_frio_campos.js',
+  './red_frio_export.js',
+  './red_frio.js',
+  './Formatos/red_frio_plantilla.xlsx',
   './site.webmanifest',
   './favicon.svg',
   './assets/logo_nuevo.png',
