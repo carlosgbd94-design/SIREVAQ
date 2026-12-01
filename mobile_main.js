@@ -597,6 +597,24 @@
         window.DiagnosticoUnidad.open();
     };
 
+    // Diagnóstico de la red de frío (red_frio.js): hoja a pantalla completa con captura, envío de revisión y exportación
+    window.openRedFrio = () => {
+        if (!window.RedFrio) { showToast('No se pudo cargar el diagnóstico de red de frío. Recarga la página.', 'error'); return; }
+        if (!window.__redFrioInit) {
+            window.RedFrio.init({
+                getClient: () => supabaseClient,
+                getUser: () => ({
+                    rol: currentProfile?.rol, usuario: currentProfile?.usuario || currentUser?.email, clues: currentProfile?.clues,
+                    unidad: currentProfile?.unidad, municipio: currentProfile?.municipio, municipios_allowed: currentProfile?.municipios_allowed
+                }),
+                toast: (msg, kind) => showToast(msg, kind === 'bad' ? 'error' : 'success')
+            });
+            window.__redFrioInit = true;
+        }
+        document.getElementById('profileDropdown')?.classList.add('hidden');
+        window.RedFrio.openModal();
+    };
+
     window.openContactoModal = () => {
         if (!ensurePerfilCuenta()) return;
         document.getElementById('profileDropdown')?.classList.add('hidden');
@@ -3797,6 +3815,7 @@
         document.getElementById('btnThemeToggleProfile')?.addEventListener('click', toggleTheme);
         document.getElementById('btnDiagnosticoMobile')?.addEventListener('click', () => window.openDiagnosticoUnidad());
         document.getElementById('btnCalendarioCapMobile')?.addEventListener('click', () => window.openCalendarioCapacitaciones());
+        document.getElementById('btnRedFrioMobile')?.addEventListener('click', () => window.openRedFrio());
         document.getElementById('btnProfileContactMobile')?.addEventListener('click', () => window.openContactoModal());
         document.getElementById('btnProfileChangePasswordMobile')?.addEventListener('click', () => window.openChangePasswordFlow());
         document.getElementById('btnLogout')?.addEventListener('click', async () => {

@@ -227,12 +227,12 @@
       --bg:#ffffff;--surface:#f3f5f8;--fg:#0f172a;--muted:#4b5a6e;--line:#e3e8ef;--track:#e3e8ef;--field:#f3f5f8;
       --brand:#0f172a;--brand-fg:#ffffff;--accent:#0369a1;--accent-soft:rgba(14,165,233,.12);--ring:#0ea5e9;--ring-fg:#ffffff;
       --ok:#047857;--ok-bg:#e8f7f0;--warn:#a15c07;--warn-bg:#fff4dc;--bad:#b42318;--bad-bg:#fdecea;
-      --glass:rgba(255,255,255,.94);--glass-line:rgba(255,255,255,.75);--tonal:rgba(15,23,42,.07);--tonal-h:rgba(15,23,42,.13);
+      --glass:rgba(255,255,255,.98);--glass-line:rgba(255,255,255,.75);--tonal:rgba(15,23,42,.07);--tonal-h:rgba(15,23,42,.13);
       --ease:cubic-bezier(.2,.7,.2,1)}
     :host(.dark){--bg:#0b0d10;--surface:#13171c;--fg:#f1f5f9;--muted:#a9b4c3;--line:#262d36;--track:#262d36;--field:#1a2027;
       --brand:#f1f5f9;--brand-fg:#0b0d10;--accent:#5cc8fb;--accent-soft:rgba(92,200,251,.13);--ring:#5cc8fb;--ring-fg:#06222f;
       --ok:#4ade9a;--ok-bg:rgba(74,222,154,.12);--warn:#f4b73f;--warn-bg:rgba(244,183,63,.13);--bad:#ff8a80;--bad-bg:rgba(255,138,128,.12);
-      --glass:rgba(24,29,35,.94);--glass-line:rgba(255,255,255,.1);--tonal:rgba(255,255,255,.09);--tonal-h:rgba(255,255,255,.16)}
+      --glass:rgba(24,29,35,.98);--glass-line:rgba(255,255,255,.1);--tonal:rgba(255,255,255,.09);--tonal-h:rgba(255,255,255,.16)}
     *{box-sizing:border-box;font-family:'Inter','Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
     [hidden]{display:none!important}
     .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -281,7 +281,7 @@
     .riel{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(112px,1fr);margin:0 0 28px;overflow-x:auto;scrollbar-width:none;padding:12px 8px 4px}
     .riel::-webkit-scrollbar{display:none}
     .riel::before{content:'';position:absolute;left:64px;right:64px;top:35px;height:2px;background:var(--track);border-radius:2px}
-    .tab{all:unset;box-sizing:border-box;position:relative;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 6px;text-align:center}
+    .tab{all:unset;box-sizing:border-box;position:relative;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 6px 6px;text-align:center;border-radius:18px}
     .nodo{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--muted);box-shadow:inset 0 0 0 2px var(--track);font-size:22px;transition:background .3s var(--ease),color .3s,box-shadow .3s,transform .35s var(--ease)}
     .nodo .n{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--brand);color:var(--brand-fg);font-size:11px;font-weight:800;display:grid;place-items:center}
     .nodo .n.cero{background:var(--track);color:var(--muted)}
@@ -467,7 +467,9 @@
     @keyframes flash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
     @media (max-width:900px){.dock-estado{display:none}}
     @media (max-width:760px){
-      .embedded{padding:18px;border-radius:22px}.modal{padding:18px;border-radius:22px}
+      .ov{padding:0;align-items:stretch}
+      .modal{max-width:none;width:100%;height:100dvh;max-height:100dvh;border-radius:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+      .embedded{padding:18px;border-radius:22px}
       h2{font-size:23px}
       .fila{grid-template-columns:1fr}
       .urow{grid-template-columns:minmax(0,1fr) auto 18px}.urow .cnt,.urow .prog{grid-column:1 / -1}
@@ -475,7 +477,15 @@
       .cab .tools{width:100%}.cab .tools .btn{flex:1}
       .trow{grid-template-columns:1fr 1fr 70px}.trow .nom{grid-column:1 / -1}.trow.th{display:none}
       .trow .celda>span{display:block}
-      .dock{bottom:8px;padding-left:6px}
+      .dock{bottom:8px;width:100%;padding:6px;gap:6px}
+      .dock-acc{flex:1;gap:6px}
+      .dbtn{flex:1;justify-content:center;padding:10px 8px;min-width:0}
+      .dbtn .ico{display:none}
+      .cab{position:relative}
+      .eqh .t b{white-space:normal;overflow:visible}
+      .eqh{padding-right:14px}
+      .modal .cab .ib{position:absolute;top:-6px;right:-8px}
+      .modal .cab .txt{padding-right:44px}
       .cinta>div,.cinta>div+div{padding:12px 14px;border-left:0}
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

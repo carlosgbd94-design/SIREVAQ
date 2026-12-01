@@ -173,7 +173,7 @@
     VEHICULO: { clave: 'VEHICULO', label: 'Vehículos refrigerados', singular: 'Vehículo', icono: 'local_shipping', hoja: '6. VEHÍCULOS REFRIGERANTES', campos: VEHICULO, cols: VEHICULO_COLS, multiple: true,
       titulo: (d) => [d.marca, d.modelo].filter(Boolean).join(' ') || 'Vehículo sin datos' },
     TERMOS: { clave: 'TERMOS', label: 'Termos y termómetros', singular: 'Termos y termómetros', icono: 'thermometer', hoja: '7.TERMOS Y OTROS', campos: TERMOS, cols: TERMOS_COLS, multiple: false,
-      titulo: () => 'Termos y termómetros de la unidad' },
+      titulo: () => 'Termos y termómetros' },
     DATALOGGER: { clave: 'DATALOGGER', label: 'Dataloggers', singular: 'Datalogger', icono: 'monitoring', hoja: '8.DATALOGGERS', campos: DATALOGGER, cols: DATALOGGER_COLS, multiple: true,
       titulo: (d) => d.marca_modelo || 'Datalogger sin datos' },
   };

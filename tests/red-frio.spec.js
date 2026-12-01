@@ -437,6 +437,15 @@ test('CARAVANAS solo ve la ficha de termos y termómetros de las oficinas de la 
   });
   await expect(dentro(page, 'h2')).toHaveText('OFICINAS DE LA JURISDICCIÓN');
   await expect(dentro(page, '.tab')).toHaveCount(0); // un solo tipo: sin pestañas
-  await expect(dentro(page, '.eq')).toContainText('Termos y termómetros de la unidad');
+  await expect(dentro(page, '.eq')).toContainText('Termos y termómetros');
   await expect(dentro(page, 'input[id$="-t9_ok"]')).toHaveValue('65');
+});
+
+test.describe('app móvil', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('el perfil trae el botón de red de frío y el módulo carga', async ({ page }) => {
+    await page.goto('/mobile.html', { waitUntil: 'load' });
+    await expect(page.locator('#btnRedFrioMobile')).toHaveCount(1);
+    await expect.poll(() => page.evaluate(() => typeof (window.RedFrio && window.RedFrio.openModal) + '/' + typeof window.openRedFrio)).toBe('function/function');
+  });
 });

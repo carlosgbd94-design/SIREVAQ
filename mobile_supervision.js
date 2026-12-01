@@ -38,6 +38,7 @@
     { panel: "SEG", icon: "admin_panel_settings", label: "Seguridad", nota: "Auditoría y aperturas", roles: ["ADMIN"] },
     { panel: "CON", icon: "table_chart", label: "Concentrado", nota: "Aplicaciones por biológico", roles: ["JURISDICCIONAL", "VISUALIZADOR_JURISDICCIONAL", "ADMIN"] },
     { panel: "LOT", icon: "inventory_2", label: "Lotes", nota: "Consulta de caducidades", roles: ["JURISDICCIONAL", "ADMIN"] },
+    { accion: "redfrio", icon: "ac_unit", label: "Red de frío", nota: "Equipos, envíos y Excel", roles: TODOS },
     // Páginas completas (ya son responsivas): se abren en la misma pestaña y regresan a SIREVAQ.
     { href: "biovac.html", icon: "medication_liquid", label: "SINBA-SIS por unidad", nota: "Página completa", roles: ["MUNICIPAL", "ADMIN"] },
     { href: "biovac_jurisdiccion.html", icon: "lab_profile", label: "Concentrado biológico", nota: "Página completa", roles: ["JURISDICCIONAL", "ADMIN"] },
@@ -362,6 +363,9 @@ ${listado}`;
         ? `<li><a class="sv-mas-item sv-mas-btn" href="${esc(m.href)}">
         <span class="material-symbols-rounded" aria-hidden="true">${m.icon}</span><b>${esc(m.label)}</b><small>${esc(m.nota)}</small>
         <span class="material-symbols-rounded sv-chev" aria-hidden="true">open_in_new</span></a></li>`
+        : m.accion ? `<li><button type="button" class="sv-mas-item sv-mas-btn" data-accion="${m.accion}">
+        <span class="material-symbols-rounded" aria-hidden="true">${m.icon}</span><b>${esc(m.label)}</b><small>${esc(m.nota)}</small>
+        <span class="material-symbols-rounded sv-chev" aria-hidden="true">chevron_right</span></button></li>`
         : `<li><button type="button" class="sv-mas-item sv-mas-btn" data-ir="${m.panel}">
         <span class="material-symbols-rounded" aria-hidden="true">${m.icon}</span><b>${esc(m.label)}</b><small>${esc(m.nota)}</small>
         <span class="material-symbols-rounded sv-chev" aria-hidden="true">chevron_right</span></button></li>`).join("")}</ul>
@@ -370,6 +374,7 @@ ${listado}`;
       ${desk.length ? `<p class="sv-sec">Solo en escritorio</p>
       <ul class="sv-mas sv-mas--desk">${desk.map((m) => fila(m, "Usa la versión de escritorio")).join("")}</ul>` : ""}`;
     root.querySelectorAll("[data-ir]").forEach((b) => { b.onclick = () => irA(b.dataset.ir); });
+    root.querySelectorAll("[data-accion=redfrio]").forEach((b) => { b.onclick = () => { if (typeof global.openRedFrio === "function") global.openRedFrio(); }; });
   }
 
   function irA(panelId) {
