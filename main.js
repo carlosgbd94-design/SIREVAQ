@@ -130,12 +130,42 @@ if (!window.supabase || typeof window.supabase.createClient !== 'function') {
       (e) => { clearTimeout(t); throw e; }
     );
   };
+  // RPC de SOLO LECTURA y costosas (cada una recorre ~70 unidades o varios joins). En el cierre de mes decenas de
+  // usuarios las piden a la vez con los mismos parámetros y la instancia (Micro, ~400 MB de RAM) se queda sin
+  // memoria. Peticiones idénticas (misma URL, mismo token y mismo cuerpo) comparten UNA sola respuesta: las que
+  // llegan a la vez se juntan en una y la respuesta se reutiliza 15 s. Cualquier escritura de ESTE cliente
+  // (al empezar y al terminar) vacía todo, así que tras guardar nunca se ve un dato anterior; el servidor sigue
+  // validando (Enviar/Validar) con datos frescos.
+  const _RPC_LECTURA_COSTOSA = /\/rest\/v1\/rpc\/(sis06p_comparativo|sis06p_resumen_seguimiento|biovac_ultimas_ediciones_jurisdiccionales|biovac_correcciones_pendientes_lote|biovac_correcciones_pendientes)(\?|$)/;
+  const _RPC_LECTURA_TTL_MS = 15000;
+  const _rpcLecturaCache = new Map();
+  const _rpcLecturaVaciar = () => { _rpcLecturaCache.clear(); };
   const _bootDedupeFetch = (input, init) => {
     try {
       const method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
       const url = typeof input === "string" ? input : (input && input.url) || "";
+      if (method === "POST" && _RPC_LECTURA_COSTOSA.test(url)) {
+        const cuerpo = init && init.body;
+        if (typeof cuerpo !== "string" || (init && init.signal)) return _fetchSeguro(input, init);
+        const hh = init.headers;
+        const auth = !hh ? "" : (typeof hh.get === "function" ? hh.get("Authorization") : (hh.Authorization || hh.authorization)) || "";
+        const clave = `${url}|${auth}|${cuerpo}`;
+        const previo = _rpcLecturaCache.get(clave);
+        if (previo && Date.now() - previo.t < _RPC_LECTURA_TTL_MS) return previo.p.then((r) => r.clone());
+        const p = _fetchSeguro(input, init).then(
+          (r) => { if (!r.ok) _rpcLecturaCache.delete(clave); return r; },
+          (e) => { _rpcLecturaCache.delete(clave); throw e; }
+        );
+        _rpcLecturaCache.set(clave, { t: Date.now(), p });
+        return p.then((r) => r.clone());
+      }
       // Las RPC de solo lectura (get_*, influenza_capture_hits_rpc) no cambian datos: no vacían la caché.
-      if (method !== "GET" && !(method === "POST" && _BOOT_DEDUPE_RPC_LECTURA.test(url))) { _bootDedupeCache.clear(); return _fetchSeguro(input, init); }
+      if (method !== "GET" && !(method === "POST" && _BOOT_DEDUPE_RPC_LECTURA.test(url))) {
+        _bootDedupeCache.clear(); _rpcLecturaVaciar();
+        const pr = _fetchSeguro(input, init);
+        pr.then(_rpcLecturaVaciar, _rpcLecturaVaciar);
+        return pr;
+      }
       if (method !== "GET") return _fetchSeguro(input, init);
       const now = Date.now();
       if (now - _bootDedupeAt > _BOOT_DEDUPE_MS) { _bootDedupeCache.clear(); return _fetchSeguro(input, init); }
