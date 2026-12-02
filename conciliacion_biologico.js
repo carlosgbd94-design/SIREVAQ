@@ -5,8 +5,10 @@
  * cuánto se perdió, POR LOTE y en DOSIS. Todo sale de BIOVAC (Movimiento de Biológico); nada se teclea.
  *
  * Reglas de negocio (confirmadas con el usuario):
- *   - Un renglón por LOTE y mes (igual que BIOVAC). No se separa por fecha de entrada: «Fecha de recepción» y «N° de entrega»
- *     se dejan vacíos; PT también.
+ *   - Un renglón por LOTE y mes (igual que BIOVAC), SALVO que el lote haya entrado con fecha: cada entrega de Requisiciones
+ *     (fecha de recepción + N° de entrega) lleva su propio renglón, y la existencia anterior (sin fecha, «mezclada») el suyo.
+ *     Lo aplicado/desechado se reparte entre esos renglones por PEPS (primero lo más viejo). Sin dato de entrega (existencia
+ *     anterior a Requisiciones, o recibido que no cuadra) el renglón queda sin fecha ni N° de entrega; PT también.
  *   - Pérdida por ACCIDENTE EN LA RED DE FRÍO = lo desechado en renglones A.R.F. (y Canje). TODO lo demás que se desecha
  *     (multidosis abierta de BCG/SR, caducidad, ruptura...) es «Pérdida en la operación».
  *   - Los frascos se convierten a dosis con las dosis por frasco del lote (Moderna 5, Pfizer 6, BCG/SR/DPT/Td 10...).
@@ -73,7 +75,7 @@
    * Devuelve Map clave -> Map lote -> fila { G, frascos, E, apA, apB, ap, oper, rf, T, arfFinal, finalBiovac, caducidad, dpf }.
    * Todo en dosis. oper = desechado en renglones NORMAL; rf = desechado en A.R.F./Canje (accidente en red de frío).
    */
-  function consolidarMes(renglones, avisos, etiqueta) {
+  function consolidarMes(renglones, avisos, etiqueta, entregasMes) {
     const porClave = new Map();
     (renglones || []).forEach((x) => {
       if (!x || !x.clave || !x.lote) return;
@@ -101,6 +103,7 @@
         if (!split) { f.apA = f.apA + f.apB; f.apB = 0; }
         ['G', 'E', 'frascos', 'apA', 'apB', 'ap', 'oper', 'rf', 'arfFinal', 'canjeFinal'].forEach((k) => { f[k] = r2(f[k]); });
         f.T = r2(f.E + f.G - f.ap - f.oper - f.rf);
+        f.filas = repartirEnFilas(f, entregasDeLote(entregasMes, clave, lote), split, avisos, `${etiqueta || ''} ${clave} lote ${lote}`.trim());
         if (f.T < -0.005 && avisos) avisos.push(`${etiqueta || ''} ${clave} lote ${lote}: existencia final negativa (${f.T} dosis).`.trim());
         if (f.finalBiovacConocido && Math.abs(r2(f.finalBiovac) - f.T) > 0.06 && avisos) {
           avisos.push(`${etiqueta || ''} ${clave} lote ${lote}: la existencia final de BIOVAC (${r2(f.finalBiovac)} dosis) no coincide con lo calculado (${f.T}).`.trim());
@@ -110,14 +113,64 @@
     return porClave;
   }
 
+
+  /** Entregas (de Requisiciones) de un lote en el mes, juntando las que tienen la misma fecha y N° de entrega. */
+  function entregasDeLote(entregasMes, clave, lote) {
+    const out = new Map();
+    (entregasMes || []).forEach((e) => {
+      if (!e || e.clave !== clave || String(e.lote || '').trim().toUpperCase() !== lote || !(num(e.frascos) > 0)) return;
+      const k = `${e.fecha || ''}|${e.entrega == null ? '' : e.entrega}`;
+      const x = out.get(k) || { fecha: e.fecha || null, entrega: e.entrega == null ? null : Number(e.entrega), frascos: 0 };
+      x.frascos += num(e.frascos);
+      out.set(k, x);
+    });
+    return [...out.values()].sort((a, b) => String(a.fecha || '9999').localeCompare(String(b.fecha || '9999')) || (a.entrega || 0) - (b.entrega || 0));
+  }
+
+  /**
+   * Parte el lote del mes en renglones: existencia anterior (sin fecha) + una por entrega con fecha. Lo aplicado, lo desechado
+   * en operación y lo perdido en red de frío salen por PEPS (anterior primero, luego la entrega más vieja). Si las entregas no
+   * suman lo recibido en BIOVAC (p. ej. parte pasó a A.R.F.), no se inventa nada: un solo renglón sin fecha.
+   */
+  function repartirEnFilas(f, ents, split, avisos, etiqueta) {
+    const unico = [{ fecha: null, entrega: null, G: f.G, frascos: f.frascos, E: f.E, apA: f.apA, apB: f.apB, ap: f.ap, oper: f.oper, rf: f.rf, T: f.T, primera: true }];
+    if (!ents.length || !(f.frascos > 0)) return unico;
+    const suma = ents.reduce((t, e) => t + e.frascos, 0);
+    if (Math.abs(suma - f.frascos) > 0.0001) {
+      if (avisos) avisos.push(`${etiqueta}: las entregas de Requisiciones (${r2(suma)} frascos) no coinciden con lo recibido en BIOVAC (${r2(f.frascos)}); el renglón queda sin fecha de recepción.`);
+      return unico;
+    }
+    const fuentes = [];
+    if (f.G > 0.0001) fuentes.push({ fecha: null, entrega: null, G: f.G, frascos: 0, E: 0 });
+    ents.forEach((e) => fuentes.push({ fecha: e.fecha, entrega: e.entrega, G: 0, frascos: r2(e.frascos), E: r2(e.frascos * f.dpf) }));
+    const resto = fuentes.map((x) => x.G + x.E);
+    const sacar = (total) => {
+      const out = fuentes.map(() => 0);
+      let falta = total;
+      for (let i = 0; i < fuentes.length && falta > 0.0001; i++) { const t = Math.min(resto[i], falta); out[i] = t; resto[i] -= t; falta -= t; }
+      if (falta > 0.0001) out[out.length - 1] += falta;      // más salida que existencia: el sobrante queda en el último renglón (se avisa por existencia negativa)
+      return out.map(r2);
+    };
+    const ap = sacar(f.ap), oper = sacar(f.oper), rf = sacar(f.rf);
+    const rep = (tot, parte) => {                             // reparte apA/apB en proporción a lo aplicado de cada renglón (el último absorbe el redondeo)
+      let acum = 0;
+      return parte.map((p, i) => { if (i === parte.length - 1) return r2(tot - acum); const v = f.ap > 0 ? r2(tot * p / f.ap) : 0; acum += v; return v; });
+    };
+    const apA = split ? rep(f.apA, ap) : ap, apB = split ? rep(f.apB, ap) : ap.map(() => 0);
+    return fuentes.map((x, i) => ({
+      fecha: x.fecha, entrega: x.entrega, G: x.G, frascos: x.frascos, E: x.E, apA: apA[i], apB: apB[i], ap: ap[i], oper: oper[i], rf: rf[i],
+      T: r2(x.E + x.G - ap[i] - oper[i] - rf[i]), primera: i === 0
+    }));
+  }
+
   const hayMovimiento = (f) => [f.G, f.E, f.ap, f.oper, f.rf, f.T].some((v) => Math.abs(v) > 0.0001);
 
   /** meses: { [mes]: renglones[] }  ->  { porClave: Map clave -> { lotes: [..ordenados], meses: Map mes -> Map lote -> fila } , avisos } */
-  function armarDatos(meses) {
+  function armarDatos(meses, entregas) {
     const avisos = [];
     const porClave = new Map();
     Object.keys(meses || {}).map(Number).sort((a, b) => a - b).forEach((mes) => {
-      consolidarMes(meses[mes], avisos, nombreMes(mes) + ':').forEach((lotes, clave) => {
+      consolidarMes(meses[mes], avisos, nombreMes(mes) + ':', entregas && entregas[mes]).forEach((lotes, clave) => {
         if (!porClave.has(clave)) porClave.set(clave, { lotes: new Map(), meses: new Map() });
         const info = porClave.get(clave);
         const filas = new Map();
@@ -222,7 +275,8 @@
     let bl = detectarBloques(ws);
     const faltan = bl.meses.map((b, i) => {
       const filas = info && info.meses.get(b.mes);
-      return { i, extra: Math.max(0, (filas ? filas.size : 0) - b.capacidad) };
+      let n = 0; if (filas) filas.forEach((f) => { n += (f.filas || [f]).length; });
+      return { i, extra: Math.max(0, n - b.capacidad) };
     }).filter((x) => x.extra > 0).sort((a, b) => b.i - a.i);
     faltan.forEach(({ i, extra }) => { ampliarMes(ws, bl.meses[i], extra); resumen.renglonesAgregados += extra; bl = detectarBloques(ws); });
 
@@ -240,20 +294,28 @@
       const idx = (b.mes - 1) % 3;
       const q = trimestreDe(b.mes) - 1;
       const filasMes = info && info.meses.get(b.mes);
-      const orden = (info ? info.lotes : []).filter((l) => filasMes && filasMes.has(l));
+      const orden = [];      // renglones del mes: un lote puede ocupar varios (existencia anterior + una por entrega con fecha)
+      (info ? info.lotes : []).filter((l) => filasMes && filasMes.has(l)).forEach((l) => {
+        const g = filasMes.get(l);
+        (g.filas || [g]).forEach((fr) => orden.push({ lote: l, g, fr }));
+      });
       const suma = { D: 0, E: 0, G: 0, ap: 0, oper: 0, rf: 0, T: 0, apA: 0, apB: 0 };
       const cm = colsMes(idx);
       for (let k = 0; k < b.capacidad; k++) {
         const r = b.ini + k;
-        const lote = orden[k];
-        const f = lote ? filasMes.get(lote) : null;
+        const it = orden[k];
+        const lote = it ? it.lote : null;
+        const f = it ? it.fr : null;
         // limpia lo que haya (la plantilla viene vacía; así una hoja ya llena no arrastra datos viejos)
         for (let c = 1; c <= K.ultima; c++) { const cel = ws.getCell(r, c); if (cel.value !== null && cel.value !== undefined) cel.value = null; }
         if (f) {
           ws.getCell(r, K.C).value = lote;
           if (f.frascos) ws.getCell(r, K.D).value = f.frascos;
           if (f.E) ws.getCell(r, K.E).value = f.E;
-          const cad = fecha(f.caducidad); if (cad) ws.getCell(r, K.F).value = cad;
+          const cad = fecha(it.g.caducidad); if (cad) ws.getCell(r, K.F).value = cad;
+          const rec = fecha(f.fecha);
+          if (rec) { const ca = ws.getCell(r, K.A); ca.value = rec; ca.numFmt = 'dd/mm/yyyy'; }
+          if (f.entrega != null) ws.getCell(r, K.B).value = f.entrega;
           if (f.G) ws.getCell(r, K.G).value = f.G;
           if (K.dividida) {
             if (f.apA) ws.getCell(r, cm.ap[0]).value = f.apA;
@@ -262,8 +324,9 @@
           if (f.oper) ws.getCell(r, cm.oper).value = f.oper;
           if (f.rf) ws.getCell(r, cm.rf).value = f.rf;
           const notas = [];
-          if (f.arfFinal > 0.005) notas.push(`A.R.F. en dictamen al cierre: ${f.arfFinal} dosis`);
-          if (f.canjeFinal > 0.005) notas.push(`En canje al cierre: ${f.canjeFinal} dosis`);
+          if (f.primera && it.g.arfFinal > 0.005) notas.push(`A.R.F. en dictamen al cierre: ${it.g.arfFinal} dosis`);
+          if (f.primera && it.g.canjeFinal > 0.005) notas.push(`En canje al cierre: ${it.g.canjeFinal} dosis`);
+          if (!f.fecha && f.G > 0 && f.E === 0 && (it.g.filas || []).length > 1) notas.push('Existencia anterior (sin fecha de recepción)');
           if (notas.length) ws.getCell(r, K.obs).value = notas.join(' · ');
         }
         const v = f || { G: 0, E: 0, frascos: 0, apA: 0, apB: 0, ap: 0, oper: 0, rf: 0, T: 0 };
@@ -376,9 +439,9 @@
    * Arma el libro de UNA unidad o de un municipio (consolidado).
    *   wb: libro ya cargado de la plantilla · meses: { mes: renglones normalizados[] }
    */
-  function construirLibro({ wb, nombre, meses, responsable, supervisor, anio }) {
+  function construirLibro({ wb, nombre, meses, responsable, supervisor, anio, entregas }) {
     if (Number(anio || ANIO_PLANTILLA) !== ANIO_PLANTILLA) throw new Error(`La plantilla de conciliación es de ${ANIO_PLANTILLA}.`);
-    const { porClave, avisos } = armarDatos(meses);
+    const { porClave, avisos } = armarDatos(meses, entregas);
     quitarHojasAuxiliares(wb);
     const resumen = { hojasConDatos: [], sinHoja: [], avisos, renglonesAgregados: 0, meses: Object.keys(meses || {}).map(Number).sort((a, b) => a - b) };
     const hojaPorNombre = new Map(wb.worksheets.map((w) => [w.name.trim(), w]));
@@ -398,7 +461,7 @@
     return { wb, resumen };
   }
 
-  const nombreArchivoDe = (nombre, mesHasta) => `CONCILIACION_BIOLOGICO_${ANIO_PLANTILLA}_${sinAcentos(nombre).replace(/\s/g, '_')}_hasta_${nombreMes(mesHasta)}.xlsx`;
+  const nombreArchivoDe = (nombre, mesHasta, trimestre) => `CONCILIACION_BIOLOGICO_${ANIO_PLANTILLA}_${sinAcentos(nombre).replace(/\s/g, '_')}_${trimestre ? 'TRIMESTRE_' + trimestre : 'hasta_' + nombreMes(mesHasta)}.xlsx`;
 
   // ---------------------------------------------------------------------------------------------------------------
   // 3) DATOS: BIOVAC -> renglones normalizados (navegador)
@@ -438,7 +501,7 @@
     const ids = unidades.map((u) => u.id);
     const meses = {}, estados = {}, responsables = new Map(), porUnidad = new Map();
     for (let m = MES_INICIO; m <= mesHasta; m++) { meses[m] = []; estados[m] = { cerrados: 0, abiertos: 0 }; }
-    if (!ids.length || mesHasta < MES_INICIO) return { meses, estados, responsables, porUnidad };
+    if (!ids.length || mesHasta < MES_INICIO) return { meses, estados, responsables, porUnidad, entregas: {}, entregasPorUnidad: new Map() };
     const movs = [];
     for (let i = 0; i < ids.length; i += 60) {
       const parte = await traerTodo(() => db.from('biovac_movimientos')
@@ -466,7 +529,49 @@
         const pu = porUnidad.get(uid); (pu[mes] = pu[mes] || []).push(n);
       });
     }
-    return { meses, estados, responsables, porUnidad };
+    const ent = await cargarEntregas({ db, unidades, anio, mesHasta, catalogo });
+    return { meses, estados, responsables, porUnidad, entregas: ent.entregas, entregasPorUnidad: ent.porUnidad };
+  }
+
+
+  /**
+   * Entregas de Requisiciones a las unidades (de octubre a `mesHasta`): fecha de recepción, N° de entrega y frascos por lote.
+   * Devuelve { entregas: { mes: [...] }, porUnidad: Map unidadId -> { mes: [...] } }. Si no se puede leer (permisos, red), vacío:
+   * el libro sale igual, sin fechas de recepción.
+   */
+  async function cargarEntregas({ db, unidades, anio, mesHasta, catalogo }) {
+    const vacio = { entregas: {}, porUnidad: new Map() };
+    for (let m = MES_INICIO; m <= mesHasta; m++) vacio.entregas[m] = [];
+    try {
+      const clues = [...new Set(unidades.map((u) => u.clues).filter((c) => c && !String(c).startsWith('JS1-')))];
+      if (!clues.length || mesHasta < MES_INICIO) return vacio;
+      const ru = [];
+      for (let i = 0; i < clues.length; i += 60) ru.push(...await traerTodo(() => db.from('requi_unidades').select('id, clues').in('clues', clues.slice(i, i + 60)).order('id')));
+      const unidadDeRequi = new Map();
+      ru.forEach((x) => { const u = unidades.find((y) => y.clues === x.clues); if (u) unidadDeRequi.set(x.id, u.id); });
+      if (!unidadDeRequi.size) return vacio;
+      const reqs = await traerTodo(() => db.from('requi_requisiciones').select('id, mes, entrega, fecha_envio, pedido_fecha').eq('anio', anio).gte('mes', MES_INICIO).lte('mes', mesHasta).order('id'));
+      if (!reqs.length) return vacio;
+      const reqPorId = new Map(reqs.map((r) => [r.id, r]));
+      const idsReq = reqs.map((r) => r.id), idsRu = [...unidadDeRequi.keys()];
+      for (let i = 0; i < idsReq.length; i += 40) {
+        const dist = await traerTodo(() => db.from('requi_distribucion_unidad')
+          .select('requisicion_id, unidad_id, cantidad, requi_lotes ( numero_lote ), requi_catalogo_biologicos ( biovac_biologico_id )')
+          .in('requisicion_id', idsReq.slice(i, i + 40)).in('unidad_id', idsRu).gt('cantidad', 0).order('requisicion_id'));
+        dist.forEach((d) => {
+          const rq = reqPorId.get(d.requisicion_id);
+          const lote = String((d.requi_lotes && d.requi_lotes.numero_lote) || '').trim().toUpperCase();
+          const cat = catalogo && catalogo.get(d.requi_catalogo_biologicos && d.requi_catalogo_biologicos.biovac_biologico_id);
+          const uid = unidadDeRequi.get(d.unidad_id);
+          if (!rq || !lote || lote === 'POR DEFINIR' || !cat || !uid) return;
+          const e = { clave: cat.clave, lote, fecha: String(rq.fecha_envio || rq.pedido_fecha || '').slice(0, 10) || null, entrega: rq.entrega == null ? null : Number(rq.entrega), frascos: num(d.cantidad) };
+          vacio.entregas[rq.mes].push(e);
+          if (!vacio.porUnidad.has(uid)) vacio.porUnidad.set(uid, {});
+          const pu = vacio.porUnidad.get(uid); (pu[rq.mes] = pu[rq.mes] || []).push(e);
+        });
+      }
+    } catch (e) { console.warn('[Conciliación] sin fechas de recepción (no se leyeron las entregas):', e); }
+    return vacio;
   }
 
   async function cargarPlantilla() {
@@ -498,27 +603,27 @@
    * ámbito: 'unidad' (unidades=[u]) · 'municipio' (unidades = todas las del municipio, se suman).
    * Devuelve { buffer, nombreArchivo, resumen, avisosMeses }.
    */
-  async function armarLibroDesde({ abrirPlantilla, etiqueta, meses, estados, responsable, supervisor, anio, mesHasta }) {
+  async function armarLibroDesde({ abrirPlantilla, etiqueta, meses, entregas, estados, responsable, supervisor, anio, mesHasta, trimestre }) {
     const wb = await abrirPlantilla();
-    const { resumen } = construirLibro({ wb, nombre: etiqueta, meses, responsable: responsable || '', supervisor: supervisor || '', anio });
+    const { resumen } = construirLibro({ wb, nombre: etiqueta, meses, entregas, responsable: responsable || '', supervisor: supervisor || '', anio });
     const buffer = await wb.xlsx.writeBuffer();
-    return { buffer, nombreArchivo: nombreArchivoDe(etiqueta, mesHasta), resumen, avisosMeses: avisosDeMeses(estados, mesHasta) };
+    return { buffer, nombreArchivo: nombreArchivoDe(etiqueta, mesHasta, trimestre), resumen, avisosMeses: avisosDeMeses(estados, mesHasta) };
   }
 
-  async function exportarLibro({ db, abrirPlantilla, catalogo, unidades, etiqueta, anio, mesHasta, supervisor, responsable }) {
-    const { meses, estados, responsables } = await cargarMeses({ db, unidades, anio, mesHasta, catalogo });
+  async function exportarLibro({ db, abrirPlantilla, catalogo, unidades, etiqueta, anio, mesHasta, trimestre, supervisor, responsable }) {
+    const { meses, estados, responsables, entregas } = await cargarMeses({ db, unidades, anio, mesHasta, catalogo });
     const resp = responsable || (unidades.length === 1 ? (responsables.get(unidades[0].id) || '') : '');
-    return armarLibroDesde({ abrirPlantilla, etiqueta, meses, estados, responsable: resp, supervisor, anio, mesHasta });
+    return armarLibroDesde({ abrirPlantilla, etiqueta, meses, entregas, estados, responsable: resp, supervisor, anio, mesHasta, trimestre });
   }
 
   /**
    * Un libro por unidad (solo las que tienen movimiento desde octubre), dentro de un ZIP. Los datos se leen UNA vez para todas.
    * Devuelve { blob, nombreArchivo, unidades: [{nombre, archivo}], sinDatos: [nombre], avisos }.
    */
-  async function exportarMasivo({ db, abrirPlantilla, catalogo, unidades, etiqueta, anio, mesHasta, supervisor, JSZipLib, alProgreso }) {
+  async function exportarMasivo({ db, abrirPlantilla, catalogo, unidades, etiqueta, anio, mesHasta, trimestre, supervisor, JSZipLib, alProgreso }) {
     const Z = JSZipLib || root.JSZip;
     if (!Z) throw new Error('No cargó la librería para armar el ZIP.');
-    const { estados, responsables, porUnidad } = await cargarMeses({ db, unidades, anio, mesHasta, catalogo });
+    const { estados, responsables, porUnidad, entregasPorUnidad } = await cargarMeses({ db, unidades, anio, mesHasta, catalogo });
     const zip = new Z();
     const salida = { unidades: [], sinDatos: [], avisos: [], avisosMeses: avisosDeMeses(estados, mesHasta) };
     const usados = new Set();
@@ -530,7 +635,7 @@
       if (alProgreso) alProgreso(i + 1, lista.length, u.nombre);
       const meses = {};
       for (let m = MES_INICIO; m <= mesHasta; m++) meses[m] = datos[m] || [];
-      const r = await armarLibroDesde({ abrirPlantilla, etiqueta: u.nombre, meses, estados: {}, responsable: responsables.get(u.id) || '', supervisor, anio, mesHasta });
+      const r = await armarLibroDesde({ abrirPlantilla, etiqueta: u.nombre, meses, entregas: (entregasPorUnidad && entregasPorUnidad.get(u.id)) || {}, estados: {}, responsable: responsables.get(u.id) || '', supervisor, anio, mesHasta, trimestre });
       let archivo = `${sinAcentos(u.clues || '')}_${r.nombreArchivo}`.replace(/^_/, '');
       while (usados.has(archivo)) archivo = '2_' + archivo;
       usados.add(archivo);
@@ -540,7 +645,7 @@
     }
     if (!salida.unidades.length) throw new Error('Ninguna unidad tiene Movimiento de Biológico en el periodo.');
     salida.blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-    salida.nombreArchivo = `CONCILIACION_BIOLOGICO_${ANIO_PLANTILLA}_${sinAcentos(etiqueta).replace(/\s/g, '_')}_unidades_hasta_${nombreMes(mesHasta)}.zip`;
+    salida.nombreArchivo = `CONCILIACION_BIOLOGICO_${ANIO_PLANTILLA}_${sinAcentos(etiqueta).replace(/\s/g, '_')}_unidades_${trimestre ? 'TRIMESTRE_' + trimestre : 'hasta_' + nombreMes(mesHasta)}.zip`;
     return salida;
   }
 
@@ -558,14 +663,13 @@
     const aviso = (t, tipo) => { if (typeof root.toast === 'function') root.toast(t, tipo); else console.log('[Conciliación]', t); };
     let ocupado = false, abierta = null;
 
-    function mesPorDefecto() {
-      const sel = Number((document.getElementById('selMes') || {}).value);
-      const anio = Number((document.getElementById('selAnio') || {}).value);
-      if (anio === ANIO_PLANTILLA && sel >= MES_INICIO) return sel;
+    /** Trimestres que ya empezaron y tienen datos posibles (SIREVAQ captura desde octubre de 2026). */
+    function trimestresDisponibles() {
       const hoy = new Date();
-      if (hoy.getFullYear() === ANIO_PLANTILLA) return Math.min(12, Math.max(MES_INICIO, hoy.getMonth() + 1));
-      return 12;
+      const mesTope = hoy.getFullYear() > ANIO_PLANTILLA ? 12 : (hoy.getFullYear() === ANIO_PLANTILLA ? hoy.getMonth() + 1 : 0);
+      return [1, 2, 3, 4].filter((q) => q * 3 >= MES_INICIO && q * 3 - 2 <= mesTope);
     }
+    const ETIQUETA_TRIM = { 1: '1.er trimestre (enero a marzo)', 2: '2.º trimestre (abril a junio)', 3: '3.er trimestre (julio a septiembre)', 4: '4.º trimestre (octubre a diciembre)' };
 
     function descargarBlob(blob, nombre) {
       const url = URL.createObjectURL(blob);
@@ -630,16 +734,18 @@
       const municipios = [...porMunicipio.keys()].sort((a, b) => nombreMunicipio(a).localeCompare(nombreMunicipio(b), 'es'));
       if (!reales.length) { aviso('No hay unidades con Movimiento para exportar.', 'warn'); return; }
       const soloUnidad = rol === 'UNIDAD' || reales.length === 1;
-      const mes0 = opciones.mes >= MES_INICIO ? Number(opciones.mes) : mesPorDefecto();
+      const trims = trimestresDisponibles();
+      if (!trims.length) { aviso('La conciliación de biológico empieza con el 4.º trimestre de 2026 (octubre).', 'warn'); return; }
+      const q0 = (() => { const q = opciones.mes ? trimestreDe(opciones.mes) : trimestreDe(new Date().getMonth() + 1); return trims.includes(q) ? q : trims[trims.length - 1]; })();
 
       const fondo = document.createElement('div');
       fondo.className = 'conc-fondo';
       fondo.innerHTML = `
         <div class="conc-ventana" role="dialog" aria-modal="true" aria-labelledby="concTitulo">
           <h2 id="concTitulo">Conciliación de biológico ${ANIO_PLANTILLA}</h2>
-          <p>Formato trimestral por lote, en dosis, acumulado del año. Sale de lo capturado en el Movimiento de Biológico (desde octubre de ${ANIO_PLANTILLA}); los meses anteriores quedan vacíos para pegar lo que ya entregaste.</p>
-          <label class="conc-campo">Acumulado hasta
-            <select id="concMes">${MESES.map((n, i) => (i + 1 >= MES_INICIO ? `<option value="${i + 1}"${i + 1 === mes0 ? ' selected' : ''}>${n[0] + n.slice(1).toLowerCase()} ${ANIO_PLANTILLA}</option>` : '')).join('')}</select>
+          <p>Formato trimestral por lote, en dosis. Sale de lo capturado en el Movimiento de Biológico y de las entregas de Requisiciones (desde octubre de ${ANIO_PLANTILLA}); lo anterior queda vacío para pegar lo que ya entregaste.</p>
+          <label class="conc-campo">Trimestre
+            <select id="concTrim">${trims.map((q) => `<option value="${q}"${q === q0 ? ' selected' : ''}>${ETIQUETA_TRIM[q]} ${ANIO_PLANTILLA}</option>`).join('')}</select>
           </label>
           ${soloUnidad ? '' : `
           <fieldset><legend>¿Qué quieres descargar?</legend>
@@ -711,7 +817,8 @@
         ocupado = true;
         const btn = $('concDescargar'); btn.disabled = true; $('concCerrar').disabled = true;
         try {
-          const mesHasta = Number($('concMes').value);
+          const trimestre = Number($('concTrim').value);
+          const mesHasta = trimestre * 3;
           const a = ambito();
           const sup = (rol === 'MUNICIPAL' && typeof root.nombrePersonaDe === 'function') ? (root.nombrePersonaDe(e.perfil) || '') : '';
           poner('Leyendo el Movimiento de Biológico…');
@@ -726,7 +833,7 @@
             unidades = unidadesDelMunicipio(todas, mun);
             etiqueta = a === 'municipio' ? `MUNICIPIO DE ${nombreMunicipio(mun).toUpperCase()}` : nombreMunicipio(mun);
           }
-          const base = { db, abrirPlantilla, catalogo, unidades, etiqueta, anio: ANIO_PLANTILLA, mesHasta, supervisor: sup };
+          const base = { db, abrirPlantilla, catalogo, unidades, etiqueta, anio: ANIO_PLANTILLA, mesHasta, trimestre, supervisor: sup };
           let avisos = [], exito = '';
           if (a === 'masivo') {
             const JSZipLib = await cargarJSZip();
@@ -767,7 +874,7 @@
       const c = document.createElement('div');
       c.id = 'conciliacionBiologicoCard'; c.className = 'jur-entregable';
       c.innerHTML = `<b>Conciliación de biológico ${ANIO_PLANTILLA}</b>
-        <small>Formato trimestral por lote y en dosis, acumulado del año: por unidad, por municipio (suma de sus unidades) o un ZIP con un libro por unidad.</small>
+        <small>Formato trimestral por lote y en dosis, por trimestre: por unidad, por municipio (suma de sus unidades) o un ZIP con un libro por unidad.</small>
         <div class="jur-ent-acciones"><button type="button" class="btn-secundario btn-mini" id="btnConciliacionCard"><span class="material-symbols-rounded" aria-hidden="true">inventory_2</span> Descargar conciliación</button></div>`;
       lista.appendChild(c);
       c.querySelector('button').addEventListener('click', (ev) => abrirVentana(ev.currentTarget));
@@ -785,7 +892,7 @@
   return {
     ANIO_PLANTILLA, MES_INICIO, MESES, HOJA_DE, SPLIT, PLANTILLA_URL,
     normalizarRenglonDb, consolidarMes, armarDatos, columnasDe, detectarBloques, llenarHoja, llenarEncabezado,
-    construirLibro, cargarCatalogo, cargarMeses, cargarPlantilla, unidadesDelMunicipio, exportarLibro, exportarMasivo, armarLibroDesde,
+    construirLibro, cargarCatalogo, cargarMeses, cargarEntregas, repartirEnFilas, cargarPlantilla, unidadesDelMunicipio, exportarLibro, exportarMasivo, armarLibroDesde,
     avisosDeMeses, nombreArchivoDe, sinAcentos, pintar: () => interfaz.pintar(), abrirVentana: (origen, opciones) => interfaz.abrirVentana(origen, opciones), interfaz
   };
 });

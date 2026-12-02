@@ -29,6 +29,7 @@ function dbSimulada({ unidades, movimientos, renglones, catalogo }) {
         select() { return q; },
         eq(c, v) { filtros.push((f) => f[c] === v); return q; },
         gte(c, v) { filtros.push((f) => f[c] >= v); return q; },
+        gt(c, v) { filtros.push((f) => f[c] > v); return q; },
         lte(c, v) { filtros.push((f) => f[c] <= v); return q; },
         in(c, v) { filtros.push((f) => v.includes(f[c])); return q; },
         order() { return q; },
@@ -109,4 +110,53 @@ test('Lectura paginada: más de 1000 renglones en un mes se leen completos', asy
   const db = dbSimulada({ unidades, movimientos, renglones, catalogo });
   const { meses } = await C.cargarMeses({ db, unidades, anio: 2026, mesHasta: 10, catalogo: await C.cargarCatalogo(db) });
   expect(meses[10].length).toBe(1500);
+});
+
+test('Fechas de recepción: cada entrega de Requisiciones lleva su renglón; la existencia anterior queda sin fecha (PEPS)', async () => {
+  const catalogo = [{ id: 'b-sr', clave: 'SR', dosis_por_frasco: 10 }];
+  const unidades = [{ id: 'u1', nombre: 'LOMAS', clues: 'QTSSA002982', municipio: 'QUERETARO', activo: true }];
+  const movimientos = [{ id: 'm1', unidad_id: 'u1', anio: 2026, mes: 11, estado: 'CERRADO', responsable_elaboracion: '' }];
+  const renglones = [{ id: 1, movimiento_id: 'm1', categoria: 'NORMAL', existencia_anterior_frascos: 5, recibido_frascos: 10, aplicadas_a: 80, aplicadas_b: 0, desechadas_a: 0, desechadas_b: 0, existencia_final_frascos: 7,
+    biovac_lotes: { numero_lote: 'L1', caducidad: '2027-05-01', dosis_por_frasco_override: null, biologico_id: 'b-sr' } }];
+  const db = dbSimulada({ unidades, movimientos, renglones, catalogo });
+  const tablas = {
+    requi_unidades: [{ id: 'ru1', clues: 'QTSSA002982' }],
+    requi_requisiciones: [
+      { id: 'q1', anio: 2026, mes: 11, entrega: 1, fecha_envio: '2026-11-03', pedido_fecha: null },
+      { id: 'q2', anio: 2026, mes: 11, entrega: 2, fecha_envio: null, pedido_fecha: '2026-11-20' }
+    ],
+    requi_distribucion_unidad: [
+      { requisicion_id: 'q1', unidad_id: 'ru1', cantidad: 4, requi_lotes: { numero_lote: 'l1' }, requi_catalogo_biologicos: { biovac_biologico_id: 'b-sr' } },
+      { requisicion_id: 'q2', unidad_id: 'ru1', cantidad: 6, requi_lotes: { numero_lote: 'L1' }, requi_catalogo_biologicos: { biovac_biologico_id: 'b-sr' } }
+    ]
+  };
+  const base = db.from.bind(db);
+  const dbFull = { from(n) { if (!tablas[n]) return base(n);
+    const filtros = []; const q = { select() { return q; }, eq(c, v) { filtros.push((f) => f[c] === v); return q; }, gte(c, v) { filtros.push((f) => f[c] >= v); return q; },
+      lte(c, v) { filtros.push((f) => f[c] <= v); return q; }, gt(c, v) { filtros.push((f) => f[c] > v); return q; }, in(c, v) { filtros.push((f) => v.includes(f[c])); return q; }, order() { return q; },
+      range(d, h) { return Promise.resolve({ data: tablas[n].filter((f) => filtros.every((fn) => fn(f))).slice(d, h + 1), error: null }); } }; return q; } };
+  const cat = await C.cargarCatalogo(dbFull);
+  const r = await C.exportarLibro({ db: dbFull, abrirPlantilla: async () => abrir(), catalogo: cat, unidades, etiqueta: 'LOMAS', anio: 2026, mesHasta: 11 });
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(r.buffer);
+  const sr = wb.getWorksheet('SR');
+  const filas = { filas: filasMes(sr, 11), b: C.detectarBloques(sr).meses.find((m) => m.mes === 11) };
+  expect(filas.filas.length).toBe(3);   // anterior (sin fecha) + entrega 1 + entrega 2
+  const [a, e1, e2] = filas.filas.map((f) => f.r);
+  expect([val(sr.getCell(a, 1)), val(sr.getCell(a, 2)), n(sr.getCell(a, 7)), n(sr.getCell(a, 11)), n(sr.getCell(a, 20))]).toEqual([null, null, 50, 50, 0]);   // PEPS: 80 aplicadas = 50 anteriores + 30 de la entrega 1
+  expect(new Date(val(sr.getCell(e1, 1))).toISOString().slice(0, 10)).toBe('2026-11-03');
+  expect([n(sr.getCell(e1, 2)), n(sr.getCell(e1, 4)), n(sr.getCell(e1, 5)), n(sr.getCell(e1, 11)), n(sr.getCell(e1, 20))]).toEqual([1, 4, 40, 30, 10]);
+  expect(new Date(val(sr.getCell(e2, 1))).toISOString().slice(0, 10)).toBe('2026-11-20');
+  expect([n(sr.getCell(e2, 2)), n(sr.getCell(e2, 5)), n(sr.getCell(e2, 20))]).toEqual([2, 60, 60]);
+  // el total del mes cuadra con BIOVAC (7 frascos = 70 dosis)
+  expect(n(sr.getCell(filas.b.total, 20))).toBe(70);
+  expect(n(sr.getCell(filas.b.total, 11))).toBe(80);
+});
+
+test('Fechas de recepción: si las entregas no suman lo recibido en BIOVAC, un solo renglón sin fecha y un aviso', async () => {
+  const f = { G: 0, frascos: 10, E: 100, apA: 0, apB: 0, ap: 0, oper: 0, rf: 0, T: 100 };
+  const avisos = [];
+  const filas = C.repartirEnFilas(f, [{ fecha: '2026-11-03', entrega: 1, frascos: 4 }], false, avisos, 'X');
+  expect(filas.length).toBe(1);
+  expect(filas[0].fecha).toBeNull();
+  expect(avisos.length).toBe(1);
 });

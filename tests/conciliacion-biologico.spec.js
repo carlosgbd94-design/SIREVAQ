@@ -47,7 +47,7 @@ test('SR (multidosis 10): frascos -> dosis, pérdida en operación y existencia 
   expect(n(ws.getCell(r, 15))).toBe(96);
   expect(n(ws.getCell(r, 19))).toBe(0);               // red de frío
   expect(n(ws.getCell(r, 20))).toBe(230);             // existencia final
-  // fecha de recepción, nº de entrega: vacíos; caducidad desde BIOVAC (no se teclea)
+  // sin datos de entrega: fecha de recepción y nº de entrega vacíos; caducidad desde BIOVAC (no se teclea)
   expect(val(ws.getCell(r, 1))).toBeNull();
   expect(val(ws.getCell(r, 2))).toBeNull();
   expect(new Date(val(ws.getCell(r, 6))).toISOString().slice(0, 10)).toBe('2027-06-01');

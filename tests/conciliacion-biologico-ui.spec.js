@@ -24,6 +24,7 @@ async function abrir(page, rol) {
 }
 
 test('MUNICIPAL: la ventana es un diálogo, se abre con el municipio elegido y se cierra sola al descargar', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-30T12:00:00'));
   await abrir(page, 'MUNICIPAL');
   await page.evaluate(() => {
     estado.perfil = { rol: 'MUNICIPAL', usuario: 'muni', nombre: 'Laura', apellido_paterno: 'Soto', apellido_materno: 'Ruiz', municipios_allowed: ['QUERETARO'] };
@@ -34,8 +35,11 @@ test('MUNICIPAL: la ventana es un diálogo, se abre con el municipio elegido y s
   await expect(dialogo).toBeVisible();
   // opciones: unidad, municipio completo, un libro por unidad; el mes parte en octubre y no hay meses anteriores
   await expect(dialogo.getByRole('radio')).toHaveCount(3);
-  const meses = await dialogo.locator('#concMes option').allTextContents();
-  expect(meses.map((m) => m.split(' ')[0])).toEqual(['Octubre', 'Noviembre', 'Diciembre']);
+  // solo por trimestre: con datos desde octubre de 2026 existe únicamente el 4.º
+  const trims = await dialogo.locator('#concTrim option').allTextContents();
+  expect(trims.length).toBe(1);
+  expect(trims[0]).toContain('4.º trimestre');
+  await expect(dialogo.locator('#concMes')).toHaveCount(0);
   // la lista de unidades no incluye la fila JS1- del municipio
   const unidades = await dialogo.locator('#concUni option').allTextContents();
   expect(unidades.length).toBe(4);
@@ -50,7 +54,7 @@ test('MUNICIPAL: la ventana es un diálogo, se abre con el municipio elegido y s
   await expect(dialogo).toBeVisible();
   const [descarga] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), dialogo.locator('#concDescargar').click()]);
   await expect(dialogo).toHaveCount(0);        // al terminar la ventana se cierra sola
-  expect(descarga.suggestedFilename()).toMatch(/^CONCILIACION_BIOLOGICO_2026_.*_hasta_.*\.xlsx$/);
+  expect(descarga.suggestedFilename()).toMatch(/^CONCILIACION_BIOLOGICO_2026_.*_TRIMESTRE_4\.xlsx$/);
   const ruta = await descarga.path();
   const wb = new ExcelJS.Workbook(); await wb.xlsx.readFile(ruta);
   const nombres = wb.worksheets.map((w) => w.name.trim());
@@ -87,4 +91,22 @@ test('UNIDAD: solo ve su unidad (sin elegir municipio) y no aparece el selector 
   await expect(dialogo).toBeVisible();
   await expect(dialogo.getByRole('radio')).toHaveCount(0);
   await expect(dialogo.locator('#concMun')).toHaveCount(0);
+});
+
+test('UNIDAD: «Exportar» del SIS ofrece la conciliación de biológico por trimestre', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-30T12:00:00'));
+  await abrir(page, 'UNIDAD');
+  await page.evaluate(() => {
+    estado.perfil = { rol: 'UNIDAD', usuario: 'alfa', nombre: 'Ana', apellido_paterno: 'Lopez', clues: 'QTSSA000001' };
+    const b = document.getElementById('btnExportarSISCompleto'); b.style.display = ''; b.disabled = false;
+    document.getElementById('toggleSeccionUnidad').style.display = 'flex';
+  });
+  await page.evaluate(() => document.getElementById('btnExportarSISCompleto').click());
+  const op = page.locator('#menuExportarSIS [data-exp="conciliacion"]');
+  await expect(op).toBeVisible();
+  await op.click();
+  const dialogo = page.getByRole('dialog', { name: /Conciliación de biológico 2026/ });
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo.locator('#concTrim option')).toHaveCount(1);
+  await expect(dialogo.getByRole('radio')).toHaveCount(0);
 });

@@ -33,3 +33,4 @@ Regla universal (pedida el 2026-12-02): todo listado de unidades (pantalla, sele
 por CLUES, no por nombre. Si el listado agrupa por municipio, se conserva el orden de municipios y dentro de cada uno va por
 CLUES; si agrupa por urgencia o estatus, dentro de cada grupo va por CLUES. En consultas: `.order('clues')`; en memoria:
 `String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad))`.
+Excepción: los rankings (p. ej. cobertura de menor a mayor en Indicadores RDA) conservan su orden por valor.
