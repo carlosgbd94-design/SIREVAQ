@@ -17533,3 +17533,8 @@ th.text-slate-500, #panelINFLUENZAADMIN .vac-seg .vac-btn:not(.activo) { color: 
 .nav-tab.active .rf-ico .rf-m{animation:rfMerc .9s cubic-bezier(.2,.7,.2,1) both}
 @keyframes rfMerc{from{stroke-dashoffset:9}to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){.nav-tab.active .rf-ico .rf-m{animation:none}}
+
+/* Pestaña Zonas: mapa en verde lima al activarse, con un pequeño rebote */
+.nav-tab.active[onclick*="'ZONAS'"] .material-symbols-rounded{color:#65a30d;animation:zonasPin .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes zonasPin{0%{transform:translateY(-6px) scale(1)}60%{transform:translateY(1px) scale(1.15)}100%{transform:translateY(0) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.nav-tab.active[onclick*="'ZONAS'"] .material-symbols-rounded{animation:none}}

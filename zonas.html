@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Zonas por colonia · SIREVAQ</title>
+<script>try{if(localStorage.getItem('sirevaq-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css">
+<link rel="stylesheet" href="vendor/leaflet-draw-1.0.4/leaflet.draw.css">
+<link rel="stylesheet" href="zonas.css?v=10">
+</head>
+<body>
+<div class="loading" id="cargando" role="status">Cargando el mapa y las colonias de tu unidad…</div>
+<div class="wrap" id="app" hidden>
+  <header class="topbar">
+    <a class="volver" href="index.html?zonas=1" id="volver" title="Volver a SIREVAQ">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Volver a SIREVAQ</span></a>
+    <div class="marca" aria-hidden="true">
+      <img src="assets/logo_nuevo.png" alt="" width="34" height="34">
+      <i class="raya"></i>
+      <div><b>SIREVAQ</b><small>Jurisdicción Sanitaria 1</small></div>
+    </div>
+    <span class="sp"></span>
+    <span class="tag" id="rolTag" hidden></span>
+    <label class="sr" for="uni">Unidad</label>
+    <select id="uni"></select>
+    <details class="mas" id="mas">
+      <summary class="btn sec" aria-label="Más opciones">Más <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="menu">
+        <button type="button" id="lista">Descargar la lista de colonias (CSV)</button>
+        <button type="button" id="csv">Descargar la población estimada (CSV)</button>
+        <button type="button" id="exp">Descargar lo dibujado (GeoJSON)</button>
+        <button type="button" id="clr" class="peligro">Quitar todo lo dibujado en esta unidad</button>
+      </div>
+    </details>
+    <button class="iconbtn" id="theme" aria-label="Cambiar tema claro u oscuro" title="Tema">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg></button>
+  </header>
+  <div class="titulo">
+    <span class="kick">Zonas por colonia</span>
+    <h1>Marca dónde queda cada colonia que atiende tu unidad</h1>
+  </div>
+  
+  <div class="main">
+    <section class="card mapcard" aria-label="Mapa">
+      <div class="maphint" id="maphint" role="status" aria-live="polite"></div>
+      <div class="mapwrap"><div class="modo" id="modo" hidden role="region" aria-label="Qué hacer con la colonia elegida"></div><div id="map" role="application" aria-label="Mapa de la unidad"></div></div>
+      <ul class="clave" aria-label="Claves del mapa">
+        <li><svg viewBox="0 0 22 18" aria-hidden="true"><rect x="2" y="3" width="18" height="12" rx="2" fill="#7c3aed" fill-opacity=".28" stroke="#7c3aed" stroke-width="2.4"/></svg>Lista</li>
+        <li><svg viewBox="0 0 22 18" aria-hidden="true"><rect x="2" y="3" width="18" height="12" rx="2" fill="#0ea5e9" fill-opacity=".16" stroke="#0284c7" stroke-width="2" stroke-dasharray="4 3"/></svg>Borrador</li>
+        <li><svg viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="9" r="6" fill="#d99a0b" stroke="#fff" stroke-width="2"/></svg>Por dibujar</li>
+        <li><svg viewBox="0 0 22 18" aria-hidden="true"><rect x="2" y="3" width="18" height="12" rx="2" fill="#0f9d8a" fill-opacity=".28" stroke="#0f9d8a" stroke-width="2"/></svg>Comunidad</li>
+        <li><svg viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="9" r="6" fill="currentColor" stroke="#94a3b8" stroke-width="2.5"/></svg>Tu unidad</li>
+      </ul>
+      <details class="capas">
+        <summary>Qué significa cada cosa y capas del mapa</summary>
+        <ul class="leyenda">
+          <li><b>Lista</b> (contorno de color, línea continua): colonia ya marcada. Es la que cuenta para la población de tu unidad.</li>
+          <li><b>Borrador</b> (línea punteada): contorno calculado. Tú decides si se parece a la colonia real.</li>
+          <li><b>Por dibujar</b> (punto naranja): solo se sabe cerca de dónde está.</li>
+          <li><b>Comunidad</b> (verde azulado): tiene su límite oficial de INEGI. No hay que dibujarla.</li>
+          <li><b>Puntos grises</b>: otras unidades de salud y, al acercar, manzanas habitadas.</li>
+        </ul>
+        <div class="leg">
+          <label><input type="checkbox" id="vMz" checked> Manzanas (al acercar)</label>
+          <label><input type="checkbox" id="vAgeb"> Bordes de AGEB (zonas del censo)</label>
+          <label><input type="checkbox" id="vUni" checked> Otras unidades de salud</label>
+        </div>
+      </details>
+    </section>
+
+    <div class="side">
+      <section class="hero2" id="guia" aria-label="Avance de tu unidad">
+        <span class="kick">Colonias de tu unidad</span>
+        <h2 id="gT"></h2>
+        <div class="cuenta">
+          <div class="c-ok"><b id="nOk">0</b><span>listas</span></div>
+          <div class="c-conf"><b id="nConf">0</b><span>con borrador por revisar</span></div>
+          <div class="c-dib"><b id="nDib">0</b><span>por dibujar</span></div>
+        </div>
+        <div class="bar" aria-hidden="true"><i class="ok" id="bOk"></i><i class="rev" id="bRev"></i></div>
+        <p id="gP"></p>
+      </section>
+
+      <details class="card queEs" id="queEs" open>
+        <summary>¿Qué es esto y qué tengo que hacer?</summary>
+        <div class="cuerpo">
+          <div><h4>La lista de colonias</h4>
+            <p>La Jurisdicción Sanitaria I publicó en 2025 la <b>microrregionalización operativa</b>: una lista oficial que dice <b>qué comunidades y colonias atiende cada unidad de salud</b>. Esa lista solo trae nombres, no dice dónde queda cada colonia. En esta pantalla aparece la lista de tu unidad.</p></div>
+          <div><h4>Para qué sirve marcarlas</h4>
+            <p>Con la colonia puesta en el mapa se calcula cuántos niños de <b>menos de 1 año, 1 año y 4 años</b> le tocan a tu unidad. Sin eso, la población de toda la ciudad se reparte entre las unidades sin saber cuál atiende qué. Cada colonia que marques hace la meta más justa.</p></div>
+          <div><h4>Cómo se hace</h4>
+            <ol class="pasos3">
+              <li><span><b>Elige una colonia</b> de la lista (o toca su contorno o punto en el mapa).</span></li>
+              <li><span>Si trae <b>borrador</b>, mira el contorno punteado en el mapa. Si se parece a la colonia real, pulsa <b>Sí, confirmar</b>. Si no, pulsa <b>No, la dibujo yo</b>.</span></li>
+              <li><span>Si no trae borrador, pulsa <b>Empezar a dibujar</b>, haz clic en cada esquina de la colonia y pulsa <b>Terminar</b>.</span></li>
+            </ol></div>
+          <p class="nota">No hay botón de guardar: todo queda guardado solo. No tienes que terminar todas hoy; lo que marques ya cuenta.</p>
+        </div>
+      </details>
+
+      <section class="card accion" id="accion" aria-live="polite"></section>
+
+      <section class="card" id="listaCard" aria-label="Lista de colonias">
+        <div class="filtros" id="chips" role="group" aria-label="Filtrar la lista"></div>
+        <input type="search" id="buscar" placeholder="Buscar colonia…" aria-label="Buscar colonia" autocomplete="off">
+        <div class="lst" id="lst"></div>
+        <div class="extra" id="extra"></div>
+      </section>
+
+      <details class="card" id="pobCard">
+        <summary>Población estimada de la unidad (opcional)</summary>
+        <p class="nota">Se calcula con la población oficial 2026 sin seguridad social y la lista de colonias. Se afina conforme marcas colonias.</p>
+        <div class="grid2" id="tiles"></div>
+        <div class="tw"><table id="tabla"><thead><tr><th>Zona</th><th>&lt;1 año</th><th>1 año</th><th>4 años</th></tr></thead><tbody></tbody></table></div>
+        <div class="seg" id="sW" aria-label="Cómo se reparte dentro de la ciudad"></div>
+        <p class="nota" id="tot"></p>
+      </details>
+    </div>
+  </div>
+</div>
+
+<div class="sync" id="sync" role="status" aria-live="polite"></div>
+<dialog id="dlg" class="dlg"></dialog>
+
+<script defer src="vendor/supabase-js-2.117.2.js"></script>
+<script defer src="vendor/leaflet-1.9.4/leaflet.js"></script>
+<script defer src="vendor/leaflet-draw-1.0.4/leaflet.draw.js"></script>
+<script defer src="zonas_mapa.js?v=11"></script>
+</body>
+</html>

@@ -5390,6 +5390,20 @@ function ensureRedFrio() {
   return true;
 }
 
+// Zonas por colonia (zonas_panel.js): qué comunidades y colonias le tocan a cada unidad; el mapa para delimitarlas es zonas.html
+function ensureZonas() {
+  if (!window.ZonasPanel) return false;
+  if (!window.__zonasInit) {
+    window.ZonasPanel.init({
+      getClient: () => window.supabase,
+      getUser: () => USER,
+      toast: (msg, kind) => showToast(msg, kind !== "bad", kind === "bad" ? "bad" : "good")
+    });
+    window.__zonasInit = true;
+  }
+  return true;
+}
+
 window.openRedFrio = function () {
   if (!ensureRedFrio()) {
     showToast("No se pudo cargar el diagnóstico de red de frío. Recarga la página.", false, "bad");
@@ -11737,9 +11751,33 @@ let _deepLinkDesdeSIS = (() => {
   try { return /[?&]captura=/i.test(window.location.search) && sessionStorage.getItem("sirevaq_desde_sis") === "1"; } catch (_) { return false; }
 })();   // true solo si se llegó con ?captura=… desde el SINBA-SIS
 
+// Regreso desde zonas.html (botón «Volver a SIREVAQ»): index.html?zonas=1 abre directo la pestaña Zonas.
+// Se lee una sola vez y se respeta unos segundos porque el arranque llama a esta función más de una vez.
+let _deepLinkZonas;
+let _deepLinkZonasHasta = 0;
+function volverAZonasPendiente() {
+  if (_deepLinkZonas === undefined) {
+    try { _deepLinkZonas = /[?&]zonas=1/.test(window.location.search); } catch (_) { _deepLinkZonas = false; }
+    _deepLinkZonasHasta = Date.now() + 20000;
+    if (_deepLinkZonas) {
+      try { window.history.replaceState(null, "", window.location.pathname + window.location.hash); } catch (_) { /* cosmético */ }
+    }
+  }
+  return _deepLinkZonas && Date.now() < _deepLinkZonasHasta;
+}
+
 function activateDefaultMainForRole() {
   const role = String((USER && USER.rol) || "").trim().toUpperCase();
   if (!role) return;
+
+  if (volverAZonasPendiente()) {
+    if (role === "UNIDAD") { AppState.opsTab = ""; activateUnidadTab("ZONAS"); return; }
+    if (["ADMIN", "JURISDICCIONAL", "VISUALIZADOR_JURISDICCIONAL", "MUNICIPAL", "CARAVANAS"].includes(role)) {
+      activateMain("CAP");
+      activateOpsTab("ZONAS");
+      return;
+    }
+  }
 
   if (role === "UNIDAD") {
     AppState.opsTab = ""; // Reset to force activateUnidadTab to run
@@ -15396,7 +15434,8 @@ function setLoggedInUI(user, status) {
 
 
 
-  if ($("panelCAP")) $("panelCAP").style.display = isUnidad ? "block" : "none";
+  // «Captura de Reportes» solo se muestra si la unidad está en la pestaña Captura (si volvió a Zonas, Red de frío o Indicadores se queda oculto)
+  if ($("panelCAP")) $("panelCAP").style.display = (isUnidad && (!AppState.mainTab || AppState.mainTab === "CAP" || AppState.mainTab === "WELCOME")) ? "block" : "none";
   const canSeeLotes = (isAdmin || isJurisdiccional); // VISUALIZADOR_JURISDICCIONAL does NOT see lotes
   const canSeeAdminCenter = isAdmin;
   const canSeeNotifsCenter = (isAdmin || isJurisdiccional || isMunicipal || isCaravanas); // VISUALIZADOR_JURISDICCIONAL does NOT compose/see Avisos
@@ -15712,6 +15751,13 @@ function activateMain(tab) {
     const ver = (tab === "REDFRIO" && AppState.rol === "UNIDAD");
     pRedFrioU.classList.toggle("hidden", !ver);
     pRedFrioU.style.setProperty("display", ver ? "block" : "none", ver ? "" : "important");
+  }
+
+  const pZonasU = document.getElementById("panelZONASUNIDAD");
+  if (pZonasU) {
+    const ver = (tab === "ZONAS" && AppState.rol === "UNIDAD");
+    pZonasU.classList.toggle("hidden", !ver);
+    pZonasU.style.setProperty("display", ver ? "block" : "none", ver ? "" : "important");
   }
 
   if (pWelcome) pWelcome.style.display = (tab === "WELCOME") ? "block" : "none";
@@ -16161,6 +16207,7 @@ window.activateOpsTab = function (tab) {
       "NOTIFICATIONS": "tabOPS_NOTIFS",
       "CALENDARIO": "tabOPS_CALENDARIO",
       "REDFRIO": "tabOPS_REDFRIO",
+      "ZONAS": "tabOPS_ZONAS",
       "SECURITY": "tabOPS_ADMIN",
       "PARAMS": "tabOPS_PARAMS",
       "JERINGAS": "tabOPS_JERINGAS"
@@ -16188,6 +16235,7 @@ window.activateOpsTab = function (tab) {
     "NOTIFICATIONS": "panelNOTIFS",
     "CALENDARIO": "panelCALENDARIO",
     "REDFRIO": "panelREDFRIO",
+    "ZONAS": "panelZONAS",
     "SECURITY": "panelADMIN",
     "PARAMS": "panelADMIN",
     "JERINGAS": "panelADMIN"
@@ -16297,6 +16345,9 @@ window.activateOpsTab = function (tab) {
   if (tab === "REDFRIO") {
     if (ensureRedFrio()) window.RedFrio.mount(document.getElementById("panelREDFRIO"));
   }
+  if (tab === "ZONAS") {
+    if (ensureZonas()) window.ZonasPanel.mount(document.getElementById("panelZONAS"));
+  }
   if (tab === "NOTIFICATIONS") {
     if (AppState.rol !== "UNIDAD" && typeof initNotificationCenter === 'function') {
       initNotificationCenter().catch(err => console.error("initNotificationCenter error:", err));
@@ -16316,7 +16367,7 @@ function activateUnidadTab(tab) {
   const container = document.querySelector('#panelUnidadOpsTabs .nav-container');
   if (container) {
     container.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
-    let targetId = (tab === "RDA") ? "tabUNIDAD_RDA" : (tab === "REDFRIO") ? "tabUNIDAD_REDFRIO" : "tabUNIDAD_CAPTURE";
+    let targetId = (tab === "RDA") ? "tabUNIDAD_RDA" : (tab === "REDFRIO") ? "tabUNIDAD_REDFRIO" : (tab === "ZONAS") ? "tabUNIDAD_ZONAS" : "tabUNIDAD_CAPTURE";
     const btn = document.getElementById(targetId);
     if (btn) btn.classList.add('active');
     if (typeof syncTabGroupIndicator === 'function') syncTabGroupIndicator('#panelUnidadOpsTabs .nav-container');
@@ -16332,6 +16383,9 @@ function activateUnidadTab(tab) {
   } else if (tab === "REDFRIO") {
     activateMain("REDFRIO");
     if (ensureRedFrio()) window.RedFrio.mount(document.getElementById("panelREDFRIOUNIDAD"));
+  } else if (tab === "ZONAS") {
+    activateMain("ZONAS");
+    if (ensureZonas()) window.ZonasPanel.mount(document.getElementById("panelZONASUNIDAD"));
   }
 }
 window.activateUnidadTab = activateUnidadTab;

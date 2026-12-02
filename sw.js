@@ -4,7 +4,7 @@
  * Versión: 2026.4
  */
 
-const CACHE_NAME = 'js1-reportes-v2026-363';
+const CACHE_NAME = 'js1-reportes-v2026-373';
 
 // IMPORTANTE: index.html YA NO carga main.js/rda_ui.js/etc. sueltos -- desde que existe
 // build-bundle.js carga dist/bundle-head.js y dist/bundle-body.js (empaquetados). Antes
@@ -58,6 +58,11 @@ const STATIC_ASSETS = [
   './red_frio_export.js',
   './red_frio.js',
   './Formatos/red_frio_plantilla.xlsx',
+  './zonas_panel.js',
+  './zonas.html',
+  './zonas.css',
+  './zonas_mapa.js',
+  './assets/zonas/resumen.json',
   './site.webmanifest',
   './favicon.svg',
   './assets/logo_nuevo.png',
@@ -152,7 +157,9 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     // Estrategia: Network First → Caché como respaldo
-    fetch(event.request)
+    // Las páginas (y los datos de Zonas, que no llevan ?v=) se revalidan siempre con el servidor: si no, el navegador
+    // puede devolver de su caché una copia vieja de una dirección como zonas.html?u=… o index.html?zonas=1
+    fetch(event.request, (event.request.mode === 'navigate' || url.pathname.includes('/assets/zonas/')) ? { cache: 'no-cache' } : undefined)
       .then((networkResponse) => {
         // Si la red responde bien, actualizar caché y devolver respuesta
         if (networkResponse && networkResponse.ok) {

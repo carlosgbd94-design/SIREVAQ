@@ -32,6 +32,7 @@ const GROUP_HEAD = [
   'red_frio_campos.js', // Diagnóstico de red de frío: campos y reglas (antes que export y panel)
   'red_frio_export.js',
   'red_frio.js',
+  'zonas_panel.js', // panel Zonas: comunidades y colonias de cada unidad (el mapa es zonas.html)
   'desabasto_center.js', // antes que main.js: main.js usa window.DesabastoCenter al cargar
   'pinol_ruta.js', // armador de la ruta de Pinol; main.js lo usa solo al operar, no al cargar
   'main.js',

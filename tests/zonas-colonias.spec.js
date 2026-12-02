@@ -1,0 +1,296 @@
+// ZONAS POR COLONIA: datos estáticos (JSON válidos y completos), panel «Zonas» por rol y página zonas.html
+// (permisos, guardado en la tabla zonas_colonias y botón de volver) con una base simulada.
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
+
+test.setTimeout(60000);
+const RAIZ = path.join(__dirname, '..');
+const leerJson = (f) => JSON.parse(fs.readFileSync(path.join(RAIZ, 'assets', 'zonas', f), 'utf8'));
+const PEDRO = 'QTSSA001863';   // Pedro Escobedo: 159 colonias del ERO y 1 comunidad
+
+// Base simulada: perfiles, unidades y zonas_colonias, con registro de escrituras.
+const FAKE_SUPABASE = `(function(){
+  const perfil = window.__perfil, filas = (window.__filas || []).slice(), unidades = window.__unidades || [];
+  window.__w = [];
+  function q(tabla){
+    const st = { f: {}, op: 'select', filas: null, ids: null };
+    const api = {
+      select(){ return api; }, order(){ return api; }, limit(){ return api; }, range(){ return api; },
+      eq(k, v){ st.f[k] = v; return api; },
+      in(k, v){ st.in = [k, v]; return api; },
+      upsert(rows){ st.op = 'upsert'; st.filas = rows; return api; },
+      delete(){ st.op = 'delete'; return api; },
+      maybeSingle(){ return Promise.resolve({ data: tabla === 'perfiles' ? perfil : null, error: null }); },
+      then(res, rej){
+        let out;
+        if (st.op === 'upsert') { window.__w.push(['upsert', st.filas]); st.filas.forEach(r => { const i = filas.findIndex(x => x.id === r.id); if (i >= 0) filas[i] = Object.assign(filas[i], r); else filas.push(r); }); out = { data: null, error: null }; }
+        else if (st.op === 'delete') { window.__w.push(['delete', st.in && st.in[1]]); (st.in ? st.in[1] : []).forEach(id => { const i = filas.findIndex(x => x.id === id); if (i >= 0) filas.splice(i, 1); }); out = { data: null, error: null }; }
+        else if (tabla === 'unidades') { out = { data: unidades.filter(u => !st.in || st.in[1].includes(u.clues)), error: null }; }
+        else if (tabla === 'zonas_colonias') { out = { data: filas.filter(r => !st.f.clues || r.clues === st.f.clues), error: null }; }
+        else out = { data: [], error: null };
+        return Promise.resolve(out).then(res, rej);
+      },
+    };
+    return api;
+  }
+  window.__db = { auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: 'u1' } } } }) }, from: q };
+  window.supabase = { createClient: () => window.__db };
+})();`;
+
+async function prepararPagina(page, perfil, { filas = [], unidades = [] } = {}) {
+  await page.route('**/vendor/supabase-js-2.117.2.js', (route) => route.fulfill({ contentType: 'application/javascript', body: FAKE_SUPABASE }));
+  await page.addInitScript((d) => { window.__perfil = d.perfil; window.__filas = d.filas; window.__unidades = d.unidades; }, { perfil, filas, unidades });
+}
+const PERFIL = (rol, extra) => ({ id: 'u1', usuario: 'prueba', rol, activo: 'SI', clues: null, municipio: null, municipio_asignado: null, municipios_allowed: null, ...extra });
+
+test.describe('datos estáticos', () => {
+  test('los JSON son válidos (sin NaN) y consistentes entre sí', () => {
+    const resumen = leerJson('resumen.json'), ero = leerJson('ero.json'), dib = leerJson('dibujo.json');
+    const claves = Object.keys(resumen);
+    expect(claves.length).toBe(68);
+    const enDibujo = new Set(dib.unidades.map((u) => u.clues));
+    for (const cl of claves) {
+      expect(enDibujo.has(cl), cl).toBe(true);
+      expect(ero.unidades[cl], cl).toBeTruthy();
+      expect(resumen[cl].k.length).toBe(ero.unidades[cl].colonias.length);
+      expect(resumen[cl].c.length).toBe(ero.unidades[cl].filas.length);
+      for (const [n, est] of resumen[cl].k) { expect(n).toBeTruthy(); expect(['b', 'a', 'p', 'n']).toContain(est); }
+    }
+    const total = claves.reduce((a, c) => a + resumen[c].k.length, 0);
+    expect(total).toBe(972);
+  });
+
+  test('el caso de Pedro Escobedo coincide con lo que se explicó a la unidad', () => {
+    const r = leerJson('resumen.json')[PEDRO];
+    expect(r.u).toBe('Pedro Escobedo');
+    expect(r.k.length).toBe(159);
+    expect(r.c.filter((x) => x[2] !== 'U').length).toBe(1);
+  });
+});
+
+test.describe('panel «Zonas» en SIREVAQ', () => {
+  async function abrir(page, usuario, opciones = {}) {
+    await page.goto('/zonas.css');
+    await page.evaluate(() => { document.body.innerHTML = '<div id="host"></div>'; });
+    await page.evaluate((d) => { window.__filas = d.filas; window.__unidades = d.unidades; window.__perfil = null; }, { filas: opciones.filas || [], unidades: opciones.unidades || [] });
+    await page.evaluate(FAKE_SUPABASE);
+    await page.addScriptTag({ path: path.join(RAIZ, 'zonas_panel.js') });
+    await page.evaluate((u) => {
+      window.__toasts = [];
+      window.ZonasPanel.init({ getClient: () => window.supabase.createClient(), getUser: () => u, toast: (m, k) => window.__toasts.push([m, k]) });
+      window.ZonasPanel.mount(document.getElementById('host'));
+    }, usuario);
+  }
+  const dentro = (page, sel) => page.locator('#host').locator(sel);
+
+  test('UNIDAD ve directo su ficha, sin lista de otras unidades, con lo ya delimitado', async ({ page }) => {
+    const fila = { clues: PEDRO, nombre: '2 de Abril', ero: '2 de Abril', ok: false, src: 'denue' };
+    await abrir(page, { rol: 'UNIDAD', clues: PEDRO }, { filas: [fila] });
+    await expect(dentro(page, 'h2')).toHaveText('Pedro Escobedo');
+    await expect(dentro(page, '.back')).toHaveCount(0);
+    await expect(dentro(page, '.tile >> nth=1')).toContainText('159');          // colonias del ERO
+    await expect(dentro(page, '.tile >> nth=2 >> b')).toHaveText('0');           // listas (el borrador sin confirmar no cuenta)
+    await expect(dentro(page, '.item:has-text("2 de Abril") .chip')).toContainText('Revisar borrador');
+    await expect(dentro(page, 'button >> text=Abrir mapa y marcar colonias')).toBeVisible();
+  });
+
+  test('confirmada cuenta como confirmada y por delimitar baja', async ({ page }) => {
+    const fila = { clues: PEDRO, nombre: '2 de Abril', ero: '2 de Abril', ok: true, src: 'denue' };
+    await abrir(page, { rol: 'UNIDAD', clues: PEDRO }, { filas: [fila] });
+    await expect(dentro(page, '.item:has-text("2 de Abril") .chip')).toHaveText('Lista');
+    await expect(dentro(page, '.bar')).toHaveAttribute('aria-label', '1% de las colonias listas');
+  });
+
+  test('MUNICIPAL ve solo las unidades de su municipio y puede abrir una ficha y volver', async ({ page }) => {
+    const resumen = leerJson('resumen.json');
+    const marques = Object.keys(resumen).filter((c) => resumen[c].m === 'Marques');
+    const unidades = Object.keys(resumen).map((c) => ({ clues: c, municipio: resumen[c].m.toUpperCase() }));
+    await abrir(page, { rol: 'MUNICIPAL', municipio_asignado: 'MARQUES' }, { unidades });
+    await expect(dentro(page, '.lista .row:not(.cab2)')).toHaveCount(marques.length);
+    await dentro(page, '.lista .row:not(.cab2) >> nth=0').click();
+    await expect(dentro(page, '.back')).toBeVisible();
+    await dentro(page, '.back button').click();
+    await expect(dentro(page, '.lista .row:not(.cab2)')).toHaveCount(marques.length);
+  });
+
+  test('VISUALIZADOR ve todas las unidades y el botón dice «Ver el mapa»', async ({ page }) => {
+    await abrir(page, { rol: 'VISUALIZADOR_JURISDICCIONAL' });
+    await expect(dentro(page, '.lista .row:not(.cab2)')).toHaveCount(68);
+    await expect(dentro(page, 'button >> text=Ver el mapa')).toBeVisible();
+    const resumen = leerJson('resumen.json');
+    const conPedro = Object.values(resumen).filter((r) => r.u.toLowerCase().includes('pedro')).length;
+    await dentro(page, 'input[type=search]').fill('pedro');
+    await expect(dentro(page, '.lista .row:not(.cab2)')).toHaveCount(conPedro);
+  });
+});
+
+test.describe('página zonas.html', () => {
+  test('UNIDAD: solo su unidad; revisa un borrador, lo confirma y lo quita; ve qué hacer con una por dibujar', async ({ page }) => {
+    await prepararPagina(page, PERFIL('UNIDAD', { clues: PEDRO }));
+    await page.goto('/zonas.html?u=QTSSA012923');   // intenta abrir otra unidad: se ignora
+    await expect(page.locator('#app')).toBeVisible();
+    await expect(page.locator('#uni option')).toHaveCount(1);
+    await expect(page.locator('#uni')).toBeDisabled();
+    await expect(page.locator('#uni')).toHaveValue(PEDRO);
+    await expect(page.locator('#rolTag')).toHaveText('Unidad');
+    await expect(page.locator('#volver')).toHaveAttribute('href', 'index.html?zonas=1');
+    await expect(page.locator('#accion h3')).toHaveText('Elige una colonia');
+    await expect(page.locator('#gP')).toContainText('de 159 colonias listas');
+    // borrador: se revisa y se confirma
+    await page.locator('.filtro[data-f=conf]').click();
+    await page.locator('.fila >> nth=0').click();
+    await expect(page.locator('#accion h3')).toContainText('Revisa');
+    await page.locator('[data-act=conf]').click();
+    await expect.poll(() => page.evaluate(() => window.__w.length)).toBe(1);
+    const w = await page.evaluate(() => window.__w[0]);
+    expect(w[0]).toBe('upsert');
+    expect(w[1][0].clues).toBe(PEDRO);
+    expect(w[1][0].src).toBe('denue');
+    expect(w[1][0].ok).toBe(true);
+    expect(w[1][0].geom.rings.length).toBeGreaterThan(0);
+    await expect(page.locator('#sync')).toHaveText('Guardado en SIREVAQ');
+    await expect(page.locator('#accion h3')).toContainText('está lista');
+    await expect(page.locator('#gP')).toContainText('1 de 159');
+    await expect(page.locator('#modo [data-act=ajustar]')).toBeVisible();   // una sola parte: se ajusta sin recargar
+    // la quita
+    await page.locator('[data-act=quitar]').click();
+    await page.locator('#dlg .btn.peligro').click();
+    await expect.poll(() => page.evaluate(() => window.__w.length)).toBe(2);
+    expect(await page.evaluate(() => window.__w[1][0])).toBe('delete');
+    // una por dibujar: se explica y se puede empezar y cancelar
+    await page.locator('.filtro[data-f=dib]').click();
+    await page.locator('.fila >> nth=0').click();
+    await expect(page.locator('#accion h3')).toContainText('Dibuja');
+    await page.locator('[data-act=dib]').click();
+    await expect(page.locator('#accion h3')).toContainText('Dibujando');
+    await page.locator('[data-act=cancelar]').click();
+    await expect(page.locator('#accion h3')).toContainText('Dibuja');
+  });
+
+  test('VISUALIZADOR: ve todas las unidades pero no puede dibujar, confirmar ni borrar', async ({ page }) => {
+    await prepararPagina(page, PERFIL('VISUALIZADOR_JURISDICCIONAL'));
+    await page.goto('/zonas.html?u=' + PEDRO);
+    await expect(page.locator('#app')).toBeVisible();
+    await expect(page.locator('#uni option')).toHaveCount(68);
+    await expect(page.locator('#rolTag')).toContainText('solo consulta');
+    await expect(page.locator('body')).toHaveClass(/ro/);
+    await page.locator('.filtro[data-f=conf]').click();
+    await page.locator('.fila >> nth=0').click();
+    await expect(page.locator('#accion h3')).toContainText('Revisa');
+    await expect(page.locator('[data-act]')).toHaveCount(0);
+    await expect(page.locator('.leaflet-draw')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__w.length)).toBe(0);
+  });
+
+  const abrirUnidad = async (page, filas) => {
+    await prepararPagina(page, PERFIL('UNIDAD', { clues: PEDRO }), { filas });
+    await page.goto('/zonas.html?u=' + PEDRO);
+    await expect(page.locator('#app')).toBeVisible();
+  };
+  const fila = (page, nombre) => page.locator('.fila', { has: page.locator('.nom', { hasText: new RegExp('^' + nombre) }) }).first();
+  const clicsMapa = async (page, puntos) => {
+    await page.waitForTimeout(900);   // termina el desplazamiento y el zoom
+    const c = await page.locator('#map').boundingBox();
+    for (const [fx, fy] of puntos) { await page.mouse.click(c.x + c.width * fx, c.y + c.height * fy); await page.waitForTimeout(250); }
+  };
+
+  test('nombres parecidos son colonias distintas y se avisa cuando comparten borrador', async ({ page }) => {
+    await abrirUnidad(page, [{ clues: PEDRO, id: 'x1', nombre: 'La Cruz', ero: 'La Cruz', ok: true, src: 'denue', geom: { rings: [[[20.59, -100.39], [20.592, -100.39], [20.592, -100.388]]] } }]);
+    await page.locator('#buscar').fill('la cruz');
+    await expect(fila(page, 'La Cruz').locator('.est')).toHaveText('Lista');
+    await expect(fila(page, 'Barrio La Cruz').locator('.est')).not.toHaveText('Lista');
+    await expect(page.locator('#gP')).toContainText('1 de 159');
+    await fila(page, 'Barrio La Cruz').click();
+    await expect(page.locator('#modo small')).toContainText('mismo contorno');
+  });
+
+  test('confirmar de golpe no incluye los borradores repetidos y pide confirmación en la propia página', async ({ page }) => {
+    await abrirUnidad(page, []);
+    const texto = await page.locator('[data-act=todos]').textContent();
+    const n = Number(texto.match(/\d+/)[0]);
+    expect(n).toBeLessThan(124);   // 124 borradores, menos los que comparten contorno
+    await page.locator('[data-act=todos]').click();
+    await page.locator('#dlg button[value=no]').click();
+    expect(await page.evaluate(() => window.__w.length)).toBe(0);
+    await page.locator('[data-act=todos]').click();
+    await page.locator('#dlg button[value=si]').click();
+    await expect(page.locator('#sync')).toHaveText('Guardado en SIREVAQ');
+    expect(await page.evaluate(() => window.__w[0][1].length)).toBe(n);
+  });
+
+  test('dibujar con «Terminar», ajustar el contorno y quitar un punto', async ({ page }) => {
+    const errores = []; page.on('pageerror', (e) => errores.push(e.message));
+    await abrirUnidad(page, []);
+    await page.locator('.filtro[data-f=dib]').click();
+    await page.locator('.fila >> nth=0').click();
+    const nombre = (await page.locator('.fila.on .nom').textContent()).trim();
+    await page.locator('[data-act=dib]').click();
+    await clicsMapa(page, [[0.3, 0.25], [0.7, 0.25]]);
+    await page.locator('[data-act=terminar]').click();
+    await expect(page.locator('#sync')).toContainText('tres puntos');
+    await clicsMapa(page, [[0.7, 0.5], [0.4, 0.55]]);
+    await page.locator('[data-act=deshacer]').click();
+    await page.locator('[data-act=terminar]').click();
+    await expect(page.locator('#accion h3')).toContainText('está lista');
+    await expect.poll(() => page.evaluate(() => window.__w.length)).toBe(1);
+    const guardada = await page.evaluate(() => window.__w[0][1][0]);
+    expect(guardada.ero).toBe(nombre);
+    expect(guardada.geom.rings[0].length).toBe(3);
+    await page.locator('[data-act=ajustar]').click();
+    await expect(page.locator('#modo .kick')).toHaveText('Modo ajuste');
+    await expect(page.locator('.leaflet-editing-icon').first()).toBeVisible();
+    await page.waitForTimeout(700);
+    const p = await page.locator('.leaflet-editing-icon').first().boundingBox();
+    await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(p.x - 30, p.y - 20, { steps: 8 });
+    await page.mouse.up();
+    await page.locator('[data-act=guardarAjuste]').click();
+    await expect.poll(() => page.evaluate(() => window.__w.length)).toBe(2);
+    expect(await page.evaluate(() => window.__w[1][1][0].geom.rings[0])).not.toEqual(guardada.geom.rings[0]);
+    await expect(page.locator('.leaflet-editing-icon')).toHaveCount(0);
+    expect(errores).toEqual([]);
+  });
+
+  test('lo que se marca mientras se está guardando también llega a la base', async ({ page }) => {
+    await abrirUnidad(page, []);
+    await page.evaluate(() => {   // la primera subida tarda
+      const orig = window.__db.from.bind(window.__db); let primera = true;
+      window.__db.from = (t) => {
+        const q = orig(t); const up = q.upsert;
+        q.upsert = (rows) => {
+          const r = up(rows);
+          if (primera) { primera = false; const then = r.then; r.then = (a, b) => new Promise((ok) => setTimeout(ok, 1500)).then(() => then.call(r, a, b)); }
+          return r;
+        };
+        return q;
+      };
+    });
+    await page.locator('.filtro[data-f=conf]').click();
+    await page.locator('.fila >> nth=0').click();
+    await page.locator('[data-act=conf]').click();
+    await page.waitForTimeout(900);   // la primera subida va en camino
+    await page.locator('#modo [data-act=sig]').click();
+    await page.locator('#modo [data-act=conf]').click();
+    await expect(page.locator('#sync')).toHaveText('Guardado en SIREVAQ', { timeout: 8000 });
+    const subidas = await page.evaluate(() => window.__w.flatMap((w) => w[1].map((r) => r.ero)));
+    expect(new Set(subidas).size).toBe(2);
+  });
+
+  test('en teléfono, al elegir una colonia se ven el mapa y sus botones, sin desborde', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 780 });
+    await abrirUnidad(page, []);
+    await page.locator('.filtro[data-f=conf]').click();
+    await page.locator('.fila >> nth=0').click();
+    await expect(page.locator('#modo [data-act=conf]')).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  test('sin sesión regresa a SIREVAQ', async ({ page }) => {
+    await page.route('**/vendor/supabase-js-2.117.2.js', (route) => route.fulfill({ contentType: 'application/javascript',
+      body: 'window.supabase={createClient:()=>({auth:{getSession:()=>Promise.resolve({data:{session:null}})}})};' }));
+    await page.goto('/zonas.html');
+    await expect(page).toHaveURL(/index\.html/);
+  });
+});
