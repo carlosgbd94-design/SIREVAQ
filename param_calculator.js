@@ -192,7 +192,7 @@ window.spmLoadAllData = async function() {
             .select('clues, unidad, municipio')
             .eq('activo', 'SI')
             .order('municipio')
-            .order('unidad');
+            .order('clues');
 
         if (window._spmUserMunis !== null && window._spmUserMunis.length > 0) {
             queryUnits = queryUnits.in('municipio', window._spmUserMunis);
@@ -796,7 +796,7 @@ window.spmRenderProyeccionPreview = function(changes, meta) {
     const chip = (n) => `<span class="spm-pr-conf spm-pr-conf--${n}">${n === 'alta' ? 'Alta' : n === 'media' ? 'Media' : 'Baja'}</span>`;
     const orden = { baja: 0, media: 1, alta: 2 };
     const filas = changes.map((c, i) => ({ c, i })).sort((a, b) =>
-        String(a.c.municipio).localeCompare(String(b.c.municipio), 'es') || String(a.c.unidad).localeCompare(String(b.c.unidad), 'es')
+        String(a.c.municipio).localeCompare(String(b.c.municipio), 'es') || String(a.c.clues || a.c.unidad).localeCompare(String(b.c.clues || b.c.unidad))
         || orden[a.c.proy.confianza.nivel] - orden[b.c.proy.confianza.nivel]);
     const rows = filas.map(({ c, i }) => {
         const p = c.proy;
@@ -1269,7 +1269,7 @@ window.spmLoadSugerenciasPendientes = async function() {
             .select('*')
             .order('tipo_cambio')
             .order('municipio')
-            .order('unidad')
+            .order('clues')
             .order('biologico');
         if (error) throw error;
 
@@ -1381,7 +1381,7 @@ window.spmRenderSugerenciasModal = function(rows) {
     };
 
     const html = Object.keys(byMuni).sort().map(muni => {
-        const unidades = Object.keys(byMuni[muni]).sort().map(u => `
+        const unidades = Object.keys(byMuni[muni]).sort((x, y) => String(byMuni[muni][x][0].clues || x).localeCompare(String(byMuni[muni][y][0].clues || y))).map(u => `
             <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:10px 16px 4px; margin-bottom:10px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding-bottom:6px;">
                     <span style="font-weight:800; color:#0f172a; font-size:13.5px;">${escapeHtml(u)}</span>

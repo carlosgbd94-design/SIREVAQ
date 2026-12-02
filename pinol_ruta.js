@@ -72,7 +72,7 @@
       if (esCritica(a) !== esCritica(b)) return esCritica(a) ? -1 : 1;
       const ea = esperaDias(a, hoy) || 0, eb = esperaDias(b, hoy) || 0;
       if (ea !== eb) return eb - ea;
-      return norm(a.unidad).localeCompare(norm(b.unidad));
+      return norm(a.clues || a.unidad).localeCompare(norm(b.clues || b.unidad));
     });
   }
 

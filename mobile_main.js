@@ -2232,10 +2232,10 @@
                             </div>
                         </div>
                         <div class="swipe-content p-4 flex flex-col gap-2.5 swipe-hint-anim ${isUnread ? 'bg-white' : 'bg-transparent'}">
-                            <div class="flex items-center justify-between gap-2 border-b border-slate-100/50 pb-2">
-                                <div class="flex items-center gap-2 overflow-hidden">
+                            <div class="flex justify-between gap-2 border-b border-slate-100/50 pb-2" style="flex-direction:column;align-items:flex-start;">
+                                <div class="flex items-center gap-2" style="max-width:100%;min-width:0;">
                                     ${unreadDot}
-                                    <span class="text-xs font-black tracking-tight truncate ${isUnread ? 'text-slate-900' : 'text-slate-600'}">${escHtml(notif.title) || 'Alerta'}</span>
+                                    <span class="text-xs font-black tracking-tight ${isUnread ? 'text-slate-900' : 'text-slate-600'}" style="min-width:0;overflow-wrap:anywhere;line-height:1.35;">${escHtml(notif.title) || 'Alerta'}</span>
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
                                     ${typeBadge}
@@ -2495,7 +2495,7 @@
     const openBCGDirectorio = async () => {
         try {
             const [resUnits, resApertura] = await Promise.all([
-                supabaseClient.from('unidades').select('clues, unidad, municipio').eq('activo', 'SI').order('municipio').order('unidad'),
+                supabaseClient.from('unidades').select('clues, unidad, municipio').eq('activo', 'SI').order('municipio').order('clues'),
                 supabaseClient.from('unidades_bcg_apertura').select('*')
             ]);
 

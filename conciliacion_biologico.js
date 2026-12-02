@@ -522,7 +522,7 @@
     const zip = new Z();
     const salida = { unidades: [], sinDatos: [], avisos: [], avisosMeses: avisosDeMeses(estados, mesHasta) };
     const usados = new Set();
-    const lista = unidades.slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+    const lista = unidades.slice().sort((a, b) => String(a.clues || a.nombre).localeCompare(String(b.clues || b.nombre)));
     for (let i = 0; i < lista.length; i++) {
       const u = lista[i];
       const datos = porUnidad.get(u.id);
@@ -607,7 +607,7 @@
     }
 
     async function unidadesVisibles(db) {
-      const filas = await traerTodo(() => db.from('biovac_unidades').select('id, nombre, clues, municipio, activo').eq('activo', true).order('nombre'));
+      const filas = await traerTodo(() => db.from('biovac_unidades').select('id, nombre, clues, municipio, activo').eq('activo', true).order('clues'));
       const e = est();
       const rol = rolActual();
       if (rol === 'UNIDAD' && e.perfil && e.perfil.clues) return filas.filter((u) => u.clues === e.perfil.clues);
@@ -667,7 +667,7 @@
 
       const llenarUnidades = () => {
         const sel = $('concUni'); if (!sel) return;
-        const lista = (porMunicipio.get($('concMun').value) || []).slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+        const lista = (porMunicipio.get($('concMun').value) || []).slice().sort((a, b) => String(a.clues || a.nombre).localeCompare(String(b.clues || b.nombre)));
         sel.innerHTML = lista.map((u) => `<option value="${esc(u.id)}">${esc(u.nombre)} (${esc(u.clues)})</option>`).join('');
       };
       const ambito = () => (soloUnidad ? 'unidad' : (fondo.querySelector('input[name="concAmbito"]:checked') || {}).value);

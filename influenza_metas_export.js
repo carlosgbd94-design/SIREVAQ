@@ -136,7 +136,7 @@
     const conocidas = new Set([...URBANAS_QRO, ...RURALES_QRO].map((c) => c.clues));
     // Unidades del catálogo que la plantilla no trae (también con meta, como todas).
     const extras = delMuni.filter((u) => !conocidas.has(u.clues) && tieneMetas(u))
-      .sort((a, b) => String(a.unidad).localeCompare(String(b.unidad)));
+      .sort((a, b) => String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad)));
     const esMovil = (u) => /^(UMME|FAM|CARAVANA|UNIDAD M)/.test(mayus(u.unidad));
     const aCol = (u) => ({ label: mayus(u.unidad), nombre: mayus(u.unidad), clues: u.clues });
     return {

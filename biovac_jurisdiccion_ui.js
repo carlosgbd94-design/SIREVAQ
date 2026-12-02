@@ -406,7 +406,7 @@ async function cargarConcentrado(opciones) {
 
   const [{ data: unidades, error: eU }, { data: validaciones, error: eV },
     { data: concentrado, error: eC }, { data: informes, error: eI }, { data: cfg }] = await Promise.all([
-    estado.db.from('biovac_unidades').select('*').eq('jurisdiccion_id', jurisdiccionId).eq('activo', true).order('nombre'),
+    estado.db.from('biovac_unidades').select('*').eq('jurisdiccion_id', jurisdiccionId).eq('activo', true).order('clues'),
     window.rpcPorBloques(estado.db, 'biovac_validar_concentrado', { p_jurisdiccion_id: jurisdiccionId, p_anio: anio, p_mes: mes }),
     window.rpcPorBloques(estado.db, 'biovac_concentrado_jurisdiccion', { p_jurisdiccion_id: jurisdiccionId, p_anio: anio, p_mes: mes, p_incluir_borrador: true }),
     estado.db.from('biovac_informes_jurisdiccionales').select('*').eq('jurisdiccion_id', jurisdiccionId).eq('anio', anio).eq('mes', mes).order('generado_en', { ascending: false }),

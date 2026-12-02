@@ -171,7 +171,7 @@
     });
     const activeCount = (arr) => arr.filter((u) => u.status === 'activa').length;
     return Array.from(map.entries())
-      .map(([k, arr]) => [k, arr.sort((a, b) => (a.status === b.status ? a.unidad.localeCompare(b.unidad, 'es') : a.status === 'activa' ? -1 : 1))])
+      .map(([k, arr]) => [k, arr.sort((a, b) => (a.status === b.status ? String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad)) : a.status === 'activa' ? -1 : 1))])
       .sort((a, b) => activeCount(b[1]) - activeCount(a[1]) || b[1].length - a[1].length || a[0].localeCompare(b[0], 'es'));
   }
 

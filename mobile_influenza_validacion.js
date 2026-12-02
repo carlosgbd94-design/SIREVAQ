@@ -135,7 +135,7 @@
     if (!S.camp) throw new Error("No hay una campaña de Influenza configurada.");
     S.semanas = generarSemanas(S.camp.fecha_inicio, S.camp.fecha_fin);
 
-    const { data: unis, error: e2 } = await db.from("unidades").select("clues, unidad, municipio").eq("activo", "SI").order("municipio").order("unidad");
+    const { data: unis, error: e2 } = await db.from("unidades").select("clues, unidad, municipio").eq("activo", "SI").order("municipio").order("clues");
     if (e2) throw e2;
     S.todasUnidades = unis || [];
     S.municipios = municipiosPermitidos(S.todasUnidades);

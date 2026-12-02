@@ -430,7 +430,7 @@
     } catch (e) { console.warn('[DiagnosticoUnidad] compromisos', e && e.message); return {}; }
   }
   async function listaUnidades() {
-    const { data, error } = await cfg.getClient().from('unidades_medicas').select('clues,nombre,municipio').order('nombre', { ascending: true });
+    const { data, error } = await cfg.getClient().from('unidades_medicas').select('clues,nombre,municipio').order('clues', { ascending: true });
     if (error) throw error;
     const hosp = ['QTSSA001740', 'QTSSA002901'];
     return (data || []).filter((u) => !hosp.includes(u.clues));

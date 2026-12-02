@@ -693,7 +693,7 @@
   function notaUnidadesArfCanje(categoria, entradas) {
     const num = (v) => String(Math.round((Number(v) || 0) * 100) / 100);
     const partes = (entradas || []).filter((e) => Number(e.fin) > 0.0001)
-      .sort((a, b) => String(a.unidad).localeCompare(String(b.unidad), 'es'))
+      .sort((a, b) => String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad)))
       .map((e) => `${num(e.fin)} de ${e.unidad}`);
     if (!partes.length) return '';
     return `${categoria === 'CANJE' ? 'Canje' : 'A.R.F.'}: ${partes.join(' · ')}`;
@@ -723,7 +723,7 @@
           if (!u || !r.biovac_lotes) return;
           const k = `${r.biovac_lotes.biologico_id}|${r.biovac_lotes.numero_lote}|${r.categoria}`;
           if (!porLote.has(k)) porLote.set(k, []);
-          porLote.get(k).push({ unidad: u.nombre, fin: r.existencia_final_frascos });
+          porLote.get(k).push({ clues: u.clues, unidad: u.nombre, fin: r.existencia_final_frascos });
         });
       }
       renglonesDb.forEach((r) => {
@@ -733,7 +733,7 @@
         r.observaciones = [r.observaciones, `${r.biovac_lotes.numero_lote} — ${nota}`].filter(Boolean).join(' · ');
         const bio = (biologicos || []).find((b) => b.id === r.biovac_lotes.biologico_id);
         (porLote.get(`${r.biovac_lotes.biologico_id}|${r.biovac_lotes.numero_lote}|${r.categoria}`) || [])
-          .filter((e) => Number(e.fin) > 0.0001).sort((a, b) => String(a.unidad).localeCompare(String(b.unidad), 'es'))
+          .filter((e) => Number(e.fin) > 0.0001).sort((a, b) => String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad)))
           .forEach((e) => detalle.push([bio ? String(bio.nombre_excel || '').replace(/\s+/g, ' ').trim() : '', r.biovac_lotes.numero_lote, r.categoria === 'CANJE' ? 'Canje' : 'A.R.F.', e.unidad, Math.round(Number(e.fin) * 100) / 100]));
       });
     } catch (e) { console.warn('[BioVac] Nota de unidades A.R.F./Canje no disponible:', e); }

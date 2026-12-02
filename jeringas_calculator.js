@@ -179,7 +179,7 @@ window.jerLoadAllData = async function() {
             .select('clues, unidad, municipio')
             .eq('activo', 'SI')
             .order('municipio')
-            .order('unidad');
+            .order('clues');
 
         if (window._jerUserMunis !== null && window._jerUserMunis.length > 0) {
             queryUnits = queryUnits.in('municipio', window._jerUserMunis);

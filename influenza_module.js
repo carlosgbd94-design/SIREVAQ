@@ -5154,7 +5154,7 @@ async function infExportarCobertura() {
     cabecera(ws3.getRow(3));
     let r3 = 4;
     porMuni.forEach(m => {
-      m.datos.filas.slice().sort((a, b) => b.atrasos.length - a.atrasos.length || String(a.u.unidad).localeCompare(String(b.u.unidad), "es")).forEach(f => {
+      m.datos.filas.slice().sort((a, b) => String(a.u.clues || a.u.unidad).localeCompare(String(b.u.clues || b.u.unidad))).forEach(f => {
         const row = ws3.getRow(r3++);
         row.values = [m.label, f.u.clues, f.u.unidad, ...f.celdas.map(c => c.k === "sinmov" ? "S/M" : (c.k === "falta" ? "ATRASO" : (c.k === "curso" ? "pend." : (c.k === "fut" ? "·" : (c.k === "corr" ? `${c.total} ✎` : c.total))))), f.recibidos, f.atrasos.length, f.dosis];
         row.eachCell((c, n) => {
@@ -5177,7 +5177,7 @@ async function infExportarCobertura() {
     ws4.getRow(3).values = ["Municipio", "CLUES", "Unidad", "Semanas atrasadas", "Cuáles", "Último reporte", "Dosis reportadas"];
     cabecera(ws4.getRow(3));
     const atrasadas = porMuni.flatMap(m => m.datos.filas.filter(f => f.atrasos.length).map(f => ({ m, f })))
-      .sort((a, b) => b.f.atrasos.length - a.f.atrasos.length || String(a.f.u.unidad).localeCompare(String(b.f.u.unidad), "es"));
+      .sort((a, b) => String(a.f.u.clues || a.f.u.unidad).localeCompare(String(b.f.u.clues || b.f.u.unidad)));
     if (!atrasadas.length) {
       ws4.mergeCells(4, 1, 4, 7);
       ws4.getCell(4, 1).value = "Ninguna unidad tiene semanas atrasadas.";
@@ -5420,9 +5420,9 @@ function covExportEntidades(tipo, amb, rango) {
       return { entidades: FRASCO_DESTINOS.map(d => covExportEntidad(d.hospital ? d.label : String(d.label).toUpperCase(),
         d.hospital ? _allUnidades.filter(u => u.clues === d.clues) : _allUnidades.filter(u => String(u.municipio).toUpperCase() === d.id && !infEsHospital(u)), enRango)) };
     }
-    const filas = amb.units.map(u => covExportEntidad(u.unidad, [u], enRango))
-      .filter(e => Object.values(e.metas).some(v => v > 0) || Object.values(e.logros).some(v => v > 0))
-      .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es"));
+    const filas = [...amb.units].sort((a, b) => String(a.clues).localeCompare(String(b.clues)))
+      .map(u => covExportEntidad(u.unidad, [u], enRango))
+      .filter(e => Object.values(e.metas).some(v => v > 0) || Object.values(e.logros).some(v => v > 0));
     return { entidades: filas };
   }
   // por semana: una columna por semana del rango y el total del rango (la meta no se suma semana tras semana)
@@ -6603,8 +6603,8 @@ function covidAvanceCalcular(ambito) {
   const esHospital = FRASCO_DESTINOS.some(d => d.id === ambito && d.hospital);
   const filas = unidades.map(u => {
     const m = metaUnidad(u.clues) || (esHospital && Object.keys(metaDestino(ambito)).length ? metaDestino(ambito) : null);
-    return { ...fila(u.unidad, u.clues, m || {}, aplPorClues[u.clues] || {}), sinMeta: !m };
-  }).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es"));
+    return { ...fila(u.unidad, u.clues, m || {}, aplPorClues[u.clues] || {}), sinMeta: !m, clues: u.clues };
+  }).sort((a, b) => String(a.clues).localeCompare(String(b.clues)));
   const nombre = (FRASCO_DESTINOS.find(d => d.id === ambito) || { label: ambito }).label;
   return { titulo: `Avance por unidad · ${nombre}`, nombreCol: "Unidad", filas,
     total: fila(nombre, "", metaDestino(ambito), aplDestino(ambito)) };

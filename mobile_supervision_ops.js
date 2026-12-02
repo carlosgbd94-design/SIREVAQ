@@ -326,7 +326,10 @@
       const botellas = pend.reduce((t, r) => t + (Number(r.solicitud_botellas) || 4), 0);
       const q = norm(PINOL.q);
       const lista = PINOL.filas.filter((r) => (PINOL.filtro === "TODOS" || est(r) === PINOL.filtro) &&
-        (!q || norm(r.unidad).includes(q) || norm(r.clues).includes(q) || norm(r.municipio).includes(q)));
+        (!q || norm(r.unidad).includes(q) || norm(r.clues).includes(q) || norm(r.municipio).includes(q)))
+        // Por estatus (en «Todas») y dentro por CLUES
+        .sort((a, b) => ["PENDIENTE", "ENTREGADO", "RECIBIDO"].indexOf(est(a)) - ["PENDIENTE", "ENTREGADO", "RECIBIDO"].indexOf(est(b))
+          || String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad)));
       const chips = [["PENDIENTE", "Pendientes"], ["ENTREGADO", "Por confirmar"], ["RECIBIDO", "Recibidas"], ["TODOS", "Todas"]].map(([k, t]) =>
         `<button type="button" class="sv-chip sv-chip--sm${PINOL.filtro === k ? " activo" : ""}" data-pf="${k}" aria-pressed="${PINOL.filtro === k}">${t}${k !== "TODOS" ? ` ${cuenta(k)}` : ""}</button>`).join("");
       cuerpo = `

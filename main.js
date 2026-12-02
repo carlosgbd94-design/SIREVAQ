@@ -3759,7 +3759,7 @@ async function populateCluesNotif(mun = "") {
   const select = $("notifTargetClues");
   if (!select) return;
   try {
-    let query = supabase.from('unidades').select('clues, unidad, municipio').order('unidad');
+    let query = supabase.from('unidades').select('clues, unidad, municipio').order('clues');
     if (mun) {
       query = query.eq('municipio', mun);
     }
@@ -3778,7 +3778,7 @@ async function populateCaravanasNotif() {
   const select = $("notifTargetClues");
   if (!select) return;
   try {
-    const { data } = await supabase.from('unidades').select('clues, unidad').eq('activo', 'SI').order('unidad');
+    const { data } = await supabase.from('unidades').select('clues, unidad').eq('activo', 'SI').order('clues');
     const filtered = data.filter(u => isCaravanaUnit_(u));
     select.innerHTML = `<option value="">Seleccionar caravana...</option>` +
       filtered.map(u => `<option value="${escapeAttr(u.clues)}">${escapeHtml(u.unidad)}</option>`).join("");
@@ -6903,13 +6903,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
           };
         });
 
-        rows.sort((a, b) => {
-          if (b.score !== a.score) return b.score - a.score;
-          if (a.ultima_captura !== b.ultima_captura) {
-            return a.ultima_captura < b.ultima_captura ? 1 : -1;
-          }
-          return a.unidad.localeCompare(b.unidad);
-        });
+        rows.sort((a, b) => String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad)));
 
         return { ok: true, data: { rows, role } };
       }
@@ -17283,7 +17277,7 @@ async function srlCargarUnidades_() {
   if (!SRL.unidades) {
     const rol = String((USER && USER.rol) || "").toUpperCase();
     try {
-      const { data, error } = await window.supabase.from("unidades").select("clues, unidad, municipio").order("unidad");
+      const { data, error } = await window.supabase.from("unidades").select("clues, unidad, municipio").order("clues");
       if (error) throw error;
       SRL.unidades = (data || []).filter(u => rol === "UNIDAD" ? u.clues === USER.clues : canSeeMunicipio_(USER, u.municipio));
     } catch (e) {
@@ -17398,7 +17392,7 @@ async function exportarExistenciaPorLote_() {
   const clues = $("exportSrlUnidad") ? $("exportSrlUnidad").value : "";
   const rows = srlFiltrar_(datos, municipios, clues)
     .filter(r => !SRL.desmarcados.has(srlClave_(r.biologico, r.lote)))
-    .sort((a, b) => String(a.municipio).localeCompare(String(b.municipio)) || String(a.unidad).localeCompare(String(b.unidad)) || srlOrdenar_(a, b));
+    .sort((a, b) => String(a.municipio).localeCompare(String(b.municipio)) || String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad)) || srlOrdenar_(a, b));
   if (!rows.length) {
     showToast("No se encontraron existencias con esos filtros.", false, "info");
     return;
@@ -20693,9 +20687,9 @@ function renderPinolCommandCenter() {
     if (estA === "PENDIENTE" && estB === "PENDIENTE") {
       if (existA === 0 && existB > 0) return -1;
       if (existA > 0 && existB === 0) return 1;
-      // Entre pendientes, la que más lleva esperando va primero
-      const cmpEspera = String(a?.fecha_solicitud || "").localeCompare(String(b?.fecha_solicitud || ""));
-      if (cmpEspera) return cmpEspera;
+      // Entre pendientes, por CLUES (los días de espera se ven en cada renglón)
+      const cmpClues = String(a?.clues || "").localeCompare(String(b?.clues || ""));
+      if (cmpClues) return cmpClues;
     }
 
     const order = { "PENDIENTE": 1, "ENTREGADO": 2, "RECIBIDO": 3 };
@@ -20703,7 +20697,7 @@ function renderPinolCommandCenter() {
     const oB = order[estB] || 99;
     if (oA !== oB) return oA - oB;
 
-    return String(b?.fecha_solicitud || "").localeCompare(String(a?.fecha_solicitud || ""), "es");
+    return String(a?.clues || "").localeCompare(String(b?.clues || "")) || String(b?.fecha_solicitud || "").localeCompare(String(a?.fecha_solicitud || ""), "es");
   });
 
   if (!tbody) return;
@@ -21621,7 +21615,7 @@ function renderHistoryMetrics(data) {
     const unidades = activeRows
       .filter(r => r.clues)
       .map(r => ({ clues: r.clues, nombre: String(r.unidad || r.clues) }))
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+      .sort((a, b) => String(a.clues || a.nombre).localeCompare(String(b.clues || b.nombre)));
     const firma = unidades.map(u => u.clues).join("|");
     if (selUni.dataset.firma !== firma) {
       const previa = selUni.value;
@@ -21632,18 +21626,8 @@ function renderHistoryMetrics(data) {
     }
   }
 
-  // ORDENAR: Mayor score a menor score. A igualdad de score, por última captura de forma descendente, y luego por nombre
-  activeRows.sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    const dateA = a.ultima_captura || "—";
-    const dateB = b.ultima_captura || "—";
-    if (dateA !== dateB) {
-      if (dateA === "—") return 1;
-      if (dateB === "—") return -1;
-      return dateB.localeCompare(dateA);
-    }
-    return a.unidad.localeCompare(b.unidad);
-  });
+  // Orden universal de los listados de unidades: por CLUES
+  activeRows.sort((a, b) => String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad)));
 
   const targetYmd = $("histMesEvaluacion")?.value || todayYmdLocal().substring(0, 7);
   const yearParts = targetYmd.split("-");
@@ -21767,7 +21751,7 @@ function renderHistoryMetrics(data) {
     let html = "";
     Object.keys(groups).sort().forEach(muniName => {
       const muniRows = groups[muniName];
-      muniRows.sort((a, b) => b.score - a.score || a.unidad.localeCompare(b.unidad));
+      muniRows.sort((a, b) => String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad)));
 
       const avgScore = Math.round(muniRows.reduce((sum, row) => sum + row.score, 0) / muniRows.length);
 
@@ -28567,7 +28551,7 @@ async function openBCGDirectorio() {
   showOverlay("Cargando...", "Obteniendo directorio de BCG");
   try {
     const [resUnits, resApertura] = await Promise.all([
-      window.supabase.from('unidades').select('clues, unidad, municipio').eq('activo', 'SI').order('municipio').order('unidad'),
+      window.supabase.from('unidades').select('clues, unidad, municipio').eq('activo', 'SI').order('municipio').order('clues'),
       window.supabase.from('unidades_bcg_apertura').select('*')
     ]);
 

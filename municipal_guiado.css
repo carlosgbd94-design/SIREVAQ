@@ -131,7 +131,30 @@ button.pt { cursor: pointer; }
   body.mun-guiado #dockPasosMun .hoja-tab { padding: 10px 8px; }
   body.mun-guiado #dockPasosMun .hoja-tab.activo .hoja-pildora { display: none; }
   body.mun-guiado .dock-btn { padding: 10px 10px; }
-  .mun-grid { grid-template-columns: 1fr; }
+  /* En el celular la tarjeta nunca es más ancha que la pantalla (minmax(0,…): con 1fr el texto sin salto la ensanchaba),
+     el nombre y el detalle se leen completos y las etiquetas de estatus bajan a su propio renglón. */
+  .mun-grid { grid-template-columns: minmax(0, 1fr); }
+  .mun-unidad { flex-wrap: wrap; row-gap: 8px; min-width: 0; }
+  .mun-u-txt { flex: 1 1 0; }
+  .mun-u-txt b, .mun-u-txt small { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.4; }
+  .mun-u-pills { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; align-items: center; padding-left: 28px; }
+  /* El resumen del mes usa todo el ancho; «n/m validadas» baja al renglón siguiente en vez de apretarlo. */
+  .mun-avance-cab { flex-wrap: wrap; row-gap: 8px; }
+  .mun-avance-cab > div { flex: 1 1 100%; }
+  /* Los cuatro pasos de arriba usan todo el ancho (la ayuda baja a su renglón): así «Concentrado» no se encima con «Entrega».
+     «body» da prioridad sobre los estilos de biovac.html, que se declaran después de esta hoja. */
+  body .ruta-mes { flex-wrap: wrap; }
+  body .ruta-pasos { flex: 1 1 100%; }
+  body .ruta-txt { padding: 1px 2px 0 8px; }
+  body .ruta-ayuda.ayuda-btn { margin: 4px 0 0 auto !important; }
+  /* Nombres largos de biológico y de grupo: completos, en los renglones que hagan falta */
+  body .sis-card-row > * { min-width: 0; }
+  body .sis-card-title { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.35; }
+  body .ceh-acc > summary > span[style*="ellipsis"] { white-space: normal !important; overflow-wrap: anywhere; }
+  /* Lista de «Entrega»: el botón de cada punto baja bajo el texto en vez de apretarlo */
+  .mun-check li { flex-wrap: wrap; }
+  .mun-check li > div { flex: 1 1 0; }
+  .mun-check li > button, .mun-check li > a { flex: 1 1 100%; justify-content: center; }
   .mun-select { max-width: none; flex: 1 1 100%; order: 5; }
   .mun-rev-fila .btn-mini { flex: 1 1 100%; justify-content: center; }
   .mun-acciones { flex-direction: column; align-items: stretch; }

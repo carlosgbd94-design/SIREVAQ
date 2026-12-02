@@ -65,7 +65,7 @@
     if (muni === "HOSPITALES") return HOSPITALES.filter((c) => tieneMeta(metasDeColumna(metas, c)));
     const porUnidad = (unidades || [])
       .filter((u) => mayus(u.municipio) === muni && !HOSPITALES_CLUES.has(u.clues) && tieneMeta(metasDe(metas, { clues: u.clues })))
-      .sort((a, b) => String(a.unidad).localeCompare(String(b.unidad), "es"))
+      .sort((a, b) => String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad)))
       .map((u) => ({ label: mayus(u.unidad), nombre: mayus(u.unidad), clues: u.clues }));
     if (porUnidad.length) return porUnidad;
     // El municipio todavía no reparte su meta entre las unidades: sale su meta completa en una sola columna.

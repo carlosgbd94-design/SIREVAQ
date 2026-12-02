@@ -343,10 +343,10 @@ test.describe('panel de captura', () => {
     await expect(dentro(page, 'h2')).toHaveText('Seguimiento de envíos');
     await expect(dentro(page, '.srow')).toHaveCount(2);
     await expect(dentro(page, '.cinta')).toContainText('1 de 2');
-    await expect(dentro(page, '.srow >> nth=0')).toContainText('AMAZCALA');                      // orden: municipio y nombre
-    await expect(dentro(page, '.srow >> nth=0')).toContainText('Con cambios después de enviar');
-    await expect(dentro(page, '.srow >> nth=1')).toContainText('LA CAÑADA');
-    await expect(dentro(page, '.srow >> nth=1')).toContainText('Enviada');
+    await expect(dentro(page, '.srow >> nth=0')).toContainText('LA CAÑADA');                     // orden: municipio y CLUES
+    await expect(dentro(page, '.srow >> nth=0')).toContainText('Enviada');
+    await expect(dentro(page, '.srow >> nth=1')).toContainText('AMAZCALA');
+    await expect(dentro(page, '.srow >> nth=1')).toContainText('Con cambios después de enviar');
     await dentro(page, '.filtro button >> text=Sin enviar').click();
     await expect(dentro(page, '.srow')).toHaveCount(0);
     await dentro(page, '.filtro button >> text=Con cambios').click();

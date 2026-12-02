@@ -22,12 +22,13 @@
   const ordenMunicipio = (m) => { const i = ORDEN_MUNICIPIOS.indexOf(String(m || '').toUpperCase()); return i < 0 ? 99 : i; };
   const cmpTxt = (a, b) => String(a || '').localeCompare(String(b || ''), 'es');
 
-  // Orden estable de unidades: por municipio (orden de la jurisdicción) y nombre; el almacén jurisdiccional al final.
+  // Orden estable de unidades: por municipio (orden de la jurisdicción) y CLUES; el almacén jurisdiccional al final.
   function ordenarUnidades(unidades) {
     return [...unidades].sort((a, b) =>
       (a.almacen ? 1 : 0) - (b.almacen ? 1 : 0)
       || ordenMunicipio(a.municipio) - ordenMunicipio(b.municipio)
       || cmpTxt(a.municipio, b.municipio)
+      || cmpTxt(a.clues, b.clues)
       || cmpTxt(a.nombre, b.nombre));
   }
 

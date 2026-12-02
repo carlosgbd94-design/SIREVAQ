@@ -24,12 +24,12 @@ test('Municipio: una columna por unidad con meta, TOTAL al final y los renglones
   const wb = await construir('QUERETARO', metas, unidades);
   expect(wb.worksheets.map((w) => w.name)).toEqual(['METAS POR UNIDAD COVID']);
   const ws = wb.worksheets[0];
-  expect(ws.getCell('H10').value).toBe('UMQ DOS');            // orden alfabético
-  expect(ws.getCell('I10').value).toBe('UMQ UNO');
+  expect(ws.getCell('H10').value).toBe('UMQ UNO');            // orden por CLUES (Q1 antes que Q2)
+  expect(ws.getCell('I10').value).toBe('UMQ DOS');
   expect(ws.getCell('J10').value).toBe('TOTAL');
-  expect(ws.getCell('H11').value).toBe(40);
-  expect(ws.getCell('I11').value).toBe(100);
-  expect(ws.getCell('H15').value).toBeNull();                  // sin meta en embarazadas: celda vacía
+  expect(ws.getCell('H11').value).toBe(100);
+  expect(ws.getCell('I11').value).toBe(40);
+  expect(ws.getCell('I15').value).toBeNull();                  // sin meta en embarazadas: celda vacía
   expect(ws.getCell('J11').value.formula).toBe('SUM(H11:I11)');
   expect(ws.getCell('I17').value.formula).toBe('SUM(I11:I16)');
   expect(ws.getCell('I18').value.formula).toBe('((I11+I12)/2)+I13+I14+I15+I16');
@@ -56,8 +56,9 @@ test('Municipio: una columna por unidad con meta, TOTAL al final y los renglones
 test('Más de 20 unidades: continúan en una hoja (2) con su propio TOTAL', async () => {
   const unidades = []; const metas = [];
   for (let i = 1; i <= 25; i++) {
-    unidades.push(unidad('Q' + i, 'UNIDAD ' + String(i).padStart(2, '0'), 'QUERETARO'));
-    metas.push(meta('Q' + i, 'QUERETARO', { c1: i, c2: i, c3: 1, c4: 1, c5: 1, c6: 1 }));
+    const clues = 'Q' + String(i).padStart(2, '0');                  // ancho fijo, como las CLUES reales
+    unidades.push(unidad(clues, 'UNIDAD ' + String(i).padStart(2, '0'), 'QUERETARO'));
+    metas.push(meta(clues, 'QUERETARO', { c1: i, c2: i, c3: 1, c4: 1, c5: 1, c6: 1 }));
   }
   const wb = await construir('QUERETARO', metas, unidades);
   expect(wb.worksheets.map((w) => w.name)).toEqual(['METAS POR UNIDAD COVID', 'METAS POR UNIDAD COVID (2)']);

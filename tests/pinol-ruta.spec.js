@@ -197,9 +197,9 @@ test.describe('Panel de Pinol (ADMIN): armar la ruta', () => {
     await expect(page.locator('#pinolTbody')).toContainText('hace 13 d');
     await expect(page.locator('#pinolTbody')).toContainText('sin confirmar hace 8 d');
     await expect(page.locator('#pinolAlertMsg')).toContainText('2</b> llevan 7+ días'.replace('</b>', ''));
-    // pendientes: la sin existencia primero y luego la que más lleva esperando
+    // pendientes: la sin existencia primero y luego por CLUES (regla de orden de todos los listados)
     const unidades = await page.locator('#pinolTbody tr').evaluateAll((trs) => trs.map((t) => (t.querySelector('td:nth-child(4) .font-black')?.innerText || '').split('\n')[0].trim()));
-    expect(unidades.slice(0, 4)).toEqual(['UNIDAD P1', 'UNIDAD P3', 'UNIDAD P2', 'UNIDAD P4']);
+    expect(unidades.slice(0, 4)).toEqual(['UNIDAD P1', 'UNIDAD P2', 'UNIDAD P3', 'UNIDAD P4']);
 
     await page.locator('#btnPinolPrintGuia').click();
     await expect(page.locator('#pinolRutaOverlay')).toBeVisible();

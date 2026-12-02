@@ -26,3 +26,10 @@ Para que el CI sirva de verdad:
 - Después de tocar fuentes que entran al bundle, corre `node build-bundle.js` y sube también `dist/`.
 - Las migraciones de `supabase/` no corren en el CI: las pruebas usan un Supabase simulado. Lo que se cambie en la base
   hay que verificarlo aparte (con SQL o en el navegador) y dejar el `.sql` en `supabase/`.
+
+## Orden de los listados de unidades: SIEMPRE por CLUES
+
+Regla universal (pedida el 2026-12-02): todo listado de unidades (pantalla, selector, filtro o exportación) respeta el orden
+por CLUES, no por nombre. Si el listado agrupa por municipio, se conserva el orden de municipios y dentro de cada uno va por
+CLUES; si agrupa por urgencia o estatus, dentro de cada grupo va por CLUES. En consultas: `.order('clues')`; en memoria:
+`String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad))`.

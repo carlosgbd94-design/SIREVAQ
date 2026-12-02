@@ -256,6 +256,24 @@ test('Resumen de unidades (municipal): «Copiar pendientes de enviar» copia sol
   enviadas.forEach((c) => expect(texto).not.toContain(c));
 });
 
+test('Resumen de unidades en el celular: las tarjetas caben en la pantalla y nada queda cortado', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await abrir(page, 'MUNICIPAL');
+  await page.waitForSelector('#munEnvios .mun-unidad', { timeout: 15000 });
+  const r = await page.evaluate(() => {
+    const card = document.querySelector('#munEnvios .mun-unidad');
+    card.querySelector('.mun-u-txt b').textContent = 'CENTRO DE SALUD SAN ANTONIO DE LA PUNTA CON NOMBRE MUY LARGO';
+    card.querySelector('.mun-u-txt small').textContent = 'QTSSA001822 · Validado por Ana María Ramírez Munguía, 1 dic · sin movimiento';
+    const grid = document.querySelector('#munEnvios .mun-grid').getBoundingClientRect();
+    const fuera = [...document.querySelectorAll('#munEnvios .mun-unidad, #munEnvios .mun-pill')].filter((e) => e.getBoundingClientRect().right > grid.right + 1).length;
+    const cortados = [...card.querySelectorAll('.mun-u-txt b, .mun-u-txt small')].filter((e) => e.scrollWidth > e.clientWidth + 1).length;
+    return { fuera, cortados, desborde: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  });
+  expect(r.fuera).toBe(0);
+  expect(r.cortados).toBe(0);
+  expect(r.desborde).toBeLessThanOrEqual(0);
+});
+
 for (const [cuadra, clase] of [[false, true], [true, false]]) {
   test(`Municipal: «Validar» ${cuadra ? 'no se marca' : 'se marca en rojo con ≠'} cuando el paloteo ${cuadra ? 'cuadra' : 'no cuadra'} con el Movimiento`, async ({ page }) => {
     await abrir(page, 'MUNICIPAL');

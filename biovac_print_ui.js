@@ -39,7 +39,7 @@ function bioVigente(b, anio, mes) {
 }
 
 async function cargarSelects() {
-  const { data: unidades } = await db.from('biovac_unidades').select('*').eq('activo', true).order('nombre');
+  const { data: unidades } = await db.from('biovac_unidades').select('*').eq('activo', true).order('clues');
   document.getElementById('selUnidad').innerHTML = unidades.map((u) => `<option value="${u.id}">${u.nombre} (${u.municipio})</option>`).join('');
 
   const anioActual = new Date().getFullYear();

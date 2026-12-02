@@ -670,7 +670,7 @@
       x.aplicado += num(f.aplicado); x.desperdicio += num(f.desperdicio);
       por.set(f.clues, x);
     });
-    return Array.from(por.values()).sort((a, b) => String(a.unidad).localeCompare(String(b.unidad)));
+    return Array.from(por.values()).sort((a, b) => String(a.clues || a.unidad).localeCompare(String(b.clues || b.unidad)));
   }
 
   async function movimientosAbiertos(municipio, mes, anio) {

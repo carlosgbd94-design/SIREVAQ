@@ -2498,7 +2498,7 @@ function alternarTarjetaUnidadesArf(btn) {
   const r = (estado.renglones || []).find((x) => x.id === btn.dataset.renglon);
   const aporte = r && estado.aporteUnidades && estado.aporteUnidades.get(`${r.lote_id}|${r.categoria}`);
   if (!aporte) return;
-  const lista = aporte.filter((a) => Number(a.fin) > 0.0001).sort((x, y) => String(x.unidad).localeCompare(String(y.unidad), 'es'));
+  const lista = aporte.filter((a) => Number(a.fin) > 0.0001).sort((x, y) => String(x.clues || x.unidad).localeCompare(String(y.clues || y.unidad)));
   const total = lista.reduce((t, a) => t + a.fin, 0);
   const num = (v) => redondearFrascos(v) || 0;
   const esCanje = r.categoria === 'CANJE';
@@ -2539,7 +2539,7 @@ function filaPorUnidadHtml(r, aporte, cols) {
   const num = (v) => redondearFrascos(v) || 0;
   const enviadas = aporte.filter((a) => a.estado === 'CERRADO');
   const suma = (arr, k) => arr.reduce((t, a) => t + a[k], 0);
-  const ordenadas = [...aporte].sort((x, y) => String(x.unidad).localeCompare(String(y.unidad), 'es'));
+  const ordenadas = [...aporte].sort((x, y) => String(x.clues || x.unidad).localeCompare(String(y.clues || y.unidad)));
   const abierta = Boolean(estado.unidadesAbiertas && estado.unidadesAbiertas.has(r.id));
   const dRec = (Number(r.recibido_frascos) || 0) - suma(enviadas, 'rec');
   const dApl = ((Number(r.aplicadas_a) || 0) + (Number(r.aplicadas_b) || 0)) - suma(enviadas, 'apl');

@@ -1396,7 +1396,7 @@ test('Requisiciones: el Kardex del mes se baja desde Exportar (solo Jurisdicció
   await wb.xlsx.load(await zip.files[nombres[0]].async('nodebuffer'));
   const ws = wb.worksheets[0];
   const salidas = []; ws.eachRow((row) => { if (row.getCell(2).value === 'JS-1') salidas.push([row.getCell(8).value, row.getCell(10).value]); });
-  expect(salidas).toEqual([['CORREGIDORA', 20], ['CORREGIDORA', 30]]);   // una por unidad (en orden alfabético)
+  expect(salidas).toEqual([['CORREGIDORA', 30], ['CORREGIDORA', 20]]);   // una por unidad (en orden de CLUES)
   expect(ws.getImages()).toHaveLength(2);                                      // logos oficiales en la tarjeta
   expect(errores).toEqual([]);
 });

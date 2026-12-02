@@ -470,12 +470,13 @@
     @media (max-width:760px){
       .ov{padding:0;align-items:stretch}
       .modal{max-width:none;width:100%;height:100dvh;max-height:100dvh;border-radius:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+      .un b,.eqh .t b,.eqh .t .s{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
       .embedded{padding:18px;border-radius:22px}
       h2{font-size:23px}
       .fila{grid-template-columns:1fr}
       .urow{grid-template-columns:minmax(0,1fr) auto 18px}.urow .cnt,.urow .prog{grid-column:1 / -1}
       .srow{grid-template-columns:minmax(0,1fr) 18px}.srow .menor{grid-column:1 / -1}
-      .cab .tools{width:100%}.cab .tools .btn{flex:1}
+      .cab .tools{width:100%;flex-direction:column;align-items:stretch}.cab .tools .btn{flex:none;width:100%;margin:0;padding:10px 20px;line-height:1.3}
       .trow{grid-template-columns:1fr 1fr 70px}.trow .nom{grid-column:1 / -1}.trow.th{display:none}
       .trow .celda>span{display:block}
       .dock{bottom:8px;width:100%;padding:6px;gap:6px}

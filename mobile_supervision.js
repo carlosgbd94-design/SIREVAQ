@@ -518,7 +518,7 @@ ${listado}`;
       const completas = todas.filter((x) => x.p === 100).length;
       const prom = todas.length ? Math.round(todas.reduce((t, x) => t + x.p, 0) / todas.length) : 0;
       const lista = todas.filter((x) => M.filtro === "todas" || x.p < 100)
-        .sort((a, b) => a.p - b.p || String(a.r.unidad).localeCompare(String(b.r.unidad), "es"));
+        .sort((a, b) => String(a.r.clues || a.r.unidad).localeCompare(String(b.r.clues || b.r.unidad)));
       const fecha = (v) => { if (!v) return "—"; const d = new Date(String(v).slice(0, 10) + "T12:00:00"); return isNaN(d) ? "—" : fmtCorta(d); };
       const chips = [["incompletas", "Incompletas"], ["todas", "Todas"]].map(([k, t]) =>
         `<button type="button" class="sv-chip sv-chip--sm${k === M.filtro ? " activo" : ""}" data-mfiltro="${k}" aria-pressed="${k === M.filtro}">${t}</button>`).join("");

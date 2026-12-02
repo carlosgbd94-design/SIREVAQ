@@ -57,7 +57,7 @@
   function fechaRecepcion(req) { return [req.fecha_envio, req.pedido_fecha].find(fechaValida) || ''; }
 
   const num = (v) => Number(v) || 0;
-  const porNombre = (a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es');
+  const porClues = (a, b) => String(a.clues || a.nombre).localeCompare(String(b.clues || b.nombre));
 
   // ---------------------------------------------------------------------------
   // Modelo: { anio, hojas: [{ bio, hoja, titulo, clave, dpf, tarjetas: [{ mes, saldoAnterior, bloques }] }], avisos }
@@ -111,13 +111,13 @@
           const porUnidad = {};
           delDestino.forEach((d) => { (porUnidad[d.unidad_id] ||= []).push(d); });
           const filasUnidad = Object.keys(porUnidad).map((id) => ({
-            nombre: unidadPorId[id].nombre, frascos: porUnidad[id].reduce((s, d) => s + num(d.cantidad), 0), detalle: detalleDe(porUnidad[id])
-          })).sort(porNombre);
+            nombre: unidadPorId[id].nombre, clues: unidadPorId[id].clues, frascos: porUnidad[id].reduce((s, d) => s + num(d.cantidad), 0), detalle: detalleDe(porUnidad[id])
+          })).sort(porClues);
           const sumaUnidades = filasUnidad.reduce((s, u) => s + u.frascos, 0);
           if (!totalMuni && !sumaUnidades) return;
           if (sumaUnidades > totalMuni) avisos.add(`${nombreBio(bio)} (${MESES[req.mes - 1]}): las unidades de ${destino} suman más que lo asignado al municipio.`, req.mes);
           const base = { destino, destinoImpreso: DESTINO_IMPRESO[destino], hospital, municipal: { frascos: totalMuni, detalle: detalleDe(filasMuni) } };
-          filasUnidad.forEach((u) => salidas.push({ ...base, unidad: u.nombre + u.detalle, frascos: u.frascos, soloUnidad: true }));
+          filasUnidad.forEach((u) => salidas.push({ ...base, clues: u.clues, unidad: u.nombre + u.detalle, frascos: u.frascos, soloUnidad: true }));
           const resto = totalMuni - sumaUnidades;
           if (resto > 0) {
             salidas.push({ ...base, unidad: hospital ? HOSPITALES[destino] : 'SIN REPARTIR A UNIDADES', frascos: resto, soloUnidad: true, sinRepartir: !hospital });
@@ -171,7 +171,7 @@
       else porClave.get(k).frascos += s.frascos;
     }));
     const salidas = [...porClave.values()].sort((x, y) => ORDEN_DESTINOS.indexOf(x.destino) - ORDEN_DESTINOS.indexOf(y.destino)
-      || (x.sinRepartir || (x.hospital ? 1 : 0)) - (y.sinRepartir || (y.hospital ? 1 : 0)) || String(x.unidad).localeCompare(String(y.unidad), 'es'));
+      || (x.sinRepartir || (x.hospital ? 1 : 0)) - (y.sinRepartir || (y.hospital ? 1 : 0)) || String(x.clues || x.unidad).localeCompare(String(y.clues || y.unidad)));
     return { req: bloques[0].req, reqs: bloques.map((b) => b.req), fecha: fechas.length ? fechas[fechas.length - 1] : '', folio: '',
       entradas, salidas, municipal: bloques.flatMap((b) => b.municipal) };
   }
