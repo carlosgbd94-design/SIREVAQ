@@ -383,6 +383,7 @@
     .dock{position:sticky;bottom:14px;z-index:8;width:max-content;max-width:100%;margin:28px auto 0;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 20px;border-radius:999px;color:var(--fg);
       background:var(--glass);border:1px solid var(--glass-line);
       box-shadow:0 0 0 1px rgba(15,23,42,.07),0 12px 32px rgba(15,23,42,.18);animation:up .5s var(--ease) backwards}
+    :host([data-kb]) .dock{opacity:0;pointer-events:none;transform:translateY(24px);transition:opacity .15s,transform .15s}
     .dock-estado{min-width:0;max-width:300px;display:flex;flex-direction:column;gap:1px;padding-right:8px}
     .dock-estado b{display:flex;align-items:center;gap:7px;font-size:12.5px;font-family:'Poppins','Inter',sans-serif;white-space:nowrap}
     .dock-estado b .ico{font-size:17px}
@@ -549,6 +550,13 @@
     const vivo = el('div', { class: 'sr', role: 'status', 'aria-live': 'polite' });
     raiz.replaceChildren(el('style', { text: CSS }), modal ? el('div', { class: 'ov', onclick: (e) => { if (e.target.classList.contains('ov') && onClose) onClose(); } }, host) : host, vivo);
     if (raiz.host) raiz.host.classList.toggle('dark', isDark());
+    // Teclado del teléfono abierto: la barra flotante se esconde (si no, quedaría detrás del teclado o tapando el campo que se escribe)
+    const vv = window.visualViewport;
+    const sincronizaTeclado = () => {
+      if (!raiz.host || !raiz.host.isConnected) { if (vv) { vv.removeEventListener('resize', sincronizaTeclado); vv.removeEventListener('scroll', sincronizaTeclado); } return; }
+      raiz.host.toggleAttribute('data-kb', !!vv && (window.innerHeight - vv.height - vv.offsetTop) > 120);
+    };
+    if (vv) { vv.addEventListener('resize', sincronizaTeclado); vv.addEventListener('scroll', sincronizaTeclado); }
     const anuncia = (t) => { vivo.textContent = ''; setTimeout(() => { vivo.textContent = t; }, 30); };
 
     const unidad = (clues) => cache.unidades.find((u) => u.clues === clues);
