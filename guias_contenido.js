@@ -101,7 +101,7 @@
         P(1, 'Revisa', 'Que la conciliación esté en verde y que tu nombre esté escrito. Si «Enviar» está apagado, tócalo: te dice qué falta.'),
         P(2, 'Envía', 'Con el botón Enviar de la barra de abajo. Te pide confirmar antes de enviar.'),
         P(3, 'Se bloquea', 'SIS-06-P, Movimiento e Influenza ya no se pueden cambiar desde la unidad; el Movimiento se cierra solo.'),
-        P(4, 'Validación', 'Si tu municipio corrige algo, te aparece cada cambio y lo aceptas. Cuando tu municipio cierre el mes, «Exportar» te da el Excel oficial, que es el que se imprime.'),
+        P(4, 'Validación', 'Si tu municipio corrige algo, te aparece cada cambio y lo aceptas. Al cerrar el mes, imprime el Excel de «Exportar».'),
         N('Con «Historial» consultas todos tus meses y su estatus, sin poder editarlos.')
       ] },
       { titulo: 'Tutoriales cortos', bloques: [
