@@ -232,7 +232,28 @@
     ]
   };
 
-  const ORDEN = ['primer_mes', 'cuadrar', 'mover', 'enviar'];
+  const filaCovid = (col, titulo, van) => '<tr><td>' + titulo + '</td><td><b>' + van + '</b></td><td data-t="cv-' + col + '-ll">0</td><td data-t="cv-' + col + '-est" class="tut-dif">Faltan ' + van + '</td></tr>';
+  const listoCovid = (r, col, n) => { r.querySelector('[data-t="cv-' + col + '-ll"]').textContent = n; const e = r.querySelector('[data-t="cv-' + col + '-est"]'); e.textContent = 'Listo'; e.classList.remove('tut-dif'); };
+  const casillaCovid = (id, etiqueta) => '<div class="tut-campo"><label>' + etiqueta + '</label><div class="tut-entrada" data-t="' + id + '"><span>0</span></div></div>';
+
+  T.covid = {
+    titulo: 'COVID-19: de tus semanas al Movimiento',
+    resumen: 'Cuántas dosis van en 0.25 mL, en 0.5 mL y en Pfizer.',
+    icono: 'vaccines', color: '#6d28d9', alto: 380,
+    escena: () => '<div class="tut-conc"><div class="tut-conc-cab">' + ico('vaccines') + '<div><b>Según tus semanas de COVID-19, aquí van</b><span>Repártelas tú entre los lotes que usaste.</span></div></div>'
+      + '<table class="tut-conc-tabla"><thead><tr><th>Dónde</th><th>Van</th><th>Llevas</th><th>Estado</th></tr></thead><tbody>'
+      + filaCovid('a', 'Moderna, columna 0.25 mL', 62) + filaCovid('b', 'Moderna, columna 0.5 mL', 48) + filaCovid('p', 'Pfizer', 20) + '</tbody></table>'
+      + '<div class="tut-campos">' + casillaCovid('in-a', 'Moderna · 0.25 mL') + casillaCovid('in-b', 'Moderna · 0.5 mL') + casillaCovid('in-p', 'Pfizer · aplicadas') + '</div></div>',
+    pasos: [
+      { texto: 'Primero captura tus semanas de COVID-19. Con ellas se calcula cuántas dosis van en cada columna.', resalta: '.tut-conc-tabla', espera: 3600 },
+      { texto: 'Niñas y niños de 6 a 59 meses: columna 0.25 mL de Moderna.', cursor: '[data-t="in-a"]', clic: true, tipear: { sel: '[data-t="in-a"] span', valor: '62', borrar: true }, despues: (r) => listoCovid(r, 'a', 62) },
+      { texto: 'Personas de 5 años y más con Moderna: columna 0.5 mL.', cursor: '[data-t="in-b"]', clic: true, tipear: { sel: '[data-t="in-b"] span', valor: '48', borrar: true }, despues: (r) => listoCovid(r, 'b', 48) },
+      { texto: 'Pfizer va en su propio biológico (solo adultos).', cursor: '[data-t="in-p"]', clic: true, tipear: { sel: '[data-t="in-p"] span', valor: '20', borrar: true }, despues: (r) => listoCovid(r, 'p', 20) },
+      { texto: 'Si usaste varios lotes, reparte las dosis entre ellos: la suma debe dar lo mismo.', detalle: 'Ningún lote puede quedar en negativo, y lo que está en A.R.F. o Canje no se aplica.', resalta: '.tut-conc-tabla', espera: 4200 }
+    ]
+  };
+
+  const ORDEN = ['primer_mes', 'cuadrar', 'mover', 'enviar', 'covid'];
 
   // ------------------------------------------------------------------ estilos
   function estilos() {

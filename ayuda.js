@@ -142,7 +142,7 @@
         P(1, 'Captura', 'Se abre una semana antes de cerrar el mes. Guarda con el botón de la barra de abajo; lo que teclees también queda respaldado en tu dispositivo, así que un corte de internet no te hace perder el avance.'),
         P(2, 'Concilia', 'Las dosis aplicadas del paloteo y las del Movimiento deben coincidir, biológico por biológico. Si aplicaste SRP en lugar de SR (o TdPa en lugar de DPT) baja a la tarjeta naranja «Comodín», presiona «Aplicar N dosis» y guarda.'),
         P(3, 'Envía', 'Solo del último día del mes a la semana siguiente. Al enviar, todo el archivo se bloquea, incluida Influenza.'),
-        P(4, 'Validación', 'El municipal revisa; si corrige algo, tú ves cada cambio y lo aceptas. Ya validado puedes exportar el Excel oficial e imprimir.'),
+        P(4, 'Validación', 'El municipal revisa; si corrige algo, tú ves cada cambio y lo aceptas. Cuando tu municipio cierre el mes, «Exportar» te da el Excel oficial, que es el que se imprime.'),
         T('Dos candados, dos dueños'),
         I('send', '#0f172a', 'Enviar (la unidad)', 'Es el ÚNICO candado de la unidad y bloquea todo el SINBA-SIS a la vez: paloteo, Movimiento e Influenza. Al enviar, el Movimiento se cierra solo; no hay que «cerrar el mes» aparte.'),
         I('lock', '#475569', 'Cerrar Movimiento (el municipal)', 'Solo cierra el Movimiento de Biológico; no envía ni valida. Lo manejan municipal, jurisdicción y administración, y se puede reabrir con «Corregir movimiento».'),
@@ -177,12 +177,16 @@
       bloques: [
         T('Cómo se calcula'),
         I('calculate', '#d97706', 'Existencia final', 'Existencia anterior + recibido − aplicadas − desechadas. La final pasa sola como anterior del mes siguiente.'),
-        I('edit_note', '#0284c7', 'Qué capturas por lote', 'Recibido, dosis aplicadas y dosis desechadas. Cada celda se guarda al salir de ella.'),
+        I('edit_note', '#0284c7', 'Qué capturas por lote', 'Solo las casillas blancas: dosis aplicadas y dosis desechadas. Lo gris (existencia anterior y recibido) ya viene puesto. Cada casilla se guarda al salir de ella.'),
+        I('checklist', '#0369a1', 'Pendientes', 'Arriba de las tablas está lo que falta por anotar y lo que está mal. «Ir» te lleva a la casilla.'),
+        I('error', '#b91c1c', 'Lote en negativo', 'Anotaste más dosis de las que había en ese lote. Baja las cifras o anótalas en el otro lote que usaste.'),
+        I('vaccines', '#6d28d9', 'COVID-19', 'Arriba de Moderna y Pfizer ves cuántas dosis van en cada columna según tus semanas. Moderna: niñas y niños en 0.25 mL, 5 años y más en 0.5 mL.'),
+        I('block', '#475569', 'A.R.F. y Canje', 'Están apartados: no se aplican.'),
         I('add_circle', '#16a34a', 'Agregar un lote que ya tenías', 'Solo en tu primer mes: anota lo que te quedó del mes pasado. Si el lote ya llegó por Requisiciones, elígelo (dirá «lo recibiste este mes») y la cantidad se anota como su existencia anterior, sin duplicarlo.'),
         I('swap_horiz', '#7c3aed', 'Mover', 'Pasa parte o todo un lote a A.R.F. (en dictamen) o a Canje, con su motivo.'),
         I('contrast', '#7c3aed', 'Dosis pediátrica y de adulto', 'Hepatitis B y COVID Moderna tienen dosis pediátrica y de adulto por separado; para conciliar, la pediátrica cuenta como media dosis.'),
         T('Que cuadre con tu paloteo'),
-        P(1, 'Compara', 'Bajo cada biológico ves cuántas dosis reportaste en SIS-06-P y cuántas suman tus lotes. En verde: coinciden.'),
+        P(1, 'Compara', 'Bajo cada biológico: azul = todavía falta anotar; rojo = anotaste de más; verde = coinciden.'),
         P(2, 'Corrige', 'Ajusta las "aplicadas" por lote aquí, o el paloteo en SIS-06-P, hasta que sean iguales. En Influenza, "Usar este total aquí" pasa el total del mes al lote.'),
         N('Lo recibido viene solo de Requisiciones (con candado): no se captura aquí; si no coincide con lo que llegó, avisa a tu municipal. Si falla el internet al guardar una casilla, el cambio queda respaldado y se guarda solo al volver la conexión. Al enviar el SINBA-SIS, el Movimiento se cierra solo y ya no se puede modificar desde la unidad.')
       ]

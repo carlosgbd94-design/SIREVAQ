@@ -36,27 +36,28 @@ window.onunhandledrejection = function (event) {
 <link rel="stylesheet" href="dock_glass.css?v=10">
 <link rel="stylesheet" href="ayuda.css?v=7">
 <link rel="stylesheet" href="municipal_guiado.css?v=18">
-<script defer src="guias_contenido.js?v=8"></script>
-<script defer src="ayuda.js?v=28"></script>
+<script defer src="guias_contenido.js?v=9"></script>
+<script defer src="ayuda.js?v=29"></script>
 <script defer src="a11y_global.js?v=7"></script>
 <script defer src="dock_glass.js?v=6"></script>
 <script defer src="hints.js?v=4"></script>
-<script defer src="tutoriales_sis.js?v=15"></script>
+<script defer src="tutoriales_sis.js?v=16"></script>
 <script defer src="biovac_engine.js?v=2026.1"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script defer src="biovac_export_excel.js?v=2026.14"></script>
-<script defer src="conciliacion_biologico.js?v=3"></script>
+<script defer src="conciliacion_biologico.js?v=4"></script>
 <script defer src="biovac_importer.js?v=2026.4"></script>
 <script defer src="feedback_autoreply.js?v=2026.2"></script>
 <script defer src="covid_captura.js?v=1"></script>
 <script defer src="diagnostico_sis.js?v=12"></script>
-<script defer src="biovac_ui.js?v=2026.142"></script>
-<script defer src="sis06p_biovac_module.js?v=2026.107"></script>
+<script defer src="biovac_ui.js?v=2026.147"></script>
+<script defer src="sis_mov_guia.js?v=3"></script>
+<script defer src="sis06p_biovac_module.js?v=2026.111"></script>
 <script defer src="sis_csv.js?v=6"></script>
 <script defer src="sis06p_dashboard_module.js?v=2026.41"></script>
 <script defer src="sis06p_concentrado_municipal_module.js?v=2026.11"></script>
-<script defer src="municipal_guiado.js?v=42"></script>
+<script defer src="municipal_guiado.js?v=43"></script>
 <style>
   :root {
     --primary: #0f172a; --secondary: #0ea5e9;
@@ -358,69 +359,6 @@ window.onunhandledrejection = function (event) {
   .ed-in::placeholder { color: #cbd5e1; font-weight: 600; }
   .ed-in:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, .18); }
   .ed-in.cambio { border-color: #d97706; background: #fffbeb; }
-  /* ----- Meta y avance de la campaña (editores de Influenza y COVID-19) ----- */
-  .edp { margin: 12px 0 12px; padding: 12px 16px 10px; border: 1px solid #e2e8f0; border-radius: 16px; background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); color: #0f172a; position: sticky; left: 0; }
-  .edp-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-  .edp-cab h4 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.01em; color: #0f172a; }
-  .edp-camp { font-size: 11.5px; font-weight: 700; color: #475569; background: #eef2f7; border-radius: 999px; padding: 4px 11px; }
-  .edp-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  .edp-k { display: flex; flex-direction: column; gap: 1px; padding: 8px 12px 7px; border-radius: 12px; background: #fff; border: 1px solid #e2e8f0; border-top: 3px solid #94a3b8; }
-  .edp-k.meta { border-top-color: #0f172a; }
-  .edp-k.antes { border-top-color: #64748b; }
-  .edp-k.mes { border-top-color: #d97706; background: #fffbeb; }
-  .edp-k.queda { border-top-color: #16a34a; }
-  .edp-k.pasa { border-top-color: #dc2626; background: #fef2f2; }
-  .edp-k-t { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #64748b; }
-  .edp-k b { font-size: 24px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .edp-k.pasa b { color: #b91c1c; }
-  .edp-k-s { font-size: 11.5px; color: #64748b; }
-  .edp-prog { margin-top: 10px; }
-  .edp-prog-t { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
-  .edp-prog-t b { font-size: 15px; color: #0f172a; font-variant-numeric: tabular-nums; }
-  .edp-bar { display: flex; height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
-  .edp-bar i { display: block; height: 100%; transition: width .25s ease; }
-  .edp-bar i.a { background: #475569; }
-  .edp-bar i.b { background: #f59e0b; }
-  .edp-bar.pasa { background: #fecaca; box-shadow: inset 0 0 0 1.5px #dc2626; }
-  .edp-bar.pasa i.a { background: #b91c1c; }
-  .edp-bar.pasa i.b { background: #ef4444; }
-  .edp-leyenda { display: flex; gap: 16px; margin-top: 4px; font-size: 11px; color: #64748b; font-weight: 600; }
-  .edp-leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-  .edp-leyenda i.a { background: #475569; }
-  .edp-leyenda i.b { background: #f59e0b; }
-  .edp-alerta { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 8px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.5; }
-  .edp-alerta .material-symbols-rounded { font-size: 20px; flex: none; margin-top: 1px; }
-  .edp-alerta.pasa { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
-  .edp-alerta.cerca { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; }
-  .edp-sinmeta { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: #f1f5f9; color: #334155; font-size: 12.5px; line-height: 1.5; }
-  .edp-sinmeta .material-symbols-rounded { font-size: 22px; color: #64748b; flex: none; }
-  .edp-fila2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; align-items: stretch; }
-  .edp-fila2:empty { display: none; }
-  .edp-fila2 > *:only-child { grid-column: 1 / -1; }
-  .edp-abasto, .edp-movimiento { padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid #e2e8f0; }
-  .edp-abasto.vacio { display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: #64748b; background: #f8fafc; }
-  .edp-abasto.vacio .material-symbols-rounded, .edp-ab-t .material-symbols-rounded { font-size: 19px; color: #64748b; }
-  .edp-ab-t { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; color: #0f172a; flex-wrap: wrap; }
-  .edp-ab-t em { font-style: normal; font-size: 11.5px; font-weight: 600; color: #64748b; margin-left: 2px; }
-  .edp-ab-n { display: block; font-size: 12.5px; color: #334155; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
-  .edp-ab-s { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; color: #64748b; }
-  .edp-ab-s.pasa { color: #b91c1c; font-weight: 800; }
-  .edp-marcas { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  .edp-marca b.moderna, .edp-marca b.pfizer { display: inline-block; font-size: 12px; margin-bottom: 4px; padding: 2px 10px; border-radius: 999px; color: #fff; background: #7c3aed; }
-  .edp-marca b.pfizer { background: #0284c7; }
-  .edp-mks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .edp-mk { display: flex; flex-direction: column; gap: 1px; padding: 9px 11px; border-radius: 10px; background: #f8fafc; border-left: 4px solid #94a3b8; }
-  .edp-mk.moderna { border-left-color: #7c3aed; }
-  .edp-mk.pfizer { border-left-color: #0284c7; }
-  .edp-mk.tot { border-left-color: #0f172a; background: #f1f5f9; }
-  .edp-mk span { font-size: 11.5px; font-weight: 700; color: #334155; }
-  .edp-mk b { font-size: 20px; line-height: 1.15; font-variant-numeric: tabular-nums; }
-  .edp-mk small { font-size: 10.5px; color: #64748b; }
-  .edp-ayuda { margin: 10px 0 0; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 11.5px; line-height: 1.55; color: #475569; }
-  .edp-ayuda summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 700; color: #475569; list-style: none; }
-  .edp-ayuda summary::-webkit-details-marker { display: none; }
-  .edp-ayuda p { margin: 6px 0 0; }
-  .edp-ayuda .material-symbols-rounded { font-size: 17px; color: #64748b; }
   /* columnas de meta a la derecha de cada fila (fijas al desplazar las semanas) */
   .ed-tabla thead th.ed-th-m { white-space: normal; line-height: 1.2; }
   .ed-tabla .ed-mc { position: sticky; z-index: 1; background: #fff; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums; border-bottom: 1px solid #f1f5f9; }
@@ -447,11 +385,6 @@ window.onunhandledrejection = function (event) {
   .ed-tabla .ed-fila-pasa th, .ed-tabla .ed-fila-pasa td:not(.ed-mc) { background: #fff7f7; }
   .ed-tabla .ed-fila-pasa .ed-in { border-color: #f87171; }
   @media (max-width: 760px) {
-    .edp { padding: 12px 12px 10px; }
-    .edp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .edp-k b { font-size: 24px; }
-    .edp-fila2 { grid-template-columns: 1fr; }
-    .edp-mks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ed-tabla .ed-mc { position: static; }
   }
   .ed-nota { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 4px; padding: 10px 12px; border-radius: 12px; background: #f8fafc; color: #475569; font-size: 11.5px; line-height: 1.5; position: sticky; left: 0; }
@@ -1258,14 +1191,10 @@ window.onunhandledrejection = function (event) {
   .feedback-btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(15,23,42,.3); }
   .feedback-btn-submit:disabled { opacity: .6; cursor: not-allowed; transform: none; }
 
-  @media print {
-    body * { visibility: hidden; }
-    #sis06pVistaImprimible, #sis06pVistaImprimible * { visibility: visible; }
-    #sis06pVistaImprimible { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
-  }
   .enlace-cruzado { color: #0369a1; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; border-radius: 4px; }
   .enlace-cruzado:hover { color: #0c4a6e; }
 </style>
+<link rel="stylesheet" href="sis_claridad.css?v=5">
 </head>
 <body>
 
@@ -1382,7 +1311,6 @@ window.onunhandledrejection = function (event) {
     <small id="dockEstadoDetalle"></small>
   </div>
   <div class="dock-acciones">
-    <button type="button" class="dock-btn" id="btnImprimirSIS06P" style="display:none;" title="Imprimir el concentrado SIS-06-P validado"><span class="material-symbols-rounded">print</span><span class="dock-etiqueta">Imprimir</span></button>
     <button type="button" class="dock-btn dock-validar" id="btnMarcarValidado" style="display:none;" title="Marcar como Validado"><span class="material-symbols-rounded">verified</span><span class="dock-etiqueta">Validar</span></button>
     <button type="button" class="dock-btn dock-enviar" id="btnEnviarSIS06P" aria-label="Enviar el SINBA-SIS para validación" style="display:none;" title="Enviar el SINBA-SIS para validación"><span class="material-symbols-rounded">send</span><span class="dock-etiqueta">Enviar</span></button>
     <button type="button" class="dock-btn" id="btnCancelarProgSIS06P" aria-label="Cancelar el envío programado y reabrir el SINBA-SIS" style="display:none;" title="Cancelar el envío programado: se reabre tu captura"><span class="material-symbols-rounded">event_busy</span><span class="dock-etiqueta">Cancelar prog.</span></button>
@@ -1432,8 +1360,6 @@ window.onunhandledrejection = function (event) {
 
   <div id="sis06pCaptureGroupsContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
 </div>
-
-<div id="sis06pVistaImprimible" style="display:none;"></div>
 
 <!-- Hoja SIS-SS-CE-H: réplica de SOLO LECTURA de la hoja de claves del archivo
      SINBA-SIS. No se captura aquí -- en el Excel oficial sus totales son

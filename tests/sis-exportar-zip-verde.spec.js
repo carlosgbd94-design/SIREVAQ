@@ -49,12 +49,12 @@ test('Unidad: «Exportar» bloqueado hasta que el municipal valide', async ({ pa
   await expect(page.locator('#menuExportarSIS.abierto')).toHaveCount(0);
 });
 
-test('Unidad: validado pero el municipio aún no cierra el mes: «Exportar» e «Imprimir» siguen retenidos y se le explica', async ({ page }) => {
+test('Unidad: validado pero el municipio aún no cierra el mes: «Exportar» sigue retenido y se le explica', async ({ page }) => {
   await abrir(page, 'MUNICIPAL');
   await prepararUnidad(page, 'VALIDADO', true);
   await expect(page.locator('#btnExportarSISCompleto')).toBeDisabled();
   await expect(page.locator('#btnExportarSISCompleto')).toHaveAttribute('title', /cierre el mes/);
-  await expect(page.locator('#btnImprimirSIS06P')).toBeHidden();
+  await expect(page.locator('#btnImprimirSIS06P')).toHaveCount(0);   // no hay «Imprimir» de pantalla: se imprime el Excel oficial
   await expect(page.locator('#dockEstadoDetalle')).toContainText('cuando el municipio cierre el mes');
   // al cerrar el municipio el mes (liberado_en) se habilita
   await prepararUnidad(page, 'VALIDADO', false);
@@ -62,7 +62,7 @@ test('Unidad: validado pero el municipio aún no cierra el mes: «Exportar» e �
   await expect(page.locator('#dockEstadoDetalle')).toContainText('Ya puedes exportar');
 });
 
-test('Unidad: con el SIS validado, «Exportar» abre un menú con Excel o PDF (un solo botón)', async ({ page }) => {
+test('Unidad: con el SIS validado, «Exportar» abre un menú con Excel, Conciliación de biológico o PDF (un solo botón)', async ({ page }) => {
   await abrir(page, 'MUNICIPAL');
   await prepararUnidad(page, 'VALIDADO');
   await page.evaluate(() => {
@@ -74,9 +74,9 @@ test('Unidad: con el SIS validado, «Exportar» abre un menú con Excel o PDF (u
   await page.locator('#btnExportarSISCompleto').click();
   const menu = page.locator('#menuExportarSIS');
   await expect(menu).toBeVisible();
-  await expect(menu.locator('[data-exp]')).toHaveCount(2);
-  await expect(menu).toContainText('Excel oficial');
-  await expect(menu).toContainText('PDF');
+  // La unidad exporta con un solo botón: Excel oficial, Conciliación de biológico (formato trimestral) o PDF
+  await expect(menu.locator('[data-exp]')).toHaveCount(3);
+  await expect(menu.locator('[data-exp]')).toHaveText([/Excel oficial/, /Conciliación de biológico/, /PDF/]);
   await menu.locator('[data-exp="pdf"]').click();
   await expect(menu).toBeHidden();
   expect(await page.evaluate(() => window.__llamadas)).toEqual(['pdf']);

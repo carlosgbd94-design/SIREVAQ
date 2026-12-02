@@ -292,7 +292,7 @@ for (const [nombre, vp] of [['escritorio', { width: 1400, height: 1000 }], ['tel
       host.innerHTML = renderBiologico(bio, true);
       host.querySelectorAll('[data-panel-mover]').forEach((p) => p.classList.add('abierto'));
       const cand = [...host.querySelectorAll('.recibido-candado')].map((e) => e.getBoundingClientRect());
-      const filas = [...host.querySelectorAll('.recibido-candado')].map((e) => { const f = e.closest('tr').getBoundingClientRect(); const b = e.getBoundingClientRect(); return Math.round((b.top + b.bottom) / 2 - (f.top + f.bottom) / 2); });
+      const filas = [...host.querySelectorAll('.recibido-candado')].map((e) => { const f = e.closest('.recibido-requi').getBoundingClientRect();   /* en teléfono cada lote es una tarjeta: se mide contra su cifra, no contra la fila */ const b = e.getBoundingClientRect(); return Math.round((b.top + b.bottom) / 2 - (f.top + f.bottom) / 2); });
       const wrap = host.querySelector('.tabla-wrap');
       return { n: cand.length, xs: [...new Set(cand.map((b) => Math.round(b.left)))].length, dys: [...new Set(filas)], visibles: cand.every((b) => b.width > 0), pagina: document.documentElement.scrollWidth <= innerWidth + 1, mover: host.querySelectorAll('[data-panel-mover].abierto').length, wrapScroll: wrap.scrollWidth > wrap.clientWidth };
     });

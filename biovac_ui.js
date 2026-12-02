@@ -899,6 +899,7 @@ function abrirMenuExportar(btn) {
       const op = ev.target.closest('[data-exp]');
       if (!op) return;
       cerrarMenuExportar();
+      if (op.dataset.exp === 'conciliacion') { if (window.ConciliacionBiologico) window.ConciliacionBiologico.abrirVentana(document.getElementById('btnExportarSISCompleto'), { mes: Number((document.getElementById('selMes') || {}).value) || 0 }); else toast('No se pudo cargar la conciliación de biológico.', 'error'); return; }
       if (op.dataset.exp === 'excel') {
         // La unidad exporta su SINBA-SIS completo; el revisor, en la hoja Movimiento, el Excel del Movimiento que tiene a la vista
         if (estado.perfil && estado.perfil.rol === 'UNIDAD') { if (window.SIS06PBiovac) window.SIS06PBiovac.exportarSISOficialCompleto(); }
@@ -913,7 +914,8 @@ function abrirMenuExportar(btn) {
   const hPdf = document.getElementById('btnVerPdf');
   const hayPdf = esU || Boolean(hPdf && hPdf.style.display !== 'none' && !hPdf.disabled);
   m.innerHTML = `
-      <button type="button" role="menuitem" data-exp="excel"><span class="material-symbols-rounded" aria-hidden="true">table_view</span><span>Excel${esU ? ' oficial' : ''}<small>${esU ? 'SINBA-SIS completo (las 4 hojas)' : 'Movimiento de Biológico de esta unidad'}</small></span></button>
+      <button type="button" role="menuitem" data-exp="excel"><span class="material-symbols-rounded" aria-hidden="true">table_view</span><span>Excel${esU ? ' oficial' : ''}<small>${esU ? 'SINBA-SIS completo (4 hojas), listo para imprimir' : 'Movimiento de Biológico de esta unidad'}</small></span></button>
+      ${esU ? '<button type="button" role="menuitem" data-exp="conciliacion"><span class="material-symbols-rounded" aria-hidden="true">fact_check</span><span>Conciliación de biológico<small>Formato trimestral por lote (Excel)</small></span></button>' : ''}
       ${hayPdf ? '<button type="button" role="menuitem" data-exp="pdf"><span class="material-symbols-rounded" aria-hidden="true">picture_as_pdf</span><span>PDF<small>Movimiento de Biológico para imprimir</small></span></button>' : ''}`;
   const r = btn.getBoundingClientRect();
   m.classList.add('abierto');
@@ -999,7 +1001,7 @@ function inicializarToggleSIS06P() {
   // una unidad elegida -- ver actualizarDock en sis06p_biovac_module.js, que
   // los muestra en ese caso). Sin eso no ocupan lugar en la barra.
   if (rolActual !== 'UNIDAD') {
-    ['btnGuardarSIS06P', 'btnExportarSISCompleto', 'btnEnviarSIS06P', 'btnProgramarSIS06P', 'btnCancelarProgSIS06P', 'btnMarcarValidado', 'btnImprimirSIS06P'].forEach((id) => {
+    ['btnGuardarSIS06P', 'btnExportarSISCompleto', 'btnEnviarSIS06P', 'btnProgramarSIS06P', 'btnCancelarProgSIS06P', 'btnMarcarValidado'].forEach((id) => {
       const b = document.getElementById(id);
       if (b) b.style.display = 'none';
     });
@@ -2043,6 +2045,7 @@ function renderBloques(editable) {
     }
   }
   cont.innerHTML = avisoCaducidadMovimiento() + (html || '<p>Sin biológicos vigentes para este periodo.</p>');
+  if (window.SISMovGuia) window.SISMovGuia.programar();
 }
 
 // Lotes Normal que caducan este mes (o antes) y todavía tienen existencia: el servidor no deja cerrar/enviar así.
@@ -2273,12 +2276,20 @@ function htmlComparacionSIS06P(bio, totalAplicadasA, totalAplicadasB, editable, 
       avisoPar = `<div style="flex-basis:100%; font-weight:600; font-size:11px; opacity:.95;">${par.a} = paloteo ${x.pA} / aplicadas ${x.aA} · ${par.b} = paloteo ${x.pB} / aplicadas ${x.aB}. ${dg.texto}${accion}</div>`;
     }
   }
-  return `<div data-sis06p-compara="${bio.id}" style="margin-top:8px; padding:8px 12px; border-radius:10px; font-size:11.5px; font-weight:700;
-      background:${coincide ? 'var(--success-bg)' : 'var(--warning-bg)'};
-      color:${coincide ? 'var(--success)' : 'var(--warning)'};
-      border:1px solid ${coincide ? 'rgba(16,185,129,.3)' : 'var(--warning-border)'};
+  // COVID-19: el recuadro habla de SU vacuna; la suma de las dos marcas solo se menciona cuando no cuadra
+  const porVacuna = bio.clave.indexOf('COVID_') === 0 && window.SISMovGuia ? window.SISMovGuia.veredictoCovid(bio, coincide) : null;
+  if (porVacuna) {
+    const t = porVacuna.suma ? 'falta' : porVacuna.tipo;
+    const c = t === 'ok' ? ['var(--success-bg)', 'var(--success)', 'check_circle'] : t === 'falta' ? ['#f0f9ff', '#075985', 'edit'] : ['var(--error-bg)', '#991b1b', 'error'];
+    return `<div data-sis06p-compara="${bio.id}" style="margin-top:8px; padding:10px 12px; border-radius:12px; font-size:12.5px; font-weight:700; line-height:1.5; background:${c[0]}; color:${c[1]};">
+      <span class="material-symbols-rounded" aria-hidden="true" style="font-size:14px; vertical-align:middle;">${c[2]}</span> ${porVacuna.texto}${porVacuna.suma ? `<div style="margin-top:4px;">${porVacuna.suma}</div>` : ''}</div>`;
+  }
+  const tono = coincide ? ['var(--success-bg)', 'var(--success)', 'check_circle'] : totalAplicadas < totalSIS06P ? ['#f0f9ff', '#075985', 'edit'] : ['var(--error-bg)', '#991b1b', 'error'];
+  return `<div data-sis06p-compara="${bio.id}" style="margin-top:8px; padding:10px 12px; border-radius:12px; font-size:12.5px; font-weight:700;
+      background:${tono[0]};
+      color:${tono[1]};
       display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-      <span><span class="material-symbols-rounded" style="font-size:14px; vertical-align:middle;">${coincide ? 'check_circle' : 'compare_arrows'}</span>
+      <span><span class="material-symbols-rounded" style="font-size:14px; vertical-align:middle;">${tono[2]}</span>
       ${textoConciliacion(bio, info, fuente, totalSIS06P, totalAplicadas, coincide)}</span>
       ${avisoPar}
     </div>`;
@@ -2291,7 +2302,12 @@ function textoConciliacion(bio, info, fuente, totalPaloteo, totalMov, coincide) 
   const lado = bio.clave === 'ANTIINFLUENZA' ? 'En los reportes semanales de Influenza' : 'En el paloteo (SIS-06-P)';
   const comodin = (n) => (n ? ` (incluye ${n} por sustitución)` : '');
   if (coincide) return `Coinciden: ${totalPaloteo} dosis de ${nombre} en el paloteo y en este Movimiento.`;
-  return `No coinciden. ${lado} hay ${totalPaloteo} dosis aplicadas de ${nombre}${comodin(info.ajustePaloteo)} y aquí en el Movimiento hay ${totalMov}${comodin(info.ajusteAplicado)}. Captura las aplicadas por lote hasta que sean las mismas; mientras no coincidan no se puede enviar el SINBA-SIS.`;
+  const cifras = `${lado} hay ${totalPaloteo}${comodin(info.ajustePaloteo)} y aquí llevas ${totalMov}${comodin(info.ajusteAplicado)}`;
+  const media = bio.regla_especial === 'SPLIT_DOSE' ? ' (la dosis pediátrica cuenta como media)' : '';
+  const dif = Math.round(Math.abs(totalPaloteo - totalMov) * 100) / 100;
+  return totalMov < totalPaloteo
+    ? `Faltan ${dif} dosis de ${nombre} por anotar en tus lotes${media}. ${cifras}.`
+    : `Anotaste ${dif} dosis de ${nombre} de más${media}. ${cifras}: baja las aplicadas aquí o corrige el paloteo.`;
 }
 
 function renderBiologico(bio, editable) {
@@ -2318,7 +2334,7 @@ function renderBiologico(bio, editable) {
   }
 
   const cols = numColumnas(split);
-  let html = `<div class="bloque">
+  let html = `<div class="bloque" data-bio-bloque="${bio.id}">
     <div class="bloque-titulo">
       <div class="bio-icon" style="background: rgba(${hexToRgb(color)}, .13); color: ${color};"><span class="material-symbols-rounded">medication_liquid</span></div>
       <div class="bio-meta"><h2>${bio.nombre_excel.replace(/\n/g, ' ')}</h2>${resumenHtml}</div>
@@ -2358,13 +2374,13 @@ function renderBiologico(bio, editable) {
   })) || 0), 0));
   html += `<tfoot><tr>
     <td colspan="2">Total ${bio.nombre_excel.replace(/\n/g, ' ')}</td>
-    <td data-total-ant="${bio.id}">${totalAnt}</td>
-    <td data-total-recibido="${bio.id}">${totalRecibido}</td>
-    <td class="${split ? 'col-dosis-05' : ''}" data-total-aplicadas-a="${bio.id}">${totalAplicadasA}</td>
-    ${split ? `<td class="col-dosis-1" data-total-aplicadas-b="${bio.id}">${totalAplicadasB}</td>` : ''}
-    <td class="${split ? 'col-dosis-05' : ''}" data-total-desechadas-a="${bio.id}">${totalDesechadasA}</td>
-    ${split ? `<td class="col-dosis-1" data-total-desechadas-b="${bio.id}">${totalDesechadasB}</td>` : ''}
-    <td><span class="valor-final" data-total-final="${bio.id}">${totalFinal}</span></td>
+    <td data-et="Anterior" data-total-ant="${bio.id}">${totalAnt}</td>
+    <td data-et="Recibido" data-total-recibido="${bio.id}">${totalRecibido}</td>
+    <td class="${split ? 'col-dosis-05' : ''}" data-et="Aplicadas${split ? ' ' + (ML_DOSIS_FRACCIONADA[bio.clave] || ['fraccionada'])[0] : ''}" data-total-aplicadas-a="${bio.id}">${totalAplicadasA}</td>
+    ${split ? `<td class="col-dosis-1" data-et="Aplicadas ${(ML_DOSIS_FRACCIONADA[bio.clave] || ['', 'completa'])[1]}" data-total-aplicadas-b="${bio.id}">${totalAplicadasB}</td>` : ''}
+    <td class="${split ? 'col-dosis-05' : ''}" data-et="Desechadas${split ? ' ' + (ML_DOSIS_FRACCIONADA[bio.clave] || ['fraccionada'])[0] : ''}" data-total-desechadas-a="${bio.id}">${totalDesechadasA}</td>
+    ${split ? `<td class="col-dosis-1" data-et="Desechadas ${(ML_DOSIS_FRACCIONADA[bio.clave] || ['', 'completa'])[1]}" data-total-desechadas-b="${bio.id}">${totalDesechadasB}</td>` : ''}
+    <td data-et="Final"><span class="valor-final" data-total-final="${bio.id}">${totalFinal}</span></td>
     <td colspan="2"></td>
   </tr></tfoot>`;
   html += `</table></div>`;
@@ -2460,6 +2476,14 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
     ? `<span class="tag-editado-jurisdiccion" title="${new Date(edicionJurisdiccion.creado_en).toLocaleString('es-MX')}">Editado por ${edicionJurisdiccion.usuario}</span>`
     : '';
 
+  const apartado = Boolean(subcategoria) && editable && !Number(r.aplicadas_a) && !Number(r.aplicadas_b) && !Number(r.desechadas_a) && !Number(r.desechadas_b);
+  const celdasSalida = apartado
+    ? `<td class="col-mov" colspan="${split ? 4 : 2}"><span class="mg-apartado" title="${subcategoria === 'canje' ? 'En Canje no se aplica ni se desecha: resuélvelo con el botón Canje.' : 'En A.R.F. no se aplica: primero necesita Dictamen.'}"><span class="material-symbols-rounded" aria-hidden="true">block</span>Apartado: no se aplica</span></td>`
+    : `<td class="col-mov c-apl${split ? ' col-dosis-05' : ''}" data-et="Aplicadas${split ? ' ' + mlFraccionada : ''}">${campo('aplicadas_a', r.aplicadas_a)}</td>
+    ${split ? `<td class="col-mov c-apl col-dosis-1" data-et="Aplicadas ${mlCompleta}">${campo('aplicadas_b', r.aplicadas_b)}</td>` : ''}
+    <td class="col-mov c-des${split ? ' col-dosis-05' : ''}" data-et="Desechadas${split ? ' ' + mlFraccionada : ''}">${campo('desechadas_a', r.desechadas_a)}</td>
+    ${split ? `<td class="col-mov c-des col-dosis-1" data-et="Desechadas ${mlCompleta}">${campo('desechadas_b', r.desechadas_b)}</td>` : ''}`;
+
   return `<tr class="${subcategoria ? 'categoria-' + subcategoria : ''}">
     <td>
       <div class="lote-texto">${lote.numero_lote}${tagEditado}<span data-etiqueta-corr="${lote.id}|${r.categoria}"></span>${botonResolver}${botonMover}${porUnidades ? `<button type="button" class="btn-resolver unidades" data-action="ver-por-unidad" data-renglon="${r.id}" aria-expanded="${estado.unidadesAbiertas && estado.unidadesAbiertas.has(r.id) ? 'true' : 'false'}" title="Qué aportó cada unidad a este lote; ahí se corrige"><span class="material-symbols-rounded" aria-hidden="true">groups</span> Por unidad</button>` : ''}</div>
@@ -2469,13 +2493,10 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
       ${vencidoArf ? '<div class="badge-vencido"><span class="material-symbols-rounded">warning</span> Caducado</div>' : ''}
       ${bloqueadoNormal ? '<div class="badge-vencido"><span class="material-symbols-rounded">warning</span> Debe desecharse</div>' : ''}
     </td>
-    <td class="col-anterior c-ant"><span class="ant-valor" data-ant-valor="${r.id}">${redondearFrascos(r.existencia_anterior_frascos) || 0}</span>${tagAjusteAnt}${puedeEditarAnt ? `<input type="number" step="any" inputmode="decimal" class="ant-input" data-renglon="${r.id}" data-campo="existencia_anterior_frascos" value="${r.existencia_anterior_frascos ? r.existencia_anterior_frascos : ''}" placeholder="0" aria-label="${etiquetaDe('existencia_anterior_frascos')}">` : ''}</td>
-    <td class="col-mov c-rec">${campo('recibido_frascos', r.recibido_frascos)}</td>
-    <td class="col-mov c-apl${split ? ' col-dosis-05' : ''}">${campo('aplicadas_a', r.aplicadas_a)}</td>
-    ${split ? `<td class="col-mov c-apl col-dosis-1">${campo('aplicadas_b', r.aplicadas_b)}</td>` : ''}
-    <td class="col-mov c-des${split ? ' col-dosis-05' : ''}">${campo('desechadas_a', r.desechadas_a)}</td>
-    ${split ? `<td class="col-mov c-des col-dosis-1">${campo('desechadas_b', r.desechadas_b)}</td>` : ''}
-    <td class="col-final c-fin"><span class="valor-final ${negativa ? 'existencia-negativa' : ''}"${negativa ? ` title="${TEXTO_NEGATIVA}"` : ''} data-existencia-final="${r.id}">${dosis}</span></td>
+    <td class="col-anterior c-ant" data-et="Anterior"><span class="ant-valor" data-ant-valor="${r.id}">${redondearFrascos(r.existencia_anterior_frascos) || 0}</span>${tagAjusteAnt}${puedeEditarAnt ? `<input type="number" step="any" inputmode="decimal" class="ant-input" data-renglon="${r.id}" data-campo="existencia_anterior_frascos" value="${r.existencia_anterior_frascos ? r.existencia_anterior_frascos : ''}" placeholder="0" aria-label="${etiquetaDe('existencia_anterior_frascos')}">` : ''}</td>
+    <td class="col-mov c-rec" data-et="Recibido">${campo('recibido_frascos', r.recibido_frascos)}</td>
+    ${celdasSalida}
+    <td class="col-final c-fin" data-et="Final"><span class="valor-final ${negativa ? 'existencia-negativa' : ''}"${negativa ? ` title="${TEXTO_NEGATIVA}"` : ''} data-existencia-final="${r.id}">${dosis}</span></td>
     <td>${editable ? `<input type="text" data-renglon="${r.id}" data-campo="observaciones" value="${(r.observaciones || '').replace(/"/g, '&quot;')}">` : (r.observaciones || '')}${notaUnidadesHtml}</td>
     <td>${editable && unidadSoloAplicadasYDesechadas() ? `<div class="acciones-fila"><span class="nota-lote-requi" role="img" aria-label="Los lotes no se quitan ni se cambian: solo registras aplicadas y desechadas" title="Los lotes no se quitan ni se cambian: solo registras aplicadas y desechadas. Si algo no coincide, avisa al municipal."><span class="material-symbols-rounded" aria-hidden="true">lock</span></span></div>` : editable && recibidoDeRequisicion && Number(r.recibido_frascos) > 0 ? `<div class="acciones-fila">${puedeEditarAnt ? `<button class="btn-fantasma" data-action="editar-ant" data-renglon="${r.id}" title="Anotar o corregir lo que tenías de este lote del mes pasado (solo este primer mes)" aria-label="Anotar o corregir la existencia anterior de este lote"><span class="material-symbols-rounded">edit</span></button>` : ''}<span class="nota-lote-requi" role="img" aria-label="Este lote llegó por Requisiciones: no se quita aquí" title="Este lote llegó por Requisiciones: no se quita aquí."><span class="material-symbols-rounded" aria-hidden="true">lock</span></span></div>` : editable ? `<div class="acciones-fila">${puedeEditarAnt ? `<button class="btn-fantasma" data-action="editar-ant" data-renglon="${r.id}" title="Corregir la existencia anterior de este lote"><span class="material-symbols-rounded">edit</span></button>` : ''}${(porUnidades || estado.anteriorEditable === false || Number(r.recibido_frascos) > 0) ? '' : `<button class="btn-fantasma" data-action="cambiar-lote" data-renglon="${r.id}" title="Cambiar el lote de esta existencia anterior (por ejemplo, si se capturó el lote 1 y era el 2): conserva las cantidades" aria-label="Cambiar el lote ${escHtmlBV(String(lote.numero_lote || ''))} sin perder las cantidades"><span class="material-symbols-rounded">sync</span></button>`}<button class="btn-fantasma" data-action="eliminar-renglon" data-renglon="${r.id}" title="Quitar este lote del SINBA-SIS (se pierden sus cantidades). Si solo el lote está mal, usa «Cambiar lote»."><span class="material-symbols-rounded">delete</span></button></div>` : ''}</td>
   </tr>${filaResolver}${filaMover}${porUnidades ? filaPorUnidadHtml(r, aporte, cols) : ''}`;
@@ -3010,6 +3031,7 @@ async function guardarCampoRenglon(input) {
   // La píldora de Movimiento y la ruta del mes (barra de hojas) leen la
   // conciliación con el paloteo: se vuelve a pedir al servidor tras guardar.
   if (window.SIS06PBiovac && window.SIS06PBiovac.refrescarConciliacion) window.SIS06PBiovac.refrescarConciliacion();
+  if (window.SISMovGuia) window.SISMovGuia.programar();
   refrescarCorreccionesJurisdiccion();
 }
 
@@ -3467,7 +3489,11 @@ function renderGuiaCaptura(m, editable) {
   const esUnidad = estado.perfil && estado.perfil.rol === 'UNIDAD';
   if (!editable || !esUnidad || m.id === null) { cont.style.display = 'none'; cont.innerHTML = ''; return; }
   cont.style.display = 'flex';
-  cont.innerHTML = `
+  let vista = false;
+  try { vista = localStorage.getItem('sis_guia_captura_vista') === '1'; localStorage.setItem('sis_guia_captura_vista', '1'); } catch (e) { /* sin almacenamiento se queda abierta */ }
+  const previa = cont.querySelector('details');
+  const abierta = previa ? previa.open : !vista;
+  cont.innerHTML = `<details${abierta ? ' open' : ''}><summary><span class="material-symbols-rounded" aria-hidden="true">help</span>¿Cómo se llena esta hoja? (4 pasos)</summary><div class="pasos">
     <div class="paso ant"><b><i class="n">1</i>Existencia anterior</b>${estado.anteriorEditable === false
       ? 'Viene <u>sola</u> del cierre del mes pasado: no se captura ni se edita.'
       : 'Lo que te quedó del mes pasado: <u>un renglón por lote</u>. Solo se captura este primer mes.'}</div>
@@ -3475,7 +3501,7 @@ function renderGuiaCaptura(m, editable) {
       ? '<div class="paso rec"><b><i class="n">2</i>Recibido</b>Viene <u>solo</u> de Requisiciones (candado): ya está cargado, no se captura. Si no coincide con lo que llegó, avisa a tu municipal.</div>'
       : '<div class="paso rec"><b><i class="n">2</i>Recibido</b>Entradas de este mes. ¿Es un lote que ya tienes? Captúralo en <u>su misma fila</u>, no lo agregues otra vez.</div>'}
     <div class="paso sal"><b><i class="n">3</i>Aplicadas y desechadas</b>Lo que salió durante el mes.</div>
-    <div class="paso fin"><b><i class="n">4</i>Final</b>Se calcula sola.${unidadSoloAplicadasYDesechadas() ? ' Los lotes no se quitan ni se cambian: tú solo registras aplicadas y desechadas.' : estado.anteriorEditable === false ? ' Con el bote quitas un lote que no corresponde.' : ' Con el lápiz corriges una cifra; con el bote quitas el lote.'}</div>`;
+    <div class="paso fin"><b><i class="n">4</i>Final</b>Se calcula sola.${unidadSoloAplicadasYDesechadas() ? ' Los lotes no se quitan ni se cambian: tú solo registras aplicadas y desechadas.' : estado.anteriorEditable === false ? ' Con el bote quitas un lote que no corresponde.' : ' Con el lápiz corriges una cifra; con el bote quitas el lote.'}</div></div></details>`;
 }
 
 // Cambia el lote de un renglón SIN perder lo capturado (existencia anterior, recibido, aplicadas, desechadas, observaciones):

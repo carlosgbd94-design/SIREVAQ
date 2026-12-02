@@ -71,6 +71,12 @@
         Tu('mover', 'Míralo en un tutorial corto', 'Ver cómo se mueve un lote a A.R.F. o a Canje.'),
         N('En «Tutoriales cortos» ves los casos difíciles paso a paso.')
       ] },
+      { titulo: 'COVID-19 y pendientes', bloques: [
+        P(1, 'Captura tus semanas', 'En el editor de semanas, el recuadro gris suma lo que va al Movimiento.'),
+        P(2, 'Anota por columna', 'Moderna 0.25 mL: niñas y niños de 6 a 59 meses. Moderna 0.5 mL: 5 años y más. Pfizer: solo adultos. Repártelas entre los lotes que usaste.'),
+        P(3, 'Revisa «Pendientes»', 'Azul es lo que falta por anotar; rojo es un error (de más o lote en negativo). «Ir» te lleva a la casilla.'),
+        I('block', '#475569', 'Casillas', 'Escribe en las blancas. A.R.F. y Canje no se aplican.')
+      ] },
       { titulo: 'Tu primer mes', bloques: [
         T('La existencia anterior se captura una sola vez'),
         I('inventory_2', '#0284c7', 'Solo el primer mes', 'La primera vez que tu unidad hace el SINBA-SIS, anotas lo que te quedó del mes pasado, lote por lote. Desde el segundo mes viene sola del cierre anterior y ya no se captura.'),
@@ -79,7 +85,7 @@
         Tu('primer_mes', 'Míralo en un tutorial corto', 'Ver cómo se anota lo que ya tenías de un lote que te llegó (menos de un minuto).')
       ] },
       { titulo: 'Concilia', bloques: [
-        I('compare_arrows', '#16a34a', 'Cómo se ve', 'Bajo cada biológico ves cuántas dosis reportaste en SIS-06-P y cuántas suman tus lotes. En verde: coinciden; si no, te dice la diferencia.'),
+        I('compare_arrows', '#16a34a', 'Cómo se ve', 'Bajo cada biológico: azul si todavía falta anotar, rojo si anotaste de más y verde si coinciden.'),
         I('tune', '#0284c7', 'Cómo se corrige', 'La tarjeta dice cuántas dosis faltan o sobran. Corrige el lado que esté mal —las «aplicadas» por lote en Movimiento o el paloteo en SIS-06-P— hasta que sean iguales.'),
         I('swap_horiz', '#d97706', 'Comodín de sustitución', 'Si aplicaste SRP en lugar de SR (o TdPa en lugar de DPT), usa la tarjeta naranja «Comodín»: presiona «Aplicar N dosis» y guarda.'),
         Tu('cuadrar', 'Míralo en un tutorial corto', 'Ver cómo se corrige cuando el paloteo y el Movimiento no coinciden.'),
@@ -95,12 +101,13 @@
         P(1, 'Revisa', 'Que la conciliación esté en verde y que tu nombre esté escrito. Si «Enviar» está apagado, tócalo: te dice qué falta.'),
         P(2, 'Envía', 'Con el botón Enviar de la barra de abajo. Te pide confirmar antes de enviar.'),
         P(3, 'Se bloquea', 'SIS-06-P, Movimiento e Influenza ya no se pueden cambiar desde la unidad; el Movimiento se cierra solo.'),
-        P(4, 'Validación', 'Si tu municipio corrige algo, te aparece cada cambio y lo aceptas. Ya validado puedes exportar el Excel oficial e imprimir.'),
+        P(4, 'Validación', 'Si tu municipio corrige algo, te aparece cada cambio y lo aceptas. Cuando tu municipio cierre el mes, «Exportar» te da el Excel oficial, que es el que se imprime.'),
         N('Con «Historial» consultas todos tus meses y su estatus, sin poder editarlos.')
       ] },
       { titulo: 'Tutoriales cortos', bloques: [
         T('Los casos que más dudas dan, en movimiento'),
         Tu('primer_mes', 'Anotar lo que ya tenías de un lote que te llegó', 'Primer mes: el lote llegó por Requisiciones y también tenías frascos.'),
+        Tu('covid', 'COVID-19: de tus semanas al Movimiento', 'Cuántas dosis van en cada columna.'),
         Tu('cuadrar', 'Mi paloteo y mi Movimiento no coinciden', 'Cómo encontrar la diferencia y corregirla.'),
         Tu('mover', 'Mover un lote a A.R.F. o a Canje', 'Cuando parte de un lote queda en dictamen o se va a cambiar.'),
         Tu('enviar', 'Enviar tu SINBA-SIS', 'Qué revisar y qué hacer si «Enviar» está apagado.')

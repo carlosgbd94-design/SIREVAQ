@@ -13,7 +13,7 @@
  * BORRADOR (unidad edita libre) -> ENVIADO (unidad ya no edita; municipal/
  * jurisdiccional/admin sí, cada edición se audita automáticamente por
  * trigger) -> VALIDADO (municipal marcó validado; unidad ve "cambios
- * pendientes de aceptar" si hubo correcciones, y el botón Imprimir).
+ * pendientes de aceptar" si hubo correcciones, y la exportación del Excel oficial).
  * Este módulo también sirve como "modo revisión" para roles MUNICIPAL/
  * JURISDICCIONAL/ADMIN: `claveActiva()` resuelve la CLUES objetivo según
  * quién mira, no siempre `estado.perfil.clues`.
@@ -594,6 +594,19 @@
     return { semanas, porClave: C.sisPorClave(semanas) };
   }
 
+  // Dosis del mes por marca según los reportes semanales: es lo que va en cada columna del Movimiento (lo usa sis_mov_guia.js).
+  function covidMovimiento() {
+    const datos = covidDelMesPorClave();
+    if (!datos) return null;
+    const t = { semanas: datos.semanas.length, modNino: 0, modAdulto: 0, pfizer: 0 };
+    datos.semanas.forEach((w) => {
+      const v = w.valores || {};
+      ['c1', 'c2'].forEach((r) => { t.modNino += Number(v.MODERNA && v.MODERNA[r]) || 0; });
+      ['c3', 'c4', 'c5', 'c6'].forEach((r) => { t.modAdulto += Number(v.MODERNA && v.MODERNA[r]) || 0; t.pfizer += Number(v.PFIZER && v.PFIZER[r]) || 0; });
+    });
+    return t;
+  }
+
   // Devuelve la función que fija las casillas (se llama DESPUÉS de restaurar el borrador local, para que no la pise).
   function bloquearCovidSis06p(body, vars) {
     const datos = covidDelMesPorClave();
@@ -763,14 +776,14 @@
           <span data-comodin-badge style="font-size:10.5px; font-weight:800; background:#f59e0b; color:#fff; border-radius:999px; padding:2px 8px;">Por corregir</span>
         </summary>
         <div style="padding:2px 14px 10px;">
-          <div data-comodin-ayuda>
+          <div data-comodin-ayuda><details class="comodin-explica"><summary>¿Qué es el comodín? Ver explicación y ejemplo</summary>
           <div style="font-size:12px; font-weight:600; color:#78350f; margin-bottom:6px;">Pasa cuando se acaba una vacuna y se usa su equivalente (SRP en lugar de SR, o TdPa en lugar de DPT). En el paloteo se anota como la que indica la norma, pero el Movimiento descuenta la que de verdad se usó. Por eso no cuadran, y el comodín le dice al sistema cuántas dosis fueron.</div>
           <ol style="list-style:none; margin:0 0 8px; padding:0; font-size:12px; font-weight:700; color:#78350f;">
             ${paso(1, 'Mira abajo el aviso de cada par: te dice si la diferencia se explica por una sustitución y de cuántas dosis.')}
             ${paso(2, 'Presiona el botón <b>Aplicar N dosis</b> (o escribe tú la cantidad en la casilla que describe tu caso). Se guarda solo.')}
           </ol>
           <div style="font-size:11.5px; font-weight:600; background:#fff; border:1px dashed #f59e0b; border-radius:10px; padding:7px 10px; color:#475569;"><b>Ejemplo:</b> aplicaste 10 SRP porque no había SR, pero las anotaste como SR. Escribe 10 en la casilla <i>«Apliqué SRP, pero en el paloteo la anoté como SR»</i> y listo. Si no hubo sustitución, deja todo en blanco.</div>
-          </div>
+          </details></div>
           ${bloques}
         </div>
       </details>`;
@@ -933,7 +946,7 @@
     const ok = dif.length === 0;
     const fila = (f) => `
       <tr style="border-bottom:1px solid rgba(0,0,0,.06);">
-        <td style="padding:5px 8px;">${f.etiqueta}${f.coincide ? '' : `<div style="font-size:10.5px; font-weight:600; opacity:.85; margin-top:1px;">${Number(f.paloteo) > Number(f.aplicado) ? `Faltan ${_num2(Number(f.paloteo) - Number(f.aplicado))} dosis en el Movimiento (o sobran en el paloteo)` : `Sobran ${_num2(Number(f.aplicado) - Number(f.paloteo))} dosis en el Movimiento (o faltan en el paloteo)`}</div>${(f.claves || []).length === 1 && AJUSTES_DEF.some((d) => d.claves.indexOf(f.claves[0]) >= 0) ? '<a href="#sisbComodin" data-comodin-ir style="display:inline-block; margin-top:3px; font-size:10.5px; font-weight:800; color:#b45309;">¿Aplicaste otra vacuna en su lugar? Usa el comodín ↓</a>' : ''}`}</td>
+        <td style="padding:5px 8px;">${f.etiqueta}${!f.coincide && (f.claves || []).indexOf('COVID_MODERNA') >= 0 && window.SISMovGuia ? window.SISMovGuia.detalleCovidHtml() : ''}${f.coincide ? '' : `<div style="font-size:10.5px; font-weight:600; opacity:.85; margin-top:1px;">${Number(f.paloteo) > Number(f.aplicado) ? `Faltan ${_num2(Number(f.paloteo) - Number(f.aplicado))} dosis por anotar en el Movimiento` : `El Movimiento tiene ${_num2(Number(f.aplicado) - Number(f.paloteo))} dosis de más`}${(f.claves || []).some((c) => c === 'COVID_MODERNA') ? ' · las de 0.25 mL cuentan como media' : ''}</div>${(f.claves || []).length ? `<button type="button" class="tut-enlace" data-mg-clave="${_esc(f.claves[0])}">Ir a su casilla</button> ` : ''}${(f.claves || []).length === 1 && AJUSTES_DEF.some((d) => d.claves.indexOf(f.claves[0]) >= 0) ? '<a href="#sisbComodin" data-comodin-ir style="display:inline-block; margin-top:3px; font-size:10.5px; font-weight:800; color:#b45309;">¿Aplicaste otra vacuna en su lugar? Usa el comodín ↓</a>' : ''}`}</td>
         <td style="padding:5px 8px; text-align:center; font-weight:800;">${Number(f.paloteo)}</td>
         <td style="padding:5px 8px; text-align:center; font-weight:800;">${Number(f.aplicado)}</td>
         <td style="padding:5px 8px; text-align:center; font-weight:800;">${f.coincide ? '✓' : _num2(Number(f.paloteo) - Number(f.aplicado)) > 0 ? `+${_num2(Number(f.paloteo) - Number(f.aplicado))}` : _num2(Number(f.paloteo) - Number(f.aplicado))}</td>
@@ -1034,7 +1047,7 @@
     }
   }
 
-  // Botones de acción de la barra (Guardar / Enviar / Validar / Imprimir / Exportar) según rol, estatus y ventana de ESTE
+  // Botones de acción de la barra (Guardar / Enviar / Validar / Exportar) según rol, estatus y ventana de ESTE
   // mes y ESTA unidad. Vive fuera de render() para poder llamarse sola: el revisor que cambia de unidad estando en otra
   // hoja (p. ej. Movimiento) no repinta el paloteo, pero la barra tiene que seguir a la unidad nueva; si no, Validar se
   // quedaba con el estado de la unidad anterior (faltaba en una por validar, o aparecía en una ya validada).
@@ -1058,7 +1071,6 @@
     const btnGuardar = document.getElementById('btnGuardarSIS06P');
     const btnEnviar = document.getElementById('btnEnviarSIS06P');
     const btnValidar = document.getElementById('btnMarcarValidado');
-    const btnImprimir = document.getElementById('btnImprimirSIS06P');
 
     // El Excel oficial es el documento final: se habilita cuando ESTE concentrado quedó VALIDADO (hasta entonces aún se corrige).
     const btnExportar = document.getElementById('btnExportarSISCompleto');
@@ -1081,7 +1093,6 @@
       if (btnProgramar) btnProgramar.style.display = (estadoActual === 'BORRADOR' && !prog && !fueraDeVentana && !dentroEnvio && !(currentReport && currentReport.programacion_revocada_en)) ? 'inline-flex' : 'none';
       if (btnCancelarProg) btnCancelarProg.style.display = prog ? 'inline-flex' : 'none';
       if (btnValidar) btnValidar.style.display = 'none';
-      if (btnImprimir) btnImprimir.style.display = sisLiberada(currentReport) ? 'inline-flex' : 'none';
     } else {
       if (btnProgramar) btnProgramar.style.display = 'none';
       if (btnCancelarProg) btnCancelarProg.style.display = 'none';
@@ -1089,7 +1100,6 @@
       if (btnGuardar) btnGuardar.style.display = ((admin && activa) || (currentReport && estadoActual !== 'BORRADOR')) ? 'inline-flex' : 'none';
       if (btnEnviar) btnEnviar.style.display = (admin && activa && estadoActual === 'BORRADOR') ? 'inline-flex' : 'none';
       if (btnValidar) btnValidar.style.display = (activa && currentReport && estadoActual === 'ENVIADO') ? 'inline-flex' : 'none';
-      if (btnImprimir) btnImprimir.style.display = 'none';
     }
     actualizarBotonEnviar();
   }
@@ -1668,44 +1678,6 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Imprimir -- solo disponible con estado VALIDADO. Clona el acordeón ya
-  // expandido, en modo solo-lectura, dentro de #sis06pVistaImprimible; el
-  // CSS @media print (en biovac.html) oculta todo lo demás.
-  // ---------------------------------------------------------------------------
-
-  function prepararImpresion() {
-    const activa = datosUnidadActiva();
-    const mes = Number(document.getElementById('selMes').value);
-    const anio = Number(document.getElementById('selAnio').value);
-    const currentReport = _sis06pCapturasCache.find((r) => Number(r.mes) === mes && Number(r.anio) === anio);
-    if (!sisLiberada(currentReport)) return;
-
-    const destino = document.getElementById('sis06pVistaImprimible');
-    if (!destino) return;
-
-    const origen = document.getElementById('sis06pCaptureGroupsContainer');
-    const clon = origen.cloneNode(true);
-    clon.querySelectorAll('div').forEach((d) => { if (d.style && d.style.display === 'none') d.style.display = 'block'; });
-    clon.querySelectorAll('input').forEach((i) => {
-      const span = document.createElement('span');
-      span.textContent = i.value || '0';
-      span.style.cssText = 'display:inline-block; padding:4px 8px; font-weight:700;';
-      i.replaceWith(span);
-    });
-
-    destino.innerHTML = `
-      <div style="padding:20px; font-family:sans-serif;">
-        <h2 style="margin:0 0 4px;">Concentrado Mensual SIS-06-P</h2>
-        <p style="margin:0 0 16px; font-size:13px;">
-          ${activa.unidad} (${activa.clues}) · ${activa.municipio}<br>
-          ${mesNombre(mes)} ${anio} — Validado por ${currentReport.validado_por || ''} el ${currentReport.validado_en ? new Date(currentReport.validado_en).toLocaleDateString('es-MX') : ''}
-        </p>
-      </div>
-    `;
-    destino.appendChild(clon);
-    window.print();
-  }
-
   // ---------------------------------------------------------------------------
   // Pestaña CSV (SOLO MUNICIPAL -- la unidad no tiene CSV: su entregable es
   // el SINBA-SIS completo, y el CSV solo existe concentrado a nivel municipal):
@@ -2337,7 +2309,7 @@
     // ya debería impedir el clic, pero no hay que confiar solo en eso).
     if (!sisLiberada(captura)) {
       toast(captura && captura.estado === 'VALIDADO'
-        ? 'Tu SINBA-SIS ya está validado: podrás exportarlo e imprimirlo cuando tu municipio cierre el mes.'
+        ? 'Tu SINBA-SIS ya está validado: podrás exportarlo cuando tu municipio cierre el mes.'
         : 'El concentrado SIS-06-P debe estar Validado por el municipal antes de poder exportarlo.', 'error');
       return;
     }
@@ -3174,7 +3146,9 @@
     ov.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
     document.getElementById('detalleSISCuerpo').scrollTop = 0;
-    document.getElementById('detalleSISCerrar').focus();
+    // En los editores de semanas el foco va a la ventana, no a la X (parecía un botón marcado)
+    const hoja = ov.querySelector('.detalle-hoja');
+    if (amplio) { hoja.setAttribute('tabindex', '-1'); hoja.style.outline = 'none'; hoja.focus(); } else document.getElementById('detalleSISCerrar').focus();
   }
   function cerrarDetalleSIS() {
     const ov = document.getElementById('detalleSISOverlay');
@@ -3389,7 +3363,10 @@
       <div style="min-width:0;"><b style="font-size:13.5px; color:#0f172a;">${_esc(titulo)}</b>${ok ? '' : `<div style="font-size:12.5px; color:#475569; line-height:1.45; margin-top:2px;">${_esc(falta)}</div>`}${ok ? '' : (extra || '')}</div></div>`;
     const sinCuadrar = filas !== null && difs.length > 0;
     const caducados = typeof lotesCaducadosConExistencia === 'function' ? lotesCaducadosConExistencia() : [];
+    const negativos = window.SISMovGuia ? window.SISMovGuia.lotesNegativos() : [];
     const items = [
+      { ok: negativos.length === 0, t: 'Ningún lote en negativo', f: 'Anotaste más dosis de las que había en estos lotes:',
+        extra: `<ul style="margin:6px 0 0; padding:0; list-style:none;">${negativos.map((n) => `<li style="display:flex; gap:8px; align-items:center; justify-content:space-between; padding:4px 0; font-size:12.5px; color:#991b1b;"><span><b>${_esc(n.biologico)}</b> · lote ${_esc(n.lote)}: ${n.dosisDeMas} dosis de más</span><button type="button" class="btn-mini btn-secundario" data-mg-renglon="${_esc(n.renglonId)}">Ir</button></li>`).join('')}</ul>` },
       { ok: Boolean(captura) && !_sinGuardar, t: 'Tu concentrado está guardado', f: _sinGuardar ? 'Tienes cambios sin guardar: pulsa «Guardar» en la barra de abajo.' : 'Todavía no guardas nada este mes: captura tu SIS-06-P y pulsa «Guardar» en la barra de abajo.' },
       { ok: Boolean(responsableElaboracion()), t: 'Tu nombre está escrito', f: 'Escribe tu nombre completo en «Responsable de la información», arriba. Sale en las cuatro hojas.' },
       { ok: caducados.length === 0, t: 'Ningún lote caducado con existencia', f: caducados.length === 1 ? 'Este lote caduca este mes y todavía tiene frascos. Da de baja lo que sobre (botón «Dar de baja» de su fila) o pásalo a A.R.F. o canje con «Mover».' : `Estos ${caducados.length} lotes caducan este mes y todavía tienen frascos. Da de baja lo que sobre (botón «Dar de baja» de su fila) o pásalos a A.R.F. o canje con «Mover».`,
@@ -3422,6 +3399,8 @@
   function listaDiferenciasHtml(dif) {
     return dif.map((f) => {
       const d = _num2(Number(f.paloteo) - Number(f.aplicado));
+      const covid = (f.claves || []).indexOf('COVID_MODERNA') >= 0 && window.SISMovGuia ? window.SISMovGuia.detalleCovidTexto() : '';
+      if (covid) return `<span class="sis-dif-chip"><b>COVID-19</b>: ${_esc(covid)} <em>(la suma de las dos marcas no coincide)</em></span>`;
       return `<span class="sis-dif-chip"><b>${_esc(f.etiqueta)}</b>: paloteo ${Number(f.paloteo)} · Movimiento ${Number(f.aplicado)} <em>(${d > 0 ? '+' : ''}${d})</em></span>`;
     }).join('');
   }
@@ -3459,6 +3438,8 @@
     // tranquilo y sin anunciarse como alerta. Con el envío abierto (o ya enviado) sube a alerta roja.
     const preliminar = sinEnviar && Boolean(_ventanaCache) && !_ventanaCache.dentro_envio;
     el.classList.toggle('preliminar', preliminar);
+    const soloFalta = !preliminar && dif.every((f) => Number(f.paloteo) > Number(f.aplicado));
+    el.classList.toggle('solo-falta', soloFalta);
     el.setAttribute('role', preliminar ? 'status' : 'alert');
     const titulo = preliminar
       ? 'Por cuadrar antes de enviar'
@@ -3563,6 +3544,7 @@
     if (est !== 'BORRADOR' || !captura || estaProgramada(captura) || _sinGuardar || filas === null || difs.length > 0) return false;
     if (!responsableElaboracion()) return false;
     if (!movimientoDeclarado(captura)) return false;
+    if (window.SISMovGuia && window.SISMovGuia.lotesNegativos().length) return false;
     const caducados = typeof lotesCaducadosConExistencia === 'function' ? lotesCaducadosConExistencia() : [];
     return caducados.length === 0;
   }
@@ -3757,7 +3739,7 @@
     const { est, filas, difs, v } = estadoRuta();
     const esU = esUnidadSesion();
     let detalle = '';
-    if (est === 'VALIDADO') detalle = esU ? (captura && captura.liberado_en ? 'Ya puedes exportar el Excel oficial e imprimir' : 'Validado por tu municipal: podrás exportar e imprimir cuando el municipio cierre el mes') : `Validado${captura && captura.validado_por ? ' por ' + captura.validado_por : ''}${captura && captura.validado_en ? ' el ' + fechaMesCorta(captura.validado_en) : ''} — la unidad ya fue avisada`;
+    if (est === 'VALIDADO') detalle = esU ? (captura && captura.liberado_en ? 'Ya puedes exportar el Excel oficial' : 'Validado por tu municipal: podrás exportar cuando el municipio cierre el mes') : `Validado${captura && captura.validado_por ? ' por ' + captura.validado_por : ''}${captura && captura.validado_en ? ' el ' + fechaMesCorta(captura.validado_en) : ''} — la unidad ya fue avisada`;
     else if (est === 'ENVIADO') detalle = esU ? 'Esperando al municipal' : (hayDifRevisor() ? 'No se puede validar: paloteo y Movimiento no coinciden' : 'Cuadra con el Movimiento — pulsa Validar para aprobarlo');
     else if (!esU) detalle = 'La unidad aún no lo envía: no hay nada que validar';
     else if (estaProgramada(captura)) detalle = programacionAutorizada(captura) ? `Cerrado y autorizado: se enviará solo el ${fechaMesCorta(captura.envio_programado_para)}` : `Cerrado: tu municipal debe autorizar el envío del ${fechaMesCorta(captura.envio_programado_para)}`;
@@ -4051,8 +4033,8 @@
     return `<div class="edp-bar${pasa ? ' pasa' : ''}" aria-hidden="true"><i class="a" style="width:${a.toFixed(1)}%"></i><i class="b" style="width:${b.toFixed(1)}%"></i></div>`;
   }
 
-  function edKpi(clase, titulo, valor, sub) {
-    return `<div class="edp-k ${clase}"><span class="edp-k-t">${titulo}</span><b>${valor}</b><span class="edp-k-s">${sub}</span></div>`;
+  function edKpi(clase, titulo, valor) {
+    return `<div class="edp-k ${clase}"><span class="edp-k-t">${titulo}</span><b>${valor}</b></div>`;
   }
 
   // Panel de arriba: meta y avance de la campaña, lo que falta, frascos repartidos y (COVID-19) lo aplicado por marca.
@@ -4079,15 +4061,15 @@
       const queda = metaT - totalT;
       const pct = metaT > 0 ? totalT * 100 / metaT : 0;
       cuerpo = `<div class="edp-kpis">
-          ${edKpi('meta', 'Meta de la campaña', _fmtN(metaT), 'dosis asignadas a la unidad')}
-          ${edKpi('antes', 'Ya reportado antes', _fmtN(antesT), 'otras semanas de la campaña')}
-          ${edKpi('mes', 'En este mes', _fmtN(mesT), 'lo que hay en las casillas')}
-          ${edKpi(queda < 0 ? 'pasa' : 'queda', queda < 0 ? 'Se pasa por' : 'Quedan por aplicar', _fmtN(Math.abs(queda)), queda < 0 ? 'dosis sobre la meta' : 'de la meta total')}
+          ${edKpi('meta', 'Meta de la campaña', _fmtN(metaT))}
+          ${edKpi('antes', 'Antes de este mes', _fmtN(antesT))}
+          ${edKpi('mes', 'Este mes', _fmtN(mesT))}
+          ${edKpi(queda < 0 ? 'pasa' : 'queda', queda < 0 ? 'Se pasa por' : 'Quedan por aplicar', _fmtN(Math.abs(queda)))}
         </div>
-        <div class="edp-prog"><div class="edp-prog-t"><span>Avance de la campaña</span><b>${pct.toFixed(1)}%</b></div>${edBarraApilada(antesT, mesT, metaT, queda < 0)}
-          <div class="edp-leyenda"><span><i class="a"></i> antes de este mes</span><span><i class="b"></i> este mes</span></div></div>`;
+        <div class="edp-prog">${edBarraApilada(antesT, mesT, metaT, queda < 0)}<b title="Avance de la campaña">${pct.toFixed(1)}%</b></div>
+        <div class="edp-leyenda"><span><i class="a"></i>antes de este mes</span><span><i class="b"></i>este mes</span></div>`;
       if (pasan.length) {
-        cuerpo += `<div class="edp-alerta pasa" role="alert"><span class="material-symbols-rounded" aria-hidden="true">error</span><div><b>${pasan.length === 1 ? '1 grupo rebasa' : pasan.length + ' grupos rebasan'} su meta:</b> ${pasan.slice(0, 6).map((f) => _esc(_edRubroNombre(tipo, f.r)) + (f.meta > 0 ? ' (+' + _fmtN(-f.quedan) + ')' : ' (sin meta)')).join('; ')}${pasan.length > 6 ? '…' : '.'} ${esUnidadSesion() ? 'El servidor no guardará esta semana mientras sigan así.' : 'La unidad no podría reportar esas dosis: confirma el dato con ella antes de guardar.'}</div></div>`;
+        cuerpo += `<div class="edp-alerta pasa" role="alert"><span class="material-symbols-rounded" aria-hidden="true">error</span><div><b>${pasan.length === 1 ? '1 grupo rebasa' : pasan.length + ' grupos rebasan'} su meta:</b> ${pasan.slice(0, 6).map((f) => _esc(_edRubroNombre(tipo, f.r)) + (f.meta > 0 ? ' (+' + _fmtN(-f.quedan) + ')' : ' (sin meta)')).join('; ')}${pasan.length > 6 ? '…' : '.'} ${cov ? 'En COVID-19 la meta por grupo es solo referencia: sí se guarda. Lo que no se permite es aplicar más de lo recibido de cada marca.' : esUnidadSesion() ? 'El servidor no guardará esta semana mientras sigan así.' : 'La unidad no podría reportar esas dosis: confirma el dato con ella antes de guardar.'}</div></div>`;
       } else if (cerca.length) {
         cuerpo += `<div class="edp-alerta cerca"><span class="material-symbols-rounded" aria-hidden="true">info</span><div><b>${cerca.length === 1 ? '1 grupo está' : cerca.length + ' grupos están'} al límite de su meta:</b> ${cerca.slice(0, 5).map((f) => _esc(_edRubroNombre(tipo, f.r))).join('; ')}${cerca.length > 5 ? '…' : '.'}</div></div>`;
       }
@@ -4100,7 +4082,7 @@
         if (ctx.frascos) {
           const rep = ctx.frascos * DOSIS_POR_FRASCO_INF;
           const quedan = rep - totalT;
-          abasto = `<div class="edp-abasto"><div class="edp-ab-t"><span class="material-symbols-rounded" aria-hidden="true">inventory_2</span><b>Frascos repartidos a la unidad</b></div>
+          abasto = `<div class="edp-abasto"><span class="edp-ab-t">Frascos repartidos a la unidad</span>
             <div class="edp-ab-n"><b>${_fmtN(totalT)}</b> dosis aplicadas de <b>${_fmtN(rep)}</b> repartidas (${_fmtN(ctx.frascos)} ${ctx.frascos === 1 ? 'frasco' : 'frascos'} × ${DOSIS_POR_FRASCO_INF})</div>
             ${edBarraApilada(antesT, mesT, rep, quedan < 0)}
             <div class="edp-ab-s${quedan < 0 ? ' pasa' : ''}">${quedan < 0 ? 'Se pasa por ' + _fmtN(-quedan) + ' dosis de lo repartido: la unidad no podría guardar este reporte.' : 'Quedan ' + _fmtN(quedan) + ' dosis por aplicar con lo repartido.'}</div></div>`;
@@ -4123,21 +4105,23 @@
             ${edBarraApilada(eqAntes, eqMes, rep, quedan < 0)}
             <span class="edp-ab-s${quedan < 0 ? ' pasa' : ''}">${quedan < 0 ? 'Se pasa por ' + _fmtN(-quedan) : 'Quedan ' + _fmtN(quedan)} dosis (de 0.5 mL equivalentes)</span></div>`;
         }).join('');
-        abasto = `<div class="edp-abasto"><div class="edp-ab-t"><span class="material-symbols-rounded" aria-hidden="true">inventory_2</span><b>Frascos repartidos por marca</b></div><div class="edp-marcas">${bloques}</div></div>`;
+        abasto = `<div class="edp-abasto"><span class="edp-ab-t">Frascos repartidos por marca</span><div class="edp-marcas">${bloques}</div></div>`;
       }
     }
 
-    // COVID-19: lo aplicado en el mes por marca, para cuadrarlo con el Movimiento de Biológico
-    let porMarca = '';
+    // Lo primero que necesita la unidad: qué cifra va en cada columna del Movimiento de Biológico
+    let mover = '';
     if (cov) {
       const m = edResumenMesCovid();
-      const t = (clase, titulo, sub, v) => `<div class="edp-mk ${clase}"><span>${titulo}</span><b>${_fmtN(v)}</b><small>${sub}</small></div>`;
-      porMarca = `<div class="edp-movimiento"><div class="edp-ab-t"><span class="material-symbols-rounded" aria-hidden="true">balance</span><b>Aplicadas este mes por marca</b><em>deben coincidir con el Movimiento de Biológico</em></div>
-        <div class="edp-mks">${t('moderna', 'Moderna · niños', '6 a 59 meses (1ª + 2ª dosis)', m.modNino)}${t('moderna', 'Moderna · adultos', '5 años y más', m.modAdulto)}${t('moderna tot', 'Moderna · total', 'niños + adultos', m.modNino + m.modAdulto)}${t('pfizer', 'Pfizer', 'solo adultos', m.pfizer)}${t('tot', 'Total COVID-19', 'Moderna + Pfizer', m.modNino + m.modAdulto + m.pfizer)}</div></div>`;
+      const t = (clase, titulo, sub, v) => `<div class="edp-mk ${clase}"><span>${titulo}<small>${sub}</small></span><b>${_fmtN(v)}</b></div>`;
+      mover = `<div class="edp-mover"><h5>Esto va al Movimiento de Biológico<small>Dosis aplicadas de este mes, según las casillas de abajo</small></h5>
+        ${t('', 'Moderna, columna 0.25 mL', '6 a 59 meses', m.modNino)}${t('', 'Moderna, columna 0.5 mL', '5 años y más', m.modAdulto)}${t('sub', 'Moderna en total', '', m.modNino + m.modAdulto)}${t('', 'Pfizer', 'solo adultos', m.pfizer)}${t('tot', 'Total COVID-19', '', m.modNino + m.modAdulto + m.pfizer)}</div>`;
+    } else {
+      mover = `<div class="edp-mover edp-mov-inf"><h5>Esto va al Movimiento de Biológico</h5><b>${_fmtN(mesT)}</b><span>dosis aplicadas de Antiinfluenza este mes (equivalen a ${_fmtN(mesT / DOSIS_POR_FRASCO_INF)} frascos). Repártelas entre los lotes que usaste.</span></div>`;
     }
 
-    const ayuda = `<details class="edp-ayuda"${_edpAyudaAbierta ? ' open' : ''}><summary><span class="material-symbols-rounded" aria-hidden="true">help</span>¿Cómo se lee esto?</summary><p> la <b>meta</b> es de toda la campaña (${ctx.campana ? _esc(ctx.campana) : nombreVac}). A cada grupo le restamos lo ya reportado en las demás semanas y lo que hay en las casillas de este mes; lo que <b>queda</b> es lo que todavía se puede aplicar. Si sale en rojo, esa unidad no podría guardar el reporte.${cov ? ' Moderna y Pfizer suman contra la misma meta.' : ''}</p></details>`;
-    return `<section class="edp" id="edPanel" aria-label="Meta y avance de la campaña de ${nombreVac}"><div class="edp-cab"><h4>Meta y avance · ${nombreVac}</h4>${ctx.campana ? `<span class="edp-camp">${_esc(ctx.campana)}</span>` : ''}</div>${cuerpo}<div class="edp-fila2">${abasto}${porMarca}</div>${ayuda}</section>`;
+    const ayuda = `<details class="edp-ayuda"${_edpAyudaAbierta ? ' open' : ''}><summary><span class="material-symbols-rounded" aria-hidden="true">help</span>¿Cómo se lee esto?</summary><p>Primero captura las dosis de cada semana en la tabla. El recuadro gris suma el mes: <b>esas mismas cifras</b> son las que anotas en «Dosis aplicadas» del Movimiento, repartidas entre tus lotes. La <b>meta</b> es de toda la campaña (${ctx.campana ? _esc(ctx.campana) : nombreVac}); lo que <b>queda</b> es la meta menos lo reportado antes y este mes.${cov ? ' Moderna y Pfizer suman contra la misma meta, que en COVID-19 es solo referencia: lo que no se permite es aplicar más de lo recibido de cada marca.' : ' Si sale en rojo, esa unidad no podría guardar el reporte.'}</p></details>`;
+    return `<section class="edp" id="edPanel" aria-label="Meta y avance de la campaña de ${nombreVac}"><div class="edp-cab"><h4>Resumen de ${nombreVac} del mes</h4>${ctx.campana ? `<span class="edp-camp">${_esc(ctx.campana)}</span>` : ''}</div><div class="edp-cols">${mover}<div>${cuerpo}${abasto}</div></div>${ayuda}</section>`;
   }
 
   // Repinta el panel y las celdas de meta de cada fila (se llama con cada tecla).
@@ -4644,8 +4628,6 @@
     if (btnCancProg) btnCancProg.addEventListener('click', cancelarProgramacion);
     const btnValidar = document.getElementById('btnMarcarValidado');
     if (btnValidar) btnValidar.addEventListener('click', marcarValidado);
-    const btnImprimir = document.getElementById('btnImprimirSIS06P');
-    if (btnImprimir) btnImprimir.addEventListener('click', prepararImpresion);
     const btnAceptarTodos = document.getElementById('btnAceptarTodosCambios');
     if (btnAceptarTodos) btnAceptarTodos.addEventListener('click', aceptarTodosCambios);
     const btnCSV = document.getElementById('btnDescargarCSVUnidad');
@@ -4663,7 +4645,7 @@
   window.SIS06PComodin = { PARES: AJUSTES_DEF, num2: _num2, diagnosticoPar };
   window.SIS06PBiovac = {
     init, render, save, hayCambiosSinGuardar: () => _sinGuardar, fueraDeVentana: () => fueraDeVentanaDeCaptura(capturaDelMesActual()), renderCSVPreview, exportarSISOficialCompleto, exportarZipMunicipio, configurarImpresionOficial, INFLUENZA_SIS_MAPPING,
-    abrirHistorial, abrirEditorInfluenza, abrirEditorCovid,
+    abrirHistorial, abrirEditorInfluenza, abrirEditorCovid, covidMovimiento,
     renderCEH, renderInfluenza, aplicarResponsable, guardarResponsable, marcarResponsableManual, refrescarConciliacion, actualizarDock, guardarComodin
   };
 })();

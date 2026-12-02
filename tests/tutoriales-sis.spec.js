@@ -26,7 +26,7 @@ test('Tutoriales: cada película se recorre completa, con texto en cada paso y s
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errores.push(m.text()); });
   await abrir(page, 'UNIDAD');
   const ids = await page.evaluate(() => window.Tutoriales.lista());
-  expect(ids).toEqual(['primer_mes', 'cuadrar', 'mover', 'enviar']);
+  expect(ids).toEqual(['primer_mes', 'cuadrar', 'mover', 'enviar', 'covid']);
   for (const id of ids) {
     await page.evaluate((i) => window.Tutoriales.abrir(i), id);
     const total = await page.locator('#tutPuntos .tut-punto').count();
@@ -54,11 +54,11 @@ test('Tutorial primer mes: al terminar, la fila del lote muestra 4 de existencia
   await expect(page.locator('#tutEscena [data-t="fin-a"]')).toHaveText('34');
 });
 
-test('Tutoriales: el menú lista las cuatro películas, Escape cierra y el foco regresa', async ({ page }) => {
+test('Tutoriales: el menú lista las cinco películas, Escape cierra y el foco regresa', async ({ page }) => {
   await abrir(page, 'UNIDAD');
   await page.addScriptTag({ content: AXE });
   await page.evaluate(() => window.Tutoriales.menu());
-  await expect(page.locator('.tut-tarjeta')).toHaveCount(4);
+  await expect(page.locator('.tut-tarjeta')).toHaveCount(5);
   const viol = await page.evaluate(async () => {
     const r = await window.axe.run(document.querySelector('.tut-overlay'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
     return r.violations.map((v) => v.id + ': ' + v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | '));
