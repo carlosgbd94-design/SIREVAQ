@@ -179,10 +179,24 @@ function dbSimulada(estado) {
   })();`;
 }
 
-async function abrirPanel(page, rol, usuario, envios) {
+// Los mismos equipos con todos sus datos obligatorios llenos (para poder enviar la revisión)
+const valorDe = (c) => (c.t === 'sino' ? 'SI' : c.t === 'sel' ? c.lista[0] : c.t === 'num' || c.t === 'int' ? 1 : c.t === 'fecha' ? '2024-01-15' : 'X');
+const completar = (equipos) => equipos.map((e) => {
+  const datos = { ...e.datos };
+  C.TIPOS[e.tipo].campos.filter((c) => c.t !== 'calc' && (!c.opt || c.req)).forEach((c) => { if (datos[c.k] == null || datos[c.k] === '') datos[c.k] = valorDe(c); });
+  return { ...e, datos };
+});
+const COMPLETOS = () => {
+  const lista = completar(EQUIPOS);
+  UNIDADES.filter((u) => !lista.some((e) => e.clues === u.clues && e.tipo === 'TERMOS'))
+    .forEach((u) => lista.push(...completar([{ id: 'termos-' + u.clues, clues: u.clues, tipo: 'TERMOS', datos: {}, created_at: '2026-06-01T00:00:00Z' }])));
+  return lista;
+};
+
+async function abrirPanel(page, rol, usuario, envios, equipos) {
   await page.setContent('<!doctype html><html><body><div id="host"></div></body></html>');
   for (const f of ['red_frio_campos.js', 'red_frio_export.js', 'red_frio.js']) await page.addScriptTag({ path: path.join(RAIZ, f) });
-  await page.evaluate(dbSimulada({ unidades: UNIDADES, equipos: EQUIPOS, envios: envios || [] }));
+  await page.evaluate(dbSimulada({ unidades: UNIDADES, equipos: equipos || EQUIPOS, envios: envios || [] }));
   await page.evaluate((u) => {
     window.__toasts = [];
     window.RedFrio.init({ getClient: () => window.__db, getUser: () => u, toast: (m, k) => window.__toasts.push([m, k]) });
@@ -316,8 +330,38 @@ test.describe('panel de captura', () => {
     expect((await page.evaluate(() => window.__escrituras[0]))[1].datos.fecha_adq).toBe('2024-09-09');
   });
 
-  test('UNIDAD envía su revisión; con cambios sin guardar el envío está apagado', async ({ page }) => {
+  test('con datos faltantes no se puede enviar: se explica, se marca como NO enviada y lleva al pendiente', async ({ page }) => {
     await abrirPanel(page, 'UNIDAD', { clues: 'QTSSA001315', unidad: 'LA CAÑADA', municipio: 'MARQUES' });
+    await expect(dentro(page, '[data-enviar]')).toHaveAttribute('aria-disabled', 'true');
+    await expect(dentro(page, '.dock-estado')).toContainText('NO enviada · falta');
+    await expect(dentro(page, '.envio-linea')).toContainText('primero completa');
+    await dentro(page, '[data-enviar]').click({ force: true });
+    expect(await page.evaluate(() => window.__escrituras.length)).toBe(0);
+    expect((await page.evaluate(() => window.__toasts[0]))[0]).toContain('No se envió');
+  });
+
+  test('una unidad sin su ficha de termos no puede enviar', async ({ page }) => {
+    const equipos = COMPLETOS().filter((e) => !(e.clues === 'QTSSA001332' && e.tipo === 'TERMOS'));
+    await abrirPanel(page, 'UNIDAD', { clues: 'QTSSA001332', unidad: 'AMAZCALA', municipio: 'MARQUES' }, [], equipos);
+    await expect(dentro(page, '[data-enviar]')).toHaveAttribute('aria-disabled', 'true');
+    await expect(dentro(page, '.tab[data-tipo="TERMOS"]')).toContainText('Por llenar');
+    await dentro(page, '[data-enviar]').click({ force: true });
+    await expect(dentro(page, '.tab.on')).toContainText('Termos');
+    expect(await page.evaluate(() => window.__escrituras.length)).toBe(0);
+  });
+
+  test('un envío anterior con datos pendientes no cuenta como enviado', async ({ page }) => {
+    const envios = [{ clues: 'QTSSA001315', enviado_at: '2026-12-01T10:00:00Z', enviado_por: 'LA CAÑADA', equipos: 4, pendientes: 1 }];
+    await abrirPanel(page, 'MUNICIPAL', { municipio: 'MARQUES', municipios_allowed: ['MARQUES'] }, envios, COMPLETOS());
+    await dentro(page, '.conm button >> text=Seguimiento de envíos').click();
+    await expect(dentro(page, '.cinta')).toContainText('0 de 2');
+    await expect(dentro(page, '.srow >> nth=0')).toContainText('Incompleta: debe enviarse de nuevo');
+    await dentro(page, '.filtro button >> text=Incompletas').click();
+    await expect(dentro(page, '.srow')).toHaveCount(1);
+  });
+
+  test('UNIDAD envía su revisión; con cambios sin guardar el envío está apagado', async ({ page }) => {
+    await abrirPanel(page, 'UNIDAD', { clues: 'QTSSA001315', unidad: 'LA CAÑADA', municipio: 'MARQUES' }, [], COMPLETOS());
     await expect(dentro(page, '.envio-linea')).toContainText('Aún no has enviado');
     await dentro(page, '.eqh >> nth=0').click();
     await dentro(page, '.eq >> nth=0 >> input[id$="-modelo"]').fill('X');
@@ -330,6 +374,7 @@ test.describe('panel de captura', () => {
     expect(w[0]).toBe('upsert');
     expect(w[1].clues).toBe('QTSSA001315');
     expect(w[1].equipos).toBe(4);
+    expect(w[1].pendientes).toBe(0);
     await expect(dentro(page, '.envio-linea')).toContainText('Enviada');
   });
 
@@ -338,7 +383,7 @@ test.describe('panel de captura', () => {
       { clues: 'QTSSA001315', enviado_at: '2026-12-01T10:00:00Z', enviado_por: 'LA CAÑADA', equipos: 4, pendientes: 0 },
       { clues: 'QTSSA001332', enviado_at: '2026-05-01T10:00:00Z', enviado_por: 'AMAZCALA', equipos: 1, pendientes: 2 }, // enviada antes de que se tocara su refrigerador
     ];
-    await abrirPanel(page, 'MUNICIPAL', { municipio: 'MARQUES', municipios_allowed: ['MARQUES'] }, envios);
+    await abrirPanel(page, 'MUNICIPAL', { municipio: 'MARQUES', municipios_allowed: ['MARQUES'] }, envios, completar(EQUIPOS));
     await dentro(page, '.conm button >> text=Seguimiento de envíos').click();
     await expect(dentro(page, 'h2')).toHaveText('Seguimiento de envíos');
     await expect(dentro(page, '.srow')).toHaveCount(2);
@@ -389,7 +434,7 @@ test.describe('panel de captura', () => {
     await dentro(page, '.riel .tab >> text=Termos y termómetros').click();
     await expect(dentro(page, '[data-guardar]')).toBeDisabled();
     await expect(dentro(page, '[data-descartar]')).toBeHidden();
-    await expect(dentro(page, '[data-enviar]')).toBeEnabled();
+    await expect(dentro(page, '[data-enviar]')).toHaveAttribute('aria-disabled', 'true'); // faltan los datos de termos
     await dentro(page, 'input[id$="-t9_ok"]').fill('3');
     await expect(dentro(page, '[data-guardar]')).toBeEnabled();
     await dentro(page, '[data-guardar]').click();

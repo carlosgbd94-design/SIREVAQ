@@ -209,7 +209,19 @@
     return cache;
   }
 
-  // Estado del envío de una unidad: sin | ok | pend | cambios
+  // Avance de una unidad. La ficha de termos y termómetros la llena toda unidad: si aún no existe, sus datos cuentan como faltantes.
+  function resumen(clues) {
+    const filas = cache.equipos.filter((x) => !x._nuevo && x.clues === clues);
+    const r = C.resumenUnidad(filas);
+    if (!filas.some((x) => x.tipo === 'TERMOS')) {
+      const a = C.avance('TERMOS', C.nuevo('TERMOS', cache.unidades.find((u) => u.clues === clues)));
+      r.sinTermos = true; r.total += a.total; r.llenos += a.llenos;
+      r.pct = r.total ? Math.round((r.llenos / r.total) * 100) : 0;
+    }
+    return r;
+  }
+
+  // Estado del envío de una unidad: sin | ok | pend (envío incompleto: no cuenta como enviado) | cambios
   function estadoEnvio(clues) {
     const e = cache.envios[clues];
     if (!e) return { k: 'sin', txt: 'Sin enviar' };
@@ -217,7 +229,8 @@
     const propios = cache.equipos.filter((x) => !x._nuevo && x.clues === clues);
     const cambio = propios.length !== (e.equipos || 0) || propios.some((x) => Date.parse(x.updated_at || x.created_at) > t + 1000);
     if (cambio) return { k: 'cambios', txt: 'Con cambios después de enviar', e };
-    if (e.pendientes) return { k: 'pend', txt: `Enviada con ${plural(e.pendientes, 'dato pendiente', 'datos pendientes')}`, e };
+    const r = resumen(clues);
+    if (e.pendientes || r.total - r.llenos) return { k: 'pend', txt: 'Incompleta: debe enviarse de nuevo', e };
     return { k: 'ok', txt: 'Enviada', e };
   }
 
@@ -388,6 +401,7 @@
     .dock-estado b{display:flex;align-items:center;gap:7px;font-size:12.5px;font-family:'Poppins','Inter',sans-serif;white-space:nowrap}
     .dock-estado b .ico{font-size:17px}
     .dock-estado.cambios b{color:var(--accent)}
+    .dock-estado.falta b{color:var(--warn)}
     .dock-estado small{font-size:11.5px;color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .dock-acc{display:flex;gap:4px;align-items:center}
     .dbtn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;cursor:pointer;border-radius:999px;padding:10px 16px;min-height:44px;font:800 12.5px 'Poppins','Inter',sans-serif;white-space:nowrap;background:var(--tonal);color:var(--fg);transition:background .2s,color .2s,transform .15s var(--ease),opacity .2s}
@@ -397,8 +411,8 @@
     .d-guardar{background:#0369a1;color:#fff}
     .d-guardar[disabled]{background:var(--tonal);color:var(--muted);opacity:.8}
     .d-enviar{background:var(--brand);color:var(--brand-fg)}
-    .d-enviar[disabled]{background:var(--tonal);color:var(--muted);opacity:.8}
-    @media (hover:hover) and (pointer:fine){.dbtn:not([disabled]):hover{background:var(--tonal-h)}.d-guardar:not([disabled]):hover{background:#075985}.d-enviar:not([disabled]):hover{opacity:.88;background:var(--brand)}}
+    .d-enviar[disabled],.d-enviar[aria-disabled="true"]{background:var(--tonal);color:var(--muted);opacity:.8}
+    @media (hover:hover) and (pointer:fine){.dbtn:not([disabled]):not([aria-disabled="true"]):hover{background:var(--tonal-h)}.d-guardar:not([disabled]):hover{background:#075985}.d-enviar:not([disabled]):not([aria-disabled="true"]):hover{opacity:.88;background:var(--brand)}}
 
     .add{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:68px;border:2px dashed var(--ring);border-radius:24px;background:var(--accent-soft);color:var(--accent);font-size:15.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:12px;transition:background .25s,transform .25s var(--ease),box-shadow .25s}
     .add .plus{width:36px;height:36px;border-radius:50%;background:var(--ring);color:var(--ring-fg);display:grid;place-items:center;font-size:20px;transition:transform .35s var(--ease)}
@@ -466,7 +480,7 @@
     @keyframes fade{from{opacity:0}to{opacity:1}}
     @keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
     @keyframes flash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
-    @media (max-width:900px){.dock-estado{display:none}}
+    @media (max-width:900px){.dock{flex-direction:column;align-items:stretch;border-radius:28px;padding:8px 6px 6px}.dock-estado{max-width:none;align-items:center;text-align:center;padding:0 8px}.dock-estado b{white-space:normal;justify-content:center}.dock-estado small{white-space:normal}.dock-acc{justify-content:center}}
     @media (max-width:760px){
       .ov{padding:0;align-items:stretch}
       .modal{max-width:none;width:100%;height:100dvh;max-height:100dvh;border-radius:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
@@ -480,7 +494,7 @@
       .trow{grid-template-columns:1fr 1fr 70px}.trow .nom{grid-column:1 / -1}.trow.th{display:none}
       .trow .celda>span{display:block}
       .dock{bottom:8px;width:100%;padding:6px;gap:6px}
-      .dock-acc{flex:1;gap:6px}
+      .dock-acc{width:100%;gap:6px}
       .dbtn{flex:1;justify-content:center;padding:10px 8px;min-width:0}
       .dbtn .ico{display:none}
       .cab{position:relative}
@@ -562,7 +576,6 @@
 
     const unidad = (clues) => cache.unidades.find((u) => u.clues === clues);
     const equiposDe = (clues, tipo) => cache.equipos.filter((e) => e.clues === clues && (!tipo || e.tipo === tipo));
-    const resumen = (clues) => C.resumenUnidad(equiposDe(clues).filter((e) => !e._nuevo));
     const unico = () => cache.unidades.length === 1;
     const tiposVisibles = () => (role() === 'CARAVANAS' ? ['TERMOS'] : C.ORDEN_TIPOS);
     const grupoCompartido = (u) => (/^FAM\b/i.test(u.nombre) ? 'FAM' : /^UMME\b/i.test(u.nombre) ? 'UMME' : '');
@@ -651,19 +664,33 @@
     async function enviar(u) {
       if (st.ocupado || sucios().length) return;
       const r = resumen(u.clues);
+      const faltan = r.total - r.llenos;
+      if (faltan) {
+        const m = `No se envió: ${faltan === 1 ? 'falta 1 dato' : `faltan ${faltan} datos`}. Complétalos, guarda y vuelve a enviar.`;
+        toast(m, 'bad'); anuncia(m); irAlPendiente(u);
+        return;
+      }
       st.ocupado = 'enviar'; pintar();
       try {
-        const fila = { clues: u.clues, enviado_at: new Date().toISOString(), enviado_por: user().usuario || user().email || '', equipos: r.equipos, pendientes: r.total - r.llenos };
+        const fila = { clues: u.clues, enviado_at: new Date().toISOString(), enviado_por: user().usuario || user().email || '', equipos: r.equipos, pendientes: 0 };
         const { data, error } = await cfg.getClient().from(TABLE_ENVIOS).upsert(fila, { onConflict: 'clues' }).select().single();
         if (error) throw error;
         cache.envios[u.clues] = data || fila;
-        const m = fila.pendientes ? `Revisión enviada con ${plural(fila.pendientes, 'dato pendiente', 'datos pendientes')}.` : 'Revisión enviada. ¡Gracias!';
+        const m = 'Revisión enviada. ¡Gracias!';
         toast(m, 'good'); anuncia(m);
       } catch (e) {
         console.error('[RedFrio] enviar:', e);
         toast('No se pudo enviar la revisión: ' + (e.message || e), 'bad'); anuncia('No se pudo enviar la revisión.');
       }
       st.ocupado = ''; pintar();
+    }
+
+    // Lleva a la primera ficha con datos por llenar
+    function irAlPendiente(u) {
+      const e = equiposDe(u.clues).find((x) => !x._nuevo && C.avance(x.tipo, x.datos).faltan.length);
+      if (e) { st.tipo = e.tipo; st.abiertos.add(e.id); st.cerrados.delete(e.id); st.foco = `${e.id}-panel`; }
+      else if (resumen(u.clues).sinTermos) { st.tipo = 'TERMOS'; st.foco = 'tab-TERMOS'; }
+      st.animar = true; pintar();
     }
 
     async function accionExportar(tipoAccion, u, lista) {
@@ -896,17 +923,19 @@
       const es = estadoEnvio(u.clues);
       const r = resumen(u.clues);
       const pend = r.total - r.llenos;
-      const b = el('b', {}, ico(sucio ? 'info' : (es.k === 'ok' ? 'check' : es.k === 'sin' ? 'send' : 'alert')),
+      const b = el('b', {}, ico(sucio ? 'info' : pend ? 'alert' : (es.k === 'ok' ? 'check' : es.k === 'sin' ? 'send' : 'alert')),
         sucio ? (lista.length > 1 ? `${lista.length} equipos con cambios sin guardar` : 'Tienes cambios sin guardar')
-          : es.k === 'sin' ? 'Todo guardado · falta enviar' : es.k === 'cambios' ? 'Hay cambios sin enviar' : 'Revisión enviada');
-      const small = es.e ? `Último envío: ${fmtFechaHora(es.e.enviado_at)}` : (pend ? `Faltan ${plural(pend, 'dato', 'datos')} por capturar` : 'La información está completa');
+          : pend ? `NO enviada · ${pend === 1 ? 'falta 1 dato' : `faltan ${pend} datos`}`
+            : es.k === 'sin' ? 'Todo guardado · falta enviar' : es.k === 'cambios' ? 'Hay cambios sin enviar' : es.k === 'pend' ? 'Completa · falta enviar de nuevo' : 'Revisión enviada');
+      const small = pend ? 'Complétalos para poder enviar' : es.e ? `Último envío: ${fmtFechaHora(es.e.enviado_at)}` : 'La información está completa';
       return el('div', { class: 'dock', role: 'region', 'aria-label': 'Acciones de la unidad' },
-        el('div', { class: 'dock-estado' + (sucio ? ' cambios' : ''), 'aria-live': 'polite' }, b, el('small', { text: small })),
+        el('div', { class: 'dock-estado' + (sucio ? ' cambios' : pend ? ' falta' : ''), 'aria-live': 'polite' }, b, el('small', { text: small })),
         el('div', { class: 'dock-acc' },
           el('button', { type: 'button', class: 'dbtn', 'data-descartar': '1', hidden: !sucio ? true : null, onclick: descartarTodo }, ico('undo'), 'Descartar'),
           el('button', { type: 'button', class: 'dbtn d-guardar', 'data-guardar': '1', disabled: !sucio || st.ocupado ? true : null, onclick: guardarTodo }, ico('save'), st.ocupado === 'guardar' ? 'Guardando…' : 'Guardar cambios'),
-          el('button', { type: 'button', class: 'dbtn d-enviar', 'data-enviar': '1', disabled: sucio || st.ocupado ? true : null, 'aria-describedby': sucio ? null : undefined, onclick: () => enviar(u),
-            title: sucio ? 'Guarda tus cambios para poder enviar' : '' }, ico('send'), st.ocupado === 'enviar' ? 'Enviando…' : (es.k === 'sin' ? 'Enviar revisión' : 'Enviar de nuevo'))));
+          // Con datos faltantes se ve apagado pero responde al toque: explica por qué y lleva al primer pendiente
+          el('button', { type: 'button', class: 'dbtn d-enviar', 'data-enviar': '1', disabled: sucio || st.ocupado ? true : null, 'aria-disabled': pend ? 'true' : null, onclick: () => enviar(u),
+            title: sucio ? 'Guarda tus cambios para poder enviar' : pend ? 'Completa los datos pendientes para poder enviar' : '' }, ico('send'), st.ocupado === 'enviar' ? 'Enviando…' : (es.k === 'sin' ? 'Enviar revisión' : 'Enviar de nuevo'))));
     }
     function refrescarDock() {
       const viejo = host.querySelector('.dock'); const u = unidad(st.sel);
@@ -936,18 +965,16 @@
       const es = estadoEnvio(u.clues);
       let msg, tono = '', icono = 'info';
       if (!editable) { msg = 'Solo consulta: tu perfil puede ver esta información pero no modificarla.'; icono = 'lock'; }
-      else if (!r.equipos) msg = 'Esta unidad todavía no tiene equipos registrados. Agrega los que tengas en cada paso de la ruta.';
-      else if (faltan) { msg = `Faltan ${plural(faltan, 'dato', 'datos')} en ${plural(equiposPend.length, 'equipo', 'equipos')}.`; tono = 'warn'; icono = 'alert'; }
+      else if (!r.equipos) msg = 'Esta unidad todavía no tiene equipos registrados. Agrega los que tengas en cada paso de la ruta y llena «Termos y termómetros».';
+      else if (faltan) { const fichas = equiposPend.length + (r.sinTermos ? 1 : 0); msg = `${faltan === 1 ? 'Falta 1 dato' : `Faltan ${faltan} datos`} en ${plural(fichas, 'equipo', 'equipos')}.`; tono = 'warn'; icono = 'alert'; }
       else { msg = 'Todo al día: la información de esta unidad está completa.'; tono = 'ok'; icono = 'check'; }
       kids.push(el('div', { class: 'avance' },
         el('div', { class: 'linea' }, el('b', {}, String(r.pct), el('small', { text: ' %' })),
           el('div', { class: 'texto ' + tono, role: 'status' }, ico(icono), msg,
-            (editable && faltan && equiposPend.length) ? el('button', { type: 'button', class: 'link', onclick: () => {
-              const e = equiposPend[0]; st.tipo = e.tipo; st.abiertos.add(e.id); st.cerrados.delete(e.id); st.foco = `${e.id}-panel`; st.animar = true; pintar();
-            } }, 'Ir al primero') : null)),
+            (editable && faltan) ? el('button', { type: 'button', class: 'link', onclick: () => irAlPendiente(u) }, 'Ir al primero') : null)),
         el('div', { class: 'barra' + (r.pct === 100 ? ' ok' : ''), role: 'img', 'aria-label': `Avance de captura: ${r.pct} por ciento` }, el('i', { style: `width:${st.animar ? 0 : r.pct}%`, 'data-w': r.pct })),
         el('div', { class: 'envio-linea' }, ico(es.k === 'ok' ? 'check' : es.k === 'sin' ? 'send' : 'alert'),
-          es.k === 'sin' ? 'Aún no has enviado tu revisión.' : `${es.txt} · ${fmtFechaHora(es.e.enviado_at)}${es.e.enviado_por ? ' · ' + es.e.enviado_por : ''}`)));
+          es.k === 'sin' ? (faltan ? 'Aún no has enviado tu revisión: primero completa los datos que faltan.' : 'Aún no has enviado tu revisión.') : `${es.txt} · ${fmtFechaHora(es.e.enviado_at)}${es.e.enviado_por ? ' · ' + es.e.enviado_por : ''}`)));
 
       const ts = tiposVisibles();
       if (!ts.includes(st.tipo)) st.tipo = ts[0];
@@ -961,7 +988,7 @@
           onclick: () => { st.tipo = t; st.foco = `tab-${t}`; st.animar = true; pintar(); } },
           el('span', { class: 'nodo' }, ico(ICONO_TIPO[t]), el('span', { class: 'n' + (total ? '' : ' cero'), text: String(total) })),
           el('strong', { text: C.TIPOS[t].label }),
-          el('em', { class: pend ? 'pend' : '', text: !lista.length ? 'Sin registros' : (pend ? `${pend} pendientes` : 'Completo') })));
+          el('em', { class: pend || (t === 'TERMOS' && !lista.length) ? 'pend' : '', text: !lista.length ? (t === 'TERMOS' ? 'Por llenar' : 'Sin registros') : (pend ? `${pend} pendientes` : 'Completo') })));
       });
       riel.addEventListener('keydown', (e) => {
         const i = ts.indexOf(st.tipo); let j = null;
@@ -1076,10 +1103,10 @@
       const delMun = todas.filter((u) => !st.mun || u.municipio === st.mun);
       const conEstado = delMun.map((u) => ({ u, es: estadoEnvio(u.clues), rs: resumen(u.clues) }));
       const cnt = (k) => conEstado.filter((x) => x.es.k === k).length;
-      const env = cnt('ok') + cnt('pend');
+      const env = cnt('ok');
       const total = delMun.length || 1;
       const visibles = conEstado.filter((x) => (!st.q || norm(x.u.nombre + ' ' + x.u.clues).includes(norm(st.q)))
-        && (st.envF === 'todas' || (st.envF === 'enviadas' ? (x.es.k === 'ok' || x.es.k === 'pend') : x.es.k === st.envF)));
+        && (st.envF === 'todas' || (st.envF === 'enviadas' ? x.es.k === 'ok' : x.es.k === st.envF)));
       kids.push(cabLista('Seguimiento de envíos', 'Qué unidades ya revisaron su información y la enviaron. Si una unidad cambia algo después de enviar, aparece como «con cambios».',
         [el('button', { type: 'button', class: 'btn sec', onclick: () => { cache.at = 0; recargar(true); } }, ico('refresh'), 'Actualizar'),
           el('button', { type: 'button', class: 'btn pri', disabled: !visibles.length ? true : null, onclick: () => descargarSeguimiento(visibles.map((x) => x.u)) }, ico('down'), 'Descargar seguimiento (.csv)')]));
@@ -1087,14 +1114,14 @@
       kids.push(el('div', { class: 'cinta' },
         el('div', { class: 'ok' }, el('span', { text: 'Enviadas' }), el('b', { text: `${env} de ${delMun.length}` }), el('small', { text: `${Math.round(env / total * 100)} % de las unidades` })),
         el('div', { class: cnt('cambios') ? 'warn' : '' }, el('span', { text: 'Con cambios después de enviar' }), el('b', { text: String(cnt('cambios')) }), el('small', { text: cnt('cambios') ? 'Hay que volver a revisarlas' : 'Ninguna' })),
-        el('div', {}, el('span', { text: 'Enviadas con datos pendientes' }), el('b', { text: String(cnt('pend')) }), el('small', { text: 'Enviaron sin completar todo' })),
+        el('div', {}, el('span', { text: 'Incompletas' }), el('b', { text: String(cnt('pend')) }), el('small', { text: cnt('pend') ? 'No cuentan: deben enviar de nuevo' : 'Ninguna' })),
         el('div', {}, el('span', { text: 'Sin enviar' }), el('b', { text: String(cnt('sin')) }), el('small', { text: cnt('sin') ? 'Todavía no revisan' : 'Todas enviaron' }))));
       kids.push(el('div', { class: 'pilas', role: 'img', 'aria-label': `${env} de ${delMun.length} unidades enviaron su revisión` },
         el('i', { class: 'a', style: `flex:${cnt('ok')}` }), el('i', { class: 'b', style: `flex:${cnt('pend') + cnt('cambios')}` }), el('i', { class: 'c', style: `flex:${cnt('sin')}` })));
       kids.push(el('div', { class: 'filtros' }, el('div', { class: 'buscar' }, ico('search'),
         el('input', { class: 'in', type: 'search', placeholder: 'Buscar unidad o CLUES', 'aria-label': 'Buscar unidad o CLUES', value: st.q, oninput: (e) => { st.q = e.target.value; st.llenarEnvios && st.llenarEnvios(); } })), filtroMunicipio(municipios)));
       const filtro = el('div', { class: 'filtro', role: 'group', 'aria-label': 'Filtrar por estado del envío' });
-      [['todas', 'Todas', conEstado.length], ['enviadas', 'Enviadas', env], ['cambios', 'Con cambios', cnt('cambios')], ['sin', 'Sin enviar', cnt('sin')]].forEach(([k, t, c]) =>
+      [['todas', 'Todas', conEstado.length], ['enviadas', 'Enviadas', env], ['pend', 'Incompletas', cnt('pend')], ['cambios', 'Con cambios', cnt('cambios')], ['sin', 'Sin enviar', cnt('sin')]].forEach(([k, t, c]) =>
         filtro.append(el('button', { type: 'button', 'aria-pressed': String(st.envF === k), onclick: () => { st.envF = k; st.animar = true; pintar(); } }, t, el('b', { text: String(c) }))));
       kids.push(filtro);
       const cont = el('div', { class: 'ulist' });
