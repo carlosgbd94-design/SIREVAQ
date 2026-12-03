@@ -9669,7 +9669,7 @@ async function refreshAfterMutation(options = {}) {
   try {
     if (touchToday) {
       const today = await getTodayReports(todayYmdLocal(), true);
-      if (today) hydrateTodayForms(today);
+      if (today) hydrateTodayForms(today, { conservarSinGuardar: true });
     }
 
     if (touchCaptureSummary) {
@@ -14796,7 +14796,9 @@ async function execPrefillSemanal(todayStr) {
 }
 
 
-function hydrateTodayForms(todayData) {
+// conservarSinGuardar: refresco en segundo plano (tras guardar OTRA captura o por el sondeo). Lo que hoy aún no está en el
+// servidor no se toca: antes, guardar consumibles borraba la existencia precargada (o a medio escribir) sin guardar.
+function hydrateTodayForms(todayData, { conservarSinGuardar = false } = {}) {
   const normalized = normalizeTodayReports(todayData || {});
 
   TODAY_CACHE = normalized;
@@ -14809,7 +14811,7 @@ function hydrateTodayForms(todayData) {
 
   if (HAS_TODAY_SR) {
     loadExistenciaIntoForm(TODAY_CACHE.sr);
-  } else {
+  } else if (!conservarSinGuardar) {
     if ($("nombreSR")) $("nombreSR").value = "";
     ORIGINAL_SR = null;
 
@@ -14823,7 +14825,7 @@ function hydrateTodayForms(todayData) {
 
   if (HAS_TODAY_CONS) {
     loadCONSIntoForm(TODAY_CACHE.cons);
-  } else {
+  } else if (!conservarSinGuardar) {
     if ($("nombreCONS")) $("nombreCONS").value = "";
     if ($("srp_dosis")) $("srp_dosis").value = "";
     if ($("sr_dosis")) $("sr_dosis").value = "";
@@ -22170,7 +22172,7 @@ async function watchUnidadTodayRealtime() {
     LIVE_STATE.todayConsCaptured = consNow;
 
     if (existenciaChanged || consChanged) {
-      hydrateTodayForms(today);
+      hydrateTodayForms(today, { conservarSinGuardar: true });
     }
 
     if (existenciaChanged) {
