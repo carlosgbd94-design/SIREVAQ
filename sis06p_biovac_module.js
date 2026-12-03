@@ -3918,7 +3918,7 @@
           if (v !== (Number(w.orig[f.id]) || 0)) ch++;
         });
       }
-      cambios += ch + (w.nuevo && !ch ? 1 : 0);
+      cambios += ch + (w.nuevo && !w.auto && !ch ? 1 : 0);
       totales[w.fecha] = tot;
     });
     return { cambios, totales, mes: tipo === 'cov' ? edResumenMesCovid() : null };
@@ -4201,7 +4201,7 @@
   }
 
   function edEncabezadoSemana(w, fechas, totales) {
-    return `<th scope="col" class="ed-th-sem"><span class="ed-sem-n">Sem ${semanaIso(w.fecha)}</span><span class="ed-sem-r">${rangoSemanaTexto(w.fecha, fechas)}</span>${w.nuevo ? '<span class="ed-nueva">nueva</span>' : ''}<span class="ed-sem-t"><b id="edtot_${w.fecha}">${(totales[w.fecha] || 0).toLocaleString('es-MX')}</b> dosis</span></th>`;
+    return `<th scope="col" class="ed-th-sem"><span class="ed-sem-n">Sem ${semanaIso(w.fecha)}</span><span class="ed-sem-r">${rangoSemanaTexto(w.fecha, fechas)}</span>${w.nuevo && !w.auto ? '<span class="ed-nueva">nueva</span>' : ''}<span class="ed-sem-t"><b id="edtot_${w.fecha}">${(totales[w.fecha] || 0).toLocaleString('es-MX')}</b> dosis</span></th>`;
   }
 
   function edBarra(idSelect, idBoton, faltan, fechas, cambios) {
@@ -4424,7 +4424,8 @@
         filas += `<tr class="ed-fila${edMetaFila('cov', r).est === 'pasa' ? ' ed-fila-pasa' : ''}" data-rub="${r}"><th scope="row" class="ed-c1"><span class="ed-marca ed-marca-${m === 'PFIZER' ? 'pfizer' : 'moderna'}" aria-hidden="true"></span>${m === 'PFIZER' ? 'Pfizer' : 'Moderna'}</th><td class="ed-clave">${_chipClave(C.SIS_CLAVE[r])}</td>${celdas}</tr>`;
       });
     });
-    const vacio = semanas.length ? '' : '<p class="ed-vacio">Esta unidad no tiene reportes de COVID-19 en este mes. Agrega una semana arriba.</p>';
+    const vacio = !semanas.length ? '<p class="ed-vacio">Esta unidad no tiene reportes de COVID-19 en este mes. Agrega una semana arriba.</p>'
+      : semanas.every((w) => w.auto) ? '<p class="ed-vacio">Esta unidad no capturó ninguna semana de COVID-19 en este mes: se muestran en blanco para que las llenes. Solo se guardan las que tengan dosis, y la hoja SIS-06-P quedará con la suma de ellas.</p>' : '';
     return `${edBarra('edCovNueva', 'edCovAgregar', faltan, fechas, res.cambios)}${edPanelHtml('cov')}${vacio}
       <table class="ed-tabla" data-tipo="cov">
         <thead><tr><th scope="col" class="ed-c1 ed-esq">Marca</th><th scope="col" class="ed-th-clave">Clave SIS</th>${encabezado}${edEncabezadoMetaHtml()}</tr></thead>
@@ -4463,6 +4464,14 @@
         orig: copiaValoresCovid(c.valores), valores: copiaValoresCovid(c.valores)
       }))
     };
+    // Revisores: si el mes no tiene ninguna semana, se muestran todas en blanco (sin esto la tabla salía sin columnas).
+    // «auto» = solo se guarda la que reciba dosis.
+    if (!esUnidadSesion() && !_edCov.semanas.length) {
+      _edCov.semanas = viernesDelMes(mes, anio).map((fecha) => ({
+        fecha, nuevo: true, auto: true, anio_campana: null, municipio: activa.municipio, unidad: activa.unidad, capturado_por: null,
+        orig: copiaValoresCovid({}), valores: copiaValoresCovid({})
+      }));
+    }
     await edCargarContexto(_edCov, 'cov');
     abrirDetalleSIS({
       titulo: (esUnidadSesion() ? 'Semanas de COVID-19 · ' : 'Corregir COVID-19 · ') + mesNombre(mes) + ' ' + anio,
@@ -4477,7 +4486,7 @@
     if (!_edCov) return;
     const C = window.CovidCaptura;
     const difiere = (w) => C.MARCAS.some((m) => C.RUBROS_MARCA[m].some((r) => (Number(w.valores[m][r]) || 0) !== (Number(w.orig[m][r]) || 0)));
-    const cambios = _edCov.semanas.filter((w) => w.nuevo || difiere(w));
+    const cambios = _edCov.semanas.filter((w) => (w.nuevo && !w.auto) || difiere(w));
     if (!cambios.length) { toast('No hay cambios que guardar.', 'ok'); return; }
     const nombre = nombreCompletoDePerfil(estado.perfil) || String(estado.perfil.usuario || '');
     mostrarCargando('Guardando COVID-19...');
