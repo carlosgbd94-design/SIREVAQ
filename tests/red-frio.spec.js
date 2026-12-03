@@ -482,6 +482,11 @@ test.describe('listado de la jurisdicción', () => {
     expect(new Set(tops).size).toBe(1);
   });
 
+  test('una ficha cerrada no deja asomar nada de su contenido', async ({ page }) => {
+    await abrirPanel(page, 'UNIDAD', { clues: 'QTSSA001315', unidad: 'LA CAÑADA', municipio: 'MARQUES' });
+    await expect.poll(() => dentro(page, '.eq >> nth=0 >> .acc').evaluate((a) => a.getBoundingClientRect().height)).toBe(0);
+  });
+
   test('«Actualizar» vuelve a leer la base sin recargar la página y no borra lo que está sin guardar', async ({ page }) => {
     await abrirPanel(page, 'UNIDAD', { clues: 'QTSSA001315', unidad: 'LA CAÑADA', municipio: 'MARQUES' });
     await page.evaluate(() => window.__db.from('red_frio_equipos').insert({ clues: 'QTSSA001315', tipo: 'DATALOGGER', datos: { marca_modelo: 'NUEVO' } }).single());

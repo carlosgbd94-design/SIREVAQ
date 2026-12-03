@@ -326,8 +326,8 @@
     .eqh[aria-expanded=true] .chev{transform:rotate(180deg)}
     .acc{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s var(--ease)}
     .acc.open{grid-template-rows:1fr}
-    .acc>.form{min-height:0;overflow:clip}
-    .acc.open>.form{overflow:visible}
+    .acc>.form{min-height:0;overflow:clip;padding-bottom:0;transition:padding-bottom .4s var(--ease)}
+    .acc.open>.form{overflow:visible;padding-bottom:18px}
     .form{padding:0 16px 18px}
     .form:focus{outline:none}
     .intro{margin:2px 6px 0;font-size:13.5px;color:var(--muted);line-height:1.5}
