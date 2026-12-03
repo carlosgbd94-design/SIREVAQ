@@ -514,7 +514,10 @@
   async function cargarConciliacion(clues) {
     const mes = Number(document.getElementById('selMes').value);
     const anio = Number(document.getElementById('selAnio').value);
-    const { data, error } = await estado.db.rpc('sis06p_comparativo', { p_mes: mes, p_anio: anio, p_clues: clues });
+    const [{ data, error }, porVacuna] = await Promise.all([
+      estado.db.rpc('sis06p_comparativo', { p_mes: mes, p_anio: anio, p_clues: clues }),
+      filasCovidPorVacuna(clues, mes, anio)
+    ]);
     // Respuesta tardía de otra unidad/mes: no debe pisar la conciliación de la que se está viendo ahora.
     { const act = datosUnidadActiva(); if (!act || act.clues !== clues || Number(document.getElementById('selMes').value) !== mes || Number(document.getElementById('selAnio').value) !== anio) return; }
     if (error) {
@@ -523,8 +526,23 @@
       actualizarBotonEnviar();
       return;
     }
-    _conciliacionCache = data || [];
+    _conciliacionCache = (data || []).concat(porVacuna);
     actualizarBotonEnviar();
+  }
+
+  // COVID-19 por vacuna: el comparativo suma Moderna y Pfizer, así que desde dic-2026 también deben coincidir los reportes
+  // semanales con cada columna del Movimiento (el servidor aplica el mismo candado: _sis06p_diferencias_texto).
+  async function filasCovidPorVacuna(clues, mes, anio) {
+    if (anio * 12 + mes < 2026 * 12 + 12) return [];
+    try {
+      const { data, error } = await estado.db.rpc('covid_cuadre_marcas', { p_mes: mes, p_anio: anio, p_clues: clues });
+      if (error) return [];
+      return (data || []).filter((f) => f.exige && !f.con_excepcion).map((f) => ({
+        clues: f.clues, grupo: 'COVID-VACUNA-' + f.columna, claves: [], coincide: false,
+        etiqueta: `COVID-19 ${f.etiqueta}: reportes semanales contra Movimiento`,
+        paloteo: Number(f.semanal), aplicado: Number(f.movimiento), ajuste_paloteo: 0, ajuste_aplicado: 0
+      }));
+    } catch (_) { return []; }
   }
 
   // Estado del botón Enviar (habilitado, color rojo con «≠» y su explicación) según la conciliación ACTUAL. Se llama desde
@@ -616,9 +634,31 @@
     const aviso = document.createElement('div');
     aviso.setAttribute('role', 'note');
     aviso.style.cssText = 'margin:8px 10px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc; color:#334155; font-size:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;';
-    aviso.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px;">lock</span><span>' + (datos.semanas.length
-      ? 'Los totales vienen de tus reportes semanales de COVID-19 (' + datos.semanas.length + ' de este mes; Moderna y Pfizer sumadas) y no se editan aquí. Si una cifra está mal, corrige el reporte semanal.'
-      : 'Aún no hay reportes semanales de COVID-19 en este mes, por eso los totales están en 0. Captura tus reportes semanales y aparecerán aquí.') + '</span>';
+    // Con el SINBA-SIS ya enviado se muestra LO QUE SE ENVIÓ (guardado en el servidor), no la suma de las semanas: en
+    // octubre-2026 hay hojas tecleadas a mano sin reporte semanal y se veían en 0 aunque sí tenían dosis.
+    const captura = capturaDelMesActual();
+    const enviado = Boolean(captura && captura.estado !== 'BORRADOR');
+    const guardado = (v) => {
+      const c = captura && captura.valores && captura.valores[String(v.fila_excel)];
+      return Number(c && c.total) || 0;
+    };
+    const sumaGuardada = enviado ? filas.reduce((a, v) => a + guardado(v), 0) : 0;
+    const sumaSemanas = filas.reduce((a, v) => a + (datos.porClave[v.clave_general] || 0), 0);
+    const distinto = enviado && filas.some((v) => guardado(v) !== (datos.porClave[v.clave_general] || 0));
+    aviso.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px;">lock</span><span>' + (distinto
+      ? 'Se muestra lo que se envió en este SINBA-SIS (' + sumaGuardada + ' dosis). No coincide con los reportes semanales de COVID-19 del mes (' + (datos.semanas.length ? sumaSemanas + ' dosis' : 'no hay ninguno') + '). Al corregir o agregar una semana, esta hoja se actualiza con las semanas.'
+      : datos.semanas.length
+        ? 'Los totales vienen de tus reportes semanales de COVID-19 (' + datos.semanas.length + ' de este mes; Moderna y Pfizer sumadas) y no se editan aquí. Si una cifra está mal, corrige el reporte semanal.'
+        : 'Aún no hay reportes semanales de COVID-19 en este mes, por eso los totales están en 0. Captura tus reportes semanales y aparecerán aquí.') + '</span>';
+    if (!esUnidadSesion() && enviado) {
+      const editar = document.createElement('button');
+      editar.type = 'button';
+      editar.className = 'btn-mini btn-secundario';
+      editar.setAttribute('data-corregir-covid', '');
+      editar.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px;">edit_note</span> Editar semanas de COVID-19';
+      editar.addEventListener('click', abrirEditorCovid);
+      aviso.appendChild(editar);
+    }
     if (esUnidadSesion()) {
       const ir = document.createElement('button');
       ir.type = 'button';
@@ -634,7 +674,7 @@
       filas.forEach((v) => {
         const el = document.getElementById('sisb_' + v.fila_excel + '_total');
         if (!el) return;
-        const total = datos.porClave[v.clave_general] || 0;
+        const total = enviado ? guardado(v) : (datos.porClave[v.clave_general] || 0);
         el.value = total > 0 ? total : '';
         el.readOnly = true;
         el.setAttribute('aria-readonly', 'true');

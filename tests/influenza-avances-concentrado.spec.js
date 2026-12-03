@@ -214,3 +214,24 @@ test('COVID-19 por marca: aplicado del mes y acumulado de Moderna y Pfizer por s
   expect(m[1]).toEqual(['0', '0 eq.']);                                // mes en 0
   expect(m[2][0]).toBe('71');                                          // y el acumulado sigue ahí
 });
+
+test('COVID-19 por unidad: Moderna y Pfizer por separado, con aviso de la marca agotada; Influenza conserva sus columnas', async ({ page }) => {
+  await montar(page, 'MUNICIPAL', 'COVID');
+  await page.evaluate(() => window.__render());
+  // Q1 Moderna: 10 frascos = 50 dosis, aplicó 40/2 + 30 = 50 (agotada). Pfizer: 5 frascos = 30 dosis, aplicó 10.
+  const q1 = (await celdas(page, 'Q1')).map((t) => t.replace(/\s+/g, ' ').trim());
+  expect(q1.slice(5)).toEqual(['10', '50', '0 agotado', '5', '10', '20']);
+  await expect(page.locator('#adminInfluenzaMunicipalTbody tr[data-clues="Q1"] td[data-abasto="poco"]')).toHaveCount(1);
+  const thead = page.locator('#adminInfluenzaMunicipalTableContainer thead');
+  await expect(thead).toContainText('Moderna · 5 por frasco');
+  await expect(thead).toContainText('Pfizer · 6 por frasco');
+  expect((await kpis(page))[2]).toContain('Moderna 10 · Pfizer 5');
+  // una dosis más de la que le entregaron: en rojo
+  await page.evaluate(() => { _covidCapturasAll.push({ clues: 'Q1', fecha: '2026-10-30', valores: { MODERNA: { c3: 1 }, PFIZER: {} } }); window.__render(); });
+  await expect(page.locator('#adminInfluenzaMunicipalTbody tr[data-clues="Q1"] td[data-abasto="excede"]')).toContainText('-1');
+  // al volver a Influenza regresa su cabecera
+  await page.evaluate(() => { _vacuna = 'INFLUENZA'; window.__render(); });
+  await expect(thead).toContainText('Equivalente');
+  await expect(thead).not.toContainText('Pfizer');
+  expect((await celdas(page, 'Q1')).length).toBe(7);
+});

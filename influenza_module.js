@@ -3123,7 +3123,7 @@ function infMetaUnidad(u) {
 function infDatosAmbito(amb, minFecha, maxFecha) {
   const units = infUnidadesAmbito(amb);
   const porClues = {};
-  units.forEach(u => { porClues[u.clues] = { u, meta: infMetaUnidad(u), rango: 0, acum: 0, frascos: 0, dosisFrascos: 0, ultima: "" }; });
+  units.forEach(u => { porClues[u.clues] = { u, meta: infMetaUnidad(u), rango: 0, acum: 0, frascos: 0, dosisFrascos: 0, ultima: "", marcas: { MODERNA: { frascos: 0, dosis: 0, apl: 0, rango: 0 }, PFIZER: { frascos: 0, dosis: 0, apl: 0, rango: 0 } } }; });
   infCapturasVista().forEach(c => {
     const f = porClues[c.clues];
     if (!f) return;
@@ -3131,13 +3131,23 @@ function infDatosAmbito(amb, minFecha, maxFecha) {
     if (c.fecha <= maxFecha) f.acum += d;
     if (c.fecha >= minFecha && c.fecha <= maxFecha) f.rango += d;
     if (c.fecha > f.ultima) f.ultima = c.fecha;
+    // COVID-19: aplicado de cada marca en dosis de 0.5 mL (las pediátricas c1/c2 valen media), mismo corte que el acumulado
+    if (esCovid() && c.fecha <= maxFecha) Object.keys(f.marcas).forEach(m => {
+      Object.entries((c.valores || {})[m] || {}).forEach(([r, v]) => {
+        const eq = (Number(v) || 0) * (r === "c1" || r === "c2" ? 0.5 : 1);
+        f.marcas[m].apl += eq;
+        if (c.fecha >= minFecha) f.marcas[m].rango += eq;
+      });
+    });
   });
   (esCovid() ? _covidFrascosAll : _adminFrascosArray).forEach(d => {
     const f = porClues[d.clues];
     if (!f) return;
     const n = Number(d.cantidad_frascos || 0);
     f.frascos += n;
-    f.dosisFrascos += n * (esCovid() ? CovidFrascos.dosisPorFrasco(d.marca) : DOSIS_POR_FRASCO);
+    const dosis = n * (esCovid() ? CovidFrascos.dosisPorFrasco(d.marca) : DOSIS_POR_FRASCO);
+    f.dosisFrascos += dosis;
+    if (esCovid() && f.marcas[d.marca]) { f.marcas[d.marca].frascos += n; f.marcas[d.marca].dosis += dosis; }
   });
   return Object.values(porClues);
 }
@@ -3261,7 +3271,10 @@ function renderAvancesAndConcentrados() {
   // En resguardo = lo entregado menos lo aplicado hasta la semana final del filtro (acumulado: entregas y dosis son del mismo corte).
   const resguardoDosis = dosisFrascosTot - acumTot;
   const dosisPorFr = frascosTot > 0 ? dosisFrascosTot / frascosTot : (cov ? CovidFrascos.dosisPorFrasco(_marcaCovid) : DOSIS_POR_FRASCO);
-  const resguardoFr = resguardoDosis / dosisPorFr;
+  // COVID-19: Moderna rinde 5 y Pfizer 6, así que los frascos se calculan marca por marca (nunca con un promedio)
+  const enFrascos = (dosisDeMarca) => ["MODERNA", "PFIZER"].reduce((s, m) => s + filas.reduce((a, f) => a + dosisDeMarca(f.marcas[m]), 0) / CovidFrascos.dosisPorFrasco(m), 0);
+  const resguardoFr = cov ? enFrascos(x => x.dosis - x.apl) : resguardoDosis / dosisPorFr;
+  const rangoFr = cov ? enFrascos(x => x.rango) : rangoTot / dosisPorFr;
   const unidadesConMeta = filas.filter(f => f.meta > 0);
   const conReporte = unidadesConMeta.filter(f => f.ultima).length;
   const sinReporte = unidadesConMeta.length - conReporte;
@@ -3280,6 +3293,8 @@ function renderAvancesAndConcentrados() {
       </div>`;
   const pctBarra = Math.max(0, Math.min(100, Number(pctTot) || 0));
   const pctEsp = Math.max(0, Math.min(100, Number(esperado) || 0));
+  const sumaMarca = (arr, m, k) => arr.reduce((s, f) => s + f.marcas[m][k], 0);
+  const notaMarcas = cov ? `<br>Moderna ${infFmt(sumaMarca(filas, "MODERNA", "frascos"), 0)} · Pfizer ${infFmt(sumaMarca(filas, "PFIZER", "frascos"), 0)}` : "";
   muniFrascosBox.innerHTML = `
     <div class="tv-cab">
       <span class="tv-vac" data-vac="${cov ? "covid" : "influenza"}">${cov ? "COVID-19" : "Influenza"}</span>
@@ -3295,8 +3310,8 @@ function renderAvancesAndConcentrados() {
         </div>
         <div class="tv-stat__nota">${infFmt(acumTot, dd)} de ${infFmt(metaTot, dd)} ${eq}${metaTot > 0 ? " · esperado a hoy " + infFmt(esperado) + "%" : ""}</div>
       </div>
-      ${stat("Dosis aplicadas (rango)", infFmt(rangoTot, dd), `${infFmt(rangoTot / dosisPorFr, 2)} frascos equiv.`)}
-      ${stat("Frascos entregados", infFmt(frascosTot, 0), `${infFmt(dosisFrascosTot, dd)} ${eq}`)}
+      ${stat("Dosis aplicadas (rango)", infFmt(rangoTot, dd), `${infFmt(rangoFr, 2)} frascos equiv.`)}
+      ${stat("Frascos entregados", infFmt(frascosTot, 0), `${infFmt(dosisFrascosTot, dd)} ${eq}${notaMarcas}`)}
       ${stat("Diferencia en resguardo", infFmt(resguardoFr, 2), `${infFmt(resguardoDosis, dd)} ${eq}${resguardoDosis < 0 ? " · aplicó más de lo entregado" : ""}`, resguardoDosis < 0 ? "bad" : "")}
       ${stat("Unidades con reporte", `${conReporte}<span class="tv-stat__de"> / ${unidadesConMeta.length}</span>`, sinReporte > 0 ? `${sinReporte} sin ningún reporte` : "Todas ya reportaron", sinReporte > 0 ? "warn" : "ok")}
     </div>`;
@@ -3307,29 +3322,42 @@ function renderAvancesAndConcentrados() {
   }
 
   // Tabla: por unidad; en Jurisdicción, agrupada por municipio con su subtotal.
+  // COVID-19 abre las dos columnas de frascos en seis: entregados, aplicadas y resguardo de cada marca.
+  const thead = muniTbody.closest("table")?.querySelector("thead");
+  if (thead) {
+    if (thead.dataset.inf === undefined) thead.dataset.inf = thead.innerHTML;   // la de Influenza viene de index.html
+    thead.innerHTML = cov ? covidTheadAvances() : thead.dataset.inf;
+  }
+  const celdasFrascos = (arr, peso) => {
+    if (!cov) {
+      const fr = suma(arr, "frascos"), df = suma(arr, "dosisFrascos");
+      return `<td class="p-3 text-center text-xs ${peso} text-slate-700">${fr ? infFmt(fr, 0) : ""}</td>
+      <td class="p-3 text-center text-xs ${peso} text-slate-500">${df ? infFmt(df, 0) : ""}</td>`;
+    }
+    return ["MODERNA", "PFIZER"].map(m => covidCeldasAvance(sumaMarca(arr, m, "frascos"), sumaMarca(arr, m, "dosis"), sumaMarca(arr, m, "apl"), peso)).join("");
+  };
+  const pad = cov ? "p-2" : "p-3";   // con las dos marcas hay 11 columnas
   const filaHtml = (f) => {
     const pct = f.meta > 0 ? f.acum * 100 / f.meta : 0;
     const tono = infTonoAvanceAmbito(f.meta, pct, esperado);
     return `<tr class="border-b border-slate-100 hover:bg-slate-50" data-clues="${f.u.clues}" style="${cov ? "" : "cursor:pointer"}">
-      <td class="p-3 text-xs font-semibold text-slate-700">${f.u.unidad}${f.meta > 0 && !f.ultima ? ` <span style="margin-left:6px">${infPill("bad", "Sin reportes")}</span>` : ""}</td>
-      <td class="p-3 text-xs text-slate-500 font-mono">${f.u.clues}</td>
-      <td class="p-3 text-center text-xs font-bold text-slate-600">${f.meta > 0 ? infFmt(f.meta, 0) : '<span style="color:#64748b">sin meta</span>'}</td>
-      <td class="p-3 text-center text-xs font-bold text-violet-950">${infFmt(f.acum, dd)}</td>
-      <td class="p-3 text-center text-xs font-bold">${f.meta > 0 ? infBarraPct(pct, tono) : "—"}</td>
-      <td class="p-3 text-center text-xs font-bold text-slate-700">${f.frascos ? infFmt(f.frascos, 0) : ""}</td>
-      <td class="p-3 text-center text-xs font-bold text-slate-500">${f.dosisFrascos ? infFmt(f.dosisFrascos, 0) : ""}</td>
+      <td class="${pad} text-xs font-semibold text-slate-700">${f.u.unidad}${f.meta > 0 && !f.ultima ? ` <span style="margin-left:6px">${infPill("bad", "Sin reportes")}</span>` : ""}</td>
+      <td class="${pad} text-xs text-slate-500 font-mono">${f.u.clues}</td>
+      <td class="${pad} text-center text-xs font-bold text-slate-600">${f.meta > 0 ? infFmt(f.meta, 0) : '<span style="color:#64748b">sin meta</span>'}</td>
+      <td class="${pad} text-center text-xs font-bold text-violet-950">${infFmt(f.acum, dd)}</td>
+      <td class="${pad} text-center text-xs font-bold">${f.meta > 0 ? infBarraPct(pct, tono) : "—"}</td>
+      ${celdasFrascos([f], "font-bold")}
     </tr>`;
   };
   const totalHtml = (txt, arr, estilo) => {
-    const m = suma(arr, "meta"), a = suma(arr, "acum"), fr = suma(arr, "frascos"), df = suma(arr, "dosisFrascos");
+    const m = suma(arr, "meta"), a = suma(arr, "acum");
     const pct = m > 0 ? a * 100 / m : 0;
     return `<tr style="${estilo}">
-      <td class="p-3 text-xs font-black" colspan="2">${txt}</td>
-      <td class="p-3 text-center text-xs font-black">${infFmt(m, 0)}</td>
-      <td class="p-3 text-center text-xs font-black">${infFmt(a, dd)}</td>
-      <td class="p-3 text-center text-xs font-black">${m > 0 ? infBarraPct(pct, infTonoAvanceAmbito(m, pct, esperado)) : "—"}</td>
-      <td class="p-3 text-center text-xs font-black">${fr ? infFmt(fr, 0) : ""}</td>
-      <td class="p-3 text-center text-xs font-black">${df ? infFmt(df, 0) : ""}</td>
+      <td class="${pad} text-xs font-black" colspan="2">${txt}</td>
+      <td class="${pad} text-center text-xs font-black">${infFmt(m, 0)}</td>
+      <td class="${pad} text-center text-xs font-black">${infFmt(a, dd)}</td>
+      <td class="${pad} text-center text-xs font-black">${m > 0 ? infBarraPct(pct, infTonoAvanceAmbito(m, pct, esperado)) : "—"}</td>
+      ${celdasFrascos(arr, "font-black")}
     </tr>`;
   };
   // Dentro de cada municipio (o de la unidad del ámbito municipal) el orden es por CLUES, no por nombre.
@@ -3365,6 +3393,28 @@ function renderAvancesAndConcentrados() {
       };
     });
   }
+}
+
+/** Cabecera del Concentrado en COVID-19: cada marca por separado (la de Influenza vive en index.html). */
+function covidTheadAvances() {
+  const th = (t, extra) => `<th scope="col" class="p-2 text-xs font-black text-slate-500 uppercase tracking-wider text-center" ${extra || ""}>${t}</th>`;
+  const grupo = (t, color) => `<th scope="colgroup" colspan="3" class="p-2 text-xs font-black uppercase tracking-wider text-center" style="color:${color};border-left:2px solid #e2e8f0">${t}</th>`;
+  const sub = () => th("Frascos", 'style="border-left:2px solid #e2e8f0"') + th("Aplicadas<br>(dosis)") + th("Quedan<br>(dosis)");
+  const fija = 'rowspan="2"';
+  return `<tr class="bg-slate-50 border-b border-slate-200">${th("Unidad", fija)}${th("CLUES", fija)}${th("Meta anual (dosis)", fija)}${th("Acumulado aplicado", fija)}${th("Meta logro %", fija)}${grupo("Moderna · 5 por frasco", "#0e7490")}${grupo("Pfizer · 6 por frasco", "#115e59")}</tr>
+    <tr class="bg-slate-50 border-b border-slate-200">${sub()}${sub()}</tr>`;
+}
+
+/** Entregados / aplicadas / quedan de una marca. Rojo: aplicó de más. Ámbar: ya no le queda ni el 10 % de lo entregado. */
+function covidCeldasAvance(frascos, dosis, aplicadas, peso) {
+  const quedan = dosis - aplicadas;
+  const estado = quedan < 0 ? "excede" : (dosis > 0 && quedan <= dosis * 0.1 ? "poco" : "");
+  const estilo = estado === "excede" ? "color:#b91c1c;background:#fef2f2" : (estado === "poco" ? "color:#92400e;background:#fffbeb" : "");
+  const nota = estado === "excede" ? "aplicó de más" : (estado === "poco" ? (quedan === 0 ? "agotado" : "por agotarse") : "");
+  const vacio = !dosis && !aplicadas;
+  return `<td class="p-2 text-center text-xs ${peso} text-slate-700" style="border-left:2px solid #e2e8f0">${frascos ? infFmt(frascos, 0) : ""}</td>
+      <td class="p-2 text-center text-xs ${peso} text-slate-700">${vacio ? "" : infFmt(aplicadas, 2)}</td>
+      <td class="p-2 text-center text-xs ${peso}" style="${estilo}"${estado ? ` data-abasto="${estado}"` : ""}>${vacio ? "" : infFmt(quedan, 2)}${nota ? `<br><small>${nota}</small>` : ""}</td>`;
 }
 
 // ─── COVID-19 por marca (Moderna / Pfizer): aplicado del mes y acumulado de la temporada, sin redondear ────────────
@@ -3411,8 +3461,9 @@ function covidPorMarcaHtml(amb, minFecha, maxFecha) {
 function covidSeccionMarcas({ caps, frascos, mesSel, finRango, etiqueta, selId, plano }) {
   const meses = [...new Set(generateCampaignWeeks().map(w => w.fecha.slice(0, 7)))];
   if (!meses.length) return "";
-  const hoyMes = (typeof todayYmdLocal === "function" ? todayYmdLocal() : new Date().toISOString().slice(0, 10)).slice(0, 7);
-  const base = finRango ? String(finRango).slice(0, 7) : hoyMes;
+  const hoyMes = (typeof influenzaHoy === "function" ? influenzaHoy() : (typeof todayYmdLocal === "function" ? todayYmdLocal() : new Date().toISOString().slice(0, 10))).slice(0, 7);
+  // La semana final del filtro suele ser la última de la campaña: no se abre en un mes que aún no llega
+  const base = finRango && String(finRango).slice(0, 7) < hoyMes ? String(finRango).slice(0, 7) : hoyMes;
   const porDefecto = meses.includes(base) ? base : (meses.includes(hoyMes) ? hoyMes : meses[meses.length - 1]);
   const mes = meses.includes(mesSel) ? mesSel : porDefecto;
   const nomMes = (m) => { const [y, n] = m.split("-").map(Number); return `${INF_MESES_LARGOS[n - 1]} ${y}`; };
@@ -3578,7 +3629,7 @@ function updateInfluenzaDashboardVisuals(amb, minFecha, maxFecha) {
         <div class="bg-white/60 p-3 rounded-xl border border-slate-100 flex flex-col justify-between">
           <div class="text-[9px] font-bold text-slate-450 uppercase leading-none">Meta Asignada</div>
           <div class="text-base font-extrabold text-slate-700 mt-1.5 leading-none">${Math.round(municipalMetaTotal).toLocaleString('es-MX')} <span class="text-xs font-bold text-slate-500">dosis</span></div>
-          <div class="text-[10px] text-slate-500 mt-1.5 leading-none">Avance: ${Math.round(accumulatedUpToMax).toLocaleString('es-MX')} (${municipalMetaTotal > 0 ? Math.round(accumulatedUpToMax / municipalMetaTotal * 100) : 0}%)</div>
+          <div class="text-[10px] text-slate-500 mt-1.5 leading-none">Avance: ${accumulatedUpToMax.toLocaleString('es-MX', { maximumFractionDigits: 1 })} (${municipalMetaTotal > 0 ? Math.round(accumulatedUpToMax / municipalMetaTotal * 100) : 0}%)</div>
         </div>
         <div class="bg-white/60 p-3 rounded-xl border border-slate-100 flex flex-col justify-between">
           <div class="text-[9px] font-bold text-slate-450 uppercase leading-none">Proyección de Cierre</div>
@@ -3625,11 +3676,11 @@ function updateInfluenzaDashboardVisuals(amb, minFecha, maxFecha) {
 
     let pieData;
     if (cov) {
-      // COVID-19: dosis tal como se aplican (las pediátricas de 0.25 mL se cuentan completas), por grupo
+      // COVID-19: en dosis de 0.5 mL (las pediátricas valen la mitad), para que el centro cuadre con las tarjetas
       const porRubro = {};
       reportsInRange.forEach(r => {
         const t = window.CovidCaptura ? window.CovidCaptura.porRubro(r.valores) : {};
-        CovidFrascos.RUBROS.forEach(rb => { porRubro[rb.id] = (porRubro[rb.id] || 0) + Number(t[rb.id] || 0); });
+        CovidFrascos.RUBROS.forEach(rb => { porRubro[rb.id] = (porRubro[rb.id] || 0) + Number(t[rb.id] || 0) * metaPesoRubro(rb.id); });
       });
       const nombre = { c1: "Niñas y niños 6-59 m · 1ª", c2: "Niñas y niños 6-59 m · 2ª", c3: "5-59 años con riesgo", c4: "60 años y más", c5: "Embarazadas", c6: "Personal de salud" };
       pieData = CovidFrascos.RUBROS.map(rb => ({ value: porRubro[rb.id] || 0, name: nombre[rb.id] })).filter(i => i.value > 0);
@@ -3670,7 +3721,7 @@ function updateInfluenzaDashboardVisuals(amb, minFecha, maxFecha) {
         itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 2, shadowColor: 'rgba(0, 0, 0, 0.04)', shadowBlur: 8 },
         label: {
           show: hasData, position: 'center',
-          formatter: '{total|' + totalDoses.toLocaleString('es-MX') + '}\n{label|dosis}',
+          formatter: '{total|' + totalDoses.toLocaleString('es-MX') + '}\n{label|' + (cov ? 'dosis 0.5 mL' : 'dosis') + '}',
           rich: {
             total: { fontSize: 16, fontWeight: '900', color: '#1e1b4b', lineHeight: 22 },
             label: { fontSize: 9, color: '#94a3b8', fontWeight: 'bold', textTransform: 'uppercase' }
@@ -6020,7 +6071,7 @@ function metaPintarFrascos(td, total, permiteAbierto, soloInformar) {
     const mod = CovidFrascos.recibirDosis(o.ped, o.razon) / CovidFrascos.DPF_MODERNA;
     const pf = CovidFrascos.recibirDosis(o.adulto, o.razon) / CovidFrascos.DPF_PFIZER;
     const cerrado = Number.isInteger(mod) && Number.isInteger(pf);
-    const fmt = (n) => (Number.isInteger(n) ? n.toLocaleString("es-MX") : n.toFixed(1));
+    const fmt = (n) => n.toLocaleString("es-MX", Number.isInteger(n) ? {} : { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     let estado = "ok", color = "#166534";
     if (!cerrado) {
       if (soloInformar) { estado = "info"; color = "#64748b"; }
@@ -6253,7 +6304,7 @@ function renderMetasConfigurationGrid() {
 
     const pieFr = document.createElement("tr");
     pieFr.className = "meta-total-row meta-frascos-row";
-    pieFr.innerHTML = `<td class="p-3 text-xs font-black" colspan="2" title="${esCovid() ? "Frascos que se reciben con la pérdida: Moderna (niños, 5 dosis) y Pfizer (adultos, 6 dosis)" : "Un frasco = 10 dosis"}">${esCovid() ? "FRASCOS (Moderna · Pfizer)" : "FRASCOS"}</td>`
+    pieFr.innerHTML = `<td class="p-3 text-xs font-black" colspan="2" title="${esCovid() ? "Frascos que se reciben con la pérdida: Moderna (niños, 5 dosis) y Pfizer (adultos, 6 dosis)" : "Un frasco = 10 dosis"}">${esCovid() ? 'FRASCOS (Moderna · Pfizer)<div style="font-size:10px;font-weight:600;text-transform:none">si Moderna cubre niños y Pfizer adultos</div>' : "FRASCOS"}</td>`
       + ids.map(id => `<td class="p-3 text-center text-[11px] font-black" id="frs_${id}"></td>`).join("")
       + `<td class="p-3 text-center text-[11px] font-black" id="frs_J"></td><td class="meta-cmp-cell p-3"></td>`;
     tbody.appendChild(pieFr);
@@ -6403,7 +6454,7 @@ function renderMetasConfigurationGrid() {
         if (metaPintarFrascos(document.getElementById(`frs_${u.clues}`), valor, puedeAbrir) !== "ok" && !puedeAbrir) abiertas++;
       });
       if (esCovid()) document.getElementById("frs_label").innerHTML = (permiteAbierto && abiertas > 0)
-        ? `FRASCOS (Moderna · Pfizer)<div style="font-size:10px;font-weight:600;color:#dc2626;text-transform:none">${abiertas} ${abiertas === 1 ? "unidad" : "unidades"} con frasco abierto: solo Pedro Escobedo puede quedar abierta</div>` : "FRASCOS (Moderna · Pfizer)";
+        ? `FRASCOS (Moderna · Pfizer)<div style="font-size:10px;font-weight:600;color:#dc2626;text-transform:none">${abiertas} ${abiertas === 1 ? "unidad" : "unidades"} con frasco abierto: solo Pedro Escobedo puede quedar abierta</div>` : 'FRASCOS (Moderna · Pfizer)<div style="font-size:10px;font-weight:600;text-transform:none">si Moderna cubre niños y Pfizer adultos</div>';
       else document.getElementById("frs_label").innerHTML = (permiteAbierto && abiertas > 0)
         ? `FRASCOS<div style="font-size:10px;font-weight:600;color:#dc2626;text-transform:none">${abiertas} ${abiertas === 1 ? "unidad" : "unidades"} con frasco abierto: solo Pedro Escobedo puede quedar abierta</div>` : "FRASCOS";
       metaPintarFrascos(document.getElementById("frs_meta"),
@@ -7191,6 +7242,7 @@ function covidAlternarCabecera(thead, html) {
   if (thead.dataset.inf === undefined) thead.dataset.inf = thead.innerHTML;
   thead.innerHTML = html == null ? thead.dataset.inf : html;
 }
+const frascoHasta1 = (n) => (Number(n) || 0).toLocaleString("es-MX", { maximumFractionDigits: 1 });
 const covPct = (n) => n == null ? "—" : n.toFixed(1) + "%";
 // Cuatro columnas por marca: frascos entregados, dosis aplicadas, y lo que queda en resguardo (frascos y dosis).
 function covidGrupoCab(cls) {
@@ -7286,7 +7338,7 @@ function covidPintarMarcasHero(bs) {
     const neg = x.existencia < 0 ? " frs-neg" : "";
     return `<div class="frs-marca ${cls}"><h5>${nombre} <small>${dosisFrasco} dosis por frasco</small></h5>
       <dl><div><dt>Entregados</dt><dd>${frascoFmt(x.fr)} frascos<small>${frascoFmt(x.ent)} dosis</small></dd></div>
-      <div><dt>Aplicadas</dt><dd>${frascoFmt(Math.round(x.ap))} dosis<small>${frascoFmt1(x.ap / dosisFrasco)} frascos</small></dd></div>
+      <div><dt>Aplicadas</dt><dd>${frascoHasta1(x.ap)} dosis<small>${frascoFmt1(x.ap / dosisFrasco)} frascos</small></dd></div>
       <div><dt>En resguardo</dt><dd class="${neg.trim()}">${frascoFmt1(x.res)} frascos<small>${frascoFmt(Math.round(x.existencia))} dosis</small></dd></div>
       <div><dt>Aprovechamiento</dt><dd>${covPct(x.aprov)}<small>aplicadas / entregadas</small></dd></div></dl></div>`;
   };
@@ -7302,11 +7354,14 @@ function covidPintarHero(esJuris, selectMuni) {
   ponTxt("frsHeroAmbito", esJuris ? "Jurisdicción Sanitaria" : (typeof infMuniEtiqueta === "function" ? infMuniEtiqueta(String(selectMuni).toUpperCase()) : selectMuni));
   ponTxt("muniFrascosEntregados", frascoFmt(S.fr));
   ponTxt("frsEntregadosDosis", frascoFmt(S.ent));
-  ponTxt("frsAplicadasDosis", frascoFmt(S.ap));
-  const dMed = (CovidFrascos.dosisPorFrasco("MODERNA") + CovidFrascos.dosisPorFrasco("PFIZER")) / 2;
-  ponTxt("muniFrascosReportados", `${frascoFmt1(S.ap / dMed)} frascos (${frascoFmt(S.ap)} dosis)`);
+  // Sin redondear (una pediátrica vale media dosis) y frascos marca por marca, igual que el Concentrado de Avances
+  const aplM = bs.reduce((s, b) => s + b.m.ap, 0), aplP = bs.reduce((s, b) => s + b.p.ap, 0);
+  const aplDosis = aplM + aplP;
+  const aplFr = aplM / CovidFrascos.dosisPorFrasco("MODERNA") + aplP / CovidFrascos.dosisPorFrasco("PFIZER");
+  ponTxt("frsAplicadasDosis", frascoHasta1(aplDosis));
+  ponTxt("muniFrascosReportados", `${frascoFmt1(aplFr)} frascos (${frascoHasta1(aplDosis)} dosis)`);
   ponTxt("muniFrascosDiferencia", `${frascoFmt1(S.res)} frascos`);
-  ponTxt("frsResguardoDosis", frascoFmt(S.ent - S.ap));
+  ponTxt("frsResguardoDosis", frascoHasta1(S.ent - aplDosis));
   const aprov = S.ent > 0 ? S.ap * 100 / S.ent : null;
   ponTxt("frsAprovPct", aprov == null ? "—" : aprov.toFixed(1) + "%");
   const barraAp = document.getElementById("frsBarraAp");
@@ -8450,8 +8505,19 @@ function renderFrascosMatrix(ambito) {
   const entregado = k => numeros.reduce((s, n) => s + (k === null ? suma(kk => valor(n, kk)) : valor(n, k)), 0);
   const metaFr = k => frascoTopeMeta(meta(k));
   const claves = [...columnas.map(c => c.key), null];
+  // COVID-19: mismas cuentas que «Control por marca»
+  const control = esCovid() ? covidControlFilas(ambito === "JURIS", ambito) : null;
+  const deControl = (k, campo) => control.filter(f => k === null || f.key === k).reduce((s, f) => s + f[campo], 0);
+  const otraMarca = _marcaCovid === "PFIZER" ? "Moderna" : "Pfizer";
+  const otros = k => deControl(k, _marcaCovid === "PFIZER" ? "fM" : "fP");
+  const faltanFr = k => control ? deControl(k, _marcaCovid === "PFIZER" ? "faltaP" : "faltaM")
+    : Math.max(0, (k === null ? suma(metaFr) : metaFr(k)) - entregado(k));
+  const pctDe = k => {
+    if (control) { const m = deControl(k, "meta"); return m ? Math.round(deControl(k, "eq") * 100 / m) : null; }
+    const m = k === null ? suma(meta) : meta(k);
+    return m ? Math.round(entregado(k) * dosisFrasco() * 100 / m) : null;
+  };
   const etiqueta = k => (k === null ? "TOTAL" : columnas.find(c => c.key === k).label);
-  const pctDe = k => { const m = k === null ? suma(meta) : meta(k); return m ? Math.round(entregado(k) * dosisFrasco() * 100 / m) : null; };
   const pill = (pct) => {
     if (pct === null) return "—";
     const t = frascoSemaforo(pct);
@@ -8462,10 +8528,11 @@ function renderFrascosMatrix(ambito) {
     <tbody>${cuerpo}
     <tr class="frs-cmp frs-cmp--ini"><th class="frs-rowlbl">META (frascos)</th>${claves.map(k => `<td class="c">${fmtFr(k)}</td>`).join("")}</tr>
     <tr class="frs-cmp"><th class="frs-rowlbl">FRASCOS ENTREGADOS</th>${claves.map(k => { const v = entregado(k); return `<td class="c">${v ? frascoFmt(v) : "0"}</td>`; }).join("")}</tr>
-    <tr class="frs-cmp"><th class="frs-rowlbl">FALTAN POR RECIBIR</th>${claves.map(k => { const f = Math.max(0, (k === null ? suma(metaFr) : metaFr(k)) - entregado(k)); return `<td class="c">${f ? frascoFmt(f) : "0"}</td>`; }).join("")}</tr>
+    ${control ? `<tr class="frs-cmp"><th class="frs-rowlbl">FRASCOS DE ${otraMarca.toUpperCase()} (misma meta)</th>${claves.map(k => `<td class="c">${frascoFmt(otros(k))}</td>`).join("")}</tr>` : ""}
+    <tr class="frs-cmp"><th class="frs-rowlbl">FALTAN POR RECIBIR${control ? ` (si es ${_marcaCovid === "PFIZER" ? "Pfizer" : "Moderna"})` : ""}</th>${claves.map(k => { const f = faltanFr(k); return `<td class="c">${f ? frascoFmt(f) : "0"}</td>`; }).join("")}</tr>
     <tr class="frs-cmp frs-cmp--fin"><th class="frs-rowlbl">AVANCE DE LA ENTREGA</th>${claves.map(k => `<td class="c">${pill(pctDe(k))}</td>`).join("")}</tr>
     ${fila(esCovid() ? "Meta + pérdida (dosis)" : "Meta (dosis)", k => frascoFmt(k === null ? suma(meta) : meta(k)), false).replace('<tr class="">', '<tr class="frs-ref">')}
-    ${fila("Dosis equivalentes entregadas", k => frascoFmt(entregado(k) * dosisFrasco()), false).replace('<tr class="">', '<tr class="frs-ref">')}</tbody>`;
+    ${fila(control ? "Dosis equivalentes entregadas (ambas marcas)" : "Dosis equivalentes entregadas", k => frascoFmt(control ? deControl(k, "eq") : entregado(k) * dosisFrasco()), false).replace('<tr class="">', '<tr class="frs-ref">')}</tbody>`;
   // Comparación visual: frascos entregados contra la meta en frascos, por destino y total
   const cmp = document.getElementById("frascosCompara");
   if (cmp) {
@@ -8475,7 +8542,7 @@ function renderFrascosMatrix(ambito) {
       return `<li class="frs-cmp-item${k === null ? " frs-cmp-item--tot" : ""}">
         <div class="frs-cmp-cab"><b>${etiqueta(k)}</b>${t ? `<span class="frs-sem frs-sem--${t.tono}"><span class="material-symbols-rounded" aria-hidden="true">${t.icono}</span>${pct}%<span class="vl-sr"> · ${t.texto}</span></span>` : ""}</div>
         <div class="frs-cmp-barra" role="img" aria-label="${etiqueta(k)}: ${frascoFmt(ent)} de ${frascoFmt(mf)} frascos"><span class="frs-cmp-fill frs-cmp-fill--${t ? t.tono : "bajo"}" style="width:${Math.min(100, pct || 0)}%"></span></div>
-        <div class="frs-cmp-num"><span><b>${frascoFmt(ent)}</b> entregados</span><span>de <b>${frascoFmt(mf)}</b> frascos de meta</span><span>faltan <b>${frascoFmt(Math.max(0, mf - ent))}</b></span></div>
+        <div class="frs-cmp-num"><span><b>${frascoFmt(ent)}</b> entregados</span><span>de <b>${frascoFmt(mf)}</b> frascos de meta</span>${control ? `<span>${otraMarca}: <b>${frascoFmt(otros(k))}</b></span>` : ""}<span>faltan <b>${frascoFmt(faltanFr(k))}</b></span></div>
       </li>`;
     }).join("");
   }
