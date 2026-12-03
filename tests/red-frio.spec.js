@@ -472,6 +472,29 @@ test.describe('panel de captura', () => {
   });
 });
 
+test.describe('listado de la jurisdicción', () => {
+  test('las unidades van separadas por municipio, los avisos dicen qué atender y los botones quedan alineados', async ({ page }) => {
+    await abrirPanel(page, 'JURISDICCIONAL', {});
+    await expect(dentro(page, '.mun-cab h3 >> nth=0')).toHaveText('CORREGIDORA');
+    await expect(dentro(page, '.mun-cab h3 >> nth=1')).toHaveText('MARQUES');
+    await expect(dentro(page, '.ulist')).not.toContainText('Revisar equipos');
+    const tops = await dentro(page, '.cab .tools .btn').evaluateAll((b) => b.map((x) => Math.round(x.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+  });
+
+  test('«Actualizar» vuelve a leer la base sin recargar la página y no borra lo que está sin guardar', async ({ page }) => {
+    await abrirPanel(page, 'UNIDAD', { clues: 'QTSSA001315', unidad: 'LA CAÑADA', municipio: 'MARQUES' });
+    await page.evaluate(() => window.__db.from('red_frio_equipos').insert({ clues: 'QTSSA001315', tipo: 'DATALOGGER', datos: { marca_modelo: 'NUEVO' } }).single());
+    await dentro(page, '[data-actualizar]').click();
+    await expect(dentro(page, '.tab[data-tipo="DATALOGGER"] .n')).toHaveText('1');
+    await dentro(page, '.eqh >> nth=0').click();
+    await dentro(page, '.eq >> nth=0 >> input[id$="-modelo"]').fill('SIN GUARDAR');
+    await dentro(page, '[data-actualizar]').click();
+    await expect(dentro(page, '.eq >> nth=0 >> input[id$="-modelo"]')).toHaveValue('SIN GUARDAR');
+    expect(await page.evaluate(() => window.__toasts.at(-1)[0])).toContain('Guarda o descarta');
+  });
+});
+
 test('CARAVANAS solo ve la ficha de termos y termómetros de las oficinas de la Jurisdicción', async ({ page }) => {
   await page.setContent('<!doctype html><html><body><div id="host"></div></body></html>');
   for (const f of ['red_frio_campos.js', 'red_frio_export.js', 'red_frio.js']) await page.addScriptTag({ path: path.join(RAIZ, f) });

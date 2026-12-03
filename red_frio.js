@@ -331,8 +331,8 @@
     .form{padding:0 16px 18px}
     .form:focus{outline:none}
     .intro{margin:2px 6px 0;font-size:13.5px;color:var(--muted);line-height:1.5}
-    .sec{margin-top:22px}
-    .sec h4{margin:0 8px 10px;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+    section.sec{margin-top:22px}
+    section.sec h4{margin:0 8px 10px;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
     .grupo{background:var(--bg);border-radius:22px;overflow:hidden}
     .fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:8px 24px;align-items:center;padding:14px 20px}
     .fila+.fila{border-top:1px solid var(--line)}
@@ -470,6 +470,10 @@
     .est1.bad{color:var(--bad)}.est1.bad .pt{background:var(--bad)}
     .menor{font-size:13px;color:var(--muted);font-weight:600;line-height:1.4}
     .menor b{color:var(--fg);font-weight:700;display:block}
+    .mun-cab{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:22px 22px 8px;border-top:1px solid var(--line)}
+    .mun-cab:first-child{border-top:0;padding-top:18px}
+    .mun-cab h3{margin:0;font-size:12.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--fg)}
+    .mun-cab span{font-size:12.5px;font-weight:600;color:var(--muted)}
     .vacia{text-align:center;padding:36px 12px;color:var(--muted);font-size:14.5px;font-weight:600}
     .pilas{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--track);margin:0 0 24px;gap:2px}
     .pilas i{display:block;height:100%;transition:flex .8s var(--ease)}
@@ -691,6 +695,30 @@
       if (e) { st.tipo = e.tipo; st.abiertos.add(e.id); st.cerrados.delete(e.id); st.foco = `${e.id}-panel`; }
       else if (resumen(u.clues).sinTermos) { st.tipo = 'TERMOS'; st.foco = 'tab-TERMOS'; }
       st.animar = true; pintar();
+    }
+
+    // Vuelve a leer la base sin recargar la página (no se pierde lo que está sin guardar)
+    async function actualizar() {
+      if (st.ocupado || st.cargando) return;
+      if (st.borradores.size) { const m = 'Guarda o descarta tus cambios antes de actualizar.'; toast(m, 'bad'); anuncia(m); return; }
+      await recargar(true);
+      if (!st.error) { toast('Información actualizada.', 'good'); anuncia('Información actualizada.'); }
+    }
+    const botonActualizar = () => el('button', { type: 'button', class: 'btn sec', 'data-actualizar': '1', disabled: st.cargando || st.ocupado ? true : null, onclick: actualizar }, ico('refresh'), st.cargando ? 'Actualizando…' : 'Actualizar');
+
+    // Encabezado por municipio en los listados (el almacén jurisdiccional va aparte, al final)
+    const grupoMun = (u) => (u.almacen ? 'Almacén jurisdiccional' : u.municipio || 'Sin municipio');
+    function porMunicipio(cont, visibles, todas, unidadDe, fila, detalle) {
+      const varios = new Set(todas.map((x) => grupoMun(unidadDe(x)))).size > 1;
+      let actual = null;
+      visibles.forEach((x) => {
+        const g = grupoMun(unidadDe(x));
+        if (varios && g !== actual) {
+          actual = g;
+          cont.append(el('div', { class: 'mun-cab' }, el('h3', { text: g }), el('span', { text: detalle(todas.filter((y) => grupoMun(unidadDe(y)) === g)) })));
+        }
+        cont.append(fila(x));
+      });
     }
 
     async function accionExportar(tipoAccion, u, lista) {
@@ -959,6 +987,7 @@
           el('h2', { text: u.nombre }),
           el('p', { class: 'sub', text: `${u.clues} · ${u.municipio}` })),
         el('div', { class: 'tools' },
+          botonActualizar(),
           el('button', { type: 'button', class: 'btn sec', disabled: st.ocupado ? true : null, onclick: () => accionExportar('unidad', u) }, ico('down'), st.ocupado === 'export' ? 'Generando…' : 'Descargar Excel de la unidad'),
           modal ? el('button', { type: 'button', class: 'ib', 'aria-label': 'Cerrar', onclick: onClose }, ico('x')) : null)));
 
@@ -1056,7 +1085,7 @@
 
       kids.push(cabLista('Diagnóstico de red de frío',
         r === 'VISUALIZADOR_JURISDICCIONAL' ? 'Consulta de los equipos de la red de frío de la jurisdicción (solo lectura).' : 'Elige una unidad para revisar o completar sus equipos. Lo que captura la unidad es lo que ves aquí.',
-        [el('button', { type: 'button', class: 'btn pri', disabled: st.ocupado || !visibles.length ? true : null, onclick: () => accionExportar('lista', null, visibles) }, ico('down'), st.ocupado === 'export' ? 'Generando…' : etiquetaExp),
+        [botonActualizar(), el('button', { type: 'button', class: 'btn pri', disabled: st.ocupado || !visibles.length ? true : null, onclick: () => accionExportar('lista', null, visibles) }, ico('down'), st.ocupado === 'export' ? 'Generando…' : etiquetaExp),
           el('button', { type: 'button', class: 'btn sec', disabled: st.ocupado || !visibles.length ? true : null, onclick: () => accionExportar('zip', null, visibles) }, 'Un archivo por unidad (.zip)')]));
       kids.push(conmutador());
       kids.push(el('div', { class: 'cinta' },
@@ -1079,18 +1108,20 @@
         const vis = visibles.filter((u) => !st.q || norm(u.nombre + ' ' + u.clues).includes(norm(st.q)))
           .map(info).filter((x) => st.estado === 'todas' || x.estado === st.estado);
         if (!vis.length) cont.append(el('div', { class: 'vacia', text: 'No hay unidades con ese criterio.' }));
-        vis.forEach(({ u, rs, estado }) => {
+        const fila = ({ u, rs, estado }) => {
           const pend = rs.total - rs.llenos;
           const cuenta = (t, txt) => el('span', {}, el('b', { text: String(rs.porTipo[t].n) }), ' ', txt);
-          const rev = rs.malos || rs.sinCalibrar;
-          cont.append(el('button', { type: 'button', class: 'urow', onclick: () => { st.sel = u.clues; st.tipo = 'REFRIGERADOR'; st.animar = true; pintar(); } },
+          // Qué hay que atender en sus equipos, dicho con todas sus letras
+          const rev = [rs.malos ? `${rs.malos} no ${rs.malos === 1 ? 'funciona' : 'funcionan'}` : '', rs.sinCalibrar ? `${rs.sinCalibrar} sin calibrar` : ''].filter(Boolean).join(' · ');
+          return el('button', { type: 'button', class: 'urow', onclick: () => { st.sel = u.clues; st.tipo = 'REFRIGERADOR'; st.animar = true; pintar(); } },
             el('div', { class: 'un' }, el('b', { text: u.nombre }), el('span', { text: `${u.municipio} · ${u.clues}` })),
             el('div', { class: 'cnt' }, cuenta('REFRIGERADOR', 'refri'), cuenta('CONGELADOR', 'cong.'), cuenta('VEHICULO', 'veh.'), el('span', {}, el('b', { text: rs.porTipo.TERMOS.n ? '✓' : '—' }), ' termos'), cuenta('DATALOGGER', 'dataloggers')),
             el('div', { class: 'prog' }, el('div', { class: 'barra' + (estado === 'ok' ? ' ok' : ''), role: 'img', 'aria-label': `Avance ${rs.pct} por ciento` }, el('i', { style: `width:${rs.pct}%` })),
               el('span', { class: 'pct', text: estado === 'sin' ? 'Sin captura' : (estado === 'ok' ? 'Completa' : `${rs.pct} % · faltan ${plural(pend, 'dato', 'datos')}`) })),
-            el('span', { class: 'est1 ' + (rev ? 'warn' : estado === 'ok' ? 'ok' : '') }, el('i', { class: 'pt' }), rev ? 'Revisar equipos' : estado === 'ok' ? 'Al día' : estado === 'sin' ? '—' : 'En captura'),
-            ico('right')));
-        });
+            el('span', { class: 'est1 ' + (rs.malos ? 'bad' : rev ? 'warn' : estado === 'ok' ? 'ok' : '') }, el('i', { class: 'pt' }), rev || (estado === 'ok' ? 'Al día' : estado === 'sin' ? '—' : 'En captura')),
+            ico('right'));
+        };
+        porMunicipio(cont, vis, todasInfo, (x) => x.u, fila, (g) => `${g.filter((x) => x.estado === 'ok').length} de ${plural(g.length, 'unidad completa', 'unidades completas')}`);
       };
       st.llenarLista();
       return kids;
@@ -1108,7 +1139,7 @@
       const visibles = conEstado.filter((x) => (!st.q || norm(x.u.nombre + ' ' + x.u.clues).includes(norm(st.q)))
         && (st.envF === 'todas' || (st.envF === 'enviadas' ? x.es.k === 'ok' : x.es.k === st.envF)));
       kids.push(cabLista('Seguimiento de envíos', 'Qué unidades ya revisaron su información y la enviaron. Si una unidad cambia algo después de enviar, aparece como «con cambios».',
-        [el('button', { type: 'button', class: 'btn sec', onclick: () => { cache.at = 0; recargar(true); } }, ico('refresh'), 'Actualizar'),
+        [botonActualizar(),
           el('button', { type: 'button', class: 'btn pri', disabled: !visibles.length ? true : null, onclick: () => descargarSeguimiento(visibles.map((x) => x.u)) }, ico('down'), 'Descargar seguimiento (.csv)')]));
       kids.push(conmutador());
       kids.push(el('div', { class: 'cinta' },
@@ -1130,16 +1161,17 @@
         cont.replaceChildren();
         const vis = visibles.filter((x) => !st.q || norm(x.u.nombre + ' ' + x.u.clues).includes(norm(st.q)));
         if (!vis.length) cont.append(el('div', { class: 'vacia', text: 'No hay unidades con ese criterio.' }));
-        vis.forEach(({ u, es, rs }) => {
+        const fila = ({ u, es, rs }) => {
           const tono = es.k === 'ok' ? 'ok' : es.k === 'sin' ? '' : 'warn';
           const pend = rs.total - rs.llenos;
-          cont.append(el('button', { type: 'button', class: 'srow', onclick: () => { st.sel = u.clues; st.tipo = 'REFRIGERADOR'; st.vista = 'unidades'; st.animar = true; pintar(); } },
+          return el('button', { type: 'button', class: 'srow', onclick: () => { st.sel = u.clues; st.tipo = 'REFRIGERADOR'; st.vista = 'unidades'; st.animar = true; pintar(); } },
             el('div', { class: 'un' }, el('b', { text: u.nombre }), el('span', { text: `${u.municipio} · ${u.clues}` })),
             el('span', { class: 'est1 ' + tono }, el('i', { class: 'pt' }), es.txt),
             el('div', { class: 'menor' }, es.e ? el('b', { text: fmtFechaHora(es.e.enviado_at) }) : null, es.e ? (es.e.enviado_por || '') : 'Sin envío registrado'),
             el('div', { class: 'menor' }, el('b', { text: pend ? String(pend) : '0' }), 'pendientes'),
-            ico('right')));
-        });
+            ico('right'));
+        };
+        porMunicipio(cont, vis, conEstado, (x) => x.u, fila, (g) => `${g.filter((x) => x.es.k === 'ok').length} de ${g.length} enviadas`);
       };
       st.llenarEnvios();
       return kids;
