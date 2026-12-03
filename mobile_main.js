@@ -506,6 +506,9 @@
             if (fm) fm.style.display = 'none';
         }
 
+        // Los hospitales no entran en la red de frío
+        document.getElementById('btnRedFrioMobile')?.classList.toggle('hidden', ['QTSSA001740', 'QTSSA002901'].includes(String(dataProfile.clues || '').trim().toUpperCase()));
+
         // BCG button mobile dynamic visibility (Unidad non-UMME/FAM only)
         const btnSetBCGMobile = document.getElementById('btnSetBCGMobile');
         if (btnSetBCGMobile) {

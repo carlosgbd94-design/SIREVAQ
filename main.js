@@ -26754,6 +26754,12 @@ function applyRolePermissions(role) {
     }
   });
 
+  // Los hospitales no entran en la red de frío: su perfil no ve la pestaña
+  if (["QTSSA001740", "QTSSA002901"].includes(String((typeof USER !== "undefined" && USER?.clues) || window.USER?.clues || "").trim().toUpperCase())) {
+    const tabRedFrio = document.getElementById("tabUNIDAD_REDFRIO");
+    if (tabRedFrio) { tabRedFrio.classList.add("nav-hidden"); tabRedFrio.style.setProperty("display", "none", "important"); }
+  }
+
   // Especial: Ajustes de UI que no son solo ocultar (placeholders, etc)
   const isUnidad = normalizedRole === "UNIDAD";
   const isMunicipal = normalizedRole === "MUNICIPAL" || normalizedRole === "CARAVANAS";

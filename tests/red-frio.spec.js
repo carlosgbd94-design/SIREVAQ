@@ -487,6 +487,43 @@ test.describe('listado de la jurisdicción', () => {
     await expect.poll(() => dentro(page, '.eq >> nth=0 >> .acc').evaluate((a) => a.getBoundingClientRect().height)).toBe(0);
   });
 
+  test('los hospitales no entran en la red de frío', async ({ page }) => {
+    await abrirPanel(page, 'JURISDICCIONAL', {});
+    await expect(dentro(page, '.urow >> nth=0')).toBeVisible();
+    await page.evaluate(() => window.__db.from('unidades').insert({ clues: 'QTSSA001740', municipio: 'QUERETARO', unidad: 'HENM', activo: 'SI' }).single());
+    await dentro(page, '[data-actualizar]').click();
+    await expect(dentro(page, '[data-actualizar]')).toBeEnabled();
+    await expect(dentro(page, '.ulist')).not.toContainText('HENM');
+  });
+
+  test('el perfil de un hospital solo ve el aviso de que no participa', async ({ page }) => {
+    await abrirPanel(page, 'UNIDAD', { clues: 'QTSSA002901', unidad: 'NHGQ', municipio: 'QUERETARO' });
+    await expect(dentro(page, '.vacia')).toContainText('Los hospitales no participan');
+    await expect(dentro(page, '[data-enviar]')).toHaveCount(0);
+  });
+
+  test('las caravanas (UMME y FAM) no tienen refrigeradores ni congeladores', async ({ page }) => {
+    await abrirPanel(page, 'UNIDAD', { clues: 'QTSSA012561', unidad: 'UMME AMBULANCIA 1', municipio: 'QUERETARO' });
+    await expect(dentro(page, '.tab.on')).toContainText('Termos');
+    await expect(dentro(page, '.tab[data-tipo="REFRIGERADOR"]')).toHaveCount(0);
+    await expect(dentro(page, '.tab[data-tipo="CONGELADOR"]')).toHaveCount(0);
+    await expect(dentro(page, '.aviso')).toContainText('no tienen refrigeradores');
+  });
+
+  test('en las oficinas, los equipos de vacunas y los de unidades móviles van separados (pantalla y Excel)', async ({ page }) => {
+    const oficinas = [
+      { id: 'v1', clues: 'QTSSA012154', tipo: 'REFRIGERADOR', datos: { marca: 'OJEDA', serie: 'VAC-1' }, created_at: '2026-06-01T00:00:00Z' },
+      { id: 'm1', clues: 'QTSSA012154', tipo: 'REFRIGERADOR', datos: { marca: 'OJEDA', serie: 'MOV-1', compartido: 'UMME' }, created_at: '2026-06-01T00:00:00Z' },
+    ];
+    await abrirPanel(page, 'JURISDICCIONAL', {}, [], oficinas);
+    await dentro(page, '.urow >> text=OFICINAS').click();
+    await expect(dentro(page, '.mun-cab h3 >> nth=0')).toHaveText('De vacunas (Jurisdicción)');
+    await expect(dentro(page, '.mun-cab h3 >> nth=1')).toHaveText('De las unidades médicas móviles');
+    const nombres = X.armarModelo([{ clues: 'QTSSA012154', nombre: 'OFICINAS DE LA JURISDICCIÓN', municipio: 'QUERETARO', almacen: true }], oficinas)
+      .hojas.REFRIGERADOR.map((f) => f.valores[C.TIPOS.REFRIGERADOR.cols.indexOf('_nombre')]);
+    expect(nombres.sort()).toEqual(['OFICINAS DE LA JURISDICCIÓN', 'UNIDADES MEDICAS MOVILES J1']);
+  });
+
   test('«Actualizar» vuelve a leer la base sin recargar la página y no borra lo que está sin guardar', async ({ page }) => {
     await abrirPanel(page, 'UNIDAD', { clues: 'QTSSA001315', unidad: 'LA CAÑADA', municipio: 'MARQUES' });
     await page.evaluate(() => window.__db.from('red_frio_equipos').insert({ clues: 'QTSSA001315', tipo: 'DATALOGGER', datos: { marca_modelo: 'NUEVO' } }).single());

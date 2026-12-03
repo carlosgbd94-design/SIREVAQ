@@ -49,8 +49,10 @@
       || String(a.created_at || '').localeCompare(String(b.created_at || '')));
     for (const e of validos) {
       const u = porClues.get(e.clues);
+      // Como en el libro oficial: lo de las unidades móviles no se confunde con los equipos de vacunas de la Jurisdicción
+      const movil = e.clues === 'QTSSA012154' && e.datos && e.datos.compartido === 'UMME';
       hojas[e.tipo].push({ clues: e.clues, valores: C.filaExport(e.tipo, e.datos, {
-        clues: u.clues, nombre: u.nombre, municipio: u.municipio, institucion: u.institucion, jurisdiccion: u.jurisdiccion,
+        clues: u.clues, nombre: movil ? 'UNIDADES MEDICAS MOVILES J1' : u.nombre, municipio: u.municipio, institucion: u.institucion, jurisdiccion: u.jurisdiccion,
       }) });
       totales[e.tipo] += 1;
     }

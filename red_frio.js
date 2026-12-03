@@ -27,6 +27,9 @@
   const X = window.RedFrioExport;
   const TABLE = 'red_frio_equipos';
   const TABLE_ENVIOS = 'red_frio_envios';
+  // Los hospitales manejan su propio presupuesto: no entran en el diagnóstico de la red de frío (HENM y NHGQ)
+  const HOSPITALES = ['QTSSA001740', 'QTSSA002901'];
+  const esHospital = (clues) => HOSPITALES.includes(String(clues || '').trim().toUpperCase());
   const OFICINAS = { clues: 'QTSSA012154', nombre: 'OFICINAS DE LA JURISDICCIÓN', municipio: 'QUERETARO', almacen: true };
   const EDIT_ROLES = ['ADMIN', 'JURISDICCIONAL', 'MUNICIPAL', 'UNIDAD', 'CARAVANAS'];
   const VER_TODO = ['ADMIN', 'JURISDICCIONAL', 'VISUALIZADOR_JURISDICCIONAL'];
@@ -190,11 +193,12 @@
       Promise.resolve(client.from(TABLE_ENVIOS).select('*')).catch((e) => ({ data: [], error: e })),
     ]);
     if (uRes.error) throw uRes.error;
-    let unidades = (uRes.data || []).map((u) => ({ clues: String(u.clues || '').toUpperCase(), nombre: u.unidad || u.clues, municipio: String(u.municipio || '').toUpperCase() }));
+    let unidades = (uRes.data || []).map((u) => ({ clues: String(u.clues || '').toUpperCase(), nombre: u.unidad || u.clues, municipio: String(u.municipio || '').toUpperCase() }))
+      .filter((u) => !esHospital(u.clues));
     if (r === 'UNIDAD') {
       const mi = norm(user().clues);
       unidades = unidades.filter((u) => norm(u.clues) === mi);
-      if (!unidades.length) unidades = [{ clues: mi, nombre: user().unidad || mi, municipio: norm(user().municipio) }];
+      if (!unidades.length && !esHospital(mi)) unidades = [{ clues: mi, nombre: user().unidad || mi, municipio: norm(user().municipio) }];
     } else if (r === 'MUNICIPAL') {
       const mm = misMunicipios();
       unidades = unidades.filter((u) => mm.includes(norm(u.municipio)));
@@ -581,8 +585,9 @@
     const unidad = (clues) => cache.unidades.find((u) => u.clues === clues);
     const equiposDe = (clues, tipo) => cache.equipos.filter((e) => e.clues === clues && (!tipo || e.tipo === tipo));
     const unico = () => cache.unidades.length === 1;
-    const tiposVisibles = () => (role() === 'CARAVANAS' ? ['TERMOS'] : C.ORDEN_TIPOS);
-    const grupoCompartido = (u) => (/^FAM\b/i.test(u.nombre) ? 'FAM' : /^UMME\b/i.test(u.nombre) ? 'UMME' : '');
+    // Las caravanas (unidades UMME y FAM) no tienen refrigeradores ni congeladores asignados
+    const esCaravana = (u) => /^(UMME|FAM)\b/i.test(String((u && u.nombre) || '').trim());
+    const tiposVisibles = (u) => (role() === 'CARAVANAS' ? ['TERMOS'] : C.ORDEN_TIPOS.filter((t) => !(esCaravana(u) && (t === 'REFRIGERADOR' || t === 'CONGELADOR'))));
     const datosDe = (eq) => st.borradores.get(eq.id) || eq.datos || {};
     const cajaDe = (eq) => host.querySelector(`[data-eq="${eq.id}"]`);
     const campoDe = (eq, k) => C.TIPOS[eq.tipo].campos.find((c) => c.k === k);
@@ -918,8 +923,7 @@
         ? 'Revisa los datos y corrige lo que haga falta. Los marcados como «Pendiente» todavía no tienen información.'
         : 'Estás en modo consulta: puedes ver los datos, pero no modificarlos.' }));
       const secs = [];
-      const gUni = grupoCompartido(unidad(eq.clues) || { nombre: '' });
-      def.campos.filter((c) => !c.oculto && (c.k !== 'compartido' || gUni || datos.compartido)).forEach((c) => { let s = secs.find((x) => x.n === c.sec); if (!s) { s = { n: c.sec, cs: [] }; secs.push(s); } s.cs.push(c); });
+      def.campos.filter((c) => !c.oculto && (c.k !== 'compartido' || eq.clues === OFICINAS.clues || datos.compartido)).forEach((c) => { let s = secs.find((x) => x.n === c.sec); if (!s) { s = { n: c.sec, cs: [] }; secs.push(s); } s.cs.push(c); });
       secs.forEach((s, i) => {
         const hid = `${eq.id}-s${i}`;
         const cuerpo = (eq.tipo === 'TERMOS' && s.n === 'Termos')
@@ -1005,8 +1009,8 @@
         el('div', { class: 'envio-linea' }, ico(es.k === 'ok' ? 'check' : es.k === 'sin' ? 'send' : 'alert'),
           es.k === 'sin' ? (faltan ? 'Aún no has enviado tu revisión: primero completa los datos que faltan.' : 'Aún no has enviado tu revisión.') : `${es.txt} · ${fmtFechaHora(es.e.enviado_at)}${es.e.enviado_por ? ' · ' + es.e.enviado_por : ''}`)));
 
-      const ts = tiposVisibles();
-      if (!ts.includes(st.tipo)) st.tipo = ts[0];
+      const ts = tiposVisibles(u);
+      if (!ts.includes(st.tipo)) st.tipo = ts.includes('TERMOS') ? 'TERMOS' : ts[0];
       const riel = el('div', { class: 'riel', role: 'tablist', 'aria-label': 'Tipo de equipo' });
       ts.forEach((t) => {
         const lista = equiposDe(u.clues, t).filter((e) => !e._nuevo);
@@ -1035,14 +1039,22 @@
       const panel = el('div', { role: ts.length > 1 ? 'tabpanel' : null, 'aria-labelledby': ts.length > 1 ? `tab-${st.tipo}` : null });
       if (!lista.length) panel.append(el('div', { class: 'vacio' }, ico(ICONO_TIPO[st.tipo]), el('h3', { text: `Esta unidad no tiene ${def.label.toLowerCase()} registrados` }),
         el('p', { text: editable ? `Si la unidad sí cuenta con ${def.label.toLowerCase()}, agrégalos con el botón de abajo. Si no los tiene, no tienes que hacer nada.` : 'No hay registros para mostrar.' })));
-      lista.forEach((eq) => panel.append(tarjeta(eq, editable, lista.length === 1 && def.multiple)));
+      // En las oficinas no se mezclan los equipos de vacunas de la Jurisdicción con los de las unidades móviles
+      const movil = (eq) => !!datosDe(eq).compartido;
+      const separar = u.clues === OFICINAS.clues && lista.some(movil) && !lista.every(movil);
+      const grupos = separar
+        ? [['De vacunas (Jurisdicción)', lista.filter((e) => !movil(e))], ['De las unidades médicas móviles', lista.filter(movil)]]
+        : [['', lista]];
+      grupos.forEach(([titulo, eqs]) => {
+        if (titulo) panel.append(el('div', { class: 'mun-cab' }, el('h3', { text: titulo }), el('span', { text: plural(eqs.length, 'equipo', 'equipos') })));
+        eqs.forEach((eq) => panel.append(tarjeta(eq, editable, lista.length === 1 && def.multiple)));
+      });
       if (editable && def.multiple) panel.append(el('button', { type: 'button', class: 'add', onclick: () => agregar(u.clues, st.tipo) },
         el('span', { class: 'plus' }, ico('plus')), `Agregar ${lista.length ? 'otro ' : ''}${def.singular.toLowerCase()}`));
       kids.push(panel);
 
-      const gc = grupoCompartido(u);
-      if (gc && (st.tipo === 'REFRIGERADOR' || st.tipo === 'CONGELADOR')) kids.push(el('div', { class: 'aviso', role: 'note', style: 'margin-top:18px;margin-bottom:0' }, ico('share'),
-        el('div', { class: 'grow', text: `Las ${gc} comparten un refrigerador. Se registra una sola vez, en una unidad cualquiera de las ${gc}, y se marca como «Equipo compartido». No lo captures en cada unidad.` })));
+      if (esCaravana(u)) kids.push(el('div', { class: 'aviso', role: 'note', style: 'margin-top:18px;margin-bottom:0' }, ico('info'),
+        el('div', { class: 'grow', text: 'Las UMME y FAM no tienen refrigeradores ni congeladores asignados: los de las unidades médicas móviles están registrados en las oficinas de la Jurisdicción.' })));
       kids.push(el('p', { class: 'pie-pag', text: 'Las cámaras frías y los ultracongeladores no se capturan porque la entidad no cuenta con ellos. El municipio, la institución, la jurisdicción, el nombre y la CLUES de la unidad se agregan solos al descargar el Excel.' }));
       if (editable) kids.push(dock(u));
       return kids;
@@ -1181,6 +1193,8 @@
       let kids;
       if (st.cargando && !cache.at) kids = [el('div', { class: 'vacia', role: 'status', text: 'Cargando el diagnóstico…' })];
       else if (st.error) kids = [el('div', { class: 'vacia', role: 'alert', text: 'No se pudo cargar: ' + st.error }), el('button', { type: 'button', class: 'btn pri', onclick: () => recargar(true), text: 'Reintentar' })];
+      else if (role() === 'UNIDAD' && esHospital(user().clues)) kids = [el('div', { class: 'vacia', role: 'status', text: 'Los hospitales no participan en el diagnóstico de la red de frío: cada uno administra sus equipos con su propio presupuesto.' }),
+        modal ? el('button', { type: 'button', class: 'btn sec', onclick: onClose, text: 'Cerrar' }) : null];
       else kids = st.sel ? pantallaUnidad() : (st.vista === 'envios' ? pantallaEnvios() : pantallaLista());
       const y = host.scrollTop;
       host.replaceChildren(...kids.flat().filter(Boolean));
