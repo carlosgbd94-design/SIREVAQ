@@ -8131,6 +8131,50 @@ function renderFrascosMunicipal(muni) {
   }
   refreshRepartoMunicipal(muni);
   frascoActualizarExistencia(units);
+  frascoCandadoRequisicion(muni);
+}
+
+// Una entrega que ya está en Requisiciones se corrige ahí (la base la sincroniza a este reparto y rechaza los cambios
+// del municipio: supabase/requi_sync_frascos.sql). Aquí queda en solo lectura, con el aviso.
+function frascoSoloLectura(requi) {
+  ["btnMuniCuadrar", "btnMuniReset", "btnMuniPriorizar", "btnSaveFrascoEntrega"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = !!requi;
+  });
+  document.querySelectorAll("#frascosBatchTbody input, #frascosBatchTbody select, #frascoFechaInput").forEach(el => { el.disabled = !!requi; });
+  let aviso = document.getElementById("frascosRequiAviso");
+  if (!aviso) {
+    const resumen = document.getElementById("frascosMuniResumen");
+    if (!resumen) return;
+    aviso = document.createElement("div");
+    aviso.id = "frascosRequiAviso";
+    aviso.setAttribute("role", "status");
+    aviso.className = "frs-box frs-box--warn";
+    resumen.before(aviso);
+  }
+  aviso.style.display = requi ? "" : "none";
+  aviso.textContent = requi
+    ? `Solo lectura: esta entrega ya está en Requisiciones (${requi}). Si hay que cambiar cantidades, pídelo a la Jurisdicción; lo que corrija ahí se actualiza aquí.`
+    : "";
+}
+
+async function frascoCandadoRequisicion(muni) {
+  frascoSoloLectura(null);
+  if (String(USER.rol || "").toUpperCase() !== "MUNICIPAL" || !window.supabase?.rpc) return;
+  const numero = _muniRepartoState.numero;
+  const marca = esCovid() ? _marcaCovid : "INFLUENZA";
+  try {
+    const { data, error } = await window.supabase.rpc("frascos_en_requisicion", {
+      p_marca: marca, p_campana: document.getElementById("metaCampaignSelect").value, p_numero: numero, p_destino: muni
+    });
+    if (error) throw error;
+    // Si mientras tanto cambiaron de entrega, marca o municipio, esta respuesta ya no aplica.
+    if (numero !== _muniRepartoState.numero || marca !== (esCovid() ? _marcaCovid : "INFLUENZA")
+      || document.getElementById("adminInfluenzaMuni").value !== muni) return;
+    if (data) frascoSoloLectura(data);
+  } catch (err) {
+    console.warn("No se pudo saber si la entrega ya está en Requisiciones:", err);   // el servidor lo impide de todos modos
+  }
 }
 
 // ─── Existencia semanal de la unidad (solo reparto municipal) ───────────────

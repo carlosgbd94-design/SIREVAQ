@@ -1824,3 +1824,32 @@ test('COVID Resumen: aprovechamiento por unidad y concentrado, igual que Influen
   await expect(page.locator('#frsAplicadasDosis')).not.toHaveText('0');
   await expect(page.locator('#frsAprovPct')).toContainText('%');
 });
+
+test('Municipal: una entrega que ya está en Requisiciones queda en solo lectura, con el aviso', async ({ page }) => {
+  await montar(page, 'MUNICIPAL');
+  await page.evaluate(() => {
+    window.__rpc = [];
+    window.supabase = {
+      rpc: async (fn, p) => { window.__rpc.push([fn, p]); return { data: p.p_numero === 1 ? '10/2026, entrega 2' : null, error: null }; },
+      from: () => { const q = { select: () => q, in: () => q, gte: () => q, order: () => q, limit: async () => ({ data: [], error: null }) }; return q; }
+    };
+    _adminRemesasArray = [{ numero_entrega: 1, fecha: '2026-10-05', total_frascos: 312, asignacion: { QUERETARO: 312 }, manual: [] }];
+    renderFrascosDistribution();
+  });
+  await expect(page.locator('#frascosRequiAviso')).toContainText('ya está en Requisiciones (10/2026, entrega 2)');
+  await expect(page.locator('#batch_frascos_Q1')).toBeDisabled();
+  await expect(page.locator('#btnSaveFrascoEntrega')).toBeDisabled();
+  await expect(page.locator('#btnMuniCuadrar')).toBeDisabled();
+  const [fn, p] = await page.evaluate(() => window.__rpc[0]);
+  expect(fn).toBe('frascos_en_requisicion');
+  expect(p).toEqual({ p_marca: 'INFLUENZA', p_campana: '2025-2026', p_numero: 1, p_destino: 'QUERETARO' });
+
+  // Otra entrega que aún no está en Requisiciones se puede repartir como siempre
+  await page.evaluate(() => {
+    _adminRemesasArray = [{ numero_entrega: 2, fecha: '2026-11-05', total_frascos: 100, asignacion: { QUERETARO: 100 }, manual: [] }];
+    renderFrascosDistribution();
+  });
+  await expect(page.locator('#frascosRequiAviso')).toBeHidden();
+  await expect(page.locator('#batch_frascos_Q1')).toBeEnabled();
+  await expect(page.locator('#btnSaveFrascoEntrega')).toBeEnabled();
+});
