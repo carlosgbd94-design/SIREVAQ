@@ -122,11 +122,18 @@
     neumococica_13: "NEUMOCÓCICA 13", neumococica_20: "NEUMOCÓCICA 20", srp: "SRP", sr: "SR", vph: "VPH",
     varicela: "VARICELA", hepatitis_a: "HEPATITIS A", td: "TD", tdpa: "TDPA", covid_19: "COVID-19", influenza: "INFLUENZA", vsr: "VSR"
   };
+  // Neumocócica 13 y 20 son una sola familia (transición): si queda existencia de cualquiera, que la otra esté en
+  // cero no es falta de biológico ni desabasto. Misma regla en main.js, mobile_main.js y desabasto-digest.
+  const esNeumoFamilia = (bio) => /NEUMO.*(13|20)/.test(norm(bio));
+  const hayNeumo = (captura) => !!captura && num(captura.neumococica_13) + num(captura.neumococica_20) > 0;
+  /** Quita de una lista de nombres en cero las neumocócicas 13/20 cuando la otra cubre. */
+  function sinNeumoCubierta(nombres, cubierta) { return cubierta ? (nombres || []).filter((n) => !esNeumoFamilia(n)) : (nombres || []); }
+
   function cerosDeCaptura(actual, previa) {
     const out = [];
     if (!actual || !previa) return out;
     Object.keys(COLUMNAS_BIO).forEach((c) => { if (num(actual[c]) === 0 && num(previa[c]) > 0) out.push(COLUMNAS_BIO[c]); });
-    return out;
+    return sinNeumoCubierta(out, hayNeumo(actual));
   }
 
   /**
@@ -188,7 +195,9 @@
         }
         if (/PRESTAMO|PRÉSTAMO/i.test(String(r.tipo || ""))) u.prestamos++;
       });
-      u.cerosDet = [...tot.values()].filter((v) => v.total === 0).map((v) => v.name); // renglones en 0 que arma la Vista en vivo
+      const neumoDet = [...tot.values()].some((v) => esNeumoFamilia(v.name) && v.total > 0);
+      const enCeroDet = [...tot.values()].filter((v) => v.total === 0).map((v) => v.name); // renglones en 0 que arma la Vista en vivo
+      u.cerosDet = sinNeumoCubierta(enCeroDet, neumoDet || hayNeumo(exUlt.get(clues)));
       tot.forEach((v, kb) => {
         u.biologicos++;
         if (!porBio.has(kb)) porBio.set(kb, { name: v.name, frascos: 0, conExistencia: new Set(), enCero: new Set() });
@@ -202,7 +211,9 @@
         const previas = (prevPorClues.get(clues) || []).filter((r) => String(r.fecha) < String(e.fecha));
         const previa = previas.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.timestamp || "").localeCompare(String(a.timestamp || "")))[0];
         u.ceros = cerosDeCaptura(e, previa);
-        u.enCero = u.ceros.length > 0 || e.tiene_ceros === true; // la bandera cubre la captura sin semana previa
+        // La bandera cubre la captura sin semana previa; las capturas viejas la traen puesta solo por una neumo cubierta.
+        const soloNeumo = hayNeumo(e) && !u.cerosDet.length && (!num(e.neumococica_13) || !num(e.neumococica_20));
+        u.enCero = u.ceros.length > 0 || (e.tiene_ceros === true && !soloNeumo);
         u.ceros.forEach((name) => {
           const kb = norm(name);
           if (!enCeroPorBio.has(kb)) enCeroPorBio.set(kb, { name, clues: new Set() });
@@ -245,6 +256,16 @@
   }
 
   /* ───────────────────────────── Pedido (BIO) ───────────────────────────── */
+  /** ¿Entre Neumo 13 y 20 (existencia + pedido) alcanza para un mes del consumo mayor de las dos? */
+  function neumoDelPedido(rows) {
+    let disponible = 0, promedio = 0;
+    (rows || []).forEach((r) => {
+      if (!esNeumoFamilia(r.biologico)) return;
+      disponible += num(r.pedido_frascos ?? r.solicitud) + num(r.existencia_actual_frascos ?? r.existencia);
+      promedio = Math.max(promedio, num(r.promedio_frascos));
+    });
+    return { cubre: disponible > 0 && disponible >= promedio };
+  }
   function analizarBio(rows, ventana) {
     const unidades = new Map();
     const porBio = new Map();
@@ -260,6 +281,7 @@
         clues, pedido: 0, existencia: 0, dosisPedido: 0, pedidos: 0, alertas: [], sinPedido: false,
         editado: false, timestamp: null, fueraVentana: false, fechaCaptura: null
       };
+      const neumo = neumoDelPedido(rs);
       rs.forEach((r) => {
         const bio = String(r.biologico || "").trim();
         const ped = num(r.pedido_frascos), exi = num(r.existencia_actual_frascos), prom = num(r.promedio_frascos);
@@ -278,7 +300,7 @@
         if (prom > 0) {
           const cob = (exi + ped) / prom;
           if (ped > 2 * prom) u.alertas.push({ bio, tipo: "sobrepedido", texto: `${bio}: pide ${fmt(ped)} frascos y su consumo mensual es ${fmt(prom, 1)}` });
-          else if (cob < 1 && !esTemporada(bio)) u.alertas.push({ bio, tipo: "riesgo", texto: `${bio}: con existencia y pedido le alcanza para ${fmt(cob, 1)} meses` });
+          else if (cob < 1 && !esTemporada(bio) && !(esNeumoFamilia(bio) && neumo.cubre)) u.alertas.push({ bio, tipo: "riesgo", texto: `${bio}: con existencia y pedido le alcanza para ${fmt(cob, 1)} meses` });
           else if (exi >= 2 * prom && ped > 0) u.alertas.push({ bio, tipo: "exceso", texto: `${bio}: ya tiene ${fmt(exi)} frascos (≥2 meses) y aun así pide ${fmt(ped)}` });
         }
       });
@@ -582,12 +604,12 @@
   }
 
   /** Revisión por renglón de un pedido (Vista en vivo): cobertura en meses y alerta. */
-  function revisionRenglonBio(r) {
+  function revisionRenglonBio(r, renglones) {
     const ped = num(r.pedido_frascos ?? r.solicitud), exi = num(r.existencia_actual_frascos ?? r.existencia), prom = num(r.promedio_frascos);
     if (prom <= 0) return { cobertura: null, tipo: null, texto: "" };
     const cob = (exi + ped) / prom;
     if (ped > 2 * prom) return { cobertura: cob, tipo: "sobrepedido", texto: "Sobrepedido" };
-    if (cob < 1 && !esTemporada(r.biologico)) return { cobertura: cob, tipo: "riesgo", texto: "Riesgo de desabasto" };
+    if (cob < 1 && !esTemporada(r.biologico) && !(esNeumoFamilia(r.biologico) && neumoDelPedido(renglones).cubre)) return { cobertura: cob, tipo: "riesgo", texto: "Riesgo de desabasto" };
     if (exi >= 2 * prom && ped > 0) return { cobertura: cob, tipo: "exceso", texto: "Ya tiene existencia" };
     return { cobertura: cob, tipo: null, texto: "" };
   }
@@ -644,7 +666,7 @@
     // puras (probadas en Node)
     mesesA, mmmaa, lunesDe, ymdAdd, dosisFrasco, muniKey, muniEtiqueta,
     analizarSR, analizarCons, analizarBio, analizarInf, rachaSemanal, rachaMensual,
-    construirResumen, avancePorMunicipio, kpisVivo, revisionRenglonBio, textoResumen, construirCsv,
+    construirResumen, avancePorMunicipio, kpisVivo, revisionRenglonBio, esNeumoFamilia, sinNeumoCubierta, textoResumen, construirCsv,
     _util: { esc, norm, num, fmt, pct, hora, diaCorto, fechaCorta, ymdLocalDeTs, ultimoPorClues, muniOrden, ETIQ_MUNI }
   };
   root.CapturaInsights = API;

@@ -3361,6 +3361,10 @@
                 const resSummary = await supabaseClient.from('biologicos_existencia').insert(summaryRecord);
                 if (resSummary.error) throw resSummary.error;
 
+                // Neumocócica 13 y 20 son una sola familia: con existencia de cualquiera, la otra en cero no es desabasto.
+                const hayNeumo = Number(summaryRecord.neumococica_13 || 0) + Number(summaryRecord.neumococica_20 || 0) > 0;
+                const neumoCubierta = (bio) => hayNeumo && /neumo/i.test(String(bio));
+
                 // --- Auto-Resolución y Desduplicación Inteligente de Alertas (Móvil) ---
                 try {
                     const { data: activeNotifs } = await supabaseClient
@@ -3375,7 +3379,7 @@
                                 if (meta.clues === cluesFilter && meta.status === 'activa' && Array.isArray(meta.missing)) {
                                     const remainingMissing = meta.missing.filter(bName => {
                                         const bKey = (typeof window.normalizeBioKey === 'function') ? window.normalizeBioKey(bName) : bName.toLowerCase();
-                                        return Number(summaryRecord[bKey] || 0) === 0;
+                                        return Number(summaryRecord[bKey] || 0) === 0 && !neumoCubierta(bName);
                                     });
 
                                     if (remainingMissing.length === 0) {
@@ -3403,6 +3407,7 @@
                     const isEsquema = (typeof window.isBioEsquemaBasico === 'function') ? window.isBioEsquemaBasico(b) : true;
                     if (!isEsquema) return false;
                     if (summaryRecord[b] !== 0) return false;
+                    if (neumoCubierta(b)) return false;
                     if (b === "bcg" && /^(UMME|FAM)\b/i.test(String(currentProfile.unidad || "").trim())) return false; // UMME/FAM no aplican BCG
 
                     const bioMeta = (typeof window.getBioMetadata === 'function') ? window.getBioMetadata(b) : {};

@@ -21,6 +21,16 @@ const correoReconocido = (email: unknown): boolean => {
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
+// La puerta de Supabase (verify_jwt) ya comprobó la firma del token: aquí solo se exige que sea la llave de servicio.
+// No se compara el texto con SUPABASE_SERVICE_ROLE_KEY: la llave guardada en el Vault puede ser otra emisión válida
+// y todas las peticiones de la base respondían 401.
+const esServicio = (auth: string): boolean => {
+  try {
+    const parte = auth.replace(/^Bearer\s+/i, '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(parte.padEnd(Math.ceil(parte.length / 4) * 4, '='))).role === 'service_role'
+  } catch (_e) { return false }
+}
+
 const corsHeaders = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
@@ -34,7 +44,8 @@ serve(async (req) => {
     const platformUrl = Deno.env.get('PLATFORM_URL') ?? 'https://carlosgbd94-design.github.io/SIREVAQ/'
 
     // Solo la base de datos (service role) puede pedir este correo.
-    if ((req.headers.get('Authorization') ?? '') !== `Bearer ${serviceKey}`) return json({ error: 'no autorizado' }, 401)
+    // OJO: la función debe seguir desplegada con verify_jwt = true.
+    if (!esServicio(req.headers.get('Authorization') ?? '')) return json({ error: 'no autorizado' }, 401)
 
     const payload = await req.json().catch(() => ({}))
     const dryRun = payload?.dry_run === true
@@ -66,19 +77,22 @@ serve(async (req) => {
     if (!gmailUser || !gmailPassword) return json({ error: 'sin credenciales de correo' }, 500)
 
     const periodo = `${MESES[cap.mes - 1]} ${cap.anio}`
+    // A un hospital lo valida la jurisdicción y se libera al validar (no depende del cierre de un municipio).
+    const esHospital = ['QTSSA001740', 'QTSSA002901'].includes(cap.clues)
+    const revisor = esHospital ? 'la jurisdicción' : 'el municipal'
     const transporter = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: gmailUser, pass: gmailPassword } })
     let enviados = 0
     for (const d of destinos as any[]) {
       const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#1f2937">
         <h2 style="color:#15803d;margin:0 0 8px">Tu SINBA-SIS de ${esc(periodo)} ya es definitivo</h2>
-        <p>Hola${d.nombre ? ' ' + esc(d.nombre) : ''}: el municipal revisó y validó el SINBA-SIS de <b>${esc(d.unidad || cap.clues)}</b> (${esc(cap.clues)}) correspondiente a <b>${esc(periodo)}</b>, y el municipio ya cerró el mes.</p>
+        <p>Hola${d.nombre ? ' ' + esc(d.nombre) : ''}: ${revisor} revisó y validó el SINBA-SIS de <b>${esc(d.unidad || cap.clues)}</b> (${esc(cap.clues)}) correspondiente a <b>${esc(periodo)}</b>${esHospital ? '.' : ', y el municipio ya cerró el mes.'}</p>
         <ul style="line-height:1.6">
           <li>Ya <b>no se puede editar</b> ese mes.</li>
           <li>Entra a SIREVAQ → SINBA-SIS para <b>exportar el Excel oficial</b> (las 4 hojas) y el PDF del Movimiento, o imprimirlo.</li>
-          <li>Si el municipal ajustó algún dato al revisar, ya quedó como la cifra definitiva (no tienes que aceptar nada).</li>
+          <li>Si ${revisor} ajustó algún dato al revisar, ya quedó como la cifra definitiva (no tienes que aceptar nada).</li>
         </ul>
         ${cap.excepcion_conciliacion ? `<p style="background:#fef3c7;padding:8px 12px;border-radius:8px"><b>Se validó con una excepción de conciliación:</b> ${esc(cap.excepcion_conciliacion)}</p>` : ''}
-        <p style="color:#6b7280;font-size:13px">Validado por ${esc(cap.validado_por || 'el municipal')}.</p>
+        <p style="color:#6b7280;font-size:13px">Validado por ${esc(cap.validado_por || revisor)}.</p>
         <p><a href="${esc(platformUrl)}" style="background:#15803d;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold">Abrir SIREVAQ</a></p>
       </div>`
       try {

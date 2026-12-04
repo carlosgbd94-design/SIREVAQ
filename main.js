@@ -5952,7 +5952,10 @@ async function supabaseRequest(action = "", payload, options = {}) {
         const explicitZerosOrig = explicitZerosKeys.map(k => window.getBioMetadata(k).label);
 
         // Unión de transiciones (de >0 a 0) y ceros explícitos capturados
-        const finalMissing = Array.from(new Set([...desabastoTransicion, ...explicitZerosOrig]));
+        // Neumocócica 13 y 20 son una sola familia: con existencia de cualquiera, la otra en cero no es desabasto.
+        const hayNeumo = Number(summaryRecord.neumococica_13 || 0) + Number(summaryRecord.neumococica_20 || 0) > 0;
+        const neumoCubierta = (bio) => hayNeumo && String(window.normalizeBioKey(bio) || "").startsWith("neumococica");
+        const finalMissing = Array.from(new Set([...desabastoTransicion, ...explicitZerosOrig])).filter(b => !neumoCubierta(b));
         summaryRecord.tiene_ceros = finalMissing.length > 0;
 
         console.log(`[Capture Logic] Desabasto por transición: ${desabastoTransicion.join(', ')} | Ceros explícitos: ${explicitZerosOrig.join(', ')}`);
@@ -5994,7 +5997,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
                   // Verificar si TODAS las vacunas de la alerta previa ya fueron surtidas
                   const remainingMissing = meta.missing.filter(bName => {
                     const bKey = window.normalizeBioKey(bName);
-                    return Number(summaryRecord[bKey] || 0) === 0;
+                    return Number(summaryRecord[bKey] || 0) === 0 && !neumoCubierta(bName);
                   });
 
                   if (remainingMissing.length === 0) {
@@ -24980,7 +24983,8 @@ function highlightZeroRows(items) {
   });
 
   // Solo se considera en cero si la suma TOTAL acumulada de TODOS los lotes de ese biológico es 0
-  const biosConCeroTotalKeys = Object.keys(bioTotals).filter(key => bioTotals[key] === 0);
+  const hayNeumo = Object.keys(bioTotals).some(key => /NEUMO.*(13|20)/.test(key) && bioTotals[key] > 0);
+  const biosConCeroTotalKeys = Object.keys(bioTotals).filter(key => bioTotals[key] === 0 && !(hayNeumo && /NEUMO.*(13|20)/.test(key)));
 
   const zeroAlertEl = $("liveViewZeroAlert");
   if (zeroAlertEl) {
@@ -25466,7 +25470,7 @@ window.renderLiveViewTableContent = function() {
         const color = window.getBiologicoTextColor(bioName);
         const existQty = r.existencia_actual_frascos ?? r.existencia ?? 0;
         const pedQty = r.pedido_frascos ?? r.solicitud ?? 0;
-        const rev = window.CapturaInsights ? window.CapturaInsights.revisionRenglonBio(r) : { cobertura: null, tipo: null, texto: "" };
+        const rev = window.CapturaInsights ? window.CapturaInsights.revisionRenglonBio(r, items) : { cobertura: null, tipo: null, texto: "" };
         const pPrev = pedidoPrevPorBio[String(bioName).trim().toUpperCase()];
         const dPrev = hayPrev ? Number(pedQty) - (pPrev || 0) : null;
         const prevTxt = dPrev == null ? "" : `<div style="font-size:11px; font-weight:700; color:#475569; margin-top:3px;">${dPrev === 0 ? "igual que el mes anterior" : (dPrev > 0 ? "+" : "−") + Math.abs(dPrev) + " vs mes anterior"}</div>`;
@@ -25657,7 +25661,8 @@ window.renderLiveViewTimeline = function() {
       const name = (r.biologico || '').trim().toUpperCase();
       if (name) bioTotals[name] = (bioTotals[name] || 0) + Number(r.cantidad || 0);
     });
-    const ceros = Object.keys(bioTotals).filter(name => bioTotals[name] === 0);
+    const hayNeumo = Object.keys(bioTotals).some(name => /NEUMO.*(13|20)/.test(name) && bioTotals[name] > 0);
+    const ceros = Object.keys(bioTotals).filter(name => bioTotals[name] === 0 && !(hayNeumo && /NEUMO.*(13|20)/.test(name)));
     if (ceros.length > 0) {
       logs.push({
         title: "Alerta de Consistencia: Biológicos en Cero",

@@ -456,3 +456,30 @@ test.describe('Resumen de captura con indicadores', () => {
     expect(errores).toEqual([]);
   });
 });
+
+/* ── Neumocócica 13 y 20 son una sola familia: con existencia de una, la otra en cero no es desabasto ── */
+test.describe('Neumo 13/20 como familia', () => {
+  const previa = { clues: 'C1', fecha: '2026-10-06', neumococica_13: 4, neumococica_20: 10 };
+
+  test('Neumo 13 en cero con Neumo 20 disponible no cuenta como en cero', () => {
+    const actual = { clues: 'C1', fecha: '2026-10-13', neumococica_13: 0, neumococica_20: 10, tiene_ceros: true };
+    const det = [{ clues: 'C1', fecha: '2026-10-13', biologico: 'NEUMOCÓCICA 20', lote: 'N', caducidad: '2027-05-31', cantidad: 10 }];
+    const u = CI.analizarSR(det, [actual], HOY, [previa]).unidades.get('C1');
+    expect(u.ceros).toEqual([]);
+    expect(u.enCero).toBe(false);
+  });
+
+  test('con las dos en cero sí cuenta', () => {
+    const actual = { clues: 'C1', fecha: '2026-10-13', neumococica_13: 0, neumococica_20: 0, tiene_ceros: true };
+    const u = CI.analizarSR([], [actual], HOY, [previa]).unidades.get('C1');
+    expect(u.ceros).toEqual(['NEUMOCÓCICA 13', 'NEUMOCÓCICA 20']);
+    expect(u.enCero).toBe(true);
+  });
+
+  test('en el pedido, la existencia de Neumo 20 cubre el riesgo de la 13', () => {
+    const n13 = { biologico: 'NEUMOCOCICA 13', promedio_frascos: 10, existencia_actual_frascos: 0, pedido_frascos: 0 };
+    const n20 = { biologico: 'NEUMOCOCICA 20', promedio_frascos: 10, existencia_actual_frascos: 20, pedido_frascos: 0 };
+    expect(CI.revisionRenglonBio(n13, [n13, n20]).tipo).toBeNull();
+    expect(CI.revisionRenglonBio(n13, [n13, { ...n20, existencia_actual_frascos: 0 }]).tipo).toBe('riesgo');
+  });
+});
