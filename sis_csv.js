@@ -105,18 +105,33 @@
   // Estadística recibe DOS libros (una pestaña por unidad en cada uno): el general (sin influenza) y el de influenza.
   // `base` = nombre sin extensión, p. ej. SIS_CORREGIDORA_10_2026 -> SIS_CORREGIDORA_10_2026.xlsx y SIS_CORREGIDORA_10_2026_INFLUENZA.xlsx
   async function descargarLibros(base, filas, nombres) {
+    const { libros, ...resumen } = await armarLibros(base, filas, nombres);
+    for (let i = 0; i < libros.length; i++) {
+      // los navegadores piden permiso/bloquean dos descargas pegadas: se separan un poco
+      if (i) await new Promise((r) => setTimeout(r, 400));
+      guardarXlsx(libros[i].nombre, libros[i].datos);
+    }
+    return resumen;
+  }
+
+  // Los mismos dos libros sin descargarlos (para meterlos en un ZIP).
+  async function armarLibros(base, filas, nombres) {
     const { general, influenza } = partirInfluenza(filas);
     const clues = [...new Set((filas || []).map((r) => r.CLUES))];
-    await descargarLibro(`${base}.xlsx`, general, nombres, clues);
-    // los navegadores piden permiso/bloquean dos descargas pegadas: se separan un poco
-    await new Promise((r) => setTimeout(r, 400));
-    await descargarLibro(`${base}_INFLUENZA.xlsx`, influenza, nombres, clues);
-    return { general: general.length, influenza: influenza.length, unidades: clues.length };
+    const libros = [];
+    for (const [nombre, parte] of [[`${base}.xlsx`, general], [`${base}_INFLUENZA.xlsx`, influenza]]) {
+      const wb = await aLibro(parte, nombres, clues);
+      libros.push({ nombre, datos: await wb.xlsx.writeBuffer() });
+    }
+    return { libros, general: general.length, influenza: influenza.length, unidades: clues.length };
   }
 
   async function descargarLibro(nombreArchivo, filas, nombres, todasClues) {
     const wb = await aLibro(filas, nombres, todasClues);
-    const buf = await wb.xlsx.writeBuffer();
+    guardarXlsx(nombreArchivo, await wb.xlsx.writeBuffer());
+  }
+
+  function guardarXlsx(nombreArchivo, buf) {
     const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -159,5 +174,5 @@
     return aFilas(todo, mes, anio, municipio);
   }
 
-  window.SIS_CSV = { HEADERS, aFilas, aTexto, descargar, filasDeMunicipio, nombrePestana, agruparPorClues, aLibro, descargarLibro, descargarLibros, esVariableInfluenza, partirInfluenza, nombresDeUnidades };
+  window.SIS_CSV = { HEADERS, aFilas, aTexto, descargar, filasDeMunicipio, nombrePestana, agruparPorClues, aLibro, descargarLibro, descargarLibros, armarLibros, esVariableInfluenza, partirInfluenza, nombresDeUnidades };
 })();

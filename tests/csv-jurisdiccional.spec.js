@@ -65,3 +65,41 @@ test('CSV jurisdiccional: visible solo para JURISDICCIONAL/ADMIN y baja todas la
   expect(lineas[lineas.length - 1]).toContain('"NHG"');                     // hospitales al final
   expect(lineas.join('\n')).not.toContain('QTSSA001740');                   // HENM sin validar: no entra
 });
+
+test('Excel para estadística: un ZIP con dos libros por municipio, una pestaña por unidad y sin hospitales', async ({ page }) => {
+  test.setTimeout(90000);
+  await abrir(page, 'ADMIN');
+  // las librerías de CDN están bloqueadas en la prueba: se cargan desde node_modules
+  await page.addScriptTag({ path: require.resolve('exceljs/dist/exceljs.min.js') });
+  await page.addScriptTag({ path: require.resolve('jszip/dist/jszip.min.js') });
+  await expect(page.locator('#panelPaso4 #excelMunicipios')).toBeVisible();
+  await expect(page.locator('#panelPaso4 #csvJurisdiccional')).toBeVisible();          // el CSV completo se conserva
+  await page.evaluate(() => {
+    window.__pedidos = [];
+    estado.db = { rpc: async (n, a) => {
+      if (n !== 'sis_filas_csv') return { data: [], error: null };
+      window.__pedidos.push(a.p_municipio);
+      const base = { QUERETARO: 10, HUIMILPAN: 20, MARQUES: 30, CORREGIDORA: 40 }[a.p_municipio];
+      const data = [];
+      [base + 2, base + 1].forEach((u) => ['VBC01', 'BIE01'].forEach((v) => data.push({ clues: 'QTSSA0000' + u, municipio: a.p_municipio, variable_sis: v, valor: 3 })));
+      return { data, error: null };
+    } };
+  });
+  const bajada = page.waitForEvent('download', { timeout: 60000 });
+  await page.locator('#excelMunicipios [data-excelmun]').click();
+  const d = await bajada;
+  expect(d.suggestedFilename()).toBe('SIS_4_MUNICIPIOS_10_2026.zip');
+  const destino = path.join(test.info().outputDir, 'mun.zip');
+  await d.saveAs(destino);
+  const zip = await require('jszip').loadAsync(fs.readFileSync(destino));
+  expect(Object.keys(zip.files).sort()).toEqual(['CORREGIDORA', 'HUIMILPAN', 'MARQUES', 'QUERETARO']
+    .flatMap((m) => [`SIS_${m}_10_2026.xlsx`, `SIS_${m}_10_2026_INFLUENZA.xlsx`]).sort());
+  const ExcelJS = require('exceljs');
+  for (const [archivo, variable] of [['SIS_QUERETARO_10_2026.xlsx', 'VBC01'], ['SIS_QUERETARO_10_2026_INFLUENZA.xlsx', 'BIE01']]) {
+    const wb = await new ExcelJS.Workbook().xlsx.load(await zip.files[archivo].async('nodebuffer'));
+    expect(wb.worksheets.map((w) => w.name)).toEqual(['QTSSA000011', 'QTSSA000012']);
+    expect(wb.worksheets[0].rowCount).toBe(2);
+    expect(wb.worksheets[0].getRow(2).getCell(2).value).toBe(variable);
+  }
+  expect((await page.evaluate(() => window.__pedidos)).sort()).toEqual(['CORREGIDORA', 'HUIMILPAN', 'MARQUES', 'QUERETARO']);
+});
