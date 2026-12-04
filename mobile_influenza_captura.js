@@ -112,6 +112,7 @@
   }
   const DPF_COVID = { MODERNA: 5, PFIZER: 6 };
   const repartidoCovid = () => ({ MODERNA: num(S.covid.frascos && S.covid.frascos.MODERNA) * DPF_COVID.MODERNA, PFIZER: num(S.covid.frascos && S.covid.frascos.PFIZER) * DPF_COVID.PFIZER });
+  const desechadasCovid = () => ({ MODERNA: num(S.covid.desechadas && S.covid.desechadas.MODERNA), PFIZER: num(S.covid.desechadas && S.covid.desechadas.PFIZER) });
   // Dosis equivalentes (0.5 mL) de una marca en las demás semanas de la campaña
   const acumMarcaCovid = () => ({
     MODERNA: S.covid.capturas.reduce((a, c) => (c.fecha !== S.fecha ? a + CC().equivalentesMarca(c.valores, "MODERNA") : a), 0),
@@ -195,7 +196,7 @@
   }
   // COVID-19 es opcional: si no hay meta (o la tabla no responde) la unidad solo ve Influenza
   async function cargarCovid(db, p) {
-    S.covid = { metas: null, capturas: [], frascos: { MODERNA: 0, PFIZER: 0 } };
+    S.covid = { metas: null, capturas: [], frascos: { MODERNA: 0, PFIZER: 0 }, desechadas: { MODERNA: 0, PFIZER: 0 } };
     try {
       const destino = Object.keys(CLUES_HOSPITALES).find(k => CLUES_HOSPITALES[k] === p.clues);
       const [m, c, d] = await Promise.all([
@@ -211,7 +212,16 @@
       const metas = (delDestino && delDestino.metas) || (propia && propia.metas) || null;
       const frascos = { MODERNA: 0, PFIZER: 0 };
       ((d && d.data) || []).forEach(x => { if (frascos[x.marca] !== undefined) frascos[x.marca] += num(x.cantidad_frascos); });
-      if (metas && CC().RUBROS.some(r => num(metas[r]) > 0)) S.covid = { metas, capturas: c.data || [], frascos };
+      // Desechadas de la campaña según el Movimiento (dosis de 0.5 mL): ya no se pueden aplicar. Sin respuesta, 0 (el servidor igual lo exige)
+      const desechadas = { MODERNA: 0, PFIZER: 0 };
+      const anios = /(\d{4})\D+(\d{4})/.exec(String(S.camp.nombre || ""));
+      if (anios) {
+        try {
+          const x = await db.rpc("covid_desechadas_movimiento", { p_desde: `${anios[1]}-10-01`, p_hasta: `${anios[2]}-09-30`, p_clues: p.clues });
+          (Array.isArray(x.data) ? x.data : []).forEach(f => { if (desechadas[f.marca] !== undefined) desechadas[f.marca] += num(f.dosis); });
+        } catch (_) { /* sin lectura del Movimiento */ }
+      }
+      if (metas && CC().RUBROS.some(r => num(metas[r]) > 0)) S.covid = { metas, capturas: c.data || [], frascos, desechadas };
     } catch (_) { /* sin COVID-19 visible */ }
     if (!S.covid.metas && S.vac === "COVID") S.vac = "INFLUENZA";
   }
@@ -458,14 +468,14 @@
       }
       // Pasarse de la meta solo avisa; lo inválido es pasarse de lo recibido de la marca (abajo)
     });
-    const rec = repartidoCovid(), acm = acumMarcaCovid();
+    const rec = repartidoCovid(), acm = acumMarcaCovid(), des = desechadasCovid();
     const ab = rootEl.querySelector("#icAbCov");
     if (ab) {
       const f1 = x => Number(x).toLocaleString("es-MX", { maximumFractionDigits: 1 });
-      ab.textContent = "Recibidas en la campaña (aplicadas incluidas): " + C.MARCAS.map(m => `${m === "PFIZER" ? "Pfizer" : "Moderna"} ${f1(acm[m] + C.equivalentesMarca(v, m))} de ${f1(rec[m])} dosis`).join(" · ") + ". No puedes aplicar más de lo recibido; la meta solo es referencia.";
+      ab.textContent = "Recibidas en la campaña (aplicadas incluidas): " + C.MARCAS.map(m => `${m === "PFIZER" ? "Pfizer" : "Moderna"} ${f1(acm[m] + C.equivalentesMarca(v, m))} de ${f1(rec[m] - des[m])} dosis${des[m] > 0 ? ` (${f1(des[m])} desechadas ya descontadas)` : ""}`).join(" · ") + ". No puedes aplicar más de lo recibido menos lo desechado; la meta solo es referencia.";
     }
     C.MARCAS.forEach(m => {
-      const sobra = acm[m] + C.equivalentesMarca(v, m) > rec[m];
+      const sobra = acm[m] + C.equivalentesMarca(v, m) > rec[m] - des[m];
       rootEl.querySelectorAll(`input[data-marca="${m}"]`).forEach(i => { if (sobra) i.setAttribute("aria-invalid", "true"); else i.removeAttribute("aria-invalid"); });
     });
     return { v, esta, previas };
@@ -665,7 +675,7 @@
         CC().RUBROS.forEach(r => { acum[r] = acumuladoCovid(r); });
         const reglasCov = {};
         CC().RUBROS.forEach(r => { reglasCov[r] = reglaCovid(r, f); });
-        const val = CC().validar(v, S.covid.metas, acum, rep ? rep.valores : {}, reglasCov, { repartido: repartidoCovid(), acumMarca: acumMarcaCovid() });
+        const val = CC().validar(v, S.covid.metas, acum, rep ? rep.valores : {}, reglasCov, { repartido: repartidoCovid(), desechadas: desechadasCovid(), acumMarca: acumMarcaCovid() });
         if (val.error) errores.push({ msg: val.error, el: rootEl.querySelector("input[data-marca]:not(:disabled)") });
       }
     } else if (!S.sinMov) {

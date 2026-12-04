@@ -208,6 +208,16 @@ test('Tope por marca: no se puede aplicar más de lo repartido; sin reparto regi
   expect(r.error).toMatch(/Pfizer/);
 });
 
+test('Tope por marca: lo desechado según el Movimiento ya no se puede aplicar', () => {
+  const metas = { c1: 100, c4: 100 };
+  const abasto = { repartido: { MODERNA: 450, PFIZER: 0 }, desechadas: { MODERNA: 4, PFIZER: 0 }, acumMarca: { MODERNA: 421, PFIZER: 0 } };
+  // 450 recibidas - 4 desechadas - 421 aplicadas = 25: justo
+  expect(C.validar({ MODERNA: { c1: 50 } }, metas, {}, {}, null, abasto).error).toBeNull();
+  // una dosis pediátrica más ya se pasa, aunque sin contar las desechadas habría cabido
+  const r = C.validar({ MODERNA: { c1: 51 } }, metas, {}, {}, null, abasto);
+  expect(r.error).toMatch(/solo ha recibido 450, de las que 4 se desecharon según el Movimiento \(te pasas por 0\.5\)/);
+});
+
 test('Panel: el control de abasto avisa en vivo cuando se pasa de lo repartido y el guardado se detiene', async ({ page }) => {
   await page.setContent('<div id="covidCapturaContainer"></div>');
   await page.addScriptTag({ path: path.join(raiz, 'covid_captura.js') });
@@ -238,6 +248,19 @@ test('Panel: el control de abasto avisa en vivo cuando se pasa de lo repartido y
   }));
   await expect(page.locator('.cvc-abasto')).toHaveCount(1);
   await expect(page.locator('#cvc_ab_MODERNA')).toContainText('0 de 0 dosis');
+  // Con dosis desechadas, el panel las descuenta del tope y lo dice
+  await page.evaluate(() => window.CovidCapturaUI.render({
+    container: document.getElementById('covidCapturaContainer'), metas: { c4: 100 }, frascos: { MODERNA: 2 }, desechadas: { MODERNA: 4 },
+    capturas: [], fecha: '2026-10-30', cerrada: false, USER: { clues: 'QTIMB000001' }
+  }));
+  await expect(page.locator('#cvc_ab_MODERNA')).toContainText('0 de 6 dosis');
+  await expect(page.locator('#cvc_ab_MODERNA')).toContainText('4 desechadas ya descontadas');
+  await page.locator('#input_cov_MODERNA_c4').fill('7');
+  expect((await page.evaluate(() => window.CovidCapturaUI.recoger())).error).toMatch(/te pasas por 1/);
+  await page.evaluate(() => window.CovidCapturaUI.render({
+    container: document.getElementById('covidCapturaContainer'), metas: { c4: 100 }, frascos: null,
+    capturas: [], fecha: '2026-10-30', cerrada: false, USER: { clues: 'QTIMB000001' }
+  }));
   await page.locator('#input_cov_MODERNA_c4').fill('1');
   expect((await page.evaluate(() => window.CovidCapturaUI.recoger())).error).toMatch(/solo ha recibido 0/);
 });

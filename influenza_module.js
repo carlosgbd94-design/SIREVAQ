@@ -9279,6 +9279,11 @@ function renderCovidCaptura() {
       MODERNA: (_covidDistUnidad || []).filter(d => d.marca === "MODERNA").reduce((t, d) => t + Number(d.cantidad_frascos || 0), 0),
       PFIZER: (_covidDistUnidad || []).filter(d => d.marca === "PFIZER").reduce((t, d) => t + Number(d.cantidad_frascos || 0), 0)
     },
+    // Desechadas según el Movimiento (dosis de 0.5 mL): ya no se pueden aplicar
+    desechadas: {
+      MODERNA: covidDesechadasEq(d => d.marca === "MODERNA", _covidDesUnidad).M,
+      PFIZER: covidDesechadasEq(d => d.marca === "PFIZER", _covidDesUnidad).P
+    },
     capturas: _covidCapturasCache,
     fecha,
     cerrada: !estado.abierta,

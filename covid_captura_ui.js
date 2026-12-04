@@ -3,7 +3,7 @@
  * Un reporte por semana; el nuevo reemplaza al anterior. Se guarda con el botón azul de guardar del panel de captura.
  * La lógica vive en covid_captura.js; aquí solo se pinta.
  *
- * ctx = { container, metas, capturas, fecha, cerrada, motivo, USER, alCambiar(), reglaRubro(r) -> regla|null (calendario),
+ * ctx = { container, metas, frascos, desechadas (dosis de 0.5 mL por marca), capturas, fecha, cerrada, motivo, USER, alCambiar(), reglaRubro(r) -> regla|null (calendario),
  *         censia: { url, hoy(), fechaAplicacion(fecha), enviarPaquete(paquete) -> enlace } }
  */
 (function (root) {
@@ -54,6 +54,9 @@
     const dpf = { MODERNA: 5, PFIZER: 6 };
     const fr = ctx.frascos || {};
     const repartido = { MODERNA: (Number(fr.MODERNA) || 0) * dpf.MODERNA, PFIZER: (Number(fr.PFIZER) || 0) * dpf.PFIZER };
+    // Lo desechado según el Movimiento ya no se puede aplicar: el tope es recibido menos desechado
+    const desechadas = { MODERNA: Number(ctx.desechadas?.MODERNA) || 0, PFIZER: Number(ctx.desechadas?.PFIZER) || 0 };
+    const disponible = { MODERNA: repartido.MODERNA - desechadas.MODERNA, PFIZER: repartido.PFIZER - desechadas.PFIZER };
     const acumMarcaEq = { MODERNA: otras.reduce((t, c2) => t + C.equivalentesMarca(c2.valores, "MODERNA"), 0), PFIZER: otras.reduce((t, c2) => t + C.equivalentesMarca(c2.valores, "PFIZER"), 0) };
 
     if (ctx.cerrada) {
@@ -114,7 +117,7 @@
           <tbody class="tbody-inputs"></tbody>
         </table>
       </div>
-      <p class="text-xs text-slate-500 m-0">La meta no distingue marca y es solo una referencia: si la rebasas se te avisa, pero no se bloquea. Lo que sí se bloquea es aplicar más dosis de una marca de las que has recibido (cuenta todo lo recibido y todo lo aplicado en meses anteriores).</p>`;
+      <p class="text-xs text-slate-500 m-0">La meta no distingue marca y es solo una referencia: si la rebasas se te avisa, pero no se bloquea. Lo que sí se bloquea es aplicar más dosis de una marca de las que te quedan (cuenta todo lo recibido, menos lo desechado según el Movimiento, y todo lo aplicado en meses anteriores).</p>`;
     // Control de abasto por marca: lo aplicado contra lo repartido, en vivo mientras se captura
     {
       const ab = document.createElement("section");
@@ -185,7 +188,7 @@
       ["MODERNA", "PFIZER"].forEach((m) => {
         const el = box.querySelector(`#cvc_ab_${m}`);
         if (!el) return;
-        const rep = repartido[m], apl = acumMarcaEq[m] + C.equivalentesMarca(vals, m);
+        const rep = disponible[m], des = desechadas[m], apl = acumMarcaEq[m] + C.equivalentesMarca(vals, m);
         const nf = (x) => Number(x).toLocaleString("es-MX", { maximumFractionDigits: 1 });
         const pct = rep > 0 ? apl * 100 / rep : (apl > 0 ? 101 : 0);
         const t = apl > rep ? "over" : (pct >= 85 ? "warn" : "good");
@@ -195,9 +198,10 @@
         barra.setAttribute("aria-valuenow", String(Math.min(100, Math.round(pct))));
         el.querySelector("i").style.width = Math.min(100, pct).toFixed(1) + "%";
         const nota = el.querySelector(".cvc-ab-nota");
-        const frascos = rep / dpf[m];
-        if (apl > rep) nota.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">warning</span>Te pasas por ${nf(apl - rep)} dosis de lo repartido. Revisa la captura o pide que registren tu entrega de frascos; si subes lo aplicado, no se podrá guardar.`;
-        else nota.textContent = rep > 0 ? `${nf(frascos)} ${frascos === 1 ? "frasco repartido" : "frascos repartidos"} · quedan ${nf(rep - apl)} dosis` : "Sin frascos de esta marca repartidos a tu unidad.";
+        const frascos = repartido[m] / dpf[m];
+        const baja = des > 0 ? ` · ${nf(des)} desechadas ya descontadas` : "";
+        if (apl > rep) nota.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">warning</span>Te pasas por ${nf(apl - rep)} dosis de lo repartido${baja}. Revisa la captura o pide que registren tu entrega de frascos; si subes lo aplicado, no se podrá guardar.`;
+        else nota.textContent = repartido[m] > 0 ? `${nf(frascos)} ${frascos === 1 ? "frasco repartido" : "frascos repartidos"}${baja} · quedan ${nf(rep - apl)} dosis` : "Sin frascos de esta marca repartidos a tu unidad.";
       });
     };
     const repintar = () => {
@@ -221,7 +225,7 @@
         }
         box.querySelectorAll(`.inf-input[data-r="${r}"]`).forEach((input) => {
           // Pasarse de la meta solo avisa; el campo se marca inválido únicamente si se pasa del abasto de su marca
-          const m = input.dataset.m, rec = repartido[m] || 0;
+          const m = input.dataset.m, rec = disponible[m] || 0;
           const sobra = acumMarcaEq[m] + C.equivalentesMarca(leer(), m) > rec;
           if (sobra) { input.setAttribute("aria-invalid", "true"); input.classList.add("is-over"); }
           else { input.removeAttribute("aria-invalid"); input.classList.remove("is-over"); }
@@ -244,7 +248,7 @@
       /** Lo tecleado + su validación contra la meta (la usa el guardado del panel de captura). */
       recoger: () => {
         const v = leer();
-        const val = C.validar(v, metas, acumRubro, previo, reglas, { repartido, acumMarca: acumMarcaEq });
+        const val = C.validar(v, metas, acumRubro, previo, reglas, { repartido, desechadas, acumMarca: acumMarcaEq });
         return { valores: v, error: val.error, sin_movimiento: C.totalDosis(v) === 0 };
       }
     };

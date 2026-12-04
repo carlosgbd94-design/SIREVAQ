@@ -246,6 +246,21 @@ test.describe('Influenza: captura de la unidad en móvil', () => {
     expect(errores).toEqual([]);
   });
 
+  test('COVID-19: lo desechado según el Movimiento se descuenta del tope de la marca', async ({ page }) => {
+    const st = estadoCovid();
+    st.rpc.covid_desechadas_movimiento = () => [{ clues: 'QTSSA000001', anio: 2026, mes: 10, marca: 'MODERNA', dosis: 4 }];
+    const { srv } = await abrir(page, st);
+    await page.click('#dockItemINFC');
+    await page.click('.ic-vac-btn[data-vac="COVID"]');
+    // 100 recibidas - 4 desechadas = 96; con 40 de la semana anterior quedan 56
+    await page.fill('#ic_cv_MODERNA_c4', '57');
+    await expect(page.locator('#icAbCov')).toContainText('97 de 96 dosis');
+    await expect(page.locator('#icAbCov')).toContainText('4 desechadas ya descontadas');
+    await page.click('#hubSaveBtn');
+    await expect(page.locator('#icError')).toContainText('de las que 4 se desecharon');
+    expect(srv.reqs.filter(r => r.nombre === 'covid_capturas' && r.m === 'POST')).toHaveLength(0);
+  });
+
   test('COVID-19: la 2ª dosis de 6 a 59 meses se bloquea el 1er mes (igual que en escritorio) y se abre un mes después', async ({ page }) => {
     const conC2 = () => { const st = estadoCovid(); st.db.covid_metas[0].metas.c2 = 20; return st; };
     const { srv, errores } = await abrir(page, conC2(), '2026-10-14T12:00:00');

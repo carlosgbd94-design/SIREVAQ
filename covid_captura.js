@@ -88,17 +88,19 @@
    * Abasto por marca: lo aplicado (acumulado de las demás semanas + este reporte) contra lo repartido a la unidad,
    * todo en dosis equivalentes de 0.5 mL. repartido = { MODERNA, PFIZER } en dosis (frascos x dosis por frasco), o null si
    * la unidad aún no tiene ningún reparto registrado (entonces no hay contra qué comparar).
-   * acumMarca = { MODERNA, PFIZER } de las demás semanas. Devuelve [{ marca, repartido, aplicado, exceso }] solo de las que se pasan.
+   * acumMarca = { MODERNA, PFIZER } de las demás semanas. desechadas = { MODERNA, PFIZER } según el Movimiento: ya no se pueden
+   * aplicar, así que restan del tope. Devuelve [{ marca, repartido, desechadas, aplicado, exceso }] solo de las que se pasan.
    */
-  function excesosAbasto(valores, previo, acumMarca, repartido) {
+  function excesosAbasto(valores, previo, acumMarca, repartido, desechadas) {
     if (!repartido) return [];
     const out = [];
     ["MODERNA", "PFIZER"].forEach((m) => {
       const nuevo = equivalentesMarca(valores, m), antes = equivalentesMarca(previo || {}, m);
       const total = (Number(acumMarca && acumMarca[m]) || 0) + nuevo;
-      const tope = Number(repartido[m]) || 0;
+      const recibido = Number(repartido[m]) || 0, des = Number(desechadas && desechadas[m]) || 0;
+      const tope = recibido - des;
       // Lo ya guardado antes no bloquea (igual que la meta): solo si este reporte sube lo aplicado de la marca
-      if (nuevo > antes && total > tope) out.push({ marca: m, repartido: tope, aplicado: total, exceso: Math.round((total - tope) * 10) / 10 });
+      if (nuevo > antes && total > tope) out.push({ marca: m, repartido: recibido, desechadas: des, aplicado: total, exceso: Math.round((total - tope) * 10) / 10 });
     });
     return out;
   }
@@ -117,12 +119,12 @@
       const exceso = n(acumOtras && acumOtras[r]) + nuevo[r] - meta;
       if (exceso > 0) avisos.push({ rubro: r, exceso, sinMeta: !meta });
     });
-    const pasadas = excesosAbasto(valores, previo, abasto && abasto.acumMarca, abasto && abasto.repartido);
+    const pasadas = excesosAbasto(valores, previo, abasto && abasto.acumMarca, abasto && abasto.repartido, abasto && abasto.desechadas);
     let error = null;
     if (bloqueado) error = `${ETIQUETA[bloqueado.r]}: ${bloqueado.regla.texto}`;
     else if (pasadas.length) {
       const e = pasadas[0], nom = e.marca === "PFIZER" ? "Pfizer" : "Moderna";
-      error = `No se puede guardar el reporte: con él tu unidad habría aplicado ${e.aplicado} dosis de ${nom} y solo ha recibido ${e.repartido} (te pasas por ${e.exceso}). Se cuenta todo lo aplicado en meses anteriores contra todo lo recibido en la campaña. Revisa la captura o pide a tu municipio o Jurisdicción que registre la entrega de frascos.`;
+      error = `No se puede guardar el reporte: con él tu unidad habría aplicado ${e.aplicado} dosis de ${nom} y solo ha recibido ${e.repartido}${e.desechadas ? `, de las que ${e.desechadas} se desecharon según el Movimiento` : ""} (te pasas por ${e.exceso}). Se cuenta todo lo aplicado en meses anteriores contra todo lo recibido en la campaña. Revisa la captura o pide a tu municipio o Jurisdicción que registre la entrega de frascos.`;
     }
     return { error, avisos, excedidos: avisos, abasto: pasadas };
   }
