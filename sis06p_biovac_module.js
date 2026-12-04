@@ -3954,6 +3954,8 @@
   // semanas de la campaña. Es la misma cuenta que hace el servidor cuando la UNIDAD guarda (trigger de meta), así que
   // aquí se ve en vivo lo que el servidor va a aceptar o rechazar.
   // ---------------------------------------------------------------------------
+  let _edpMasAbierto = false;     // «meta y frascos» se queda como lo dejó la persona
+  document.addEventListener('toggle', (ev) => { if (ev.target && ev.target.matches && ev.target.matches('.edp-mas')) _edpMasAbierto = ev.target.open; }, true);
   let _edpAyudaAbierta = false;   // el «¿Cómo se lee esto?» se queda como lo dejó la persona aunque el panel se repinte
   document.addEventListener('toggle', (ev) => { if (ev.target && ev.target.matches && ev.target.matches('.edp-ayuda')) _edpAyudaAbierta = ev.target.open; }, true);
   const DOSIS_POR_FRASCO_INF = 10;
@@ -4115,12 +4117,13 @@
     const pasan = filas.filter((f) => f.est === 'pasa');
     const cerca = filas.filter((f) => f.est === 'cerca' || f.est === 'tope');
     let cuerpo = '';
+    let aviso = '';
 
     if (ctx.error || !ctx.campana || !ctx.metas) {
       const motivo = ctx.error ? 'No se pudo leer la meta de la unidad (revisa la conexión y vuelve a abrir el editor).'
         : !ctx.campana ? 'Este mes no cae dentro de una campaña de ' + nombreVac + ': no hay meta contra la cual comparar.'
           : 'La unidad no tiene meta de ' + nombreVac + ' registrada para la campaña ' + _esc(ctx.campana) + '. Sin meta, la unidad no puede reportar dosis; pídele a su municipio o a la Jurisdicción que la capture.';
-      cuerpo = `<div class="edp-sinmeta"><span class="material-symbols-rounded" aria-hidden="true">flag_circle</span><div><b>Sin meta para comparar.</b> ${motivo}</div></div>`;
+      aviso = `<div class="edp-sinmeta"><span class="material-symbols-rounded" aria-hidden="true">flag_circle</span><div><b>Sin meta para comparar.</b> ${motivo}</div></div>`;
     } else {
       const queda = metaT - totalT;
       const pct = metaT > 0 ? totalT * 100 / metaT : 0;
@@ -4133,9 +4136,9 @@
         <div class="edp-prog">${edBarraApilada(antesT, mesT, metaT, queda < 0)}<b title="Avance de la campaña">${pct.toFixed(1)}%</b></div>
         <div class="edp-leyenda"><span><i class="a"></i>antes de este mes</span><span><i class="b"></i>este mes</span></div>`;
       if (pasan.length) {
-        cuerpo += `<div class="edp-alerta pasa" role="alert"><span class="material-symbols-rounded" aria-hidden="true">error</span><div><b>${pasan.length === 1 ? '1 grupo rebasa' : pasan.length + ' grupos rebasan'} su meta:</b> ${pasan.slice(0, 6).map((f) => _esc(_edRubroNombre(tipo, f.r)) + (f.meta > 0 ? ' (+' + _fmtN(-f.quedan) + ')' : ' (sin meta)')).join('; ')}${pasan.length > 6 ? '…' : '.'} ${cov ? 'En COVID-19 la meta por grupo es solo referencia: sí se guarda. Lo que no se permite es aplicar más de lo recibido de cada marca.' : esUnidadSesion() ? 'El servidor no guardará esta semana mientras sigan así.' : 'La unidad no podría reportar esas dosis: confirma el dato con ella antes de guardar.'}</div></div>`;
+        aviso += `<div class="edp-alerta pasa" role="alert"><span class="material-symbols-rounded" aria-hidden="true">error</span><div><b>${pasan.length === 1 ? '1 grupo rebasa' : pasan.length + ' grupos rebasan'} su meta:</b> ${pasan.slice(0, 6).map((f) => _esc(_edRubroNombre(tipo, f.r)) + (f.meta > 0 ? ' (+' + _fmtN(-f.quedan) + ')' : ' (sin meta)')).join('; ')}${pasan.length > 6 ? '…' : '.'} ${cov ? 'En COVID-19 la meta por grupo es solo referencia: sí se guarda. Lo que no se permite es aplicar más de lo recibido de cada marca.' : esUnidadSesion() ? 'El servidor no guardará esta semana mientras sigan así.' : 'La unidad no podría reportar esas dosis: confirma el dato con ella antes de guardar.'}</div></div>`;
       } else if (cerca.length) {
-        cuerpo += `<div class="edp-alerta cerca"><span class="material-symbols-rounded" aria-hidden="true">info</span><div><b>${cerca.length === 1 ? '1 grupo está' : cerca.length + ' grupos están'} al límite de su meta:</b> ${cerca.slice(0, 5).map((f) => _esc(_edRubroNombre(tipo, f.r))).join('; ')}${cerca.length > 5 ? '…' : '.'}</div></div>`;
+        aviso += `<div class="edp-alerta cerca"><span class="material-symbols-rounded" aria-hidden="true">info</span><div><b>${cerca.length === 1 ? '1 grupo está' : cerca.length + ' grupos están'} al límite de su meta:</b> ${cerca.slice(0, 5).map((f) => _esc(_edRubroNombre(tipo, f.r))).join('; ')}${cerca.length > 5 ? '…' : '.'}</div></div>`;
       }
     }
 
@@ -4167,7 +4170,7 @@
           return `<div class="edp-marca"><b class="${m.toLowerCase()}">${nombre}</b>
             <span class="edp-ab-n"><b>${_fmtN(eqAntes + eqMes)}</b> de <b>${_fmtN(rep)}</b> dosis repartidas (${_fmtN(fr)} ${fr === 1 ? 'frasco' : 'frascos'} × ${DOSIS_POR_FRASCO_COVID[m]})</span>
             ${edBarraApilada(eqAntes, eqMes, rep, quedan < 0)}
-            <span class="edp-ab-s${quedan < 0 ? ' pasa' : ''}">${quedan < 0 ? 'Se pasa por ' + _fmtN(-quedan) : 'Quedan ' + _fmtN(quedan)} dosis (de 0.5 mL equivalentes)</span></div>`;
+            <span class="edp-ab-s${quedan < 0 ? ' pasa' : ''}">${quedan < 0 ? 'Se pasa por ' + _fmtN(-quedan) : 'Quedan ' + _fmtN(quedan)} dosis de 0.5 mL${m === 'MODERNA' ? ' (dos de niña o niño cuentan como una)' : ''}</span></div>`;
         }).join('');
         abasto = `<div class="edp-abasto"><span class="edp-ab-t">Frascos repartidos por marca</span><div class="edp-marcas">${bloques}</div></div>`;
       }
@@ -4178,14 +4181,14 @@
     if (cov) {
       const m = edResumenMesCovid();
       const t = (clase, titulo, sub, v) => `<div class="edp-mk ${clase}"><span>${titulo}<small>${sub}</small></span><b>${_fmtN(v)}</b></div>`;
-      mover = `<div class="edp-mover"><h5>Esto va al Movimiento de Biológico<small>Dosis aplicadas de este mes, según las casillas de abajo</small></h5>
-        ${t('', 'Moderna, columna 0.25 mL', '6 a 59 meses', m.modNino)}${t('', 'Moderna, columna 0.5 mL', '5 años y más', m.modAdulto)}${t('sub', 'Moderna en total', '', m.modNino + m.modAdulto)}${t('', 'Pfizer', 'solo adultos', m.pfizer)}${t('tot', 'Total COVID-19', '', m.modNino + m.modAdulto + m.pfizer)}</div>`;
+      mover = `<div class="edp-mover"><h5>Esto va al Movimiento de Biológico<small>Anota estas tres cifras en «Dosis aplicadas» de este mes</small></h5>
+        ${t('', 'Moderna, columna 0.25 mL', '6 a 59 meses', m.modNino)}${t('', 'Moderna, columna 0.5 mL', '5 años y más', m.modAdulto)}${t('', 'Pfizer', 'solo adultos', m.pfizer)}</div>`;
     } else {
       mover = `<div class="edp-mover edp-mov-inf"><h5>Esto va al Movimiento de Biológico</h5><b>${_fmtN(mesT)}</b><span>dosis aplicadas de Antiinfluenza este mes (equivalen a ${_fmtN(mesT / DOSIS_POR_FRASCO_INF)} frascos). Repártelas entre los lotes que usaste.</span></div>`;
     }
 
     const ayuda = `<details class="edp-ayuda"${_edpAyudaAbierta ? ' open' : ''}><summary><span class="material-symbols-rounded" aria-hidden="true">help</span>¿Cómo se lee esto?</summary><p>Primero captura las dosis de cada semana en la tabla. El recuadro gris suma el mes: <b>esas mismas cifras</b> son las que anotas en «Dosis aplicadas» del Movimiento, repartidas entre tus lotes. La <b>meta</b> es de toda la campaña (${ctx.campana ? _esc(ctx.campana) : nombreVac}); lo que <b>queda</b> es la meta menos lo reportado antes y este mes.${cov ? ' Moderna y Pfizer suman contra la misma meta, que en COVID-19 es solo referencia: lo que no se permite es aplicar más de lo recibido de cada marca.' : ' Si sale en rojo, esa unidad no podría guardar el reporte.'}</p></details>`;
-    return `<section class="edp" id="edPanel" aria-label="Meta y avance de la campaña de ${nombreVac}"><div class="edp-cab"><h4>Resumen de ${nombreVac} del mes</h4>${ctx.campana ? `<span class="edp-camp">${_esc(ctx.campana)}</span>` : ''}</div><div class="edp-cols">${mover}<div>${cuerpo}${abasto}</div></div>${ayuda}</section>`;
+    return `<section class="edp" id="edPanel" aria-label="Meta y avance de la campaña de ${nombreVac}"><div class="edp-cab"><h4>Resumen de ${nombreVac} del mes</h4>${ctx.campana ? `<span class="edp-camp">${_esc(ctx.campana)}</span>` : ''}</div><div class="edp-cols">${mover}<div>${aviso}<details class="edp-mas"${_edpMasAbierto || abasto.indexOf('edp-ab-s pasa') >= 0 ? ' open' : ''}><summary><span class="material-symbols-rounded" aria-hidden="true">expand_more</span>Ver meta de campaña y frascos repartidos</summary>${cuerpo}${abasto}</details></div></div>${ayuda}</section>`;
   }
 
   // Repinta el panel y las celdas de meta de cada fila (se llama con cada tecla).
@@ -4438,14 +4441,14 @@
     let filas = '';
     C.RUBROS.forEach((r) => {
       const marcasR = C.MARCAS.filter((m) => C.RUBROS_MARCA[m].indexOf(r) >= 0);
-      filas += `<tr class="ed-grp ed-grp-cov${edMetaFila('cov', r).est === 'pasa' ? ' ed-fila-pasa' : ''}" data-rub="${r}"><td colspan="${2 + semanas.length}">${_esc(C.ETIQUETA[r])}</td>${edCeldasMetaHtml('cov', r, 1 + marcasR.length)}</tr>`;
+      filas += `<tr class="ed-grp ed-grp-cov${edMetaFila('cov', r).est === 'pasa' ? ' ed-fila-pasa' : ''}" data-rub="${r}"><td colspan="${(esUnidadSesion() ? 1 : 2) + semanas.length}">${_esc(C.ETIQUETA[r])}</td>${edCeldasMetaHtml('cov', r, 1 + marcasR.length)}</tr>`;
       marcasR.forEach((m) => {
         const celdas = semanas.map((w) => {
           const v = Number(w.valores[m][r]) || 0;
           const cambiado = v !== (Number(w.orig[m][r]) || 0);
           return `<td><input type="number" min="0" step="1" inputmode="numeric" class="ed-in ed-cov-in${cambiado ? ' cambio' : ''}" data-f="${w.fecha}" data-m="${m}" data-r="${r}" value="${v || ''}" placeholder="0" aria-label="${m === 'PFIZER' ? 'Pfizer' : 'Moderna'} · ${_esc(C.ETIQUETA[r])} · semana del ${rangoSemanaTexto(w.fecha, fechas)}"></td>`;
         }).join('');
-        filas += `<tr class="ed-fila${edMetaFila('cov', r).est === 'pasa' ? ' ed-fila-pasa' : ''}" data-rub="${r}"><th scope="row" class="ed-c1"><span class="ed-marca ed-marca-${m === 'PFIZER' ? 'pfizer' : 'moderna'}" aria-hidden="true"></span>${m === 'PFIZER' ? 'Pfizer' : 'Moderna'}</th><td class="ed-clave">${_chipClave(C.SIS_CLAVE[r])}</td>${celdas}</tr>`;
+        filas += `<tr class="ed-fila${edMetaFila('cov', r).est === 'pasa' ? ' ed-fila-pasa' : ''}" data-rub="${r}"><th scope="row" class="ed-c1"><span class="ed-marca ed-marca-${m === 'PFIZER' ? 'pfizer' : 'moderna'}" aria-hidden="true"></span>${m === 'PFIZER' ? 'Pfizer' : 'Moderna'}</th>${esUnidadSesion() ? '' : `<td class="ed-clave">${_chipClave(C.SIS_CLAVE[r])}</td>`}${celdas}</tr>`;
       });
     });
     const entregado = _edCov.entregado ? '<p class="ed-vacio ed-entregado"><b>Este mes ya se entregó:</b> lo que cambies aquí no modifica la hoja SIS-06-P.</p>' : '';
@@ -4453,7 +4456,7 @@
       : semanas.every((w) => w.auto) ? '<p class="ed-vacio">Esta unidad no capturó ninguna semana de COVID-19 en este mes: se muestran en blanco para que las llenes. Solo se guardan las que tengan dosis' + (_edCov.entregado ? '.</p>' : ', y la hoja SIS-06-P quedará con la suma de ellas.</p>') : '';
     return `${edBarra('edCovNueva', 'edCovAgregar', faltan, fechas, res.cambios)}${edPanelHtml('cov')}${entregado}${vacio}
       <table class="ed-tabla" data-tipo="cov">
-        <thead><tr><th scope="col" class="ed-c1 ed-esq">Marca</th><th scope="col" class="ed-th-clave">Clave SIS</th>${encabezado}${edEncabezadoMetaHtml()}</tr></thead>
+        <thead><tr><th scope="col" class="ed-c1 ed-esq">Marca</th>${esUnidadSesion() ? '' : '<th scope="col" class="ed-th-clave">Clave SIS</th>'}${encabezado}${edEncabezadoMetaHtml()}</tr></thead>
         <tbody>${filas}</tbody>
       </table>
       <p class="ed-nota"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Las casillas que cambies se marcan en ámbar. Las dosis de 6 a 59 meses son de 0.25 mL y Pfizer solo se aplica a adultos. Guarda para que el cambio llegue al servidor.</span></p>`;

@@ -133,7 +133,7 @@
           <button type="button" class="btn-secundario btn-mini" data-t="btn-ir" tabindex="-1">${ico('medication_liquid')} Ir al Movimiento</button></div>
           <table class="tut-conc-tabla"><thead><tr><th>Biológico</th><th>Paloteo SIS-06-P</th><th>Aplicado (Movimiento)</th><th>Diferencia</th></tr></thead>
           <tbody><tr data-t="conc-fila"><td>BCG</td><td>40</td><td data-t="conc-apl">32</td><td data-t="conc-dif" class="tut-dif">+8</td></tr></tbody></table></div></div>
-      <div class="tut-vista" data-t="v-mov" hidden>${bloqueBCG(
+      <div class="tut-vista" data-t="v-mov" hidden><div class="tut-pend" data-t="pend">${ico('edit')}<div><b>B.C.G.: faltan 8 dosis por anotar</b><span>Llevas 32 de 40.</span></div><span class="tut-pend-ir" data-t="pend-ir">Ir ${ico('arrow_downward')}</span></div>${bloqueBCG(
         fila({ id: 'a', lote: '0374MA108', cad: 'MAR-27', ant: 15, rec: 30, apl: 32, des: 0, fin: 13, candado: true, obs: 'Cargado desde Requisiciones (30 fras' }),
         totales('tot', 15, 30, 32, 0, 13))}</div>`,
     pasos: [
@@ -141,6 +141,7 @@
       { texto: 'Piensa cuál número es el correcto: las dosis que de verdad aplicaste.', detalle: 'Si el paloteo está bien, el que falta es el Movimiento. Si el Movimiento está bien, corrige el paloteo en SIS-06-P.', espera: 3600 },
       { texto: 'Pulsa «Ir al Movimiento».', cursor: '[data-t="btn-ir"]', clic: true,
         despues: (r) => { r.querySelector('[data-t="v-conc"]').hidden = true; r.querySelector('[data-t="v-mov"]').hidden = false; } },
+      { texto: 'Arriba de las tablas están tus «Pendientes». Pulsa «Ir» y te lleva a la casilla.', detalle: 'Azul es lo que falta por anotar; rojo, lo que está de más o un lote en negativo.', cursor: '[data-t="pend-ir"]', clic: true, espera: 3600 },
       { texto: 'En la fila del lote, escribe las dosis aplicadas que faltan para llegar a 40.', detalle: 'Si usaste varios lotes, reparte las dosis entre ellos: la suma de todos debe dar 40.', cursor: '[data-t="apl-a"]', clic: true, tipear: { sel: '[data-t="apl-a"]', valor: '40', borrar: true } },
       { texto: 'El Final del lote se recalcula solo: existencia anterior + recibido − aplicadas − desechadas.', resalta: '[data-t="fin-a"]',
         antes: (r) => { r.querySelector('[data-t="fin-a"]').textContent = '5'; r.querySelector('[data-t="tot-apl"]').textContent = '40'; r.querySelector('[data-t="tot-fin"]').textContent = '5'; }, espera: 3200 },
@@ -196,9 +197,10 @@
   T.enviar = {
     titulo: 'Enviar tu SINBA-SIS',
     resumen: 'Qué revisar y qué pasa cuando el botón «Enviar» está apagado.',
-    icono: 'send', color: '#16a34a', alto: 540,
+    icono: 'send', color: '#16a34a', alto: 600,
     escena: () => `<div class="tut-lienzo">${dock('2 por cuadrar antes de enviar')}
-      <div class="tut-modal" data-t="modal-chk" hidden><div class="tut-modal-caja"><h3>Qué falta para enviar</h3><p data-t="chk-sub">Te faltan 4 cosas. Mientras tanto, el botón «Enviar» se queda apagado.</p>
+      <div class="tut-modal" data-t="modal-chk" hidden><div class="tut-modal-caja"><h3>Qué falta para enviar</h3><p data-t="chk-sub">Te faltan 5 cosas. Mientras tanto, el botón «Enviar» se queda apagado.</p>
+        ${item('c6', false, 'Ningún lote en negativo', 'Pulsa «Ir» junto al lote y baja las dosis de más.')}
         ${item('c1', true, 'Tu concentrado está guardado')}
         ${item('c2', false, 'Tu nombre está escrito', 'Escribe tu nombre completo en «Responsable de la información», arriba.')}
         ${item('c5', false, 'Ningún lote caducado con existencia', 'Da de baja lo que sobre con «Dar de baja» en su fila, o pásalo a A.R.F. o canje con «Mover».')}
@@ -213,7 +215,7 @@
       { texto: 'Abajo está la barra de tu SINBA-SIS. Ahí ves el estatus y el botón «Enviar».', detalle: 'Mientras captures, el estatus dice «Borrador».', resalta: '.tut-dock', espera: 3200 },
       { texto: 'Si «Enviar» está apagado, tócalo: te dice exactamente qué falta.', cursor: '[data-t="btn-enviar"]', clic: true,
         despues: (r) => { r.querySelector('[data-t="modal-chk"]').hidden = false; }, espera: 3600 },
-      { texto: 'Una lista con palomitas: guardado, tu nombre, que no queden lotes caducados con frascos, que el paloteo cuadre con el Movimiento y la fecha de envío.', resalta: '[data-t="c2"], [data-t="c5"], [data-t="c3"], [data-t="c4"]', espera: 4200 },
+      { texto: 'Una lista con palomitas: que no haya lotes en negativo, guardado, tu nombre, que no queden lotes caducados con frascos, que el paloteo cuadre con el Movimiento y la fecha de envío.', resalta: '[data-t="c6"], [data-t="c2"], [data-t="c5"], [data-t="c3"], [data-t="c4"]', espera: 4200 },
       { texto: 'Resuelve cada pendiente. Cuando todo queda en verde y ya es fecha de envío…', cursor: '[data-t="c3"]', clic: false,
         antes: (r) => {
           r.querySelectorAll('.tut-chk').forEach((c) => { c.classList.add('ok'); c.querySelector('.material-symbols-rounded').textContent = 'check_circle'; c.querySelector('.tut-chk-falta').textContent = ''; });
@@ -240,15 +242,19 @@
     titulo: 'COVID-19: de tus semanas al Movimiento',
     resumen: 'Cuántas dosis van en 0.25 mL, en 0.5 mL y en Pfizer.',
     icono: 'vaccines', color: '#6d28d9', alto: 380,
-    escena: () => '<div class="tut-conc"><div class="tut-conc-cab">' + ico('vaccines') + '<div><b>Según tus semanas de COVID-19, aquí van</b><span>Repártelas tú entre los lotes que usaste.</span></div></div>'
+    escena: () => '<div class="tut-semanas" data-t="semanas"><b>Esto va al Movimiento de Biológico</b><span>Moderna, columna 0.25 mL <i>62</i></span><span>Moderna, columna 0.5 mL <i>48</i></span><span>Pfizer <i>20</i></span></div>'
+      + '<div class="tut-conc" data-t="mov" hidden><div class="tut-conc-cab">' + ico('vaccines') + '<div><b>Según tus semanas de COVID-19, aquí van</b><span>Repártelas tú entre los lotes que usaste.</span></div></div>'
       + '<table class="tut-conc-tabla"><thead><tr><th>Dónde</th><th>Van</th><th>Llevas</th><th>Estado</th></tr></thead><tbody>'
       + filaCovid('a', 'Moderna, columna 0.25 mL', 62) + filaCovid('b', 'Moderna, columna 0.5 mL', 48) + filaCovid('p', 'Pfizer', 20) + '</tbody></table>'
-      + '<div class="tut-campos">' + casillaCovid('in-a', 'Moderna · 0.25 mL') + casillaCovid('in-b', 'Moderna · 0.5 mL') + casillaCovid('in-p', 'Pfizer · aplicadas') + '</div></div>',
+      + '<div class="tut-campos">' + casillaCovid('in-a', 'Moderna · 0.25 mL') + casillaCovid('in-b', 'Moderna · 0.5 mL') + casillaCovid('in-p', 'Pfizer · aplicadas') + '</div>'
+      + '<div class="tut-veredicto" data-t="ver" hidden>' + ico('check_circle') + '<div><b>Moderna coincide con tus reportes semanales: 62 dosis de 0.25 mL y 48 dosis de 0.5 mL.</b><b>Pfizer coincide con tus reportes semanales: 20 dosis.</b></div></div></div>',
     pasos: [
-      { texto: 'Primero captura tus semanas de COVID-19. Con ellas se calcula cuántas dosis van en cada columna.', resalta: '.tut-conc-tabla', espera: 3600 },
+      { texto: 'Primero captura tus semanas de COVID-19. El recuadro gris te dice las tres cifras que van al Movimiento.', resalta: '[data-t="semanas"]', espera: 4200 },
+      { texto: 'En el Movimiento, arriba de cada vacuna, ves cuántas van y cuántas llevas.', antes: (r) => { r.querySelector('[data-t="semanas"]').hidden = true; r.querySelector('[data-t="mov"]').hidden = false; }, resalta: '.tut-conc-tabla', espera: 3600 },
       { texto: 'Niñas y niños de 6 a 59 meses: columna 0.25 mL de Moderna.', cursor: '[data-t="in-a"]', clic: true, tipear: { sel: '[data-t="in-a"] span', valor: '62', borrar: true }, despues: (r) => listoCovid(r, 'a', 62) },
       { texto: 'Personas de 5 años y más con Moderna: columna 0.5 mL.', cursor: '[data-t="in-b"]', clic: true, tipear: { sel: '[data-t="in-b"] span', valor: '48', borrar: true }, despues: (r) => listoCovid(r, 'b', 48) },
       { texto: 'Pfizer va en su propio biológico (solo adultos).', cursor: '[data-t="in-p"]', clic: true, tipear: { sel: '[data-t="in-p"] span', valor: '20', borrar: true }, despues: (r) => listoCovid(r, 'p', 20) },
+      { texto: 'Cada vacuna se compara por separado. La suma de las dos solo se menciona si no cuadra.', antes: (r) => { r.querySelector('[data-t="ver"]').hidden = false; }, resalta: '[data-t="ver"]', espera: 4200 },
       { texto: 'Si usaste varios lotes, reparte las dosis entre ellos: la suma debe dar lo mismo.', detalle: 'Ningún lote puede quedar en negativo, y lo que está en A.R.F. o Canje no se aplica.', resalta: '.tut-conc-tabla', espera: 4200 }
     ]
   };
@@ -277,7 +283,11 @@
       .tut-escena .btn-agregar-lote, .tut-escena .panel-agregar { margin-top: 10px; }
       .tut-escena .nota-panel-agregar { display: none; }
       .tut-escena .panel-agregar { padding-top: 14px; }
-      .tut-vista[hidden], .tut-modal[hidden], .tut-toast[hidden] { display: none !important; }
+      .tut-vista[hidden], .tut-modal[hidden], .tut-toast[hidden], .tut-semanas[hidden], .tut-conc[hidden], .tut-veredicto[hidden] { display: none !important; }
+      .tut-pend { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding: 10px 14px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; } .tut-pend > .material-symbols-rounded { color: #0369a1; } .tut-pend div { flex: 1; } .tut-pend b { display: block; font-size: 13.5px; color: #0f172a; } .tut-pend div span { font-size: 12px; color: #475569; }
+      .tut-pend-ir { display: inline-flex; align-items: center; gap: 4px; padding: 9px 16px; border-radius: 999px; background: #0f172a; color: #fff; font-size: 12.5px; font-weight: 800; } .tut-pend-ir .material-symbols-rounded { font-size: 16px; }
+      .tut-semanas { max-width: 460px; margin: 0 auto; padding: 16px 18px; background: #fff; border-radius: 16px; } .tut-semanas b { display: block; margin-bottom: 6px; font-size: 14px; color: #0f172a; } .tut-semanas span { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #e2e8f0; font-size: 13px; font-weight: 700; color: #334155; } .tut-semanas i { font-style: normal; font-size: 19px; font-weight: 800; color: #0f172a; }
+      .tut-veredicto { display: flex; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #f0fdf9; color: #047857; font-size: 12.5px; } .tut-veredicto b { display: block; }
       .tut-campos { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; margin: 10px 0; }
       .tut-campo { width: 200px; } .tut-campo.tut-ancho { width: 360px; max-width: 100%; }
       .tut-campo label { display: block; margin-bottom: 4px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #5b6b80; }
@@ -295,14 +305,14 @@
       .tut-conc-cab b { display: block; font-size: 15px; color: #0f172a; } .tut-conc-cab span { font-size: 12.5px; color: #475569; } .tut-conc-cab .btn-secundario { margin-left: auto; flex: none; }
       .tut-conc-tabla { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px; } .tut-conc-tabla th { text-align: left; font-size: 10.5px; color: #64748b; text-transform: uppercase; padding: 6px 8px; }
       .tut-conc-tabla td { padding: 8px; border-top: 1px solid #eef2f7; font-weight: 700; color: #0f172a; } .tut-dif { color: #dc2626 !important; } .tut-conc.ok .tut-dif { color: #16a34a !important; }
-      .tut-lienzo { position: relative; min-height: 470px; display: flex; align-items: flex-end; justify-content: center; padding: 20px 0 6px; }
+      .tut-lienzo { position: relative; min-height: 560px; display: flex; align-items: flex-end; justify-content: center; padding: 20px 0 6px; }
       .tut-dock.dock-sis { position: static; transform: none; max-width: 100%; z-index: 1; }
       .tut-modal { position: absolute; inset: 0 0 78px 0; background: rgba(15,23,42,.4); display: flex; align-items: center; justify-content: center; padding: 12px; border-radius: 12px; }
-      .tut-modal-caja { background: #fff; border-radius: 18px; padding: 18px 20px; width: min(430px, 100%); box-shadow: 0 16px 40px rgba(15,23,42,.3); }
+      .tut-modal-caja { background: #fff; border-radius: 18px; padding: 14px 20px; width: min(520px, 100%); box-shadow: 0 16px 40px rgba(15,23,42,.3); }
       .tut-modal-caja h3 { margin: 0 0 6px; font: 800 15px 'Poppins', sans-serif; color: #0f172a; } .tut-modal-caja p { margin: 0 0 8px; font-size: 12.5px; color: #475569; line-height: 1.45; }
       .tut-modal-acc { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; } .tut-modal-acc span { padding: 9px 16px; border-radius: 999px; font-weight: 800; font-size: 12.5px; }
       .tut-modal-acc .btn-primario { background: #0f172a; color: #fff; } .tut-modal-acc .btn-fantasma { background: #eef2f7; color: #334155; }
-      .tut-chk { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #eef2f7; } .tut-chk .material-symbols-rounded { font-size: 22px; color: #d97706; flex: none; }
+      .tut-chk { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; border-bottom: 1px solid #eef2f7; } .tut-chk .material-symbols-rounded { font-size: 22px; color: #d97706; flex: none; }
       .tut-chk.ok .material-symbols-rounded { color: #16a34a; } .tut-chk b { font-size: 13px; color: #0f172a; } .tut-chk-falta { font-size: 12px; color: #475569; line-height: 1.4; margin-top: 2px; }
       .tut-chk .tut-chk-falta:empty { display: none; }
       .tut-toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 3; }

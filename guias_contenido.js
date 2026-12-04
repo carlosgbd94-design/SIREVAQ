@@ -72,10 +72,10 @@
         N('En «Tutoriales cortos» ves los casos difíciles paso a paso.')
       ] },
       { titulo: 'COVID-19 y pendientes', bloques: [
-        P(1, 'Captura tus semanas', 'En el editor de semanas, el recuadro gris suma lo que va al Movimiento.'),
+        P(1, 'Captura tus semanas', 'En el editor de semanas, el recuadro gris da las tres cifras que van al Movimiento.'),
         P(2, 'Anota por columna', 'Moderna 0.25 mL: niñas y niños de 6 a 59 meses. Moderna 0.5 mL: 5 años y más. Pfizer: solo adultos. Repártelas entre los lotes que usaste.'),
         P(3, 'Revisa «Pendientes»', 'Azul es lo que falta por anotar; rojo es un error (de más o lote en negativo). «Ir» te lleva a la casilla.'),
-        I('block', '#475569', 'Casillas', 'Escribe en las blancas. A.R.F. y Canje no se aplican.')
+        I('compare_arrows', '#6d28d9', 'Cada vacuna por separado', 'La suma de Moderna y Pfizer solo se menciona si no cuadra. Escribe en las casillas blancas; A.R.F. y Canje no se aplican.')
       ] },
       { titulo: 'Tu primer mes', bloques: [
         T('La existencia anterior se captura una sola vez'),
@@ -94,7 +94,7 @@
       { titulo: 'Hojas de solo lectura', bloques: [
         I('table_view', '#16a34a', 'SIS-SS-CE-H', 'Cada variable con su clave SIS (total, afromexicanos, indígenas y migrantes). Vacío significa 0. Toca una fila para ver su detalle.'),
         I('vaccines', '#C26750', 'Influenza', 'Aquí ves el corte del mes por semana. Si te faltó una semana de ese mes, «Editar semanas de Influenza» la agrega aquí mismo y queda en el mes correcto.'),
-        N('Lo aplicado de Antiinfluenza en Movimiento debe ser igual al total de Influenza. Si no, «Usar este total aquí» lo pasa al lote.')
+        N('Lo aplicado de Antiinfluenza en Movimiento debe ser igual al total de Influenza. Si no coinciden, anótalo en las «aplicadas» de tus lotes de Antiinfluenza.')
       ] },
       { titulo: 'Envía y validación', bloques: [
         Tu('enviar', 'Míralo en un tutorial corto', 'Ver cómo se revisa y se envía el SINBA-SIS.'),

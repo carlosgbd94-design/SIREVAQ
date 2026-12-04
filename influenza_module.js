@@ -5299,12 +5299,8 @@ function copyColumnStyle(ws, srcColIndex, destColIndex) {
     const srcCell = ws.getCell(row, srcColIndex);
     const destCell = ws.getCell(row, destColIndex);
     
-    // Clonar las propiedades de estilo para evitar referencias cruzadas
-    destCell.font = srcCell.font ? { ...srcCell.font } : undefined;
-    destCell.fill = srcCell.fill ? { ...srcCell.fill } : undefined;
-    destCell.border = srcCell.border ? { ...srcCell.border } : undefined;
-    destCell.alignment = srcCell.alignment ? { ...srcCell.alignment } : undefined;
-    destCell.numFmt = srcCell.numFmt;
+    // Estilo propio por celda: las de la plantilla comparten objeto y el formato de un total se pegaba a las unidades
+    destCell.style = JSON.parse(JSON.stringify(srcCell.style || {}));
   }
 }
 
@@ -5638,7 +5634,8 @@ async function generateConcentradoSimpleFile(muniName, type = "municipio") {
     for (let r = 11; r <= 58; r++) {
       for (let c = 7; c <= 9; c++) {
         const cell = ws.getCell(r, c);
-        applyPremiumStyles(cell, { size: 9, bold: r >= 57 });
+        // Renglón 57 = total de dosis, sobre el relleno oscuro de la plantilla: texto blanco
+        applyPremiumStyles(cell, { size: 9, bold: r >= 57, color: r === 57 ? { argb: 'FFFFFFFF' } : undefined });
         if (c !== 9 && typeof cell.value === 'number') {
           cell.numFmt = '#,##0';
         } else if (c === 9) {
@@ -5933,9 +5930,10 @@ function writeUnitDataColumns(ws, startCol, headerName, clues, cluesArray, isTot
   cellTM.value = { formula: `SUM(${col2Letter}12:${col2Letter}57)` };
   cellTP.value = { formula: `IFERROR(${col1Letter}58/${col2Letter}58," ")` };
   
-  applyPremiumStyles(cellTL, { bold: true, size: 11, align: "center" });
-  applyPremiumStyles(cellTM, { bold: true, size: 11, align: "center" });
-  applyPremiumStyles(cellTP, { bold: true, size: 11, align: "center" });
+  const colorTotal = isTotal ? undefined : { argb: 'FFFFFFFF' };
+  applyPremiumStyles(cellTL, { bold: true, size: 11, align: "center", color: colorTotal });
+  applyPremiumStyles(cellTM, { bold: true, size: 11, align: "center", color: colorTotal });
+  applyPremiumStyles(cellTP, { bold: true, size: 11, align: "center", color: colorTotal });
   
   cellTL.numFmt = '#,##0';
   cellTM.numFmt = '#,##0';

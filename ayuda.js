@@ -180,14 +180,14 @@
         I('edit_note', '#0284c7', 'Qué capturas por lote', 'Solo las casillas blancas: dosis aplicadas y dosis desechadas. Lo gris (existencia anterior y recibido) ya viene puesto. Cada casilla se guarda al salir de ella.'),
         I('checklist', '#0369a1', 'Pendientes', 'Arriba de las tablas está lo que falta por anotar y lo que está mal. «Ir» te lleva a la casilla.'),
         I('error', '#b91c1c', 'Lote en negativo', 'Anotaste más dosis de las que había en ese lote. Baja las cifras o anótalas en el otro lote que usaste.'),
-        I('vaccines', '#6d28d9', 'COVID-19', 'Arriba de Moderna y Pfizer ves cuántas dosis van en cada columna según tus semanas. Moderna: niñas y niños en 0.25 mL, 5 años y más en 0.5 mL.'),
+        I('vaccines', '#6d28d9', 'COVID-19', 'Arriba de Moderna y Pfizer ves cuántas dosis van en cada columna según tus semanas (Moderna: niñas y niños en 0.25 mL, 5 años y más en 0.5 mL). Cada vacuna se compara por separado; la suma de las dos solo se menciona si no cuadra.'),
         I('block', '#475569', 'A.R.F. y Canje', 'Están apartados: no se aplican.'),
         I('add_circle', '#16a34a', 'Agregar un lote que ya tenías', 'Solo en tu primer mes: anota lo que te quedó del mes pasado. Si el lote ya llegó por Requisiciones, elígelo (dirá «lo recibiste este mes») y la cantidad se anota como su existencia anterior, sin duplicarlo.'),
         I('swap_horiz', '#7c3aed', 'Mover', 'Pasa parte o todo un lote a A.R.F. (en dictamen) o a Canje, con su motivo.'),
         I('contrast', '#7c3aed', 'Dosis pediátrica y de adulto', 'Hepatitis B y COVID Moderna tienen dosis pediátrica y de adulto por separado; para conciliar, la pediátrica cuenta como media dosis.'),
         T('Que cuadre con tu paloteo'),
         P(1, 'Compara', 'Bajo cada biológico: azul = todavía falta anotar; rojo = anotaste de más; verde = coinciden.'),
-        P(2, 'Corrige', 'Ajusta las "aplicadas" por lote aquí, o el paloteo en SIS-06-P, hasta que sean iguales. En Influenza, "Usar este total aquí" pasa el total del mes al lote.'),
+        P(2, 'Corrige', 'Ajusta las "aplicadas" por lote aquí, o el paloteo en SIS-06-P, hasta que sean iguales. En Influenza, anota el total del mes en las «aplicadas» de tus lotes.'),
         N('Lo recibido viene solo de Requisiciones (con candado): no se captura aquí; si no coincide con lo que llegó, avisa a tu municipal. Si falla el internet al guardar una casilla, el cambio queda respaldado y se guarda solo al volver la conexión. Al enviar el SINBA-SIS, el Movimiento se cierra solo y ya no se puede modificar desde la unidad.')
       ]
     },
@@ -218,7 +218,7 @@
         I('science', '#16a34a', 'Frascos', 'El total en frascos es el total de dosis entre 10 (10 dosis por frasco).'),
         T('Cómo usarla'),
         P(1, 'Revisa', 'En pantallas angostas elige una semana arriba para verla completa; toca una fila para ver su desglose semanal.'),
-        P(2, 'Concilia', 'Lo aplicado de Antiinfluenza en Movimiento debe ser igual al total de aquí. Si no, "Ir a Movimiento" te lleva y "Usar este total aquí" lo pasa al lote.'),
+        P(2, 'Concilia', 'Lo aplicado de Antiinfluenza en Movimiento debe ser igual al total de aquí. Si no, "Ir a Movimiento de Biológico" te lleva y ahí anotas las aplicadas en tus lotes.'),
         P(3, 'Corrige', '"Editar semanas de Influenza" abre las semanas de este mes aquí mismo: cambia dosis o agrega la semana que falte.'),
         N('Al enviar el SINBA-SIS, Influenza de ese mes queda congelada para la unidad. Si hay que corregirla, el municipal usa «Corregir Influenza» (puede cambiar cualquier semana o agregar una que falte); cada cambio queda registrado y la unidad lo ve para aceptarlo.')
       ]

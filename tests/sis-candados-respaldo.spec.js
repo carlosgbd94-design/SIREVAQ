@@ -339,18 +339,16 @@ test('Revisor: corrige una semana de COVID-19 (Moderna/Pfizer) de una unidad con
   // Moderna: 3 antes + 6 de este mes = 9 de 10 dosis repartidas (2 frascos x 5); a Pfizer no se le han repartido frascos (con reparto de Moderna, Pfizer en 0 es un tope real)
   await expect(page.locator('#edPanel .edp-marca').first()).toContainText('9 de 10 dosis repartidas');
   await expect(page.locator('#edPanel .edp-marca').nth(1)).toContainText('1 de 0 dosis repartidas');
-  // Lo aplicado en el mes por marca (para cuadrar con el Movimiento): niños, adultos, total Moderna, Pfizer y total
+  // Lo aplicado en el mes por marca (para cuadrar con el Movimiento): Moderna 0.25 mL, Moderna 0.5 mL y Pfizer (solo lo que se anota; sin totales)
   await expect(marca(0)).toHaveText('0');
   await expect(marca(1)).toHaveText('6');
-  await expect(marca(2)).toHaveText('6');
-  await expect(marca(3)).toHaveText('1');
-  await expect(marca(4)).toHaveText('7');
+  await expect(marca(2)).toHaveText('1');
+  await expect(page.locator('#edPanel .edp-mk')).toHaveCount(3);
   await page.locator('.ed-cov-in[data-m="MODERNA"][data-r="c1"]').fill('3');
   await page.locator('.ed-cov-in[data-m="PFIZER"][data-r="c3"]').fill('5');
   await expect(marca(0)).toHaveText('3');
-  await expect(marca(2)).toHaveText('9');
-  await expect(marca(3)).toHaveText('5');
-  await expect(marca(4)).toHaveText('14');
+  await expect(marca(1)).toHaveText('6');
+  await expect(marca(2)).toHaveText('5');
   // c3: 3 + (4 + 5) = 12 sobre una meta de 10, y c1 (niños) no tiene meta: los dos se marcan y el panel avisa
   await expect(page.locator('#edq_c3')).toContainText('+2');
   await expect(page.locator('#edq_c1')).toContainText('Sin');

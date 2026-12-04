@@ -261,6 +261,7 @@
     for (let c = 1; c <= 7; c++) wm.getColumn(c).width = srcM.getColumn(c).width || 15;
     encabezado(srcM, wm, 7);
     const PASO = 11;
+    // Niños (c1, c2) llevan media dosis de 0.5 mL: en el total de Moderna cuentan la mitad; los renglones van tal como se aplicaron
     grupos.forEach((g, k) => {
       const o = k * PASO;
       copiar(srcM, wm, 7, 15, 1, 7, o, 0);
@@ -274,14 +275,15 @@
         wm.getCell(fila + o, 5).value = D("MODERNA", id);
         wm.getCell(fila + o, 7).value = D("PFIZER", id);
       });
-      const tM = ids.reduce((t, id) => t + D("MODERNA", id), 0), tP = ids.reduce((t, id) => t + (id === "c1" || id === "c2" ? 0 : D("PFIZER", id)), 0);
-      wm.getCell(15 + o, 5).value = { formula: `SUM(E${10 + o}:F${14 + o})`, result: tM };
+      const tM = ids.reduce((t, id) => t + D("MODERNA", id) * peso(id), 0), tP = ids.reduce((t, id) => t + (id === "c1" || id === "c2" ? 0 : D("PFIZER", id)), 0);
+      wm.getCell(15 + o, 5).value = { formula: `SUM(E${10 + o}:F${10 + o})/2+SUM(E${11 + o}:F${14 + o})`, result: tM };
       wm.getCell(15 + o, 7).value = { formula: `SUM(G${11 + o}:G${14 + o})`, result: tP };
       for (let f = 10; f <= 15; f++) for (let c = 5; c <= 7; c++) wm.getCell(f + o, c).numFmt = "#,##0";
+      if (!Number.isInteger(tM)) wm.getCell(15 + o, 5).numFmt = "#,##0.0";
     });
     const fNota = grupos.length * PASO + 7;
     wm.mergeCells(fNota, 1, fNota, 7);
-    wm.getCell(fNota, 1).value = "Dosis tal como se aplicaron (las pediátricas de 0.25 mL cuentan una dosis). SIREVAQ captura las comorbilidades de 5 a 59 años en un solo grupo.";
+    wm.getCell(fNota, 1).value = "Cada grupo muestra las dosis tal como se aplicaron; en el TOTAL de Moderna las de niños (0.25 mL) cuentan la mitad. SIREVAQ captura las comorbilidades de 5 a 59 años en un solo grupo.";
     wm.getCell(fNota, 1).font = { name: "Arial", size: 9, italic: true, color: { argb: "FF475569" } };
     wm.getCell(fNota, 1).alignment = { wrapText: true, vertical: "top" };
     wm.getRow(fNota).height = 28;

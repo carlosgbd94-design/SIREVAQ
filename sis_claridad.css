@@ -213,3 +213,11 @@ table.renglones thead th .th-con-icono { letter-spacing: .02em; }
 .mg-por-vacuna li.ok { color: #047857; }
 .mg-por-vacuna li.falta { color: #075985; }
 .mg-por-vacuna li.sobra { color: #b91c1c; }
+
+.edp-mas { margin-top: 4px; }
+.edp-mas > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; cursor: pointer; list-style: none; font-size: 12.5px; font-weight: 800; color: #0369a1; }
+.edp-mas > summary::-webkit-details-marker { display: none; }
+.edp-mas > summary .material-symbols-rounded { font-size: 19px; transition: transform .2s ease; }
+.edp-mas[open] > summary .material-symbols-rounded { transform: rotate(180deg); }
+.edp-mas[open] > summary { margin-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) { .edp-mas > summary .material-symbols-rounded { transition: none; } }

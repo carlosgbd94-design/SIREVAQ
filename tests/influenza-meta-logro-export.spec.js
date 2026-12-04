@@ -178,9 +178,11 @@ test('COVID-19: hoja «DOSIS POR MARCA» sobre la plantilla (Moderna 1.ª/2.ª d
   expect([c(9, 5), c(9, 6)]).toEqual(['1er Dosis', '2a Dosis']);
   expect([c(10, 3), c(10, 5), c(10, 6)]).toEqual(['NIÑOS DE 6 A 59 MESES', 40, 10]);   // Pfizer no aplica a niños: su encabezado cubre el renglón
   expect([c(11, 5), c(12, 5), c(13, 5), c(14, 5)]).toEqual([30, 5, 2, 3]);   // comorbilidades, 60+, embarazadas, salud
-  expect([c(15, 5), c(15, 7)]).toEqual([90, 0]);
+  // Total de Moderna: las dosis de niños cuentan la mitad, (40 + 10) / 2 + 40, igual en el valor y en la fórmula de Excel
+  expect([c(15, 5), c(15, 7)]).toEqual([65, 0]);
+  expect(wm.getCell(15, 5).value.formula).toBe('SUM(E10:F10)/2+SUM(E11:F14)');
   expect(c(18, 3)).toBe('DOS');
   expect(c(21, 5)).toBe(8);
   expect([c(22, 7), c(25, 7)]).toEqual([20, 4]);
-  expect([c(26, 5), c(26, 7)]).toEqual([8, 24]);
+  expect([c(26, 5), c(26, 7)]).toEqual([4, 24]);
 });
