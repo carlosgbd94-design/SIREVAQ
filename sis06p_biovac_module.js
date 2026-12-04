@@ -1539,6 +1539,19 @@
     }
   }
 
+  // Frascos a medias en el Movimiento guardado de ese mes (si no se puede leer, el servidor igual lo rechaza al enviar).
+  async function frascosAbiertosDelMes(clues, mes, anio) {
+    const unidad = (estado.unidades || []).find((u) => u.clues === clues);
+    if (!unidad || !window.SISMovGuia) return [];
+    try {
+      const { data: mov } = await estado.db.from('biovac_movimientos').select('id').eq('unidad_id', unidad.id).eq('anio', anio).eq('mes', mes).maybeSingle();
+      if (!mov) return [];
+      const { data } = await estado.db.from('biovac_renglones')
+        .select('id, categoria, existencia_final_frascos, biovac_lotes ( numero_lote, biologico_id, dosis_por_frasco_override )').eq('movimiento_id', mov.id);
+      return window.SISMovGuia.frascosAbiertosEn(data, estado.biologicos);
+    } catch (_) { return []; }
+  }
+
   // Para rol UNIDAD, paloteo (SIS-06-P) y Movimiento de Biológico NO son dos
   // cosas separadas -- son un solo archivo, "el SIS" -- así que "Enviar" es
   // UN solo botón que bloquea las dos mitades. TODA la lógica vive en el RPC
@@ -1586,13 +1599,18 @@
       toast('No se pudo verificar que el paloteo y el Movimiento cuadren. Revisa tu conexión e intenta de nuevo.', 'error');
       return;
     }
-    if (hayDiferenciasConciliacion()) {
-      const dif = _conciliacionCache.filter((f) => !f.coincide);
+    const abiertos = await frascosAbiertosDelMes(activa.clues, mes, anio);
+    if (hayDiferenciasConciliacion() || abiertos.length) {
+      const dif = (_conciliacionCache || []).filter((f) => !f.coincide);
       renderAlertaDiferencias();
+      const motivos = [];
+      if (dif.length) motivos.push('El paloteo SIS-06-P y el Movimiento de Biológico no coinciden, y mientras no cuadren el sistema no lo envía: el municipal no recibe nada. Corrige el lado que esté mal (el paloteo o las "aplicadas" del Movimiento) y vuelve a enviar.');
+      if (dif.some(esFilaCovidVacuna)) motivos.push('En COVID-19 cada vacuna y dosis (Moderna 0.25 mL, Moderna 0.5 mL y Pfizer) debe ser igual a tus reportes semanales.');
+      if (abiertos.length) motivos.push('Quedan frascos abiertos de vacunas que se desechan al abrirlas (COVID-19, SR, BCG): anota las dosis sobrantes como desechadas.');
       await mostrarModal({
         titulo: 'Tu SINBA-SIS NO se envió',
-        mensaje: 'El paloteo SIS-06-P y el Movimiento de Biológico no coinciden, y mientras no cuadren el sistema no lo envía: el municipal no recibe nada. Corrige el lado que esté mal (el paloteo o las "aplicadas" del Movimiento) y vuelve a enviar.',
-        detalleHtml: `<div class="sis-dif-lista" style="flex-direction:column; align-items:stretch;">${listaDiferenciasHtml(dif)}</div>`,
+        mensaje: motivos.join(' '),
+        detalleHtml: `<div class="sis-dif-lista" style="flex-direction:column; align-items:stretch;">${listaDiferenciasHtml(dif)}${abiertos.map((a) => `<span class="sis-dif-chip"><b>${_esc(a.biologico)} · lote ${_esc(a.lote)}</b>: frasco abierto, sobran ${_esc(a.sobran)}</span>`).join('')}</div>`,
         textoAceptar: 'Entendido, voy a corregir', sinCancelar: true
       });
       return;
@@ -3436,9 +3454,15 @@
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.id === 'dockEstado' && ev.target.classList.contains('clicable')) { ev.preventDefault(); explicarEnvio(); }
   });
 
+  const esFilaCovidVacuna = (f) => String(f.grupo || '').indexOf('COVID-VACUNA-') === 0;
   function listaDiferenciasHtml(dif) {
     return dif.map((f) => {
       const d = _num2(Number(f.paloteo) - Number(f.aplicado));
+      // por vacuna y dosis: se explica contra los reportes semanales, no contra el paloteo
+      if (esFilaCovidVacuna(f)) {
+        const vacuna = String(f.etiqueta).replace(/: reportes semanales contra Movimiento$/, '');
+        return `<span class="sis-dif-chip"><b>${_esc(vacuna)}</b>: los reportes semanales suman ${Number(f.paloteo)} y en el Movimiento se dieron de baja ${Number(f.aplicado)} <em>(${d > 0 ? `faltan ${d} por dar de baja` : `${-d} de más`})</em></span>`;
+      }
       const covid = (f.claves || []).indexOf('COVID_MODERNA') >= 0 && window.SISMovGuia ? window.SISMovGuia.detalleCovidTexto() : '';
       if (covid) return `<span class="sis-dif-chip"><b>COVID-19</b>: ${_esc(covid)} <em>(la suma de las dos marcas no coincide)</em></span>`;
       return `<span class="sis-dif-chip"><b>${_esc(f.etiqueta)}</b>: paloteo ${Number(f.paloteo)} · Movimiento ${Number(f.aplicado)} <em>(${d > 0 ? '+' : ''}${d})</em></span>`;
@@ -4424,9 +4448,10 @@
         filas += `<tr class="ed-fila${edMetaFila('cov', r).est === 'pasa' ? ' ed-fila-pasa' : ''}" data-rub="${r}"><th scope="row" class="ed-c1"><span class="ed-marca ed-marca-${m === 'PFIZER' ? 'pfizer' : 'moderna'}" aria-hidden="true"></span>${m === 'PFIZER' ? 'Pfizer' : 'Moderna'}</th><td class="ed-clave">${_chipClave(C.SIS_CLAVE[r])}</td>${celdas}</tr>`;
       });
     });
+    const entregado = _edCov.entregado ? '<p class="ed-vacio ed-entregado"><b>Este mes ya se entregó:</b> lo que cambies aquí no modifica la hoja SIS-06-P.</p>' : '';
     const vacio = !semanas.length ? '<p class="ed-vacio">Esta unidad no tiene reportes de COVID-19 en este mes. Agrega una semana arriba.</p>'
-      : semanas.every((w) => w.auto) ? '<p class="ed-vacio">Esta unidad no capturó ninguna semana de COVID-19 en este mes: se muestran en blanco para que las llenes. Solo se guardan las que tengan dosis, y la hoja SIS-06-P quedará con la suma de ellas.</p>' : '';
-    return `${edBarra('edCovNueva', 'edCovAgregar', faltan, fechas, res.cambios)}${edPanelHtml('cov')}${vacio}
+      : semanas.every((w) => w.auto) ? '<p class="ed-vacio">Esta unidad no capturó ninguna semana de COVID-19 en este mes: se muestran en blanco para que las llenes. Solo se guardan las que tengan dosis' + (_edCov.entregado ? '.</p>' : ', y la hoja SIS-06-P quedará con la suma de ellas.</p>') : '';
+    return `${edBarra('edCovNueva', 'edCovAgregar', faltan, fechas, res.cambios)}${edPanelHtml('cov')}${entregado}${vacio}
       <table class="ed-tabla" data-tipo="cov">
         <thead><tr><th scope="col" class="ed-c1 ed-esq">Marca</th><th scope="col" class="ed-th-clave">Clave SIS</th>${encabezado}${edEncabezadoMetaHtml()}</tr></thead>
         <tbody>${filas}</tbody>
@@ -4472,6 +4497,12 @@
         orig: copiaValoresCovid({}), valores: copiaValoresCovid({})
       }));
     }
+    // Mes ya entregado a estadística (sis_config): el servidor no cambia la hoja SIS-06-P aunque se editen las semanas.
+    try {
+      const { data: cfg } = await estado.db.from('sis_config').select('clave, valor').eq('clave', 'sis_mes_entregado_hasta');
+      const hasta = cfg && cfg[0] ? String(cfg[0].valor).slice(0, 7) : '';
+      _edCov.entregado = !!hasta && anio + '-' + String(mes).padStart(2, '0') <= hasta;
+    } catch (_) { _edCov.entregado = false; }
     await edCargarContexto(_edCov, 'cov');
     abrirDetalleSIS({
       titulo: (esUnidadSesion() ? 'Semanas de COVID-19 · ' : 'Corregir COVID-19 · ') + mesNombre(mes) + ' ' + anio,

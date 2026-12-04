@@ -82,3 +82,22 @@ test('COVID-19: el recuadro habla de su vacuna y solo menciona la suma cuando no
   await expect(caja).toContainText('Moderna coincide con tus reportes semanales: 10 dosis de 0.25 mL y 10 dosis de 0.5 mL.');
   await expect(caja).not.toContainText('suma');            // 10/2 + 10 = 15 = SIS-06-P
 });
+
+test('Frasco abierto de COVID-19: sale en pendientes con cuántas sobran y «Ir» lleva a desechadas', async ({ page }) => {
+  await abrir(page);
+  await pintar(page);
+  await page.evaluate(() => {
+    estado.biologicos[1].presentacion = 'MULTIDOSIS';
+    estado.biologicos[1].frasco_desecho_mismo_dia = true;
+    estado.renglones[2].aplicadas_b = 3;
+    render();
+  });
+  const item = page.locator('#movPendientes li', { hasText: 'queda un frasco abierto' });
+  await expect(item).toContainText('LOTE-M');
+  await expect(item).toContainText('Sobran 2 dosis de 0.5 mL (o 4 de 0.25 mL)');
+  await item.locator('.mg-ir').click();
+  const casilla = page.locator('input[data-renglon="3"][data-campo="desechadas_a"]');
+  await expect(casilla).toBeFocused();
+  await casilla.fill('4');
+  await expect(item).toHaveCount(0);
+});

@@ -2446,7 +2446,7 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
     : (subcategoria && (campo === 'desechadas_a' || campo === 'desechadas_b') && !Number(valor))
     ? `<span class="sin-aplicar" title="${subcategoria === 'canje' ? 'Un lote en Canje no se desecha: resuélvelo con el canje (lote nuevo y caducidad).' : 'Un lote en A.R.F. se desecha con «Dictamen» (o «Desechar por caducidad»), no aquí.'}">0</span>`
     : (editable && !porUnidades)
-    ? `<input type="number" step="any" inputmode="decimal" class="${clase || ''}" data-renglon="${r.id}" data-campo="${campo}" value="${valor ? valor : ''}" placeholder="0" aria-label="${etiquetaDe(campo)}">`
+    ? `<input type="number" ${/^(aplicadas|desechadas)/.test(campo) ? 'step="1" inputmode="numeric"' : 'step="any" inputmode="decimal"'} class="${clase || ''}" data-renglon="${r.id}" data-campo="${campo}" value="${valor ? valor : ''}" placeholder="0" aria-label="${etiquetaDe(campo)}">`
     : `<span>${valor || 0}</span>`;
 
   let botonResolver = '';
@@ -2945,6 +2945,15 @@ async function guardarCampoRenglon(input) {
     pendQuitar(renglonId, campo);
     camposSinGuardar.delete(input);
     toast(movimientoEnviadoParaUnidad() ? 'El SINBA-SIS de este mes ya fue enviado: el Movimiento ya no se puede modificar.' : 'Este mes está fuera de su ventana de captura: el Movimiento no se puede modificar.', 'error');
+    return;
+  }
+  // las dosis van enteras (el servidor también lo exige): se avisa aquí sin esperar el viaje
+  if (/^(aplicadas|desechadas)_[ab]$/.test(campo) && !Number.isInteger(valor)) {
+    toast('Las dosis van en números enteros, sin decimales.', 'error');
+    input.value = (r && r[campo]) || '';
+    camposSinGuardar.delete(input);
+    pendQuitar(renglonId, campo);
+    if (r) recalcularFilaEnVivo(renglonId);
     return;
   }
   if (r && campo !== 'observaciones') {
@@ -4170,7 +4179,8 @@ async function aplicarCorreccion() {
   if (hayCambios) {
     const ok = await mostrarModal({
       titulo: 'Guardar corrección',
-      mensaje: 'Se recalculará este mes y se propagará en cascada a los meses siguientes ya cerrados.',
+      mensaje: 'Se recalculará este mes y se propagará en cascada a los meses siguientes ya cerrados.' + (estado.perfil && estado.perfil.rol === 'ADMIN'
+        ? ' Como administrador puedes guardar aunque no coincida con el SIS-06-P: la hoja no cambia y queda anotado como excepción.' : ''),
       textoAceptar: 'Guardar corrección'
     });
     if (!ok) return;

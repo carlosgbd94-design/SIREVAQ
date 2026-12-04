@@ -142,3 +142,37 @@ test('Diferencias paloteo vs Movimiento: aviso rojo permanente con la lista y En
   });
   await expect(page.locator('#sisAlertaDiferencias')).toBeHidden();
 });
+
+test('Enviar con frasco abierto o COVID distinto de las semanas: lo explica y no manda nada', async ({ page }) => {
+  await abrir(page);
+  await prepararUnidad(page, { 11: { total: 5 } });
+  await page.evaluate(async () => {
+    const real = estado.db;
+    window.__rpcEnviar = 0;
+    estado.db = new Proxy(real, { get(t, p) {
+      if (p === 'rpc') return async (n, a) => {
+        if (n === 'sis06p_enviar_para_validacion') window.__rpcEnviar++;
+        if (n === 'sis06p_comparativo') return { data: [], error: null };
+        if (n === 'covid_cuadre_marcas') return { data: [{ clues: 'QTSSA000001', columna: 'MODERNA_025', etiqueta: 'Moderna 0.25 mL (niñas y niños)', semanal: 10, movimiento: 7, exige: true, con_excepcion: false }], error: null };
+        return t.rpc(n, a);
+      };
+      return t[p];
+    } });
+    window.SISMovGuia.frascosAbiertosEn = () => [{ biologico: 'COVID-19 Moderna', lote: 'L-1', sobran: '2 dosis de 0.5 mL (o 4 de 0.25 mL)' }];
+    // la conciliación por vacuna se exige desde diciembre 2026
+    const anio = document.getElementById('selAnio'); const mes = document.getElementById('selMes');
+    anio.value = '2026'; mes.value = '12';
+    estado.unidades = [{ id: 'un-a', clues: 'QTSSA000001' }];
+    F = window.__FAKE;
+    F.tables.biovac_movimientos = [{ id: 'm1', unidad_id: 'un-a', anio: 2026, mes: 12, estado: 'BORRADOR' }];
+    F.tables.sis06p_capturas[0].mes = 12; F.tables.sis06p_capturas[0].anio = 2026;
+    document.getElementById('panelSIS06P').style.display = 'block';
+    await SIS06PBiovac.init();
+    const b = document.getElementById('btnEnviarSIS06P'); b.style.display = 'inline-flex'; b.disabled = false;
+  });
+  await page.locator('#btnEnviarSIS06P').click();
+  await expect(page.locator('#modalTitulo')).toHaveText('Tu SINBA-SIS NO se envió');
+  await expect(page.locator('#modalDetalle')).toContainText('Moderna 0.25 mL (niñas y niños): los reportes semanales suman 10 y en el Movimiento se dieron de baja 7 (faltan 3 por dar de baja)');
+  await expect(page.locator('#modalDetalle')).toContainText('lote L-1: frasco abierto, sobran 2 dosis de 0.5 mL');
+  expect(await page.evaluate(() => window.__rpcEnviar)).toBe(0);
+});

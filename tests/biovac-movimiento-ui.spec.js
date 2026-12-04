@@ -376,6 +376,17 @@ test('Deshacer (Ctrl+Z): una celda editada vuelve a su valor anterior; con texto
   await expect(page.locator('#btnDeshacer')).toBeDisabled();
 });
 
+test('Dosis con decimales: no se guardan y la casilla vuelve a su valor', async ({ page }) => {
+  await abrir(page, 'MUNICIPAL');
+  await pintar(page, { rol: 'MUNICIPAL', estadoMov: 'EN_CORRECCION' });
+  const celda = page.locator('table.renglones tbody tr').first().locator('input[data-campo="aplicadas_a"]');
+  await celda.fill('2.5');
+  await celda.press('Tab');
+  await expect(page.locator('body')).toContainText('Las dosis van en números enteros');
+  await expect(celda).toHaveValue('');
+  expect(await page.evaluate(() => window.__updates.length)).toBe(0);
+});
+
 test('Barra de abajo: el botón de corrección cambia Reabrir y corregir → Guardar → Guardado', async ({ page }) => {
   await abrir(page, 'MUNICIPAL');
   await pintar(page, { rol: 'MUNICIPAL', estadoMov: 'CERRADO' });

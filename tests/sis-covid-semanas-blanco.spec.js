@@ -57,3 +57,29 @@ test('Revisor: sin semanas capturadas el editor de COVID-19 las muestra en blanc
   expect(up[0].valores.MODERNA.c3).toBe(3);
   expect(up[0].sin_movimiento).toBe(false);
 });
+
+test('Revisor: si el mes ya se entregó, el editor avisa que la hoja SIS-06-P no cambia', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-12T12:00:00'));
+  await page.route(/unpkg\.com\/@supabase\/supabase-js/, (r) => r.fulfill({ contentType: 'application/javascript', body: FAKE }));
+  await page.route(/fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com|raw\.githubusercontent\.com/, (r) => r.abort());
+  await page.addInitScript(() => { window.__FAKE_ROL__ = 'ADMIN'; });
+  await page.goto('/biovac.html', { waitUntil: 'load' });
+  await page.waitForSelector('#campoPeriodo', { state: 'attached' });
+  await page.waitForTimeout(1500);
+  await page.evaluate(async () => {
+    const F = window.__FAKE;
+    estado.perfil = Object.assign({}, estado.perfil, { rol: 'ADMIN' });
+    document.getElementById('selUnidadRevision').value = 'un-a';
+    document.getElementById('selMes').value = '10';
+    document.getElementById('selAnio').value = '2026';
+    F.tables.sis06p_capturas.length = 0;
+    F.tables.sis06p_capturas.push({ id: 'c1', clues: 'QTSSA000001', unidad: 'C.S. Alfa', municipio: 'QUERETARO', mes: 10, anio: 2026, estado: 'VALIDADO', valores: {}, ajustes: {} });
+    F.tables.covid_capturas = [];
+    F.tables.sis_config = [{ clave: 'sis_mes_entregado_hasta', valor: '2026-10-01' }];
+    F.tables.campanas = [{ id: 'k1', nombre: 'Campaña Influenza 2026-2027', fecha_inicio: '2026-10-01', fecha_fin: '2027-04-30' }];
+    await SIS06PBiovac.init();
+    await SIS06PBiovac.abrirEditorCovid();
+  });
+  await expect(page.locator('.ed-entregado')).toContainText('no modifica la hoja SIS-06-P');
+  await expect(page.locator('.ed-vacio').last()).not.toContainText('quedará con la suma');
+});

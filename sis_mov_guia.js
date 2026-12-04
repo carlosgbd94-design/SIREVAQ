@@ -38,6 +38,30 @@
       .map((x) => ({ renglonId: x.r.id, biologico: nombreBio(x.c.bio), lote: x.r.biovac_lotes.numero_lote, dosisDeMas: num(-x.c.final * x.c.dpf), frascos: num(-x.c.final) }));
   }
 
+  // COVID-19, SR y BCG se desechan al abrirlos: no pueden quedar frascos a medias al cierre del mes (el servidor tampoco
+  // deja enviar). finalDe(r) = existencia final del renglón en frascos.
+  function frascosAbiertosEn(renglones, biologicos, finalDe) {
+    const out = [];
+    (renglones || []).forEach((r) => {
+      const bio = r.biovac_lotes && (biologicos || []).find((b) => b.id === r.biovac_lotes.biologico_id);
+      if (!bio || r.categoria !== 'NORMAL' || !bio.frasco_desecho_mismo_dia) return;
+      const final = Number(finalDe ? finalDe(r, bio) : r.existencia_final_frascos) || 0;
+      if (final < 0 || Math.abs(final - Math.round(final)) <= 0.0001) return;
+      const dpf = Number(r.biovac_lotes.dosis_por_frasco_override || bio.dosis_por_frasco) || 1;
+      const sueltas = num((final - Math.floor(final)) * dpf);
+      let sobran = `${sueltas} dosis`;
+      if (bio.regla_especial === 'SPLIT_DOSE') sobran = Number.isInteger(sueltas) ? `${sueltas} dosis de 0.5 mL (o ${sueltas * 2} de 0.25 mL)` : `${num(sueltas * 2)} dosis de 0.25 mL`;
+      out.push({ renglonId: r.id, biologico: nombreBio(bio), lote: r.biovac_lotes.numero_lote, sobran });
+    });
+    return out;
+  }
+  const finalVivo = (r, bio) => BiovacEngine.calcExistenciaFinal({
+    presentacion: bio.presentacion, dosisPorFrasco: bio.dosis_por_frasco, dosisPorFrascoOverride: r.biovac_lotes.dosis_por_frasco_override,
+    reglaEspecial: bio.regla_especial, existenciaAnterior: valorVivo(r, 'existencia_anterior_frascos'), recibido: valorVivo(r, 'recibido_frascos'),
+    aplicadasA: valorVivo(r, 'aplicadas_a'), aplicadasB: valorVivo(r, 'aplicadas_b'),
+    desechadasA: valorVivo(r, 'desechadas_a'), desechadasB: valorVivo(r, 'desechadas_b')
+  });
+
   // Un renglón por grupo que se concilia junto (COVID Moderna + Pfizer cuentan como uno).
   function conciliacion() {
     const vistos = new Set();
@@ -170,7 +194,9 @@
       const suma = todos.find((c) => esCovid(c) && c.falta !== 0);
       if (suma && !covid.length) covid.push({ tipo: 'sobra', bioId: suma.bioId, titulo: 'La suma de Moderna y Pfizer no coincide con el SIS-06-P', texto: 'Cada marca cuadra con tus semanas: guarda otra vez el SIS-06-P.' });
     }
-    return { lista: neg.concat(mas, faltan, covid), hayDatos: todos.length > 0 };
+    const abiertos = (estado.movimiento ? frascosAbiertosEn(estado.renglones, estado.biologicos, finalVivo) : []).map((a) => ({ tipo: 'falta', renglonId: a.renglonId, desecho: true,
+      titulo: `${a.biologico} · lote ${a.lote}: queda un frasco abierto`, texto: `Sobran ${a.sobran}: anótalas como desechadas. Con un frasco a medias no se puede enviar.` }));
+    return { lista: neg.concat(mas, faltan, covid, abiertos), hayDatos: todos.length > 0 };
   }
 
   function editable() {
@@ -196,7 +222,7 @@
         : `Te ${plural(lista.length, 'falta 1 cosa', 'faltan ' + lista.length + ' cosas')} por anotar`;
     const html = `<div class="mg-cab ${!lista.length ? 'ok' : sobra ? 'sobra' : 'falta'}">${ico(!lista.length ? 'check_circle' : sobra ? 'error' : 'checklist')}<h3>${titulo}</h3></div>`
       + (lista.length ? `<ul>${lista.map((p) => `<li class="${p.tipo}">${ico(p.tipo === 'sobra' ? 'error' : 'edit')}<div><b>${esc(p.titulo)}</b><span>${esc(p.texto)}</span></div>
-        <button type="button" class="mg-ir"${p.renglonId ? ` data-mg-renglon="${p.renglonId}"` : ` data-mg-bio="${p.bioId}"`} aria-label="Ir a: ${esc(p.titulo)}">Ir ${ico('arrow_downward')}</button></li>`).join('')}</ul>` : '');
+        <button type="button" class="mg-ir"${p.renglonId ? ` data-mg-renglon="${p.renglonId}"${p.desecho ? ' data-mg-desecho="1"' : ''}` : ` data-mg-bio="${p.bioId}"`} aria-label="Ir a: ${esc(p.titulo)}">Ir ${ico('arrow_downward')}</button></li>`).join('')}</ul>` : '');
     if (panel.dataset.html !== html) { panel.dataset.html = html; panel.innerHTML = html; }
     const aviso = document.getElementById('sisAlertaDiferencias');
     if (aviso) aviso.style.display = 'none';   // en Movimiento la lista de pendientes dice lo mismo, con enlace a cada casilla
@@ -259,14 +285,15 @@
   }
 
   // Lleva a la casilla que hay que corregir: la resalta y le pone el cursor.
-  function ir({ renglonId, bioId, clave }) {
+  function ir({ renglonId, bioId, clave, desecho }) {
     if (!bioId && clave) bioId = ((estado.biologicos || []).find((b) => b.clave === clave) || {}).id;
     let destino = null;
     let marca = null;
     if (renglonId) {
       const celda = document.querySelector(`[data-existencia-final="${renglonId}"]`);
       marca = celda && celda.closest('tr');
-      destino = marca && (marca.querySelector('input[data-campo^="aplicadas"]') || marca.querySelector('input[data-campo^="desechadas"]'));
+      const orden = desecho ? ['desechadas', 'aplicadas'] : ['aplicadas', 'desechadas'];
+      destino = marca && (marca.querySelector(`input[data-campo^="${orden[0]}"]`) || marca.querySelector(`input[data-campo^="${orden[1]}"]`));
     } else if (bioId) {
       marca = document.querySelector(`[data-bio-bloque="${bioId}"]`);
       destino = marca && marca.querySelector('input[data-campo^="aplicadas"]');
@@ -298,7 +325,7 @@
   document.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-mg-renglon], [data-mg-bio], [data-mg-clave]') : null;
     if (!b) return;
-    const destino = { renglonId: b.dataset.mgRenglon, bioId: b.dataset.mgBio, clave: b.dataset.mgClave };
+    const destino = { renglonId: b.dataset.mgRenglon, bioId: b.dataset.mgBio, clave: b.dataset.mgClave, desecho: Boolean(b.dataset.mgDesecho) };
     const enModal = b.closest('#modalOverlay');
     if (enModal) { const ok = document.getElementById('modalBtnAceptar'); if (ok) ok.click(); }
     const panel = document.getElementById('panelMovimiento');
@@ -307,5 +334,5 @@
   });
   document.addEventListener('input', (ev) => { if (ev.target && ev.target.matches && ev.target.matches('#contenedorBloques input[data-renglon]')) programar(); });
 
-  window.SISMovGuia = { pintar, programar, ir: irDesdeFuera, lotesNegativos, veredictoCovid, detalleCovidHtml, detalleCovidTexto };
+  window.SISMovGuia = { pintar, programar, ir: irDesdeFuera, lotesNegativos, frascosAbiertosEn, veredictoCovid, detalleCovidHtml, detalleCovidTexto };
 })();
