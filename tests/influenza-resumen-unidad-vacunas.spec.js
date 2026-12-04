@@ -28,6 +28,7 @@ const DATOS = `
     { fecha: '2026-10-23', valores: { MODERNA: { c1: 10, c3: 5 }, PFIZER: { c3: 4 } } },
     { fecha: '2026-10-30', valores: { MODERNA: { c1: 1 }, PFIZER: {} } },
     { fecha: '2026-11-20', valores: { MODERNA: { c3: 2 }, PFIZER: { c3: 6 } } }];
+  var _covidDesUnidad = [{ marca: 'MODERNA', anio: 2026, mes: 10, dosis: 2.5 }];   // desechadas según el Movimiento
   var _covidDistUnidad = [{ marca: 'MODERNA', cantidad_frascos: 3 }, { marca: 'PFIZER', cantidad_frascos: 2 }];
 `;
 
@@ -62,8 +63,8 @@ test('Resumen de la unidad · COVID-19 por marca y por mes: Moderna y Pfizer sep
   await expect(page.locator('.cvm-res thead')).toContainText('Aplicadas en octubre 2026');
   let [m, f] = await datos(page.locator('.cvm-fila-marca'));
   // Moderna, octubre: 16 dosis (11 pediátricas + 5 adultos) = 10.5 equivalentes (sin redondear); 3 frascos = 15 dosis
-  expect(m).toEqual(['Moderna', ['16', '10.5 eq.'], ['16', '10.5 eq.'], ['3', '15 dosis'], ['4.5', '0.9 frascos']]);
-  expect(f).toEqual(['Pfizer', ['4', '4 eq.'], ['4', '4 eq.'], ['2', '12 dosis'], ['8', '1.33 frascos']]);   // 2 frascos x 6 = 12 - 4
+  expect(m).toEqual(['Moderna', ['16', '10.5 eq.'], ['16', '10.5 eq.'], ['3', '15 dosis'], ['2.5', 'según Movimiento'], ['2', '0.4 frascos']]);   // 15 - 10.5 - 2.5 desechadas
+  expect(f).toEqual(['Pfizer', ['4', '4 eq.'], ['4', '4 eq.'], ['2', '12 dosis'], ['0', 'según Movimiento'], ['8', '1.33 frascos']]);   // 2 frascos x 6 = 12 - 4
   // Selector de mes de la unidad
   await page.selectOption('#covMesSelUnidad', '2026-11');
   [m] = await datos(page.locator('.cvm-fila-marca'));

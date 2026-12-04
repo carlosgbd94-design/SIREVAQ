@@ -8998,6 +8998,16 @@ async function supabaseRequest(action = "", payload, options = {}) {
         return { ok: true, data: data || [] };
       }
 
+      // Dosis de COVID-19 desechadas según el Movimiento (por unidad, mes y marca, en dosis de 0.5 mL): se restan del resguardo.
+      case "getcovid_desechadas": {
+        const { anio_campana, clues } = payload;
+        const anios = /(\d{4})\D+(\d{4})/.exec(String(anio_campana || ""));
+        if (!anios) return { ok: true, data: [] };
+        const data = await fetchAllRows(() => supabase.rpc('covid_desechadas_movimiento',
+          { p_desde: `${anios[1]}-10-01`, p_hasta: `${anios[2]}-09-30`, p_clues: clues || null }));
+        return { ok: true, data };
+      }
+
       case "getcovid_remesas": {
         const { anio_campana } = payload;
         const { data, error } = await supabase

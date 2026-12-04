@@ -1244,7 +1244,7 @@ test('Temporada invernal: COVID-19 muestra Concentrado, Reportes por semana, Cob
   await page.click('#temporadaVacunaBar [data-vac="COVID"]');
   await expect.poll(visibles).toEqual(['Avances', 'Validacion', 'Cobertura', 'CovidAvance', 'Metas', 'Frascos']);   // «Reportes por semana» también corrige reportes de COVID-19
   expect(await page.evaluate(() => window.__llamadas.map((l) => l[0]).sort()))
-    .toEqual(['getcovid_capturas', 'getcovid_distribucion', 'getcovid_lotes_entregas', 'getcovid_metas', 'getcovid_remesas']);   // carga lo de COVID, no lo de influenza
+    .toEqual(['getcovid_capturas', 'getcovid_desechadas', 'getcovid_distribucion', 'getcovid_lotes_entregas', 'getcovid_metas', 'getcovid_remesas']);   // carga lo de COVID, no lo de influenza
   // «Concentrado de Avances» también existe para COVID-19 (con sus reportes semanales): se queda donde estaba
   expect(await page.evaluate(() => window.__clicks)).toEqual([]);
 
@@ -1807,15 +1807,17 @@ test('COVID Resumen: aprovechamiento por unidad y concentrado, igual que Influen
     ];
     // Moderna: 4 de niños (c1 = 2 equivalentes) + 6 adultos = 8; Pfizer: 3 adultos
     _covidCapturasAll = [{ clues: 'Q1', fecha: '2026-10-30', valores: { MODERNA: { c1: 4, c3: 6 }, PFIZER: { c3: 3 } } }];
+    // Movimiento: dosis desechadas, se restan del resguardo
+    _covidDesechadasAll = [{ clues: 'Q1', anio: 2026, mes: 10, marca: 'MODERNA', dosis: 1 }, { clues: 'Q1', anio: 2026, mes: 10, marca: 'PFIZER', dosis: 3 }];
     renderFrascosDistribution();
     frascoIrA('resumen');
   });
   await expect(page.locator('#dockFrascosTabs [data-frs="resumen"]')).toBeVisible();   // COVID también tiene Resumen
   await expect(page.locator('#frascosMarcaBar')).toBeHidden();                          // el resumen junta las dos marcas
-  // Cada marca por separado: celdas = [entregados, aplicadas, resguardo frascos, resguardo dosis] de Moderna y luego de Pfizer
+  // Cada marca por separado: celdas = [entregados, aplicadas, desechadas, resguardo frascos, resguardo dosis] de Moderna y luego de Pfizer
   const celdas = await page.locator('#frascosBalanceTbody tr', { hasText: 'Q1' }).locator('td').allInnerTexts();
-  expect(celdas.slice(1, 5).map((s) => s.trim())).toEqual(['2', '8', '0.4', '2']);       // Moderna: 2 frascos (10 dosis), 8 aplicadas (4 niños = 2 + 6 adultos)
-  expect(celdas.slice(5, 9).map((s) => s.trim())).toEqual(['1', '3', '0.5', '3']);       // Pfizer: 1 frasco (6 dosis), 3 aplicadas
+  expect(celdas.slice(1, 6).map((s) => s.trim())).toEqual(['2', '8', '1', '0.2', '1']);   // Moderna: 10 dosis - 8 aplicadas - 1 desechada = 1
+  expect(celdas.slice(6, 11).map((s) => s.trim())).toEqual(['1', '3', '3', '0.0', '0']);    // Pfizer: 6 dosis - 3 aplicadas - 3 desechadas = 0
   await expect(page.locator('#frascosBalanceTbody tr', { hasText: 'Q1' })).toContainText('68.8%');   // 11 / 16 dosis
   await expect(page.locator('#frascosBalanceTbody tr', { hasText: 'Q1' })).toContainText('Moderna 80.0% · Pfizer 50.0%');
   await expect(page.locator('#covidHeroMarcas .frs-marca')).toHaveCount(2);
@@ -1823,6 +1825,9 @@ test('COVID Resumen: aprovechamiento por unidad y concentrado, igual que Influen
   await expect(page.locator('#covidHeroMarcas')).toContainText('Pfizer');
   await expect(page.locator('#frsAplicadasDosis')).not.toHaveText('0');
   await expect(page.locator('#frsAprovPct')).toContainText('%');
+  const ent = Number((await page.locator('#frsEntregadosDosis').innerText()).replace(/,/g, ''));
+  await expect(page.locator('#frsResguardoDosis')).toHaveText(String(ent - 11 - 4));   // entregadas - 11 aplicadas - 4 desechadas
+  await expect(page.locator('#covidHeroMarcas')).toContainText('Desechadas');
 });
 
 test('Municipal: una entrega que ya está en Requisiciones queda en solo lectura, con el aviso', async ({ page }) => {

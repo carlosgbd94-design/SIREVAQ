@@ -61,6 +61,7 @@ const DATOS = `
     { clues: 'Q1', fecha: '2026-10-23', valores: { MODERNA: { c1: 40, c3: 30 }, PFIZER: { c3: 10 } } },
     { clues: 'H1', fecha: '2026-10-23', valores: { MODERNA: { c3: 20 }, PFIZER: {} } }
   ];
+  var _covidDesechadasAll = [];
   var _covidFrascosAll = [
     { clues: 'Q1', marca: 'MODERNA', cantidad_frascos: 10 },
     { clues: 'Q1', marca: 'PFIZER', cantidad_frascos: 5 }
@@ -194,8 +195,8 @@ test('COVID-19 por marca: aplicado del mes y acumulado de Moderna y Pfizer por s
   await expect(page.locator('.cvm-fila-marca')).toHaveCount(2);        // una fila por marca, no dos tarjetas grandes
   await expect(page.locator('.cvm-res thead')).toContainText('Aplicadas en octubre 2026');
   let [m, f] = await datos(page.locator('.cvm-fila-marca'));
-  expect(m).toEqual(['Moderna', ['70', '50 eq.'], ['70', '50 eq.'], ['10', '50 dosis'], ['0', '0 frascos']]);
-  expect(f).toEqual(['Pfizer', ['10', '10 eq.'], ['10', '10 eq.'], ['5', '30 dosis'], ['20', '3.33 frascos']]);   // resguardo 30 - 10
+  expect(m).toEqual(['Moderna', ['70', '50 eq.'], ['70', '50 eq.'], ['10', '50 dosis'], ['0', 'según Movimiento'], ['0', '0 frascos']]);
+  expect(f).toEqual(['Pfizer', ['10', '10 eq.'], ['10', '10 eq.'], ['5', '30 dosis'], ['0', 'según Movimiento'], ['20', '3.33 frascos']]);   // resguardo 30 - 10
   // Una pediátrica suelta cuenta media dosis: ya no se redondea
   await page.evaluate(() => { _covidCapturasAll.push({ clues: 'Q1', fecha: '2026-10-30', valores: { MODERNA: { c1: 1 }, PFIZER: {} } }); window.__render(); });
   [m] = await datos(page.locator('.cvm-fila-marca'));
