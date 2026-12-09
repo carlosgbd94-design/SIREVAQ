@@ -397,9 +397,10 @@
     .confirma{display:flex;gap:8px;align-items:center;margin:18px 0 0 4px;font-size:13.5px;font-weight:600}
 
     /* Barra flotante (misma que el SINBA-SIS: cápsula de vidrio esmerilado, botones de píldora) */
-    .dock{position:sticky;bottom:14px;z-index:8;width:max-content;max-width:100%;margin:28px auto 0;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 20px;border-radius:999px;color:var(--fg);
+    .dock{position:sticky;bottom:var(--rf-dock-b,14px);z-index:8;width:max-content;max-width:100%;margin:28px auto 0;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 20px;border-radius:999px;color:var(--fg);
       background:var(--glass);border:1px solid var(--glass-line);
       box-shadow:0 0 0 1px rgba(15,23,42,.07),0 12px 32px rgba(15,23,42,.18);animation:up .5s var(--ease) backwards}
+    @media (min-width:1280px){.dock{background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(4px) saturate(180%);backdrop-filter:blur(4px) saturate(180%);border-color:rgba(255,255,255,.6)}:host(.dark) .dock{background:rgba(20,20,22,.38);border-color:rgba(255,255,255,.12)}}
     :host([data-kb]) .dock{opacity:0;pointer-events:none;transform:translateY(24px);transition:opacity .15s,transform .15s}
     .dock-estado{min-width:0;max-width:300px;display:flex;flex-direction:column;gap:1px;padding-right:8px}
     .dock-estado b{display:flex;align-items:center;gap:7px;font-size:12.5px;font-family:'Poppins','Inter',sans-serif;white-space:nowrap}
@@ -412,11 +413,13 @@
     .dbtn .ico{font-size:19px}
     .dbtn:not([disabled]):active{transform:scale(.96)}
     .dbtn[disabled]{opacity:.5;cursor:not-allowed}
-    .d-guardar{background:#0369a1;color:#fff}
+    .d-guardar{background:rgba(3,105,161,.14);color:#075985}
     .d-guardar[disabled]{background:var(--tonal);color:var(--muted);opacity:.8}
-    .d-enviar{background:var(--brand);color:var(--brand-fg)}
+    .d-enviar{background:rgba(14,165,233,.2);color:#075985;box-shadow:inset 0 0 0 1px rgba(14,165,233,.4)}
+    :host(.dark) .d-guardar{background:rgba(56,189,248,.18);color:#e0f2fe}
+    :host(.dark) .d-enviar{background:rgba(56,189,248,.26);color:#e0f2fe;box-shadow:inset 0 0 0 1px rgba(56,189,248,.5)}
     .d-enviar[disabled],.d-enviar[aria-disabled="true"]{background:var(--tonal);color:var(--muted);opacity:.8}
-    @media (hover:hover) and (pointer:fine){.dbtn:not([disabled]):not([aria-disabled="true"]):hover{background:var(--tonal-h)}.d-guardar:not([disabled]):hover{background:#075985}.d-enviar:not([disabled]):not([aria-disabled="true"]):hover{opacity:.88;background:var(--brand)}}
+    @media (hover:hover) and (pointer:fine){.dbtn:not([disabled]):not([aria-disabled="true"]):hover{background:var(--tonal-h)}.d-guardar:not([disabled]):hover{background:rgba(3,105,161,.24)}.d-enviar:not([disabled]):not([aria-disabled="true"]):hover{opacity:.88;background:var(--brand)}}
 
     .add{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:68px;border:2px dashed var(--ring);border-radius:24px;background:var(--accent-soft);color:var(--accent);font-size:15.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:12px;transition:background .25s,transform .25s var(--ease),box-shadow .25s}
     .add .plus{width:36px;height:36px;border-radius:50%;background:var(--ring);color:var(--ring-fg);display:grid;place-items:center;font-size:20px;transition:transform .35s var(--ease)}
@@ -501,7 +504,7 @@
       .cab .tools{width:100%;flex-direction:column;align-items:stretch}.cab .tools .btn{flex:none;width:100%;margin:0;padding:10px 20px;line-height:1.3}
       .trow{grid-template-columns:1fr 1fr 70px}.trow .nom{grid-column:1 / -1}.trow.th{display:none}
       .trow .celda>span{display:block}
-      .dock{bottom:8px;width:100%;padding:6px;gap:6px}
+      .dock{bottom:var(--rf-dock-b,8px);width:100%;padding:6px;gap:6px}
       .dock-acc{width:100%;gap:6px}
       .dbtn{flex:1;justify-content:center;padding:10px 8px;min-width:0}
       .dbtn .ico{display:none}
@@ -969,6 +972,28 @@
           el('button', { type: 'button', class: 'dbtn d-enviar', 'data-enviar': '1', disabled: sucio || st.ocupado ? true : null, 'aria-disabled': pend ? 'true' : null, onclick: () => enviar(u),
             title: sucio ? 'Guarda tus cambios para poder enviar' : pend ? 'Completa los datos pendientes para poder enviar' : '' }, ico('send'), st.ocupado === 'enviar' ? 'Enviando…' : (es.k === 'sin' ? 'Enviar revisión' : 'Enviar de nuevo'))));
     }
+    // En escritorio la barra de acciones va a la derecha de la botonera inferior, en su misma fila
+    function acomodarDock() {
+      const nav = document.getElementById('navDock');
+      const d = host.querySelector('.dock');
+      const volver = () => { if (nav && nav.dataset.rfDesp) { nav.style.removeProperty('translate'); nav.style.removeProperty('transition'); delete nav.dataset.rfDesp; } };
+      const visible = d && host.getClientRects().length && getComputedStyle(host).visibility !== 'hidden';
+      if (!visible || !nav || !nav.offsetWidth || window.innerWidth < 1280 || document.documentElement.classList.contains('nav-dock-off')) {
+        volver(); if (d) ['position', 'right', 'left', 'bottom', 'margin', 'top'].forEach((k) => d.style.removeProperty(k)); return;
+      }
+      // Botonera + barra de acciones se centran juntas. Solo se usan medidas de layout (no cambian con la animación)
+      const vw = document.documentElement.clientWidth, gap = 8;
+      const nw = nav.offsetWidth, nh = nav.offsetHeight, dw = d.offsetWidth, dh = d.offsetHeight;
+      const grupoIzq = (vw - (nw + gap + dw)) / 2, navIzq = (vw - nw) / 2;
+      const desp = Math.round(grupoIzq - navIzq);
+      if (String(desp) !== nav.dataset.rfDesp) { nav.style.transition = 'translate .45s cubic-bezier(.34,1.3,.64,1)'; nav.style.translate = desp + 'px 0'; nav.dataset.rfDesp = String(desp); }
+      d.style.position = 'fixed'; d.style.margin = '0'; d.style.right = 'auto'; d.style.top = 'auto';
+      d.style.left = Math.round(grupoIzq + nw + gap) + 'px';
+      d.style.bottom = Math.round(14 + (nh - dh) / 2) + 'px';
+    }
+    document.addEventListener('click', () => { setTimeout(acomodarDock, 60); setTimeout(acomodarDock, 500); }, true);
+    try { if (window.ResizeObserver) { const ro = new ResizeObserver(() => acomodarDock()); ro.observe(host); const n0 = document.getElementById('navDock'); if (n0) ro.observe(n0); } } catch (e) { /* sin observador */ }
+    window.addEventListener('resize', () => requestAnimationFrame(acomodarDock));
     function refrescarDock() {
       const viejo = host.querySelector('.dock'); const u = unidad(st.sel);
       if (!viejo || !u) return;
@@ -1057,6 +1082,7 @@
         el('div', { class: 'grow', text: 'Las UMME y FAM no tienen refrigeradores ni congeladores asignados: los de las unidades médicas móviles están registrados en las oficinas de la Jurisdicción.' })));
       kids.push(el('p', { class: 'pie-pag', text: 'Las cámaras frías y los ultracongeladores no se capturan porque la entidad no cuenta con ellos. El municipio, la institución, la jurisdicción, el nombre y la CLUES de la unidad se agregan solos al descargar el Excel.' }));
       if (editable) kids.push(dock(u));
+      setTimeout(acomodarDock, 0); setTimeout(acomodarDock, 400); setTimeout(acomodarDock, 1000); setTimeout(acomodarDock, 2000);
       return kids;
     }
 

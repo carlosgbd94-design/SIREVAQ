@@ -106,8 +106,9 @@ test('Diferencias paloteo vs Movimiento: aviso rojo permanente con la lista y En
 
   // La tarjeta de la 06-P también es roja y el dock lo dice
   await expect(page.locator('#sis06pConciliacion')).toContainText('2 biológicos NO coinciden');
-  const colorTarjeta = await page.evaluate(() => getComputedStyle(document.getElementById('sis06pConciliacion')).borderTopColor);
-  expect(colorTarjeta).toBe('rgb(248, 113, 113)');
+  // Diseño en píldora: la tarjeta es plana y la gravedad (rojo) va en su icono
+  const colorIcono = await page.evaluate(() => getComputedStyle(document.querySelector('#sis06pConciliacion .material-symbols-rounded')).color);
+  expect(colorIcono).toBe('rgb(185, 28, 28)');
   await expect(page.locator('#dockEstadoDetalle')).toContainText('2 biológicos no coinciden');
 
   // Enviar no está apagado: se ve en rojo y al pulsarlo explica que NO se envió y en qué

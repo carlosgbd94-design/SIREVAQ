@@ -219,7 +219,8 @@ async function cargarYRenderizarUnidad() {
     mesNombre: MESES_NOMBRE[mes], anio, municipio: unidad.municipio, responsable: responsableSis || movimiento.responsable_elaboracion
   };
 
-  renderizarHojas({ bloques, biologicos, renglonesDb, anio, mes, datosHeader });
+  const ordenados = window.BiovacEngine.ordenarPorRecepcion(renglonesDb, await window.BiovacEngine.cargarFechasRecepcion(db, { unidadId }));
+  renderizarHojas({ bloques, biologicos, renglonesDb: ordenados, anio, mes, datosHeader });
 }
 
 async function cargarYRenderizarJurisdiccion() {
@@ -253,7 +254,7 @@ async function cargarYRenderizarJurisdiccion() {
     mesNombre: MESES_NOMBRE[mes], anio, municipio: jurisdiccion.nombre, responsable: ''
   };
 
-  renderizarHojas({ bloques, biologicos, renglonesDb, anio, mes, datosHeader });
+  renderizarHojas({ bloques, biologicos, renglonesDb: window.BiovacEngine.ordenarPorRecepcion(renglonesDb, await window.BiovacEngine.cargarFechasRecepcion(db)), anio, mes, datosHeader });
 }
 
 async function cargarYRenderizar() {

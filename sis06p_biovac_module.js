@@ -1955,7 +1955,8 @@
       municipio: unidadBiovac.nombre, responsable: responsableSis || movimiento.responsable_elaboracion || ''
     };
     await window.BiovacExportExcel.construirWorkbookDesdeDatos({
-      ws: wsMov, bloques: bloques || [], biologicos: biologicos || [], renglonesDb: renglonesDb || [],
+      ws: wsMov, bloques: bloques || [], biologicos: biologicos || [],
+      renglonesDb: window.BiovacEngine.ordenarPorRecepcion(renglonesDb, await window.BiovacEngine.cargarFechasRecepcion(estado.db, { unidadId: movimiento.unidad_id })),
       anio: movimiento.anio, mes: movimiento.mes, datosHeader
     });
 
@@ -3416,7 +3417,7 @@
     if (!esUnidadSesion() || !datosUnidadActiva()) return;
     const { captura, est, filas, difs, v } = estadoRuta();
     if (est !== 'BORRADOR') return;
-    const fila = (ok, titulo, falta, extra) => `<div style="display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-bottom:1px solid #eef2f7; text-align:left;">
+    const fila = (ok, titulo, falta, extra) => `<div class="${ok ? 'fila-lista' : 'fila-falta'}" style="display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-bottom:1px solid #eef2f7; text-align:left;">
       <span class="material-symbols-rounded" aria-hidden="true" style="flex:none; font-size:22px; color:${ok ? '#16a34a' : '#d97706'};">${ok ? 'check_circle' : 'pending'}</span>
       <div style="min-width:0;"><b style="font-size:13.5px; color:#0f172a;">${_esc(titulo)}</b>${ok ? '' : `<div style="font-size:12.5px; color:#475569; line-height:1.45; margin-top:2px;">${_esc(falta)}</div>`}${ok ? '' : (extra || '')}</div></div>`;
     const sinCuadrar = filas !== null && difs.length > 0;
@@ -3438,7 +3439,7 @@
     await mostrarModal({
       titulo: faltan ? 'Qué falta para enviar' : 'Todo listo para enviar',
       mensaje: faltan ? (faltan === 1 ? 'Solo te falta 1 cosa. Mientras tanto, el botón «Enviar» se queda apagado.' : `Te faltan ${faltan} cosas. Mientras tanto, el botón «Enviar» se queda apagado.`) : 'Pulsa «Enviar» en la barra de abajo.',
-      detalleHtml: `<div style="display:block; width:100%;">${items.map((i) => fila(i.ok, i.t, i.f, i.extra)).join('')}<div style="padding-top:10px;"><button type="button" class="tut-enlace" data-tutorial="enviar"><span class="material-symbols-rounded" aria-hidden="true">play_circle</span><span class="tut-txt">Ver cómo se envía (tutorial corto)</span></button></div></div>`,
+      detalleHtml: `<div style="display:block; width:100%;">${items.slice().sort((a, b) => Number(a.ok) - Number(b.ok)).map((i) => fila(i.ok, i.t, i.f, i.extra)).join('')}<div style="padding-top:10px;"><button type="button" class="tut-enlace" data-tutorial="enviar"><span class="material-symbols-rounded" aria-hidden="true">play_circle</span><span class="tut-txt">Ver cómo se envía (tutorial corto)</span></button></div></div>`,
       textoAceptar: 'Entendido', sinCancelar: true
     });
   }

@@ -267,11 +267,17 @@
             }
         }
 
-        setTimeout(() => {
+        function retirar() {
+            if (!toast.isConnected || toast.classList.contains('saliendo')) return;
+            const falta = toast._falta?.() || 0; // movil_gota.js: aún no cumple su tiempo en pantalla
+            if (falta > 0) return setTimeout(retirar, falta);
+            toast.classList.add('saliendo'); // movil_gota.js dibuja la salida y pide más tiempo
             toast.style.opacity = '0';
             toast.style.transform = 'translateY(-10px)';
-            setTimeout(() => toast.remove(), 300);
-        }, type === 'success' ? 3000 : 7000);
+            setTimeout(() => toast.remove(), Number(toast.dataset.salida) || 300);
+        }
+        toast._retirar = retirar;
+        setTimeout(retirar, type === 'success' ? 3000 : 7000);
     };
 
     // --- Expiration Utilities ---
@@ -331,6 +337,7 @@
                     }
                 }
             });
+            window.sirevaqAuth = supabaseClient.auth;   // recorrido.js: «ya lo vi» por usuario
             checkSession();
         } else {
             showToast("Error de conexión con base de datos. Reintente.", "error");
@@ -360,6 +367,7 @@
         
         initTheme();
         await fetchProfile();
+        window.SIREVAQ_PERFIL = currentProfile; // lo lee feedback_soporte.js
 
         // La barra de paneles depende solo del perfil: se arma antes de las demás cargas
         // para que no se vea primero la barra de captura por defecto y luego la correcta.
@@ -507,6 +515,8 @@
         }
 
         // Los hospitales no entran en la red de frío
+        const dockFrio = document.getElementById('dockItemFRIO');
+        if (dockFrio) dockFrio.dataset.disponible = String(dataProfile.rol || '').toUpperCase() === 'UNIDAD' && !['QTSSA001740', 'QTSSA002901'].includes(String(dataProfile.clues || '').trim().toUpperCase()) ? 'si' : 'no';
         document.getElementById('btnRedFrioMobile')?.classList.toggle('hidden', ['QTSSA001740', 'QTSSA002901'].includes(String(dataProfile.clues || '').trim().toUpperCase()));
 
         // BCG button mobile dynamic visibility (Unidad non-UMME/FAM only)
@@ -601,8 +611,8 @@
     };
 
     // Diagnóstico de la red de frío (red_frio.js): hoja a pantalla completa con captura, envío de revisión y exportación
-    window.openRedFrio = () => {
-        if (!window.RedFrio) { showToast('No se pudo cargar el diagnóstico de red de frío. Recarga la página.', 'error'); return; }
+    const prepararRedFrio = () => {
+        if (!window.RedFrio) { showToast('No se pudo cargar el diagnóstico de red de frío. Recarga la página.', 'error'); return false; }
         if (!window.__redFrioInit) {
             window.RedFrio.init({
                 getClient: () => supabaseClient,
@@ -614,6 +624,10 @@
             });
             window.__redFrioInit = true;
         }
+        return true;
+    };
+    window.openRedFrio = () => {
+        if (!prepararRedFrio()) return;
         document.getElementById('profileDropdown')?.classList.add('hidden');
         window.RedFrio.openModal();
     };
@@ -2699,6 +2713,13 @@
             return;
         }
 
+        // Red de frío: trae su propia barra de guardar/enviar, sin hub de captura
+        if (panelId === 'FRIO') {
+            document.getElementById('globalCommandHub')?.classList.remove('visible');
+            if (changed && prepararRedFrio()) window.RedFrio.mount(document.getElementById('frioRoot'));
+            return;
+        }
+
         // Validación de Influenza: panel propio, sin barra de guardado de captura ni candados de formularios
         if (panelId === 'INF' || panelId === 'INFC') {
             // La captura de Influenza usa el command hub (guardar + contador); la validación no lo necesita
@@ -2787,14 +2808,17 @@
         // es mayor que el visible (barra del navegador que se oculta al desplazar, zoom/escala del
         // emulador, teclado) los elementos "fixed" quedaban medio fuera de la pantalla y la barra
         // "caía" al hacer scroll. Con viewport normal los offsets valen 0.
+        // Solo con zoom o teclado: cuando la barra del navegador aparece o se oculta (56-120px), el
+        // navegador ya mueve los "fixed" y, al sumar el offset, la barra inferior brincaba hacia arriba.
         const root = document.documentElement;
         const anclarAlViewport = () => {
             const vv = window.visualViewport;
             if (!vv) return;
-            const left = Math.max(0, Math.round(vv.offsetLeft));
-            const top = Math.max(0, Math.round(vv.offsetTop));
-            const bottom = Math.max(0, Math.round(window.innerHeight - (vv.height + top)));
-            const right = Math.max(0, Math.round(window.innerWidth - (vv.width + left)));
+            const reducido = vv.scale > 1.01 || window.innerHeight - vv.height > 150;
+            const left = reducido ? Math.max(0, Math.round(vv.offsetLeft)) : 0;
+            const top = reducido ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+            const bottom = reducido ? Math.max(0, Math.round(window.innerHeight - (vv.height + top))) : 0;
+            const right = reducido ? Math.max(0, Math.round(window.innerWidth - (vv.width + left))) : 0;
             root.style.setProperty('--vv-top', top + 'px');
             root.style.setProperty('--vv-left', left + 'px');
             root.style.setProperty('--vv-right', right + 'px');

@@ -26,6 +26,12 @@
   'use strict';
 
   const MESES_ABREV = { 1: 'ENE', 2: 'FEB', 3: 'MAR', 4: 'ABR', 5: 'MAY', 6: 'JUN', 7: 'JUL', 8: 'AGO', 9: 'SEP', 10: 'OCT', 11: 'NOV', 12: 'DIC' };
+  // Lotes en el mismo orden que la pantalla: por fecha de recepción (ver biovac_engine.js).
+  async function porRecepcion(db, renglones, unidadId) {
+    const motor = typeof self !== 'undefined' ? self.BiovacEngine : null;
+    return motor ? motor.ordenarPorRecepcion(renglones, await motor.cargarFechasRecepcion(db, { unidadId })) : renglones;
+  }
+
   const MESES_NOMBRE = { 1: 'ENERO', 2: 'FEBRERO', 3: 'MARZO', 4: 'ABRIL', 5: 'MAYO', 6: 'JUNIO', 7: 'JULIO', 8: 'AGOSTO', 9: 'SEPTIEMBRE', 10: 'OCTUBRE', 11: 'NOVIEMBRE', 12: 'DICIEMBRE' };
 
   // Filas/columnas fijas del encabezado institucional (idénticas en Anverso
@@ -778,7 +784,7 @@
     };
 
     const detalleUnidades = await agregarNotasUnidades({ db, unidad, movimiento, renglonesDb: renglonesDb || [], biologicos });
-    await construirWorkbookDesdeDatos({ ws, bloques, biologicos, renglonesDb, anio: movimiento.anio, mes: movimiento.mes, datosHeader });
+    await construirWorkbookDesdeDatos({ ws, bloques, biologicos, renglonesDb: await porRecepcion(db, renglonesDb, movimiento.unidad_id), anio: movimiento.anio, mes: movimiento.mes, datosHeader });
 
     wb.eachSheet((hoja) => { if (hoja.name !== hojaOrigen) wb.removeWorksheet(hoja.id); });
     ws.name = `${MESES_ABREV[movimiento.mes]} ${unidad.nombre}`.slice(0, 31);
@@ -824,7 +830,7 @@
       anio, municipio: jurisdiccion.nombre || 'JURISDICCIÓN SANITARIA', responsable: responsable || ''
     };
 
-    await construirWorkbookDesdeDatos({ ws, bloques, biologicos, renglonesDb, anio, mes, datosHeader });
+    await construirWorkbookDesdeDatos({ ws, bloques, biologicos, renglonesDb: await porRecepcion(db, renglonesDb), anio, mes, datosHeader });
 
     wb.eachSheet((hoja) => { if (hoja.name !== hojaOrigen) wb.removeWorksheet(hoja.id); });
     ws.name = `${MESES_ABREV[mes]} Jurisdiccional`.slice(0, 31);

@@ -470,6 +470,20 @@ test('Requisiciones: la caducidad se teclea con máscara DD-MM-AA y no admite m�
   expect(errores).toEqual([]);
 });
 
+test('Requisiciones: si la consulta de lotes tarda, el foco no regresa a Lote cuando ya pasaste a otro campo', async ({ page }) => {
+  const errores = await preparar(page, { conReq: true });
+  await expect(page.locator('#contenidoRequisicion')).toBeVisible();
+  await page.evaluate(() => {
+    const original = window.lotesExistentesDe;
+    window.lotesExistentesDe = async (id) => { await new Promise((r) => setTimeout(r, 600)); const l = await original(id); window.__yaContesto = true; return l; };
+  });
+  await page.click('#chipsBio .chip-bio[data-bio="bio-srp"]');
+  await page.locator('#rapCad').focus();
+  await page.waitForFunction(() => window.__yaContesto);
+  await expect(page.locator('#rapCad')).toBeFocused();
+  expect(errores).toEqual([]);
+});
+
 test('Requisiciones: renombrar la entrega usa un diálogo propio y se puede cancelar', async ({ page }) => {
   const errores = await preparar(page, { conReq: true });
   await expect(page.locator('#barraEntregas')).toBeVisible();

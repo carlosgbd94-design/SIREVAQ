@@ -531,6 +531,9 @@
   }
 
   function paintReminders(list) {
+    // La isla de avisos de la cabecera (isla_muestra.js) lee de aquí las capacitaciones próximas.
+    window.SIREVAQ_CAPACITACIONES = list.map((r) => ({ id: r.id, tema: r.tema, fecha: r.fecha, cuando: countdown(r).text, horario: horario(r) }));
+    window.dispatchEvent(new CustomEvent('sirevaq:capacitaciones'));
     document.querySelectorAll('[data-cal-cap-badge]').forEach((b) => {
       b.textContent = list.length ? String(list.length) : '';
       b.style.display = list.length ? 'inline-flex' : 'none';

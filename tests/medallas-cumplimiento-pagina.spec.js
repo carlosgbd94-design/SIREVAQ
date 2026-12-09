@@ -34,6 +34,8 @@ async function prepararPagina(page, rol = 'UNIDAD') {
     document.getElementById('rightColumn').style.display = 'block';
     const lw = document.getElementById('loginWrapper'); if (lw) lw.style.display = 'none';
     document.body.style.minWidth = '900px';
+    // Como con sesión: el bloque de inicio visible, para que la cabecera muestre la píldora de cumplimiento.
+    for (const id of ['welcomeBlock', 'bCumplimiento', 'mainHeader']) { const n = document.getElementById(id); if (n) { n.classList.remove('hidden', 'hide'); n.style.display = ''; } }
   }, { filas, rol });
   return errores;
 }
@@ -41,6 +43,7 @@ async function prepararPagina(page, rol = 'UNIDAD') {
 test('UNIDAD: la tarjeta real pinta una chip por mes con su nivel, sin errores de consola', async ({ page }) => {
   const errores = await prepararPagina(page);
   await page.evaluate(() => refreshComplianceMedals(2026, 'TODOS'));
+  await page.click('#hmCum'); // la tarjeta de cumplimiento vive en la píldora de la cabecera
   const chips = page.locator('#bCumplimientoMedals > .chip-medal-icon');
   await expect(chips).toHaveCount(7);
 
@@ -78,6 +81,7 @@ test('UNIDAD: la tarjeta real pinta una chip por mes con su nivel, sin errores d
 test('MUNICIPAL: El Marqués se manda tal cual al RPC (la base lo normaliza)', async ({ page }) => {
   await prepararPagina(page, 'MUNICIPAL');
   await page.evaluate(() => refreshComplianceMedals(2026, 'TODOS'));
+  await page.click('#hmCum'); // la tarjeta de cumplimiento vive en la píldora de la cabecera
   await expect(page.locator('#bCumplimientoMedals > .chip-medal-icon').first()).toBeVisible();
   const llamada = await page.evaluate(() => window.__llamadas.find((l) => l.n === 'get_year_medal_inputs_rpc'));
   expect(llamada.a).toEqual({ p_anio: 2026, p_clues: null, p_municipio: 'El Marqués' });
@@ -86,6 +90,7 @@ test('MUNICIPAL: El Marqués se manda tal cual al RPC (la base lo normaliza)', a
 test('al pasar el cursor la chip crece (puntero real) y no hay animación permanente en las demás', async ({ page }) => {
   await prepararPagina(page);
   await page.evaluate(() => refreshComplianceMedals(2026, 'TODOS'));
+  await page.click('#hmCum'); // la tarjeta de cumplimiento vive en la píldora de la cabecera
   const chip = page.locator('#bCumplimientoMedals > .chip-medal-icon').nth(2);
   await chip.scrollIntoViewIfNeeded();
   await chip.hover();

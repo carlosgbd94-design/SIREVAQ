@@ -1,0 +1,159 @@
+/* Modo oscuro de las páginas aparte (Requisiciones, SINBA-SIS, Lotes): leen el mismo tema que la app (sirevaq-theme).
+   Se apoyan en las variables de cada página; lo que traía color fijo se iguala abajo. Negro puro de fondo, tarjetas apenas más claras. */
+html.dark { color-scheme: dark; --surface:#0e0e10; --surface-container:#000; --outline:#8b93a0; --outline-variant:rgba(255,255,255,.12);
+  --primary:#e2e8f0; --text:#f1f5f9; --muted:#94a3b8; --secondary:#38bdf8;
+  --error:#f87171; --error-bg:rgba(248,113,113,.14); --error-border:rgba(248,113,113,.4);
+  --success:#34d399; --success-text:#6ee7b7; --success-bg:rgba(16,185,129,.14);
+  --warning:#fbbf24; --warning-bg:rgba(251,191,36,.14); --warning-border:rgba(251,191,36,.4);
+  --canje:#a78bfa; --canje-bg:rgba(167,139,250,.14); --canje-border:rgba(167,139,250,.4);
+  --shadow-1:0 1px 3px rgba(0,0,0,.5); --shadow-2:0 4px 12px rgba(0,0,0,.55); }
+html.dark body { background:#000; color:#f1f5f9; }
+/* Botones y marcas que usaban el azul marino como fondo: pasan a celeste suave con texto claro */
+html.dark .btn-primary, html.dark .btn-pill, html.dark .btn-primario, html.dark .ruta-paso.actual .ruta-num,
+html.dark table.concentrado tfoot .valor-final { background:rgba(56,189,248,.22) !important; border-color:rgba(56,189,248,.5) !important; color:#e0f2fe !important; box-shadow:none !important; }
+html.dark .toast { background:#1f2937 !important; color:#f1f5f9 !important; border:1px solid rgba(255,255,255,.14); }
+/* Fondos claros fijos */
+html.dark [style*="background:#fff;"], html.dark [style*="background: #fff;"], html.dark [style*="background:#ffffff"], html.dark [style*="background: #ffffff"] { background:#0e0e10 !important; }
+html.dark [style*="background:#f8fafc"], html.dark [style*="background: #f8fafc"], html.dark [style*="background:#f1f5f9"], html.dark [style*="background: #f1f5f9"] { background:rgba(255,255,255,.05) !important; }
+html.dark [style*="background:#fef3c7"], html.dark [style*="background: #fef3c7"], html.dark [style*="background:#fffbeb"], html.dark [style*="background: #fffbeb"] { background:rgba(251,191,36,.14) !important; color:#fde68a !important; }
+html.dark [style*="background:#dcfce7"], html.dark [style*="background: #dcfce7"], html.dark [style*="background:#f0fdf4"], html.dark [style*="background: #f0fdf4"] { background:rgba(74,222,128,.14) !important; color:#86efac !important; }
+html.dark [style*="background:#e0f2fe"], html.dark [style*="background: #e0f2fe"], html.dark [style*="background:#eff6ff"], html.dark [style*="background: #eff6ff"], html.dark [style*="background:#f0f9ff"], html.dark [style*="background: #f0f9ff"] { background:rgba(56,189,248,.16) !important; color:#bae6fd !important; }
+html.dark [style*="background:#fee2e2"], html.dark [style*="background: #fee2e2"], html.dark [style*="background:#fef2f2"], html.dark [style*="background: #fef2f2"] { background:rgba(248,113,113,.14) !important; color:#fecaca !important; }
+html.dark [style*="background:#f5f3ff"], html.dark [style*="background: #f5f3ff"], html.dark [style*="background:#fdf4ff"], html.dark [style*="background: #fdf4ff"] { background:rgba(167,139,250,.16) !important; color:#ddd6fe !important; }
+html.dark [style*="background:#e2e8f0"], html.dark [style*="background: #e2e8f0"], html.dark [style*="background:#e5e7eb"], html.dark [style*="background: #e5e7eb"], html.dark [style*="background:#cbd5e1"], html.dark [style*="background: #cbd5e1"] { background:rgba(255,255,255,.14) !important; }
+/* Campos */
+html.dark input, html.dark select, html.dark textarea { background-color:rgba(255,255,255,.06); color:#f1f5f9; border-color:rgba(255,255,255,.16); }
+html.dark input::placeholder, html.dark textarea::placeholder { color:#64748b; }
+html.dark option { background:#1a1a1d; color:#f1f5f9; }
+html.dark table th { background:rgba(255,255,255,.05); color:#cbd5e1; }
+html.dark table td { border-color:rgba(255,255,255,.08); }
+/* Píldoras y botones de las páginas (le ganan a las reglas claras de pildoras_muestra.js) */
+html.dark:not(#_a):not(#_b) :is(.btn-outline, .dock-enviar, .fecha-recepcion, .chip-bio, .chip-filtro, .entrega-tab, .btn-sm.btn-outline) { background:rgba(255,255,255,.07) !important; color:#e2e8f0 !important; border-color:rgba(255,255,255,.16) !important; box-shadow:none !important; }
+html.dark:not(#_a):not(#_b) :is(.btn-pill, .btn-primary, .dock-guardar, .entrega-tab.activo, .chip-filtro.activo, .chip-bio.activo, .chip-bio.sel) { background:rgba(56,189,248,.22) !important; color:#e0f2fe !important; border-color:rgba(56,189,248,.5) !important; box-shadow:none !important; }
+html.dark:not(#_a):not(#_b) :is(.fecha-recepcion, .chip-bio, .btn-outline) * { color:inherit !important; }
+html.dark:not(#_a):not(#_b) .pill-presentacion { background:rgba(56,189,248,.16) !important; color:#bae6fd !important; border-color:rgba(56,189,248,.35) !important; }
+html.dark:not(#_a):not(#_b) .pill-presentacion.multidosis { background:rgba(167,139,250,.16) !important; color:#ddd6fe !important; border-color:rgba(167,139,250,.4) !important; }
+html.dark:not(#_a):not(#_b) .hoja-pildora { background:rgba(255,255,255,.07) !important; color:#cbd5e1 !important; }
+html.dark:not(#_a):not(#_b) .hoja-pildora.ok { background:rgba(74,222,128,.16) !important; color:#86efac !important; }
+html.dark:not(#_a):not(#_b) .chip-bio b { background:rgba(255,255,255,.14) !important; color:#f1f5f9 !important; }
+html.dark:not(#_a):not(#_b) .dock-sis { background:rgba(24,24,27,.72) !important; border-color:rgba(255,255,255,.14) !important; }
+html.dark:not(#_a):not(#_b) .dock-sis .dg-txt, html.dark:not(#_a):not(#_b) .dock-sis .dg-txt * { color:#e2e8f0 !important; }
+html.dark:not(#_a):not(#_b) .dock-sis .pe-tab { color:#cbd5e1 !important; }
+html.dark:not(#_a):not(#_b) .saldo-chip.completo { background:rgba(74,222,128,.16) !important; color:#86efac !important; border-color:rgba(74,222,128,.4) !important; }
+html.dark:not(#_a):not(#_b) :is(.hoja-largo, .hoja-nombre) { color:#e2e8f0 !important; }
+html.dark:not(#_a):not(#_b) :is(.hoja-largo, .hoja-nombre) * { color:inherit !important; }
+html.dark:not(#_a):not(#_b) #dockEstadoTitulo { color:#e2e8f0 !important; }
+/* SINBA-SIS (biovac_jurisdiccion) */
+html.dark:not(#_a):not(#_b) .que-sigue { background:rgba(56,189,248,.1) !important; border-color:rgba(56,189,248,.35) !important; }
+html.dark:not(#_a):not(#_b) .que-sigue :is(li, li.hecho, li.toca) { background:rgba(255,255,255,.05) !important; border-color:rgba(255,255,255,.1) !important; color:#e2e8f0 !important; }
+html.dark:not(#_a):not(#_b) .que-sigue :is(h2, h3, p, b, strong, span, small) { color:inherit; }
+html.dark:not(#_a):not(#_b) .qs-btn { background:rgba(56,189,248,.22) !important; color:#e0f2fe !important; border-color:rgba(56,189,248,.5) !important; }
+html.dark:not(#_a):not(#_b) .campo-periodo { background:rgba(56,189,248,.1) !important; border-color:rgba(56,189,248,.35) !important; }
+html.dark:not(#_a):not(#_b) .campo-periodo * { color:#cbd5e1; }
+html.dark:not(#_a):not(#_b) :is(.periodo-chip.reporta, .jur-muni-icono, .jur-estado.ok) { background:rgba(74,222,128,.16) !important; color:#86efac !important; border-color:rgba(74,222,128,.4) !important; }
+html.dark:not(#_a):not(#_b) :is(.btn-secundario, .btn-mini) { background:rgba(255,255,255,.07) !important; color:#e2e8f0 !important; border-color:rgba(255,255,255,.16) !important; }
+html.dark:not(#_a):not(#_b) #dockJTitulo { color:#e2e8f0 !important; }
+html.dark:not(#_a):not(#_b) .enlace-cruzado { color:#7dd3fc !important; }
+html.dark:not(#_a):not(#_b) :is(.aviso-prev, .jur-constancia, .jur-entregable, .pagina-titulo) { background:rgba(255,255,255,.05) !important; border-color:rgba(255,255,255,.12) !important; color:#e2e8f0 !important; }
+html.dark:not(#_a):not(#_b) :is(.jur-chip, .jur-chip-alertas) { background:rgba(255,255,255,.07) !important; color:#e2e8f0 !important; border-color:rgba(255,255,255,.16) !important; }
+html.dark:not(#_a):not(#_b) .jur-chip.activo { background:rgba(56,189,248,.22) !important; color:#e0f2fe !important; border-color:rgba(56,189,248,.5) !important; }
+html.dark:not(#_a):not(#_b) table tbody tr { background:transparent !important; }
+html.dark:not(#_a):not(#_b) table tbody tr:nth-child(even) { background:rgba(255,255,255,.03) !important; }
+html.dark:not(#_a):not(#_b) table tbody tr:hover { background:rgba(56,189,248,.08) !important; }
+html.dark:not(#_a):not(#_b) table.concentrado td, html.dark:not(#_a):not(#_b) table.concentrado th { color:#e2e8f0; }
+/* Zonas: botón principal y controles del mapa */
+html.dark:not(#_a):not(#_b) .btn.pri { background:rgba(56,189,248,.22) !important; color:#e0f2fe !important; border-color:rgba(56,189,248,.5) !important; }
+html.dark:not(#_a):not(#_b) .leaflet-bar a { background:#1a1a1d !important; color:#e2e8f0 !important; border-color:rgba(255,255,255,.14) !important; }
+html.dark:not(#_a):not(#_b) .leaflet-control-attribution { background:rgba(0,0,0,.6) !important; color:#94a3b8 !important; }
+html.dark:not(#_a):not(#_b) .leaflet-control-attribution a { color:#7dd3fc !important; }
+/* Requisiciones: pasos, píldoras y renglón del historial */
+html.dark:not(#_a):not(#_b) .st-circulo { background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.22); color:#cbd5e1; }
+html.dark:not(#_a):not(#_b) .st-nodo.iniciado .st-circulo { background:rgba(251,191,36,.2); border-color:rgba(251,191,36,.5); color:#fde68a; }
+html.dark:not(#_a):not(#_b) .st-nodo.hecho .st-circulo { background:#16a34a; border-color:#16a34a; color:#fff; }
+html.dark:not(#_a):not(#_b) .st-nodo.activo .st-circulo { background:rgba(56,189,248,.22); border-color:rgba(56,189,248,.6); color:#e0f2fe; }
+html.dark:not(#_a):not(#_b) .pill-ok { background:rgba(74,222,128,.16); color:#86efac; }
+html.dark:not(#_a):not(#_b) .pill-new { background:rgba(56,189,248,.16); color:#bae6fd; }
+html.dark:not(#_a):not(#_b) .pill-warn { background:rgba(251,191,36,.16); color:#fde68a; border-color:rgba(251,191,36,.4); }
+html.dark:not(#_a):not(#_b) .pill-err { background:rgba(248,113,113,.16); color:#fecaca; }
+html.dark:not(#_a):not(#_b) #tbodyExplorador td { background:transparent !important; }
+html.dark:not(#_a):not(#_b) #tbodyExplorador tr:is(.actual, .fila-actual, [aria-current]) td { background:rgba(56,189,248,.1) !important; }
+html.dark:not(#_a):not(#_b) #pagina .tarjeta strong { color:#e2e8f0; }
+/* SINBA-SIS: avisos con detalle, encabezados del concentrado y pendientes */
+html.dark:not(#_a):not(#_b) .jur-val-detalle > div { background:rgba(255,255,255,.05) !important; border-color:rgba(255,255,255,.1) !important; }
+html.dark:not(#_a):not(#_b) .jur-val-detalle :is(dt, dd) { color:#e2e8f0 !important; }
+html.dark:not(#_a):not(#_b) .jur-val-detalle dt { color:#94a3b8 !important; }
+html.dark:not(#_a):not(#_b) :is(table.concentrado, table.jur-drill) :is(thead, thead tr) { background:transparent !important; }
+html.dark:not(#_a):not(#_b) :is(table.concentrado, table.jur-drill) thead th { background-color:rgba(255,255,255,.04) !important; border-color:rgba(255,255,255,.08) !important; color:#cbd5e1; }
+html.dark:not(#_a):not(#_b) :is(table.concentrado, table.jur-drill) thead th:is(.c-ant) { color:#7dd3fc; }
+html.dark:not(#_a):not(#_b) :is(table.concentrado, table.jur-drill) thead th:is(.c-rec) { color:#6ee7b7; }
+html.dark:not(#_a):not(#_b) :is(table.concentrado, table.jur-drill) thead th:is(.c-apl) { color:#fcd34d; }
+html.dark:not(#_a):not(#_b) :is(table.concentrado, table.jur-drill) thead th:is(.c-des) { color:#fca5a5; }
+html.dark:not(#_a):not(#_b) :is(table.concentrado, table.jur-drill) tfoot tr, html.dark:not(#_a):not(#_b) :is(table.concentrado, table.jur-drill) tr.total { background:rgba(255,255,255,.05) !important; }
+html.dark:not(#_a):not(#_b) .jur-sis-pendiente { background:rgba(251,191,36,.18); color:#fde68a; }
+html.dark:not(#_a):not(#_b) .aviso-prev-mas { color:#7dd3fc; }
+
+/* ===== SINBA-SIS de la unidad (biovac.html): bloques con fondo claro en línea ===== */
+html.dark :is(#sis06pBannerVentana, #sis06pConciliacion) { background: #131315 !important; border-color: rgba(255,255,255,.12) !important; color: #e2e8f0 !important; }
+html.dark :is(#sis06pBannerVentana, #sis06pConciliacion) * { border-color: rgba(255,255,255,.12); }
+html.dark [style*="background: #fff"], html.dark [style*="background:#fff"], html.dark [style*="background: white"], html.dark [style*="background-color: #fff"] { background: #131315 !important; color: #e2e8f0; }
+html.dark .estado-badge { background: rgba(255,255,255,.1) !important; color: #e2e8f0 !important; border-color: rgba(255,255,255,.16) !important; }
+html.dark .tut-enlace { background: rgba(56,189,248,.16) !important; color: #bae6fd !important; }
+html.dark .campo-periodo-icono { background: rgba(56,189,248,.2) !important; color: #bae6fd !important; }
+html.dark .total-final, html.dark td.final b, html.dark .tabla-lote .fin-total { background: rgba(56,189,248,.2) !important; color: #e0f2fe !important; }
+html.dark #sisAlertaDiferencias, html.dark #sisAlertaDiferencias.preliminar { background: rgba(255,255,255,.05) !important; border-color: rgba(255,255,255,.14) !important; color: #e2e8f0 !important; box-shadow: none !important; }
+html.dark #sisAlertaDiferencias:not(.preliminar) { background: rgba(248,113,113,.1) !important; border-color: rgba(248,113,113,.4) !important; }
+html.dark #sisAlertaDiferencias .sis-dif-cab b, html.dark #sisAlertaDiferencias.preliminar .sis-dif-cab b { color: #f1f5f9 !important; }
+html.dark #sisAlertaDiferencias .sis-dif-chip { background: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.16) !important; color: #e2e8f0 !important; }
+html.dark #sisAlertaDiferencias .sis-dif-chip em { color: #7dd3fc !important; }
+
+/* ===== SINBA-SIS unidad: Movimiento de biológico (tabla, avisos, banners) ===== */
+html.dark .banner-mov, html.dark .banner-mov.cerrado, html.dark .banner-mov.info { background: rgba(255,255,255,.05) !important; border-color: rgba(255,255,255,.14) !important; color: #e2e8f0 !important; }
+html.dark .banner-mov.correccion { background: rgba(251,191,36,.1) !important; border-color: rgba(251,191,36,.4) !important; color: #fde68a !important; }
+html.dark .aviso-caducidad.vencido { background: rgba(248,113,113,.1) !important; border-color: rgba(248,113,113,.4) !important; color: #fecaca !important; }
+html.dark .aviso-caducidad.proximo { background: rgba(251,191,36,.1) !important; border-color: rgba(251,191,36,.4) !important; color: #fde68a !important; }
+html.dark .aviso-caducidad small, html.dark .aviso-caducidad.proximo small, html.dark .aviso-caducidad.vencido small { color: #cbd5e1 !important; }
+html.dark .aviso-caducidad li, html.dark .aviso-caducidad span:not(.material-symbols-rounded) { color: inherit; }
+html.dark .aviso-caducidad .material-symbols-rounded, html.dark .banner-mov .material-symbols-rounded { background: rgba(255,255,255,.08) !important; }
+html.dark table.renglones { background: transparent !important; }
+html.dark table.renglones thead th { background: rgba(255,255,255,.05) !important; color: #cbd5e1 !important; }
+html.dark table.renglones thead th.c-ant { color: #7dd3fc !important; background: rgba(14,165,233,.12) !important; }
+html.dark table.renglones thead th.c-rec { color: #6ee7b7 !important; background: rgba(16,185,129,.12) !important; }
+html.dark table.renglones thead th.c-apl { color: #fcd34d !important; background: rgba(245,158,11,.12) !important; }
+html.dark table.renglones thead th.c-des { color: #fca5a5 !important; background: rgba(239,68,68,.12) !important; }
+html.dark table.renglones thead th.c-fin, html.dark table.renglones thead th:last-of-type { color: #e2e8f0; }
+html.dark table.renglones tbody td { background-color: transparent; color: #e2e8f0; border-color: rgba(255,255,255,.08) !important; }
+html.dark table.renglones tbody td.c-ant, html.dark table.renglones tbody td.col-anterior { background-color: rgba(14,165,233,.1) !important; }
+html.dark table.renglones tbody td.c-rec, html.dark table.renglones tbody td.col-mov.c-rec { background-color: rgba(16,185,129,.1) !important; }
+html.dark table.renglones tbody td.c-apl { background-color: rgba(245,158,11,.08) !important; }
+html.dark table.renglones tbody td.c-des { background-color: rgba(239,68,68,.08) !important; }
+html.dark table.renglones td.c-ant .ant-valor { color: #7dd3fc !important; }
+html.dark table.renglones tr:nth-child(even) td { background-color: transparent; }
+html.dark table.renglones tfoot td, html.dark table.renglones tfoot tr { background: rgba(255,255,255,.04) !important; color: #e2e8f0 !important; }
+html.dark table.renglones tfoot .valor-final, html.dark .valor-final { background: rgba(56,189,248,.22) !important; color: #e0f2fe !important; }
+html.dark table.renglones input:not([type=checkbox]) { background: rgba(255,255,255,.07) !important; color: #f1f5f9 !important; border-color: rgba(255,255,255,.16) !important; }
+html.dark table.renglones td.c-ant input.ant-input { background: rgba(14,165,233,.2) !important; }
+html.dark .feedback-btn-submit { filter: saturate(.8) brightness(.9); }
+html.dark table.renglones thead tr, html.dark table.renglones tbody tr, html.dark table.renglones tfoot tr { background: transparent !important; }
+html.dark table.renglones thead th.c-ant { background-image: none !important; }
+html.dark table.renglones tbody tr.fila-arf, html.dark table.renglones tbody tr[class*="arf"] td { background-color: rgba(248,113,113,.07) !important; }
+html.dark table.renglones tfoot tr { background: rgba(255,255,255,.04) !important; }
+html.dark #sisAlertaDiferencias :is(b, strong, span, p, small, div):not(.material-symbols-rounded):not(em) { color: #e2e8f0 !important; }
+html.dark .detalle-kpi { background: rgba(255,255,255,.05) !important; border: 1px solid rgba(255,255,255,.08); }
+html.dark .detalle-kpi .v { color: #f1f5f9 !important; }
+html.dark .inf-cta { background: rgba(194,103,80,.12) !important; border-color: rgba(194,103,80,.4) !important; }
+html.dark .inf-cta-txt b { color: #fed7aa !important; }
+html.dark .inf-cta-txt span { color: #fdba74 !important; }
+html.dark .inf-cta.bloqueada { background: rgba(255,255,255,.05) !important; }
+html.dark .inf-cta.bloqueada .inf-cta-txt :is(b, span) { color: #cbd5e1 !important; }
+html.dark .inf-cta-btn:not(:disabled) { background: rgba(251,146,60,.2) !important; color: #fed7aa !important; border: 1px solid rgba(251,146,60,.45) !important; box-shadow: none !important; }
+html.dark .inf-cta-btn:disabled { background: rgba(255,255,255,.06) !important; color: #64748b !important; }
+html.dark details.ceh-acc > summary { background: rgba(255,255,255,.05) !important; color: #e2e8f0 !important; }
+html.dark details.ceh-acc > summary > span:not(.ceh-chev) { color: #cbd5e1 !important; }
+html.dark details.ceh-acc > summary * { color: inherit; }
+html.dark details.ceh-acc > summary [class*="chip"], html.dark details.ceh-acc > summary .ceh-estado { background: rgba(56,189,248,.18) !important; color: #bae6fd !important; }
+
+/* Requisiciones: renglón/columna resaltados sin blanco */
+html.dark table.matriz tbody tr.resalte th, html.dark table.matriz tbody tr.resalte td, html.dark table.matriz thead th.resalte { background: rgba(56,189,248,.16) !important; }
+/* Columna fija de la matriz: opaca (translúcida dejaba ver blanco al desplazar) */
+html.dark table.matriz tbody th.col-fija:not(#_a):not(#_b) { background: #151518 !important; }
+html.dark table.matriz thead th.col-fija:not(#_a):not(#_b) { background: #1b1b1f !important; }

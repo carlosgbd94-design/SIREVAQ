@@ -31,6 +31,10 @@ module.exports = defineConfig({
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: 'http://localhost:3005',
 
+    /* El recorrido del diseño nuevo no se abre solo encima de las pantallas que se prueban
+       (tests/recorrido.spec.js lo cubre aparte, en su propia página). */
+    storageState: { cookies: [], origins: [{ origin: 'http://localhost:3005', localStorage: [{ name: 'sirevaq_sin_recorrido', value: '1' }] }] },
+
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
   },

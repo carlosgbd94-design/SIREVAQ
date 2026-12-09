@@ -157,9 +157,9 @@ function initRDADashboard() {
                 left: 0 !important;
                 z-index: 12 !important;
                 background-color: var(--md-sys-color-surface) !important;
-                width: 130px !important;
-                min-width: 130px !important;
-                max-width: 130px !important;
+                width: 9% !important;
+                min-width: 96px !important;
+                max-width: none !important;
                 box-shadow: 1px 0 0 var(--md-sys-color-surface-variant) !important;
                 color: var(--md-sys-color-on-surface) !important;
                 box-sizing: border-box !important;
@@ -167,21 +167,21 @@ function initRDADashboard() {
             #rdaDetailTable th:nth-child(2),
             #rdaDetailTable td:nth-child(2) {
                 position: sticky !important;
-                left: 130px !important;
+                left: max(9%, 96px) !important;
                 z-index: 12 !important;
                 background-color: var(--md-sys-color-surface) !important;
-                width: 220px !important;
-                min-width: 220px !important;
-                max-width: 220px !important;
+                width: 17% !important;
+                min-width: 150px !important;
+                max-width: none !important;
                 box-shadow: 2px 0 5px rgba(15, 23, 42, 0.04) !important;
                 color: var(--md-sys-color-on-surface) !important;
                 box-sizing: border-box !important;
             }
             #rdaDetailTable th:nth-child(3),
             #rdaDetailTable td:nth-child(3) {
-                width: 150px !important;
-                min-width: 150px !important;
-                max-width: 150px !important;
+                width: 12% !important;
+                min-width: 110px !important;
+                max-width: none !important;
                 box-sizing: border-box !important;
             }
             #rdaDetailTable th:nth-child(1),
@@ -1324,6 +1324,13 @@ function renderDoughnut(agg, esquema) {
     }
     if (!_rdaCharts.d) {
         _rdaCharts.d = echarts.init(ctx);
+        // Si el contenedor cambia de tamaño después (panel que se muestra, tarjeta que crece), el gráfico se ajusta solo
+        try {
+            if (window.ResizeObserver) {
+                let _t = 0;
+                new ResizeObserver(() => { cancelAnimationFrame(_t); _t = requestAnimationFrame(() => { try { _rdaCharts.d && _rdaCharts.d.resize(); } catch (e) { /* sin gráfico */ } }); }).observe(ctx);
+            }
+        } catch (e) { /* sin observador */ }
     }
     
     let eData = [];
@@ -1447,7 +1454,7 @@ function renderBarChart(fUnits, muniFilter, esquema) {
                             Math.round(factorM1), Math.round(factorUno),
                             Math.round(factorUno), Math.round(factorCuatro)
                         ],
-                        backgroundColor: '#0f172a',
+                        backgroundColor: (document.documentElement.classList.contains('dark') ? '#64748b' : '#cbd5e1'),
                         borderRadius: 4,
                         barPercentage: 0.7,
                         categoryPercentage: 0.8,
@@ -1501,7 +1508,7 @@ function renderBarChart(fUnits, muniFilter, esquema) {
                         type: 'bar',
                         label: 'Meta al corte',
                         data: [Math.round(factorM1), Math.round(factorUno), Math.round(factorCuatro)],
-                        backgroundColor: '#0f172a',
+                        backgroundColor: (document.documentElement.classList.contains('dark') ? '#64748b' : '#cbd5e1'),
                         borderRadius: 4,
                         barPercentage: 0.7,
                         categoryPercentage: 0.8,
@@ -1792,7 +1799,7 @@ function renderBarChart(fUnits, muniFilter, esquema) {
 
                     tDatasets = [
                         { type: 'bar', label: 'Aplicadas (equiv.)', data: appData, backgroundColor: '#5eead4', borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8, yAxisID: 'y', order: 1 },
-                        { type: 'bar', label: 'Meta al corte', data: metaData, backgroundColor: '#0f172a', borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8, yAxisID: 'y', order: 1 },
+                        { type: 'bar', label: 'Meta al corte', data: metaData, backgroundColor: (document.documentElement.classList.contains('dark') ? '#64748b' : '#cbd5e1'), borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8, yAxisID: 'y', order: 1 },
                         { type: 'line', label: 'Avance', data: avanceData, borderColor: '#3b82f6', borderWidth: 4, tension: 0.4, fill: false, pointBackgroundColor: '#ffffff', pointBorderColor: '#3b82f6', pointBorderWidth: 2, pointRadius: 6, pointHoverRadius: 8, yAxisID: 'y1', order: 0 }
                     ];
                 } else {
@@ -1826,7 +1833,7 @@ function renderBarChart(fUnits, muniFilter, esquema) {
 
                     tDatasets = [
                         { type: 'bar', label: 'Aplicadas (equiv.)', data: appData, backgroundColor: '#5eead4', borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8, yAxisID: 'y', order: 1 },
-                        { type: 'bar', label: 'Meta al corte', data: metaData, backgroundColor: '#0f172a', borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8, yAxisID: 'y', order: 1 },
+                        { type: 'bar', label: 'Meta al corte', data: metaData, backgroundColor: (document.documentElement.classList.contains('dark') ? '#64748b' : '#cbd5e1'), borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8, yAxisID: 'y', order: 1 },
                         { type: 'line', label: 'Avance', data: avanceData, borderColor: '#3b82f6', borderWidth: 4, tension: 0.4, fill: false, pointBackgroundColor: '#ffffff', pointBorderColor: '#3b82f6', pointBorderWidth: 2, pointRadius: 6, pointHoverRadius: 8, yAxisID: 'y1', order: 0 }
                     ];
                 }
@@ -1895,7 +1902,7 @@ function renderBarChart(fUnits, muniFilter, esquema) {
                 tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(15, 23, 42, 0.9)', textStyle: { color: '#fff', fontFamily: 'Inter, sans-serif' }, borderWidth: 0, borderRadius: 12 },
                 legend: { bottom: 0, icon: 'circle', textStyle: { fontFamily: 'Inter, sans-serif', color: '#64748b', fontWeight: 'bold' } },
                 grid: { left: '2%', right: '2%', bottom: '15%', top: '15%', containLabel: true },
-                xAxis: { type: 'category', data: tLabels, axisLabel: { color: '#0f172a', fontWeight: 'bold', fontFamily: 'Inter, sans-serif' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+                xAxis: { type: 'category', data: tLabels, axisLabel: { color: (document.documentElement.classList.contains('dark') ? '#e2e8f0' : '#0f172a'), fontWeight: 'bold', fontFamily: 'Inter, sans-serif' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
                 yAxis: [
                     { type: 'value', axisLabel: { color: '#64748b', fontFamily: 'Inter, sans-serif' }, splitLine: { lineStyle: { type: 'dashed', color: '#f1f5f9' } } },
                     { type: 'value', axisLabel: { color: '#64748b', formatter: '{value}%', fontFamily: 'Inter, sans-serif' }, splitLine: { show: false } }
@@ -1914,7 +1921,15 @@ function renderBarChart(fUnits, muniFilter, esquema) {
         setTimeout(() => renderBarChart(fUnits, muniFilter, esquema), 500);
         return;
     }
-    if (!_rdaCharts.b) _rdaCharts.b = echarts.init(ctx);
+    if (!_rdaCharts.b) {
+        _rdaCharts.b = echarts.init(ctx);
+        try {
+            if (window.ResizeObserver) {
+                let _t = 0;
+                new ResizeObserver(() => { cancelAnimationFrame(_t); _t = requestAnimationFrame(() => { try { _rdaCharts.b && _rdaCharts.b.resize(); } catch (e) { /* sin gráfico */ } }); }).observe(ctx);
+            }
+        } catch (e) { /* sin observador */ }
+    }
 
     let eSeries = finalDatasets.map(ds => {
         let series = { name: ds.label, type: ds.type || 'bar', data: ds.data };
@@ -1945,7 +1960,7 @@ function renderBarChart(fUnits, muniFilter, esquema) {
         legend: { bottom: 0, icon: 'circle', show: isSingleUnit || isHorizontal, textStyle: { fontFamily: 'Inter, sans-serif', color: '#64748b', fontWeight: 'bold' } },
         grid: { left: '2%', right: isHorizontal ? '6%' : '2%', bottom: isHorizontal ? '22%' : '15%', top: '15%', containLabel: true },
         xAxis: isHorizontal ? { type: 'value', name: esquema === 'basico' ? 'Avance de la meta (%)' : '', nameLocation: 'middle', nameGap: 28, nameTextStyle: { color: '#64748b', fontWeight: 'bold', fontFamily: 'Inter, sans-serif' }, splitLine: { lineStyle: { type: 'dashed', color: '#f1f5f9' } }, axisLabel: { fontFamily: 'Inter, sans-serif', formatter: esquema === 'basico' ? '{value}%' : '{value}' } } : { type: 'category', data: labels, axisLabel: { color: '#0f172a', fontWeight: 'bold', fontFamily: 'Inter, sans-serif' }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
-        yAxis: isHorizontal ? { type: 'category', data: labels, axisLabel: { color: '#0f172a', fontWeight: 'bold', fontFamily: 'Inter, sans-serif' }, inverse: true, axisLine: { lineStyle: { color: '#e2e8f0' } } } : [
+        yAxis: isHorizontal ? { type: 'category', data: labels, axisLabel: { color: (document.documentElement.classList.contains('dark') ? '#e2e8f0' : '#0f172a'), fontWeight: 'bold', fontFamily: 'Inter, sans-serif' }, inverse: true, axisLine: { lineStyle: { color: '#e2e8f0' } } } : [
             { type: 'value', axisLabel: { color: '#64748b', fontFamily: 'Inter, sans-serif' }, splitLine: { lineStyle: { type: 'dashed', color: '#f1f5f9' } } },
             { type: 'value', axisLabel: { color: '#64748b', formatter: '{value}%', fontFamily: 'Inter, sans-serif' }, splitLine: { show: false } }
         ],
@@ -2059,15 +2074,14 @@ function renderTable(fUnits, esquema, agg) {
     const showFaltan = showMeta && !vistaBio;
     // Proporciones fijas de columnas
     const numV = vCols.length;
+    // Anchos en porcentaje: la tabla ocupa todo el ancho disponible y solo hay scroll horizontal en pantallas angostas
+    const _w = [9, 17, 12];
+    const _pesos = [...vCols.map(() => 1), ...(showFaltan ? [1] : []), ...(showMeta ? [1.3] : []), 1.55];
+    const _suma = _pesos.reduce((a, b) => a + b, 0), _resto = 98 - _w.reduce((a, b) => a + b, 0);
+    const _anchos = [..._w, ..._pesos.map((p) => +(p * _resto / _suma).toFixed(2))];
     const colGroupHTML = `
         <colgroup>
-            <col style="width: 130px;">
-            <col style="width: 220px;">
-            <col style="width: 150px;">
-            ${vCols.map(() => `<col style="width: ${showFaltan ? 94 : 110}px;">`).join('')}
-            ${showFaltan ? `<col style="width: 94px;">` : ''}
-            ${showMeta ? `<col style="width: ${showFaltan ? 108 : 130}px;">` : ''}
-            <col style="width: ${showFaltan ? 118 : 140}px;">
+            ${_anchos.map((a) => `<col style="width: ${a}%;">`).join('')}
         </colgroup>
     `;
 
@@ -3327,6 +3341,9 @@ const _convertCanvasesToImages = (contentEl, clonedDoc) => {
 // Wrapper para el camino de html2canvas (respaldo): recibe el documento clonado completo,
 // tal como lo entrega su onclone, y conserva exactamente el comportamiento original.
 const _prepareClonedDocForHDImage = (clonedDoc, contentEl) => {
+    // La imagen siempre sale con el aspecto claro: en pantalla las tarjetas pueden estar en modo oscuro.
+    clonedDoc.documentElement.classList.remove('dark');
+    if (clonedDoc.body) clonedDoc.body.classList.remove('dark');
     const clonedContent = clonedDoc.getElementById('rdaDashboardContent');
     if (clonedContent) {
         _applyExportFixesToRoot(clonedContent);
@@ -4411,7 +4428,7 @@ window.switchSisMappingYear = async function(anio) {
         if (bAnio === _currentSisMappingYear) {
             btn.style.cssText = 'background-color: #0f172a !important; color: #ffffff !important; border: 1px solid #0f172a !important;';
         } else {
-            btn.style.cssText = 'background-color: #e2e8f0 !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important;';
+            btn.style.cssText = 'background-color: var(--ad-chip, #e2e8f0) !important; color: var(--ad-chip-ink, #0f172a) !important; border: 1px solid var(--ad-chip-line, #cbd5e1) !important;';
         }
     });
 
@@ -4558,7 +4575,7 @@ window.addNewSisMappingYear = function() {
             newBtn.type = 'button';
             newBtn.dataset.anio = newYear;
             newBtn.onclick = () => window.switchSisMappingYear(newYear);
-            newBtn.style.cssText = 'background-color: #e2e8f0 !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important;';
+            newBtn.style.cssText = 'background-color: var(--ad-chip, #e2e8f0) !important; color: var(--ad-chip-ink, #0f172a) !important; border: 1px solid var(--ad-chip-line, #cbd5e1) !important;';
             newBtn.textContent = newYear;
             tabsContainer.insertBefore(newBtn, addBtn);
         }
@@ -4652,118 +4669,6 @@ window.saveSisMappingUi = async function() {
 // ==============================================================================
 let _importedCatalogKeys = []; // [{ key: 'VAC69', desc: 'Hexavalente 3a Dosis' }]
 
-window.handleImportFederalKeyCatalog = async function(files) {
-    if (!files || !files.length) return;
-    const file = files[0];
-    
-    if (typeof showProgressOverlay === 'function') {
-        showProgressOverlay(`Analizando catálogo federal ${file.name}...`, "Catálogo SIS", "CARGA DE ARCHIVO");
-    } else if (typeof showOverlay === 'function') {
-        showOverlay(`Analizando catálogo federal ${file.name}...`, "Catálogo SIS");
-    }
-    try {
-        let rows = [];
-        if (file.name.endsWith('.csv')) {
-            const text = await file.text();
-            const wb = XLSX.read(text, { type: 'string' });
-            rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
-        } else {
-            const buf = await file.arrayBuffer();
-            const wb = XLSX.read(buf, { type: 'array' });
-            const sheetName = wb.SheetNames.find(s => s.toUpperCase().includes('SIS')) || wb.SheetNames[0];
-            rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1 });
-        }
-
-        let keysMap = new Map();
-        let currentSectionHeader = '';
-
-        rows.forEach((row) => {
-            if (!Array.isArray(row)) return;
-
-            // Detectar encabezados de biológico en la primera columna (ej: "119 BCG", "121 Hepatitis B", "275 Hexavalente acelular", "125 Neumocócica Conjugada", "132 T d")
-            const firstCell = String(row[0] || '').trim();
-            if (/^\d{3}\s+/.test(firstCell) || /BCG|Hepatitis|Hexavalente|DPT|Rotavirus|Neumoc[oó]cica|Triple|Tdpa|Td|Varicela|COVID|Influenza/i.test(firstCell)) {
-                currentSectionHeader = firstCell.replace(/\r?\n|\r/g, ' ');
-            }
-
-            row.forEach((cell, cIdx) => {
-                const cellStr = String(cell || '').trim();
-                const match = cellStr.match(/\b([A-Z]{3}\d{2,3}|BIO\d{2})\b/g);
-                if (match) {
-                    match.forEach(k => {
-                        const cleanKey = k.toUpperCase();
-                        let desc = currentSectionHeader;
-
-                        if (cIdx > 0 && row[cIdx - 1]) {
-                            const prev = String(row[cIdx - 1]).trim();
-                            if (prev && prev !== cleanKey) desc = `${currentSectionHeader} - ${prev}`;
-                        }
-
-                        if (!keysMap.has(cleanKey)) {
-                            keysMap.set(cleanKey, desc || 'Clave oficial extraída del catálogo federal');
-                        }
-                    });
-                }
-            });
-        });
-
-        _importedCatalogKeys = Array.from(keysMap.entries()).map(([key, desc]) => ({ key, desc }));
-
-        // AUTO-MAPEO INTELIGENTE: Asociar automáticamente claves a Biológicos Madre según texto detectado
-        Object.keys(BIO_FAMILY_MAP).forEach(famKey => {
-            if (!_bioMotherKeys[famKey]) _bioMotherKeys[famKey] = [];
-        });
-
-        _importedCatalogKeys.forEach(item => {
-            const dUpper = item.desc.toUpperCase();
-            let targetFam = null;
-
-            if (_currentSisMappingYear === 2025 && (item.key.startsWith('VCC') || item.key === 'VS001')) {
-                return; // Ignorar claves exclusivas de 2026 en el año 2025
-            }
-            if (dUpper.includes('BCG') || item.key.startsWith('VBC')) targetFam = 'BCG';
-            else if (dUpper.includes('HEXAVALENTE') || item.key.startsWith('VHX')) targetFam = 'HEXAVALENTE';
-            else if (dUpper.includes('ROTAVIRUS') || item.key.startsWith('VRV')) targetFam = 'ROTAVIRUS';
-            else if (dUpper.includes('HEPATITIS B') || item.key.startsWith('VHB')) targetFam = 'HEPATITIS_B';
-            else if (dUpper.includes('23') || dUpper.includes('POLISACARIDA') || item.key.startsWith('VNP')) targetFam = 'NEUMO_ADULTOS';
-            else if (dUpper.includes('NEUMOC') || item.key.startsWith('VNC') || item.key.startsWith('VCC')) targetFam = 'NEUMO_CONJ';
-            else if (dUpper.includes('TRIPLE') || dUpper.includes('SRP') || item.key.startsWith('VTV')) targetFam = 'SRP';
-            else if (dUpper.includes('DOBLE') || dUpper.includes('SR') || item.key.startsWith('VDV')) targetFam = 'SR';
-            else if (dUpper.includes('DPT') || item.key.startsWith('VDP') || item.key.startsWith('VPD')) targetFam = 'DPT';
-            else if (dUpper.includes('TDPA')) targetFam = 'TDPA';
-            else if (dUpper.includes('T D') || dUpper.includes('TD') || item.key.startsWith('VTD') || item.key.startsWith('VTT')) targetFam = 'TD';
-            else if (dUpper.includes('VPH') || item.key.startsWith('VPH')) targetFam = 'VPH';
-            else if (dUpper.includes('VARICELA') || item.key.startsWith('VAR')) targetFam = 'VARICELA';
-            else if (dUpper.includes('HEPATITIS A') || item.key.startsWith('VHA')) targetFam = 'HEPATITIS_A';
-            else if (dUpper.includes('INFLUENZA') || item.key.startsWith('BIE')) targetFam = 'INFLUENZA';
-            else if (dUpper.includes('COVID') || item.key.startsWith('VCV')) targetFam = 'COVID';
-            else if (dUpper.includes('VSR') || item.key.startsWith('VS')) targetFam = 'VSR';
-
-            if (targetFam && _bioMotherKeys[targetFam] && !_bioMotherKeys[targetFam].includes(item.key)) {
-                _bioMotherKeys[targetFam].push(item.key);
-            }
-        });
-        if (typeof hideOverlay === 'function') hideOverlay();
-
-        if (_importedCatalogKeys.length === 0) {
-            if (typeof showToast === 'function') showToast("No se detectaron claves SIS válidas en la plantilla.", false, 'bad');
-            return;
-        }
-
-        if (typeof showToast === 'function') {
-            showToast(`¡Se extrajeron ${_importedCatalogKeys.length} claves del catálogo federal!`, true, 'good');
-        }
-
-        // Abrir Modal de Drag & Drop Visual
-        window.openDragDropMapperModal();
-
-    } catch (err) {
-        console.error("Error al importar catálogo:", err);
-        if (typeof hideOverlay === 'function') hideOverlay();
-        if (typeof showToast === 'function') showToast("Error procesando archivo: " + err.message, false, 'bad');
-    }
-};
-
 // Estructura oficial de Biológicos Madre ordenada según el Catálogo Federal (CE-H) 2026
 const BIO_FAMILY_MAP = {
     BCG: { label: "119 BCG", doses: ["BCG"] },
@@ -4785,6 +4690,7 @@ const BIO_FAMILY_MAP = {
     COVID: { label: "344 COVID-19", doses: ["COVID"] },
     VSR: { label: "355 VSR", doses: ["EMB_VSR"] }
 };
+window.SIS_BIO_FAMILY_MAP = BIO_FAMILY_MAP; // lo usa sis_anio_nuevo.js
 
 let _currentDragDropStep = 1; // 1 = Biológico Madre, 2 = Dosis / Esquema
 // _bioMotherKeys ya está declarado al inicio del módulo
@@ -4862,12 +4768,12 @@ window.switchDragDropStep = function(step) {
 
     if (step === 1) {
         if (btn1) btn1.style.cssText = 'background-color: #0f172a !important; color: #ffffff !important; font-weight: 900;';
-        if (btn2) btn2.style.cssText = 'background-color: #e2e8f0 !important; color: #334155 !important; font-weight: 700;';
+        if (btn2) btn2.style.cssText = 'background-color: var(--ad-chip, #e2e8f0) !important; color: var(--ad-chip-ink2, #334155) !important; font-weight: 700;';
         if (hint) hint.textContent = 'Paso 1: Asigna claves del catálogo federal al Biológico Madre (ej: Hexavalente, Neumococo).';
         if (title) title.textContent = 'Catálogo de Biológicos Madre (Nivel 1)';
         window.renderStep1Targets();
     } else {
-        if (btn1) btn1.style.cssText = 'background-color: #e2e8f0 !important; color: #334155 !important; font-weight: 700;';
+        if (btn1) btn1.style.cssText = 'background-color: var(--ad-chip, #e2e8f0) !important; color: var(--ad-chip-ink2, #334155) !important; font-weight: 700;';
         if (btn2) btn2.style.cssText = 'background-color: #0f172a !important; color: #ffffff !important; font-weight: 900;';
         if (hint) hint.textContent = 'Paso 2: Distribuye las claves del Biológico Madre a las Dosis / Esquemas correspondientes.';
         if (title) title.textContent = 'Estructura de Dosis y Esquemas RDA (Nivel 2)';
@@ -6278,6 +6184,8 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                     window._rdaEchartsResizeAttached = true;
                 }
                 const fontModern = "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif";
+                const _dk = document.documentElement.classList.contains('dark');
+                const _t1 = _dk ? '#f1f5f9' : '#0f172a', _t2 = _dk ? '#cbd5e1' : '#475569';
                 
                 const subtextStr = (_rdaState.corteTemporal === '0' || !_rdaState.corteTemporal)
                     ? `Evaluación Acumulada a la Fecha: Enero a ${maxMesName} (Mes 1 a ${maxMes2026})`
@@ -6289,8 +6197,8 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                         subtext: subtextStr,
                         left: 'center',
                         top: 10,
-                        textStyle: { fontFamily: fontModern, fontSize: 16, fontWeight: 900, color: '#0f172a' },
-                        subtextStyle: { fontFamily: fontModern, fontSize: 12, fontWeight: 800, color: '#475569' }
+                        textStyle: { fontFamily: fontModern, fontSize: 16, fontWeight: 900, color: _t1 },
+                        subtextStyle: { fontFamily: fontModern, fontSize: 12, fontWeight: 800, color: _t2 }
                     },
                     tooltip: {
                         trigger: 'axis',
@@ -6309,19 +6217,19 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                         data: ['Año 2025', 'Año 2026'],
                         top: 58,
                         left: 'center',
-                        textStyle: { fontFamily: fontModern, fontWeight: 800, color: '#334155', fontSize: 12 }
+                        textStyle: { fontFamily: fontModern, fontWeight: 800, color: _dk ? '#cbd5e1' : '#334155', fontSize: 12 }
                     },
                     grid: { left: '3%', right: '3%', bottom: '8%', top: 98, containLabel: true },
                     xAxis: {
                         type: 'category',
                         data: ['Menores de 1 Año (<1)', 'Niños de 1 Año (1)', 'Niños de 4 Años (4)'],
-                        axisLabel: { fontFamily: fontModern, fontWeight: 800, color: '#0f172a', fontSize: 12 }
+                        axisLabel: { fontFamily: fontModern, fontWeight: 800, color: _t1, fontSize: 12 }
                     },
                     yAxis: {
                         type: 'value',
                         name: 'Cobertura (%)',
-                        axisLabel: { fontFamily: fontModern, formatter: '{value}%', fontWeight: 700, color: '#475569', fontSize: 11 },
-                        splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } }
+                        axisLabel: { fontFamily: fontModern, formatter: '{value}%', fontWeight: 700, color: _t2, fontSize: 11 },
+                        splitLine: { lineStyle: { type: 'dashed', color: _dk ? 'rgba(255,255,255,.12)' : '#e2e8f0' } }
                     },
                     series: [
                         {
@@ -6341,7 +6249,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                                 shadowOffsetY: 4
                             },
                             barWidth: 38,
-                            label: { show: true, position: 'top', formatter: '{c}%', fontFamily: fontModern, fontWeight: 900, fontSize: 12, color: '#475569' }
+                            label: { show: true, position: 'top', formatter: '{c}%', fontFamily: fontModern, fontWeight: 900, fontSize: 12, color: _t2 }
                         },
                         {
                             name: 'Año 2026',
@@ -6350,9 +6258,9 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                             showBackground: false,
                             itemStyle: {
                                 color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                                    { offset: 0, color: '#334155' },
-                                    { offset: 0.5, color: '#1e293b' },
-                                    { offset: 1, color: '#0f172a' }
+                                    { offset: 0, color: _dk ? '#38bdf8' : '#334155' },
+                                    { offset: 0.5, color: _dk ? '#0ea5e9' : '#1e293b' },
+                                    { offset: 1, color: _dk ? '#0369a1' : '#0f172a' }
                                 ]),
                                 borderRadius: [8, 8, 2, 2],
                                 shadowColor: 'rgba(15, 23, 42, 0.4)',
@@ -6360,7 +6268,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                                 shadowOffsetY: 6
                             },
                             barWidth: 38,
-                            label: { show: true, position: 'top', formatter: '{c}%', fontFamily: fontModern, fontWeight: 900, fontSize: 12, color: '#0f172a' }
+                            label: { show: true, position: 'top', formatter: '{c}%', fontFamily: fontModern, fontWeight: 900, fontSize: 12, color: _t1 }
                         }
                     ]
                 };

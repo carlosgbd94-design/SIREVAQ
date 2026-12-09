@@ -158,11 +158,12 @@
     .cab{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}
     .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
     .btn{all:unset;box-sizing:border-box;cursor:pointer;min-height:46px;padding:0 20px;border-radius:999px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .15s var(--ease),background .2s,opacity .2s}
-    .btn.pri{background:var(--brand);color:var(--brand-fg)}
+    .btn.pri{background:rgba(14,165,233,.2);color:#075985;box-shadow:inset 0 0 0 1px rgba(14,165,233,.4)}
+    :host(.dark) .btn.pri{background:rgba(56,189,248,.26);color:#e0f2fe;box-shadow:inset 0 0 0 1px rgba(56,189,248,.5)}
     .btn.sec{background:var(--tonal);color:var(--fg)}
     .btn.sm{min-height:40px;padding:0 16px;font-size:13px}
     .btn svg{width:18px;height:18px}
-    @media (hover:hover) and (pointer:fine){.btn:hover{transform:translateY(-2px)}.btn.sec:hover{background:var(--tonal-h)}.btn.pri:hover{opacity:.88}}
+    @media (hover:hover) and (pointer:fine){.btn:hover{transform:translateY(-2px)}.btn.sec:hover{background:var(--tonal-h)}.btn.pri:hover{filter:brightness(1.08)}}
     .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:20px}
     .tile{background:transparent;border:0;border-left:3px solid var(--line);border-radius:0;padding:2px 0 2px 14px}
     .tile b{display:block;font-size:26px;font-weight:800;font-family:'Poppins','Inter',sans-serif;letter-spacing:-.02em}

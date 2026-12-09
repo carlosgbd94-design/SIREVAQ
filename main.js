@@ -39,6 +39,12 @@ window.showConfirmDialog = function(title, message) {
         const titleTextEl = document.getElementById('genericConfirmTitleText') || titleEl;
         titleTextEl.textContent = title;
         msgEl.textContent = message;
+        // Acciones destructivas: botón en rojo con la acción por nombre y icono de papelera
+        const peligro = /eliminar|borrar|quitar|descartar|vaciar|purgar/i.test(String(title));
+        overlay.classList.toggle('gc-peligro', peligro);
+        btnAccept.textContent = peligro ? 'Eliminar' : 'Aceptar';
+        const icono = document.getElementById('genericConfirmIcon');
+        if (icono) icono.textContent = peligro ? 'delete' : 'help';
         overlay.classList.add('show');
         overlay.style.display = 'flex';
 
@@ -2587,20 +2593,20 @@ function getNotifTemplatePayload(templateKey) {
   const MAP = {
     CAPTURA_PENDIENTE: {
       type: "WARN",
-      title: "Recordatorio de captura pendiente",
-      message: `Se solicita realizar la captura correspondiente en SIREVAQ a la brevedad.\n\nEste aviso forma parte del seguimiento operativo de la Jurisdicción Sanitaria 1.`,
+      title: "Recordatorio de Captura de Existencias",
+      message: "Estimado personal, se les recuerda realizar la captura oportuna del informe de existencias de biológicos de hoy.",
       suggestScope: (role === "MUNICIPAL" || role === "CARAVANAS") ? "ALL_MY_UNITS" : "MUNICIPIO"
     },
     OBS_ADMIN: {
       type: "WARN",
-      title: "Observación administrativa",
-      message: `Se emite la presente observación para seguimiento operativo.\n\nFavor de revisar el detalle y atender la indicación correspondiente.`,
+      title: "Observación Administrativa",
+      message: "Se requiere verificar las inconsistencias detectadas en la captura previa de existencias para su inmediata corrección.",
       suggestScope: "USUARIO"
     },
     AVISO_GENERAL: {
       type: "INFO",
-      title: "Aviso general",
-      message: `Se comparte el siguiente aviso operativo mediante SIREVAQ.\n\nFavor de tomar conocimiento y dar seguimiento en caso necesario.`,
+      title: "Comunicado Oficial Jurisdiccional",
+      message: "Aviso importante a toda la red de unidades de la Jurisdicción Sanitaria sobre las actividades prioritarias de la semana.",
       suggestScope: (role === "MUNICIPAL" || role === "CARAVANAS") ? "ALL_MY_UNITS" : "MUNICIPIO"
     }
   };
@@ -3096,7 +3102,12 @@ function renderNotifications(items = [], options = {}) {
   const sourceItems = Array.isArray(items) ? items : [];
   const filteredItems = getFilteredNotifications(sourceItems);
 
-  wrap.innerHTML = buildGroupedNotificationsHtml(filteredItems);
+  // Solo se reconstruye si cambió: rehacer la lista idéntica la hacía parpadear (y trababa) al abrir el panel.
+  const html = buildGroupedNotificationsHtml(filteredItems);
+  if (!wrap.firstElementChild || wrap.firstElementChild._notifHtml !== html) {
+    wrap.innerHTML = html;
+    if (wrap.firstElementChild) wrap.firstElementChild._notifHtml = html;
+  }
 
   const totalKpi = $(totalKpiId);
   if (totalKpi) {
@@ -4138,77 +4149,9 @@ function bindNotificationsUiEvents() {
     }
   });
 
-  bindNotifTemplateEvents();
   bindPinolEntregaModalEvents();
   initNotificationComposerUX();
   initDriveQRModule();
-}
-
-// ==========================================
-// 📢 PLANTILLAS RÁPIDAS DE AVISO & CAPACITACIONES
-// ==========================================
-function bindNotifTemplateEvents() {
-  const container = document.getElementById("notifQuickTemplates");
-  if (!container) return;
-
-  const templates = {
-    CAPACITACION: {
-      title: "Próxima Capacitación de Biológicos",
-      type: "CAPACITACION",
-      message: "Se convoca al personal de vacunación a la sesión de capacitación sobre red de frío, manejo y registro oficial de biológicos."
-    },
-    REUNION: {
-      title: "Reunión Jurisdiccional de Evaluación",
-      type: "INFO",
-      message: "Reunión de seguimiento de coberturas de vacunación y análisis de metas por municipio. Asistencia puntual obligatoria."
-    },
-    DESABASTO_AVISO: {
-      title: "Alerta de Desabasto Temporal",
-      type: "WARN",
-      message: "Se notifica ajuste preventivo en la entrega de insumos mientras arriba la remesa programada a la Jurisdicción."
-    },
-    MANTENIMIENTO: {
-      title: "Mantenimiento Programado del Sistema",
-      type: "WARN",
-      message: "El sistema SIREVAQ entrará en mantenimiento preventivo fuera de horario operativo para optimización de servidores."
-    },
-    LINEAMIENTO: {
-      title: "Actualización de Lineamientos Operativos",
-      type: "INFO",
-      message: "Se han publicado los nuevos criterios técnicos para el registro de dosis y la apertura de frascos multidosis."
-    },
-    CAPTURA_PENDIENTE: {
-      title: "Recordatorio de Captura de Existencias",
-      type: "WARN",
-      message: "Estimado personal, se les recuerda realizar la captura oportuna del informe de existencias de biológicos de hoy."
-    },
-    OBS_ADMIN: {
-      title: "Observación Administrativa",
-      type: "WARN",
-      message: "Se requiere verificar las inconsistencias detectadas en la captura previa de existencias para su inmediata corrección."
-    },
-    AVISO_GENERAL: {
-      title: "Comunicado Oficial Jurisdiccional",
-      type: "INFO",
-      message: "Aviso importante a toda la red de unidades de la Jurisdicción Sanitaria sobre las actividades prioritarias de la semana."
-    }
-  };
-
-  container.addEventListener("click", (e) => {
-    const chip = e.target.closest("[data-template]");
-    if (!chip) return;
-    const key = chip.getAttribute("data-template");
-    const tpl = templates[key];
-    if (!tpl) return;
-
-    if ($("notifTitle")) $("notifTitle").value = tpl.title;
-    if ($("notifType")) $("notifType").value = tpl.type;
-    if ($("notifMessage")) {
-      $("notifMessage").value = tpl.message;
-      $("notifMessage").dispatchEvent(new Event("input"));
-    }
-    showToast(`Plantilla "${chip.innerText.trim()}" cargada`, true);
-  });
 }
 
 window.openDriveQRModal = function(e) {
@@ -4396,8 +4339,8 @@ function openTopNotifDropdown() {
 
   if (!box) return;
 
-  // 1. Preparar bloque de diseño pero ocultar visualmente para evitar el flash
-  box.style.visibility = "hidden";
+  // Nada de ocultar con visibility mientras se acomoda: no se pinta hasta terminar esta función, y al volver
+  // a "visible" cada botón y texto con `transition: all` se desvanecía por su cuenta (parpadeo al abrir).
   box.style.display = "block";
 
   // Cerrar Explorador si está abierto
@@ -4418,20 +4361,8 @@ function openTopNotifDropdown() {
   // 2. Posicionar de inmediato
   positionTopNotifDropdown();
 
-  // 3. Hacer visible e iniciar la animación en la posición correcta
-  box.style.visibility = "visible";
-  box.classList.add("open");
-
-  // Animación Premium con GSAP (Staggered fade-up)
-  if (window.gsap) {
-    const animElements = box.querySelectorAll('.notifItem, .topNotifHeaderTop, .topNotifHeadActions');
-    if (animElements.length > 0) {
-      gsap.fromTo(animElements,
-        { opacity: 0, y: 15, scale: 0.98 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.4, stagger: 0.05, ease: "power3.out", overwrite: "auto" }
-      );
-    }
-  }
+  // 3. Iniciar la animación ya en la posición correcta
+  box.classList.add("open"); // una sola animación de entrada (style.css: topNotifDropIn)
 }
 
 function closeTopNotifDropdown() {
@@ -4452,9 +4383,10 @@ function toggleTopNotifDropdown() {
     return;
   }
 
+  // La lista queda lista antes de mostrarse: así no cambia a media animación.
+  rerenderNotificationsFromState();
   openTopNotifDropdown();
 
-  rerenderNotificationsFromState();
   loadNotifications({ silent: true, maxAgeMs: 60000 }).catch(err => {
     console.error("toggleTopNotifDropdown loadNotifications error:", err);
   });
@@ -15340,16 +15272,6 @@ function setLoggedInUI(user, status) {
   STATUS = (status && status.data) ? status.data : (status || null);
   loadDeferredFeatureLibraries();
 
-  // Sincronizar enlace dinámico de Soporte por WhatsApp para pre-identificar al usuario
-  const waLink = document.getElementById("whatsappSupportLink");
-  if (waLink && USER) {
-    const wName = USER.nombre || USER.usuario || "Usuario";
-    const wUnit = USER.unidad || "N/A";
-    const wClues = USER.clues || "N/A";
-    const wText = encodeURIComponent(`Hola Carlos, necesito soporte con la plataforma SIREVAQ. Mi nombre es ${wName} de la unidad ${wUnit} (CLUES: ${wClues}). `);
-    waLink.href = `https://wa.me/524425507146?text=${wText}`;
-  }
-
   Object.assign(AppState, {
     user: USER,
     status: STATUS,
@@ -15433,9 +15355,16 @@ function setLoggedInUI(user, status) {
     // Si el aviso «Hemos precargado tu última captura» sigue abierto, se espera a que lo cierren: antes se encimaban dos diálogos
     let intentosNovedades = 0;
     const lanzarNovedades = () => {
-      const avisoAbierto = document.getElementById("prefillNoticeOverlay")?.classList.contains("show");
+      const avisoAbierto = document.getElementById("prefillNoticeOverlay")?.classList.contains("show")
+        || window.Recorrido?.pendiente(); // primero el recorrido del diseño; luego las novedades
       if (avisoAbierto && intentosNovedades++ < 40) return setTimeout(lanzarNovedades, 1500);
-      try { window.Ayuda.novedadesUnaVez(); } catch (e) { /* no bloquea */ }
+      try {
+        const g = window.GuiasContenido?.novedades;
+        if (!g || !window.VistoUsuario) return window.Ayuda.novedadesUnaVez();
+        // El «ya lo vi» vive en la cuenta; quien ya lo vio en este equipo solo se anota, sin volver a salirle.
+        window.VistoUsuario.una("novedades", g.version, () => window.Ayuda.abrir("novedades"),
+          () => localStorage.getItem("sirevaq_novedades_visto") === g.version);
+      } catch (e) { /* no bloquea */ }
     };
     setTimeout(lanzarNovedades, 3500);
   }
@@ -18622,12 +18551,6 @@ window.activateAdminSubPanel = function (panelId) {
   if (panelId === 'aperturas') loadConsumiblesOverrideAdmin();
   if (panelId === 'catalogo') {
     refreshBulkBioSetup();
-    setTimeout(() => {
-      if (typeof syncTabGroupIndicator === 'function') {
-        syncTabGroupIndicator('#unitBulkTabContainer');
-        syncTabGroupIndicator('#bioBulkTabContainer');
-      }
-    }, 150);
   }
   if (panelId === 'mapeador') {
     if (typeof window.switchSisMappingYear === 'function') {
@@ -19744,19 +19667,14 @@ function filterUsersCache(users, filters) {
 }
 
 function getUsersSkeletonHtml(rowsCount = 6) {
-  let html = "";
-  for (let i = 0; i < rowsCount; i++) {
-    html += `
+  const fila = `
       <div class="sgb-row sgb-body-row">
+        <div class="sgb-cell usr-quien"><div class="skeleton-loader usr-avatar"></div><div class="skeleton-loader skeleton-text w-32"></div></div>
+        <div class="sgb-cell"><div class="skeleton-loader skeleton-text w-48"></div></div>
         <div class="sgb-cell"><div class="skeleton-loader skeleton-text w-24"></div></div>
-        <div class="sgb-cell"><div class="skeleton-loader skeleton-text w-32"></div></div>
-        <div class="sgb-cell"><div class="skeleton-loader skeleton-text w-12 h-6" style="border-radius: 9999px;"></div></div>
-        <div class="sgb-cell"><div class="skeleton-loader skeleton-text w-20"></div></div>
-        <div class="sgb-cell"><div class="skeleton-loader skeleton-text w-16"></div></div>
-        <div class="sgb-actions"><div class="skeleton-loader w-24 h-8" style="border-radius: 10px;"></div></div>
+        <div class="sgb-actions"><div class="skeleton-loader skeleton-text w-24"></div></div>
       </div>`;
-  }
-  return html;
+  return fila.repeat(rowsCount);
 }
 
 function renderUsersRows(users) {
@@ -19782,8 +19700,6 @@ function renderUsersRows(users) {
     row.className = "sgb-row sgb-body-row group";
 
     const isActivo = String(u.activo || "SI").toUpperCase() === "SI";
-    const roleClass = u.rol === "ADMIN" ? "bg-primary/10 text-primary border-primary/20" : "bg-slate-100 text-slate-600 border-slate-200";
-    const statusColorClass = isActivo ? "text-emerald-700" : "text-rose-700";
     const ubicacion = [u.clues, (u.unidad || u.municipio)].filter(Boolean).join(" · ");
     const compartida = u.rol === "UNIDAD" ? (porClues.get(u.clues) || 1) : 1;
     const subtitulo = u.nombre
@@ -19791,26 +19707,29 @@ function renderUsersRows(users) {
       : (u.must_change ? "Pendiente: crear contraseña" : "");
     const uid = escapeAttr(u.id || "");
     const etiqueta = escapeAttr(u.usuario);
+    const rol = String(u.rol || "").replace(/[^A-Z_]/g, "");
+    const iniciales = String(u.nombre || u.usuario || "?").replace(/^QTSSA\d+_/i, "").split(/[\s_.-]+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+    if (!isActivo) row.classList.add("usr-suspendido");
+    row.dataset.rol = rol;
 
     row.innerHTML = `
-      <div class="sgb-cell flex flex-col min-w-0">
-         <span class="sgb-truncate font-extrabold text-primary text-[13px] tracking-tight" title="${escapeHtml(u.usuario)}">${escapeHtml(u.usuario)}</span>
-         ${subtitulo ? `<span class="sgb-truncate sgb-sub" title="${escapeHtml(subtitulo)}">${escapeHtml(subtitulo)}</span>` : ""}
+      <div class="sgb-cell usr-quien">
+         <span class="usr-avatar" aria-hidden="true">${escapeHtml(iniciales)}</span>
+         <span class="usr-textos">
+           <span class="sgb-truncate usr-nombre" title="${escapeHtml(u.usuario)}">${escapeHtml(u.usuario)}</span>
+           ${subtitulo ? `<span class="sgb-truncate sgb-sub" title="${escapeHtml(subtitulo)}">${escapeHtml(subtitulo)}</span>` : ""}
+         </span>
       </div>
       <div class="sgb-cell">
-         <span class="sgb-truncate font-bold text-slate-600 text-[13px] tracking-tight" title="${escapeHtml(u.email || 'Sin correo registrado')}">${escapeHtml(u.email || 'Sin correo registrado')}</span>
-      </div>
-      <div class="sgb-cell">
-         <span class="sgb-role px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${roleClass}" title="${escapeAttr(u.rol)}">${escapeHtml(String(u.rol||"").replace(/_/g," "))}</span>
-      </div>
-      <div class="sgb-cell flex flex-col min-w-0">
-         <span class="sgb-truncate font-bold text-slate-600 text-[12px] tracking-tight" title="${escapeHtml(ubicacion || 'Sin asignar')}">${escapeHtml(ubicacion || '—')}</span>
+         <span class="sgb-truncate usr-dato" title="${escapeHtml(ubicacion || 'Sin asignar')}">${escapeHtml(ubicacion || '—')}</span>
+         <span class="sgb-truncate sgb-sub" title="${escapeHtml(u.email || 'Sin correo registrado')}">${escapeHtml(u.email || 'Sin correo registrado')}</span>
          ${compartida > 1 ? `<span class="sgb-sub">${compartida} cuentas en esta unidad</span>` : ""}
       </div>
-      <div class="sgb-cell flex items-center gap-2">
-         <span class="w-2.5 h-2.5 rounded-full shrink-0 ${isActivo ? 'bg-emerald-500' : 'bg-rose-400'}" aria-hidden="true"></span>
-         <span class="sgb-truncate text-[11px] font-black uppercase tracking-wide ${statusColorClass}">${isActivo ? 'Habilitado' : 'Suspendido'}</span>
+      <div class="sgb-cell usr-marcas">
+         <span class="usr-rol" title="${escapeAttr(u.rol)}">${escapeHtml(USR_ROLES[u.rol] || String(u.rol || "").replace(/_/g, " "))}</span>
+         <span class="usr-estado ${isActivo ? "ok" : "no"}">${isActivo ? 'Habilitado' : 'Suspendido'}</span>
       </div>
+` + `
       <div class="sgb-actions">
         <button type="button" class="sgb-icon-btn sgb-icon-btn--edit" data-action="edit" data-id="${uid}" title="Editar / mover CLUES" aria-label="Editar o mover de CLUES a ${etiqueta}">
           <span class="material-symbols-rounded" aria-hidden="true">edit</span>
@@ -19875,7 +19794,31 @@ function renderUsersRows(users) {
   });
 }
 
+const USR_ROLES = { ADMIN: "Admin", UNIDAD: "Unidad", MUNICIPAL: "Municipal", JURISDICCIONAL: "Jurisdiccional", VISUALIZADOR_JURISDICCIONAL: "Visualizador", CARAVANAS: "Caravanas" };
+
+function pintarChipsUsuarios() {
+  const chips = (cont, select, opciones) => {
+    if (!cont || !select) return;
+    cont.innerHTML = opciones.map(([valor, nombre, n]) =>
+      `<button type="button" class="usr-chip-f" data-valor="${escapeAttr(valor)}" aria-pressed="${select.value === valor}">${escapeHtml(nombre)}<b>${n}</b></button>`).join("");
+    cont.onclick = (e) => {
+      const b = e.target.closest(".usr-chip-f");
+      if (!b) return;
+      select.value = b.dataset.valor;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+  };
+  const todos = USERS_CACHE || [];
+  const activo = (u) => String(u.activo || "SI").toUpperCase();
+  chips($("usersRoleChips"), $("usersRoleFilter"), [["", "Todos", todos.length],
+    ...Object.entries(USR_ROLES).map(([v, n]) => [v, n, todos.filter((u) => u.rol === v).length]).filter((o) => o[2])]);
+  chips($("usersStatusChips"), $("usersStatusFilter"), [["", "Todos", todos.length],
+    ["SI", "Habilitados", todos.filter((u) => activo(u) === "SI").length],
+    ["NO", "Suspendidos", todos.filter((u) => activo(u) !== "SI").length]]);
+}
+
 function rerenderUsersFiltered() {
+  pintarChipsUsuarios();
   renderUsersRows(filterUsersCache(USERS_CACHE, getUsersFilterState()));
 }
 
@@ -20785,11 +20728,11 @@ function renderPinolCommandCenter() {
     const isChecked = window._pinolSelectedIds.has(id);
     const isCritical = existencia === 0 && estatus === "PENDIENTE";
 
-    let stockBadge = `<div style="display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important; font-size: 13px !important; font-weight: 800 !important; color: #166534 !important;"><span class="material-symbols-rounded" style="font-size: 16px !important; color: #166534 !important;">check_circle</span><span>${existencia} Bot.</span></div>`;
+    let stockBadge = `<div style="display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important; font-size: 13px !important; font-weight: 800 !important; color: var(--pn-ok, #166534) !important;"><span class="material-symbols-rounded" style="font-size: 16px !important; color: var(--pn-ok, #166534) !important;">check_circle</span><span>${existencia} Bot.</span></div>`;
     if (existencia === 0) {
-      stockBadge = `<div style="display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important; font-size: 13px !important; font-weight: 800 !important; color: #dc2626 !important;"><span class="material-symbols-rounded" style="font-size: 16px !important; color: #dc2626 !important;">warning</span><span>0 Bot <span style="font-size: 11px !important; font-weight: 700 !important; color: #b91c1c !important;">(Crítico)</span></span></div>`;
+      stockBadge = `<div style="display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important; font-size: 13px !important; font-weight: 800 !important; color: var(--pn-crit, #dc2626) !important;"><span class="material-symbols-rounded" style="font-size: 16px !important; color: var(--pn-crit, #dc2626) !important;">warning</span><span>0 Bot <span style="font-size: 11px !important; font-weight: 700 !important; color: var(--pn-crit2, #b91c1c) !important;">(Crítico)</span></span></div>`;
     } else if (existencia <= 2) {
-      stockBadge = `<div style="display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important; font-size: 13px !important; font-weight: 800 !important; color: #92400e !important;"><span class="material-symbols-rounded" style="font-size: 16px !important; color: #92400e !important;">error</span><span>${existencia} Bot.</span></div>`;
+      stockBadge = `<div style="display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important; font-size: 13px !important; font-weight: 800 !important; color: var(--pn-warn, #92400e) !important;"><span class="material-symbols-rounded" style="font-size: 16px !important; color: var(--pn-warn, #92400e) !important;">error</span><span>${existencia} Bot.</span></div>`;
     }
 
     // Cuánto lleva esperando (pendiente) o sin confirmar (enviada): lo que decide a quién atender primero
@@ -20925,7 +20868,7 @@ function updatePinolBatchButton() {
       btn.style.setProperty("opacity", "1", "important");
       btn.style.setProperty("box-shadow", "0 2px 6px rgba(5,150,105,0.3)", "important");
     } else {
-      btn.style.setProperty("background", "#e2e8f0", "important");
+      btn.style.setProperty("background", "var(--pn-dis, #e2e8f0)", "important");
       btn.style.setProperty("color", "#94a3b8", "important");
       btn.style.setProperty("cursor", "not-allowed", "important");
       btn.style.setProperty("opacity", "0.7", "important");
@@ -22327,6 +22270,10 @@ async function initWeather() {
         theme: details.theme,
         code
       };
+
+      // Para la píldora de clima de la cabecera (incluye el viento, que el saludo no usa).
+      window.SIREVAQ_CLIMA = Object.assign({ viento: Math.round(data.current_weather.windspeed || 0) }, CURRENT_WEATHER);
+      window.dispatchEvent(new CustomEvent("sirevaq:clima"));
 
       // Update legacy headers if they exist
       const hdr1 = $("hdrClima");
@@ -26332,11 +26279,53 @@ async function refreshBulkBioSetup() {
   // 1. Cargar Catálogo de Biológicos para el Bulk Tool
   loadBioBulkCatalogo();
 
-  // 2. Listener de Búsqueda de Unidades
+  // 2. Unidades: se cargan todas una vez y el buscador filtra en pantalla (lo marcado no se pierde)
   const searchInput = $("unitBulkSearch");
-  if (searchInput) {
-    searchInput.oninput = debounce(() => searchBioBulkUnits(searchInput.value), 300);
+  if (searchInput) searchInput.oninput = () => pintarUnidadesCatalogo();
+  const panel = $("adminSection_catalogo");
+  if (panel) panel.onchange = (e) => {
+    if (e.target.classList.contains("unitBulkCheckbox")) {
+      if (e.target.checked) CAT_SEL.add(e.target.value); else CAT_SEL.delete(e.target.value);
+    }
+    contarCatalogo();
+  };
+  contarCatalogo();
+  loadAllUnitsBulk();
+}
+
+let CAT_UNIDADES = [];
+const CAT_SEL = new Set();
+
+function contarCatalogo() {
+  const nu = CAT_SEL.size;
+  const nb = document.querySelectorAll(".bioBulkCheckbox:checked").length;
+  if ($("catUnidadesCuenta")) $("catUnidadesCuenta").textContent = nu;
+  if ($("catBioCuenta")) $("catBioCuenta").textContent = nb;
+  if ($("catResumen")) $("catResumen").textContent = nu && nb
+    ? `${nb} biológico${nb === 1 ? "" : "s"} en ${nu} unidad${nu === 1 ? "" : "es"}`
+    : "Marca unidades y biológicos para aplicar un cambio.";
+  ["btnBulkBioEnable", "btnBulkBioDisable"].forEach((id) => { if ($(id)) $(id).disabled = !(nu && nb); });
+}
+
+function pintarUnidadesCatalogo() {
+  const wrap = $("unitBulkList");
+  if (!wrap) return;
+  const q = normalizeText($("unitBulkSearch")?.value || "").trim();
+  const visibles = CAT_UNIDADES.filter((u) => !q || normalizeText([u.unidad, u.clues, u.municipio].join(" ")).includes(q));
+  if (!visibles.length) {
+    wrap.innerHTML = `<p class="cat-vacio">No se encontraron unidades</p>`;
+    return;
   }
+  // El orden ya viene por municipio y CLUES
+  let municipio = null;
+  wrap.innerHTML = visibles.map((u) => {
+    const titulo = u.municipio !== municipio ? `<h6 class="cat-muni">${escapeHtml(u.municipio)}</h6>` : "";
+    municipio = u.municipio;
+    return `${titulo}<label class="cat-unidad">
+        <input type="checkbox" class="unitBulkCheckbox" value="${escapeAttr(u.clues)}"${CAT_SEL.has(u.clues) ? " checked" : ""}>
+        <span class="cat-nombre">${escapeHtml(u.unidad)}</span><span class="cat-clues">${escapeHtml(u.clues)}</span>
+      </label>`;
+  }).join("");
 }
 
 async function loadBioBulkCatalogo() {
@@ -26348,14 +26337,12 @@ async function loadBioBulkCatalogo() {
     if (res.error) throw res.error;
 
     wrap.innerHTML = res.data.map(v => `
-        <label class="flex items-center gap-3 p-2.5 rounded-xl bg-white hover:bg-primary/5 cursor-pointer transition-all border border-outline-variant/30 group">
-          <input type="checkbox" class="bioBulkCheckbox w-4 h-4 rounded border-primary" value="${escapeAttr(v.biologico)}">
-          <div class="flex flex-col min-w-0">
-            <span class="text-[11px] font-black text-primary truncate">${escapeHtml(v.biologico)}</span>
-            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">${escapeHtml(v.clave_biologico || 'S.C.')}</span>
-          </div>
+        <label class="cat-bio" title="${escapeAttr(v.clave_biologico || '')}">
+          <input type="checkbox" class="bioBulkCheckbox" value="${escapeAttr(v.biologico)}">
+          <span>${escapeHtml(v.biologico)}</span>
         </label>
       `).join('');
+    contarCatalogo();
   } catch (e) {
     console.error("Error loading bio catalog:", e);
     wrap.innerHTML = `<div class="muted col-span-2 text-center text-[11px]">Error al cargar catálogo</div>`;
@@ -26363,10 +26350,7 @@ async function loadBioBulkCatalogo() {
 }
 
 window.loadAllUnitsBulk = async function () {
-  const wrap = $("unitBulkList");
-  if (!wrap) return;
-
-  showOverlay("Cargando todas las unidades...", "Carga Global");
+  if (!$("unitBulkList")) return;
   try {
     const { data, error } = await supabase
       .from('unidades')
@@ -26376,92 +26360,37 @@ window.loadAllUnitsBulk = async function () {
       .order('clues', { ascending: true });
 
     if (error) throw error;
-    renderBulkUnitItems(data);
-    showToast(`Cargadas ${data.length} unidades`, true);
+    CAT_UNIDADES = data || [];
+    pintarUnidadesCatalogo();
   } catch (e) {
     console.error("Error global units load:", e);
-    showToast("Error al cargar todas las unidades", false, "error");
-  } finally {
-    hideOverlay();
+    $("unitBulkList").innerHTML = `<p class="cat-vacio">No se pudieron cargar las unidades</p>`;
   }
 };
 
 window.selectAllFilteredUnits = function () {
-  const checks = document.querySelectorAll(".unitBulkCheckbox");
-  if (checks.length === 0) {
-    showToast("No hay unidades listadas para marcar", false, "warn");
-    return;
-  }
-  checks.forEach(i => i.checked = true);
-  showToast(`Marcadas ${checks.length} unidades`, true);
+  document.querySelectorAll(".unitBulkCheckbox").forEach((i) => { i.checked = true; CAT_SEL.add(i.value); });
+  contarCatalogo();
 };
 
 window.deselectAllUnits = function () {
-  const checks = document.querySelectorAll(".unitBulkCheckbox");
-  checks.forEach(i => i.checked = false);
-  showToast("Unidades desmarcadas");
+  CAT_SEL.clear();
+  document.querySelectorAll(".unitBulkCheckbox").forEach((i) => { i.checked = false; });
+  contarCatalogo();
 };
 
 window.selectAllVaccinesBulk = function () {
-  const checks = document.querySelectorAll(".bioBulkCheckbox");
-  checks.forEach(i => i.checked = true);
-  showToast("Todos los biológicos marcados");
+  document.querySelectorAll(".bioBulkCheckbox").forEach((i) => { i.checked = true; });
+  contarCatalogo();
 };
 
 window.deselectAllVaccinesBulk = function () {
-  const checks = document.querySelectorAll(".bioBulkCheckbox");
-  checks.forEach(i => i.checked = false);
-  showToast("Biológicos desmarcados");
+  document.querySelectorAll(".bioBulkCheckbox").forEach((i) => { i.checked = false; });
+  contarCatalogo();
 };
 
-function renderBulkUnitItems(data) {
-  const wrap = $("unitBulkList");
-  if (!wrap) return;
-  if (!data || data.length === 0) {
-    wrap.innerHTML = `<div class="muted p-2 text-center text-[11px] font-bold opacity-40 py-10 w-full">No se encontraron unidades</div>`;
-    return;
-  }
-  wrap.innerHTML = data.map(u => `
-      <label class="flex items-center gap-3 p-3 rounded-xl bg-white hover:bg-primary/5 cursor-pointer transition-all border border-outline-variant/30 group shadow-sm min-w-[200px] flex-1">
-        <input type="checkbox" class="unitBulkCheckbox w-4 h-4 rounded border-primary" value="${escapeAttr(u.clues)}">
-        <div class="flex flex-col min-w-0">
-          <span class="text-[11px] font-black text-primary truncate">${escapeHtml(u.unidad)}</span>
-          <span class="text-[9px] font-bold text-slate-400 uppercase tracking-tight truncate">${escapeHtml(u.municipio)}</span>
-        </div>
-      </label>
-    `).join('');
-}
-
-async function searchBioBulkUnits(query) {
-  const wrap = $("unitBulkList");
-  if (!wrap) return;
-  if (!query || query.length < 2) {
-    wrap.innerHTML = `<div class="muted p-2 text-center text-[11px] font-bold opacity-40 py-10 w-full flex flex-col items-center gap-3">
-                        <span class="material-symbols-rounded text-[32px]">manage_search</span>
-                        Escribe para buscar unidades...
-                      </div>`;
-    return;
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from('unidades')
-      .select('clues, unidad, municipio')
-      .or(`clues.ilike.%${query}%,unidad.ilike.%${query}%`)
-      .order('municipio', { ascending: true })
-      .order('clues', { ascending: true })
-      .limit(30);
-
-    if (error) throw error;
-    renderBulkUnitItems(data);
-  } catch (e) {
-    console.error("Error searching units:", e);
-    wrap.innerHTML = `<div class="muted p-2 text-center text-[11px]">Error en la búsqueda</div>`;
-  }
-}
-
 window.handleBulkBioVisibility = async function (activo) {
-  const selectedClues = Array.from(document.querySelectorAll(".unitBulkCheckbox:checked")).map(i => i.value);
+  const selectedClues = Array.from(CAT_SEL);
   const selectedVaccines = Array.from(document.querySelectorAll(".bioBulkCheckbox:checked")).map(i => i.value);
 
   if (selectedClues.length === 0 || selectedVaccines.length === 0) {
@@ -26483,7 +26412,9 @@ window.handleBulkBioVisibility = async function (activo) {
 
     if (res && res.ok) {
       showToast("Configuración actualizada con éxito", true);
+      CAT_SEL.clear();
       document.querySelectorAll(".unitBulkCheckbox, .bioBulkCheckbox").forEach(i => i.checked = false);
+      contarCatalogo();
     } else {
       throw new Error(res?.error || "Error en el servidor");
     }

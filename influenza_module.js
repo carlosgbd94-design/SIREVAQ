@@ -546,6 +546,8 @@ async function initInfluenzaCaptureFlow() {
     }
   });
   
+  prepararMenuExportHistorial();
+
   // Activar pestaña por defecto (Captura de Reporte)
   document.getElementById("subtabUnitCaptura")?.click();
   
@@ -3742,7 +3744,7 @@ function updateInfluenzaDashboardVisuals(amb, minFecha, maxFecha) {
           show: hasData, position: 'center',
           formatter: '{total|' + totalDoses.toLocaleString('es-MX') + '}\n{label|' + (cov ? 'dosis 0.5 mL' : 'dosis') + '}',
           rich: {
-            total: { fontSize: 16, fontWeight: '900', color: '#1e1b4b', lineHeight: 22 },
+            total: { fontSize: 16, fontWeight: '900', color: document.documentElement.classList.contains('dark') ? '#f1f5f9' : '#1e1b4b', lineHeight: 22 },
             label: { fontSize: 9, color: '#94a3b8', fontWeight: 'bold', textTransform: 'uppercase' }
           }
         },
@@ -9001,6 +9003,26 @@ async function covidCargarMetaUnidad(campana) {
   renderInfluenzaResumenUnidad();
 }
 
+// ─── Exportar del historial (menú único): lista, formato Meta-Logro o PDF ────────────────────────────────
+function prepararMenuExportHistorial() {
+  const wrap = document.getElementById("ipExpHist");
+  if (!wrap || wrap.dataset.listo) return;
+  wrap.dataset.listo = "1";
+  const btn = wrap.querySelector("#btnExportHist");
+  const menu = wrap.querySelector("#ipExpHistMenu");
+  const cerrar = (foco) => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); if (foco) btn.focus(); };
+  btn.addEventListener("click", () => {
+    const abrir = menu.hidden;
+    menu.hidden = !abrir;
+    btn.setAttribute("aria-expanded", String(abrir));
+    if (abrir) menu.querySelector("button").focus();
+  });
+  // En captura: se cierra antes de exportar, para que el menú no salga dentro del PDF del historial.
+  menu.addEventListener("click", () => cerrar(true), true);
+  wrap.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { e.stopPropagation(); cerrar(true); } });
+  document.addEventListener("click", (e) => { if (!menu.hidden && !wrap.contains(e.target)) cerrar(false); });
+}
+
 // ─── Exportar meta (menú único): Influenza, COVID-19 o ambas ─────────────────────────────────────────────
 let _covidDistUnidad = [];
 let _covidDesUnidad = [];
@@ -10009,7 +10031,7 @@ async function renderInfluenzaIndicatorsDashboard(muniFilter, uniFilter, destino
   const pctCob = evaluables.length ? reportaron * 100 / evaluables.length : 0;
   const tonoCob = pctCob >= 90 ? "good" : (pctCob >= 70 ? "warn" : "bad");
   const nombresSin = sinReporte.slice(0, 12).map(f => `<li>${e(f.unidad)}<small>${e(f.destino)}</small></li>`).join("");
-  const cobertura = ultimaSemana ? `
+  const cobertura = (ultimaSemana && !uniFilter) ? `
     <section class="iinf-card" aria-labelledby="iinfCobTit">
       <header><h3 id="iinfCobTit">Reporte de la semana del ${rangoDe(ultimaSemana)}</h3>${chip(tonoCob, `${fmt(reportaron)} de ${fmt(evaluables.length)} ${evaluables.length === 1 ? "unidad" : "unidades"}`)}</header>
       ${barra(pctCob, tonoCob, "Unidades que reportaron la última semana")}
@@ -10533,7 +10555,7 @@ function tinvAmbas(D) {
   const faltantes = [...fAmb.map(f => ({ ...f, falta: "Influenza y COVID-19" })), ...fInf.map(f => ({ ...f, falta: "Influenza" })), ...fCov.map(f => ({ ...f, falta: "COVID-19" }))];
   D.copiar = D.copiar || {};
   D.copiar.amb = faltantes.length ? `Unidades que faltan por reportar la semana del ${semTxt} (${D.ambito}):\n` + faltantes.map(f => `- ${f.unidad}${f.destino ? " (" + f.destino + ")" : ""}: falta ${f.falta}`).join("\n") : "";
-  const cobertura = cal.ultimaSemana ? `
+  const cobertura = (cal.ultimaSemana && !D.uniFilter) ? `
     <section class="iinf-card" aria-labelledby="tinvCobTit">
       <header><h3 id="tinvCobTit">Reporte de la semana del ${semTxt}</h3><span class="tinv-cabeza">${tinvBotonCopiar("amb", faltantes.length)}${chip(tonoRep, `${fmt(alDia)} de ${fmt(totRep)} al corriente`)}</span></header>
       ${barra(pctRep, tonoRep, "Unidades que reportaron todas sus vacunas")}
@@ -10605,7 +10627,7 @@ function tinvAmbas(D) {
     ${revisar}
     ${cruce}
     ${tendencia}
-    <p class="iinf-pie" role="note"><b>Cómo leerlo:</b> cada vacuna se compara con su propia meta y con lo esperado a hoy (la proporción de la campaña que ya transcurrió); en COVID-19 las dosis pediátricas de 0.25 mL cuentan media dosis para sumar en dosis equivalentes de 0.5 mL. «Diferencia» es el avance de Influenza menos el de COVID-19: parejo si es menor a 10 puntos, ámbar hasta 20 y rojo si pasa de 20. «Al corriente» es haber reportado la última semana cerrada en cada vacuna con meta.</p>`;
+    <p class="iinf-pie" role="note"><b>Cómo leerlo:</b> cada vacuna se compara con su propia meta y con lo esperado a hoy (la proporción de la campaña que ya transcurrió); en COVID-19 las dosis pediátricas de 0.25 mL cuentan media dosis para sumar en dosis equivalentes de 0.5 mL.${D.uniFilter ? "" : " «Diferencia» es el avance de Influenza menos el de COVID-19: parejo si es menor a 10 puntos, ámbar hasta 20 y rojo si pasa de 20. «Al corriente» es haber reportado la última semana cerrada en cada vacuna con meta."}</p>`;
 }
 
 // ── Pestaña «COVID-19» ──
@@ -10661,7 +10683,7 @@ function tinvCovid(D) {
   const tonoCob = pctCob >= 90 ? "good" : (pctCob >= 70 ? "warn" : "bad");
   D.copiar = D.copiar || {};
   D.copiar.cov = sinRep.length ? `Unidades que faltan por reportar COVID-19 la semana del ${semTxt} (${D.ambito}):\n` + sinRep.map(u => `- ${u.unidad} (${u.destino})`).join("\n") : "";
-  const cobertura = cal.ultimaSemana ? `
+  const cobertura = (cal.ultimaSemana && !D.uniFilter) ? `
     <section class="iinf-card" aria-labelledby="tinvCCobTit">
       <header><h3 id="tinvCCobTit">Reporte de la semana del ${semTxt}</h3><span class="tinv-cabeza">${tinvBotonCopiar("cov", sinRep.length)}${chip(tonoCob, `${fmt(reportaron)} de ${fmt(evaluables.length)} ${evaluables.length === 1 ? "unidad" : "unidades"}`)}</span></header>
       ${barra(pctCob, tonoCob, "Unidades que reportaron COVID-19 la última semana")}

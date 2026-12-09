@@ -105,6 +105,8 @@ test('Municipal: cierre guiado en 4 pasos', async ({ page }) => {
   await expect(page.locator('#munMovBarra')).toBeVisible();
   await expect(page.locator('#munMovBarra .mun-guia li')).toHaveCount(3);
   await expect(page.locator('#munMovExcel')).toBeVisible();
+  await expect(page.locator('#munMovSigue .qs-ceja')).toHaveText('Qué te toca');
+  await expect(page.locator('#munMovSigue h3')).not.toBeEmpty();
   if (process.env.GUARDAR_CAPTURAS) await page.screenshot({ path: path.join(process.env.GUARDAR_CAPTURAS, 'movimiento.png') });
   await page.click('#munVolverConcentrado');
   await expect(page.locator('#panelMunConcentrado')).toBeVisible();
@@ -115,7 +117,11 @@ test('Municipal: cierre guiado en 4 pasos', async ({ page }) => {
   await page.locator('#rutaMes .ruta-paso[data-mpaso="1"]').press('Enter');
   await expect(page.locator('#munEnvios')).toBeVisible();
   await expect(page.locator('#rutaMes .ruta-paso[aria-current="step"]')).toContainText('Envíos');
-  await page.locator('#rutaMes .ruta-paso[data-mpaso="3"]').press('Enter');
+  // La barra se vuelve a dibujar sola cuando llegan datos: quien va con teclado no debe perder el foco ni el Enter.
+  await page.locator('#rutaMes .ruta-paso[data-mpaso="3"]').focus();
+  await page.evaluate(() => window.MunicipalGuiado.refrescarFilas());
+  await expect(page.locator('#rutaMes .ruta-paso[data-mpaso="3"]')).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.locator('#panelMunConcentrado')).toBeVisible();
   await expect(page.locator('#panelMunConcentrado h2')).toBeFocused();
 
@@ -163,6 +169,8 @@ test('Jurisdicción en Movimiento: el cierre guiado trabaja con los hospitales',
   await expect(page.locator('#munEnvios .mun-unidad')).toHaveCount(2);            // NHGQ y HENM
   await expect(page.locator('#pildoraMun1')).toHaveText('1/2');
   await expect(page.locator('#munCtaSiguiente')).toContainText('(1)');
+  await expect(page.locator('#munSigueJuris h3')).toContainText('Te toca validar');
+  await expect(page.locator('#munSigueJuris [data-qs="revisar"]')).toBeVisible();
 
   // Paso 2: solo se navega entre hospitales
   await page.click('#munCtaSiguiente');

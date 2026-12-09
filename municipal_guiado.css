@@ -340,3 +340,23 @@ body.mun-guiado [tabindex="-1"]:focus, body.mun-guiado [tabindex="-1"]:focus-vis
 .tut-enlace { min-height: 28px; display: inline-flex; align-items: center; }
 /* Casilla «Solo biológicos con captura»: 18 px en vez de 13 */
 #cehSoloConDatos { width: 18px; height: 18px; accent-color: #0b5cad; vertical-align: middle; }
+
+/* Modo oscuro: sin zonas blancas */
+html.dark .mun-barra { background: rgba(255,255,255,.1); }
+html.dark .mun-chip { background: rgba(255,255,255,.05) !important; color: #e2e8f0 !important; border-color: rgba(255,255,255,.14) !important; }
+html.dark .mun-chip b { background: rgba(255,255,255,.1); color: #cbd5e1; }
+html.dark .mun-chip.activo { background: rgba(56,189,248,.16) !important; border-color: rgba(56,189,248,.5) !important; color: #7dd3fc !important; }
+html.dark .mun-unidad { background: rgba(255,255,255,.04) !important; border-color: rgba(255,255,255,.12) !important; }
+html.dark .mun-unidad.completo { background: rgba(16,185,129,.12) !important; border-color: rgba(16,185,129,.4) !important; }
+html.dark .mun-unidad.parcial { background: rgba(245,158,11,.1) !important; }
+html.dark .mun-unidad.omitida { background: rgba(255,255,255,.03) !important; }
+html.dark .mun-unidad.completo .mun-u-txt b { color: #6ee7b7; }
+html.dark .mun-pill { background: rgba(255,255,255,.08); color: #cbd5e1; }
+html.dark .mun-pill.sinmov { background: rgba(34,211,238,.14); color: #67e8f9; }
+html.dark .mun-pill.omitida { background: rgba(255,255,255,.1); color: #cbd5e1; }
+html.dark .mun-aviso { background: rgba(56,189,248,.1); border-color: rgba(56,189,248,.3); color: #bae6fd; }
+html.dark .mun-aviso a { color: #7dd3fc; }
+html.dark #seguimientoVentana:is([style*="#f1f5f9"],[style*="241, 245, 249"]) { background: rgba(255,255,255,.07) !important; color: #cbd5e1 !important; }
+html.dark .mun-ubicacion { background-image: linear-gradient(#000 70%, rgba(0,0,0,0)) !important; }
+html.dark .mun-ubicacion-aqui { color: #f1f5f9; }
+html.dark .mun-ubicacion-sep { color: #94a3b8; }

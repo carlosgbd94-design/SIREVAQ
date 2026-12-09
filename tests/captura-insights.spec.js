@@ -339,7 +339,7 @@ async function pintarResumen(page, tipo, fecha) {
   await page.waitForSelector('#captureInsights .ci-tile', { timeout: 10000 });
 }
 
-const filas = (page, id) => page.locator(`#${id} tr`).evaluateAll((trs) => trs.map((tr) => tr.innerText.replace(/\s+/g, ' ').trim()));
+const filas = (page, id) => page.locator(`#${id} tr:not(.rm-grupo)`).evaluateAll((trs) => trs.map((tr) => tr.innerText.replace(/\s+/g, ' ').trim()));
 const axe = (page, sel) => page.evaluate(async (s) => {
   // Con el runner de CI (más lento) axe corría a media animación de entrada y medía colores semitransparentes: se espera a que terminen.
   await Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})));

@@ -169,3 +169,28 @@
 .ayuda-tutorial > .material-symbols-rounded { flex: none; font-size: 34px; color: #0284c7; font-variation-settings: 'FILL' 1; }
 .ayuda-tutorial b { display: block; font-size: 13px; color: var(--primary, #0f172a); }
 .ayuda-tutorial span.t { display: block; font-size: 12px; color: var(--muted, #64748b); line-height: 1.45; }
+
+/* ===== Modo oscuro y vidrio de la ventana de ayuda ===== */
+html.dark .ayuda-overlay { background: rgba(0,0,0,.55); }
+html.dark .ayuda-hoja { background: #0e0e10; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 24px 64px rgba(0,0,0,.6); color: #e2e8f0; }
+html.dark .ayuda-cab h3, html.dark .ayuda-item b, html.dark .ayuda-paso b, html.dark .ayuda-tutorial b { color: #f1f5f9; }
+html.dark .ayuda-cab p, html.dark .ayuda-item span.t, html.dark .ayuda-paso span.t, html.dark .ayuda-tutorial span.t, html.dark .ayuda-tit { color: #94a3b8; }
+html.dark .ayuda-item { border-bottom-color: rgba(255,255,255,.08); }
+html.dark .ayuda-item > .material-symbols-rounded { color: #7dd3fc; }
+html.dark .ayuda-num { background: rgba(56,189,248,.22); color: #e0f2fe; }
+html.dark .ayuda-nota { background: rgba(56,189,248,.1); border-color: rgba(56,189,248,.35); color: #bae6fd; }
+html.dark .ayuda-cerrar { color: #94a3b8; }
+html.dark .ayuda-donde { background: rgba(167,139,250,.18); color: #ddd6fe !important; }
+html.dark .ayuda-tutorial { background: rgba(56,189,248,.1); border-color: rgba(56,189,248,.35); }
+html.dark .ayuda-prog, html.dark .ayuda-punto { background: rgba(255,255,255,.14); }
+html.dark .ayuda-punto.es-actual { background: #7dd3fc; }
+html.dark .ayuda-hoja .ayuda-pie { border-color: rgba(255,255,255,.08); }
+html.dark .ayuda-hoja .ayuda-pie button:not(.ayuda-sec) { background: rgba(56,189,248,.22); color: #e0f2fe; border: 1px solid rgba(56,189,248,.45); box-shadow: none; }
+html.dark .ayuda-hoja .ayuda-pie .ayuda-sec { color: #e2e8f0; border-color: rgba(255,255,255,.22); }
+html.dark .ayuda-enlace { color: #94a3b8; }
+html.dark .ayuda-aviso { color: #6ee7b7; }
+/* Botón principal en tinte suave también en claro (sin bloque sólido) */
+.ayuda-hoja { border-radius: 28px; }
+html.pd-on .ayuda-hoja .ayuda-pie button:not(.ayuda-sec) { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; box-shadow: none; }
+html.pd-on .ayuda-num { background: #bae6fd; color: #075985; }
+html.pd-on .ayuda-punto.es-actual { background: #0284c7; }

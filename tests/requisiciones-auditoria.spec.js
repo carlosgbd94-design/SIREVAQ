@@ -36,6 +36,8 @@ const db = (page, expr) => page.evaluate(`(() => { const db = window.__FAKE_DB__
 
 // axe-core sobre lo que está a la vista; devuelve [{id, impacto, nodos:[selector]}]
 async function axe(page) {
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
   await page.addScriptTag({ content: AXE });
   return page.evaluate(async () => {
     const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] } });

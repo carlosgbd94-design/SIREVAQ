@@ -127,6 +127,9 @@
     const cont = $('rutaMes');
     if (!cont || !st.activo) return;
     const ps = estadoPasos();
+    // La barra se redibuja cuando llegan datos: se recuerda dónde estaba el foco para no sacar de ella a quien usa teclado.
+    const enfocado = cont.contains(document.activeElement) ? document.activeElement : null;
+    const volverA = enfocado && (enfocado.dataset.mpaso ? `.mun-ruta-paso[data-mpaso="${enfocado.dataset.mpaso}"]` : '.ruta-ayuda');
     cont.innerHTML = `
       <div class="ruta-pasos" role="group" aria-label="Pasos del cierre del mes">
         ${PASOS.map((p, i) => {
@@ -140,6 +143,8 @@
         }).join('')}
       </div>
       <button type="button" class="ayuda-btn ruta-ayuda" data-ayuda="municipal" title="Cómo funciona el cierre del mes" aria-label="Cómo funciona el cierre del mes"><span class="material-symbols-rounded">help</span></button>`;
+    if (volverA) cont.querySelector(volverA)?.focus({ preventScroll: true });
+    pintarSigueHospitales();
     PASOS.forEach((p, i) => {
       const el = $('pildoraMun' + p.n);
       if (!el) return;
@@ -844,7 +849,7 @@
     const armadoTxt = eraU && !cerrado
       ? `<p class="mun-ayuda-mov">${info.mov.armado_en ? `Se actualiza sola cada vez que una unidad envía. Última suma: ${fechaCorta(info.mov.armado_en)}.` : 'Se actualizará sola en cuanto una unidad envíe su SINBA-SIS.'}</p>` : '';
     const discHtml = eraU ? '<div id="munDiscrepancias" class="disc-caja" aria-live="polite"></div>' : '';
-    cuerpo.innerHTML = `${intro}${armadoTxt}${discHtml}<p class="mun-ayuda-mov">${ayuda}</p><div class="mun-fase-acciones">${abrir(cerrado ? 'Ver Movimiento' : (eraU ? 'Abrir y ajustar' : 'Abrir y capturar'), !cerrado)}</div>`;
+    cuerpo.innerHTML = `${intro}${armadoTxt}${discHtml}<p class="mun-ayuda-mov">${ayuda}</p><div class="mun-fase-acciones">${abrir(cerrado ? 'Ver Movimiento' : (eraU ? 'Abrir para revisar y cerrar' : 'Abrir y capturar'), !cerrado)}</div>`;
     if (eraU && typeof pintarDiscrepanciasMunicipio === 'function') {
       Promise.resolve(pintarDiscrepanciasMunicipio($('munDiscrepancias'), muni, mes, anio, { sinAlertaAbiertas: true }))
         .then((r) => { if (vigente()) setPend(token, r ? { abiertas: r.abiertas, disc: r.errores } : { abiertas: [], disc: 0 }); }, () => setPend(token, { abiertas: [], disc: 0 }));
@@ -858,10 +863,74 @@
     const chip = $('munMovEstado');
     if (!chip) return;
     const m = estado.movimiento;
-    if (!m) { chip.innerHTML = ''; return; }
+    if (!m) { chip.innerHTML = ''; pintarSigueMov(null); return; }
     const e = ESTADO_MOV[m.estado] || ESTADO_MOV.BORRADOR;
     chip.innerHTML = chipEstado(e.cls, e.txt, e.icono);
     document.querySelectorAll('#munMovBarra .mun-guia li').forEach((li) => li.classList.toggle('hecho', m.estado === 'CERRADO'));
+    pintarSigueMov(m);
+  }
+
+  // Dentro del Movimiento: qué hacer ahora según cómo está, con el botón ahí mismo (el de la barra de abajo sigue igual).
+  function pintarSigueMov(m) {
+    const caja = $('munMovSigue');
+    if (!caja) return;
+    const btn = (accion, texto, suave) => `<button type="button" class="qs-btn${suave ? ' suave' : ''}" data-qs="${accion}">${texto}</button>`;
+    let titulo, texto, acciones;
+    if (!m) {
+      titulo = 'Este mes todavía no tiene Movimiento';
+      texto = 'Se crea al llegar el primer envío, o pulsando «Iniciar movimiento de este mes» aquí abajo.';
+      acciones = btn('volver', 'Volver al concentrado', true);
+    } else if (m.estado === 'EN_CORRECCION') {
+      titulo = 'Estás corrigiendo: falta guardar';
+      texto = '1) Cambia en la tabla lo que esté mal. 2) Pulsa «Guardar corrección». Mientras no guardes, la corrección no cuenta.';
+      acciones = btn('correccion', 'Guardar corrección') + btn('volver', 'Volver al concentrado', true);
+    } else if (m.estado === 'CERRADO') {
+      titulo = 'Este mes ya está cerrado: no tienes que hacer nada';
+      texto = 'Sigue en el concentrado con tus descargas. Solo si encontraste un error, reábrelo (queda registrado).';
+      acciones = btn('volver', 'Volver al concentrado') + btn('correccion', 'Reabrir y corregir', true);
+    } else {
+      titulo = 'Revisa la tabla y, cuando todo cuadre, cierra el mes';
+      texto = eraUnidades(periodo().mes, periodo().anio)
+        ? '1) Compara las cifras con tus papeles. 2) Si una cifra de una unidad está mal, corrígela con el botón «Por unidad» de ese lote. 3) Cuando todo cuadre, pulsa «Cerrar mes».'
+        : '1) Captura las cifras (cada celda se guarda sola). 2) Compáralas con el paloteo. 3) Cuando todo cuadre, pulsa «Cerrar mes».';
+      acciones = btn('cerrar', 'Cerrar mes') + btn('volver', 'Todavía no, volver al concentrado', true);
+    }
+    const html = `<p class="qs-ceja">Qué te toca</p><h3>${titulo}</h3><p>${texto}</p><div class="qs-acciones">${acciones}</div>`;
+    if (caja.dataset.html !== html) { caja.dataset.html = html; caja.innerHTML = html; }
+  }
+
+  // Cierre de hospitales (Jurisdicción): dice qué toca aquí y a dónde seguir.
+  function pintarSigueHospitales() {
+    const ruta = $('rutaMes');
+    if (!ruta || st.modo !== 'juris') return;
+    let caja = $('munSigueJuris');
+    if (!caja) {
+      caja = document.createElement('section');
+      caja.id = 'munSigueJuris';
+      caja.className = 'que-sigue';
+      caja.setAttribute('aria-label', 'Qué te toca');
+      ruta.after(caja);
+    }
+    const porValidar = filasOrdenadas().filter((f) => estadoDe(f) === 'ENVIADO');
+    const r = resumen(st.filas);
+    const volver = '<a class="qs-btn" href="biovac_jurisdiccion.html">Seguir en el concentrado jurisdiccional</a>';
+    let titulo, texto, accion;
+    if (porValidar.length) {
+      titulo = `Te toca validar ${porValidar.map((f) => etiquetaMuni(f.municipio) || f.unidad).join(' y ')}`;
+      texto = '1) Pulsa «Revisar». 2) Revisa sus hojas. 3) Pulsa «Validar» en la barra de abajo.';
+      accion = `<button type="button" class="qs-btn" data-qs="revisar" data-clues="${esc(porValidar[0].clues)}">Revisar</button>`;
+    } else if (r.sin) {
+      titulo = 'Todavía no te toca validar: falta que envíen';
+      texto = 'Cuando un hospital envíe su SINBA-SIS, aquí aparece el botón para revisarlo.';
+      accion = volver;
+    } else if (r.validado) {
+      titulo = 'Hospitales validados';
+      texto = 'Aquí ya terminaste. Lo que sigue (esperar cierres y registrar tu revisión) está en el concentrado jurisdiccional.';
+      accion = volver;
+    } else { caja.hidden = true; return; }
+    caja.hidden = st.paso === 2;
+    const html = `<p class="qs-ceja">Qué te toca</p><h3>${titulo}</h3><p>${texto}</p><div class="qs-acciones">${accion}</div>`;
+    if (caja.dataset.html !== html) { caja.dataset.html = html; caja.innerHTML = html; }
   }
 
   async function verMovimiento() {
@@ -890,7 +959,8 @@
         <li><i aria-hidden="true">1</i><div><b>Captura</b><small>Cada celda se guarda sola al salir de ella. El botón Guardar de la barra de abajo es solo para confirmarlo.</small></div></li>
         <li><i aria-hidden="true">2</i><div><b>Revisa</b><small>La existencia final debe cuadrar con el paloteo del concentrado.</small></div></li>
         <li><i aria-hidden="true">3</i><div><b>Cerrar mes</b><small>Da el mes por terminado: lo bloquea y pasa la existencia final al mes siguiente. Se puede reabrir con un motivo.</small></div></li>
-      </ol>`}`;
+      </ol>`}
+      <div id="munMovSigue" class="que-sigue en-barra"></div>`;
     barra.style.display = 'block';
     animarEntrada(barra);
     $('btnSeccionMovimiento').click();
@@ -1087,6 +1157,12 @@
       else if (t.closest('#munSigPend')) { const s = siguientePendiente(st.clues); if (s) cambiarUnidad(s.clues); }
       else if (t.closest('#munCtaSiguiente')) { const s = siguientePendiente(null); if (s) revisar(s.clues); }
       else if (t.closest('#munCopiarPendientes')) copiarPendientes(t.closest('#munCopiarPendientes'));
+      else if (t.closest('[data-qs]')) {
+        const q = t.closest('[data-qs]');
+        if (q.dataset.qs === 'volver') irAPaso(3);
+        else if (q.dataset.qs === 'revisar') revisar(q.dataset.clues);
+        else $(q.dataset.qs === 'cerrar' ? 'btnCerrarMes' : 'btnCorreccionDock')?.click();
+      }
       else if (t.closest('#munVerMovimiento')) verMovimiento();
       else if (t.closest('#munSinEnvio')) marcarSinEnvio(st.clues);
       else if (t.closest('#munQuitarSinEnvio')) quitarSinEnvio(st.clues);
@@ -1118,6 +1194,7 @@
     const obsMov = new MutationObserver(() => { if (st.activo && st.vista3 === 'movimiento') estadoMovEnBarra(); });
     ['btnCerrarMes', 'btnAbrirCorreccion', 'btnAplicarCorreccion'].forEach((id) => { const b = $(id); if (b) obsMov.observe(b, { attributes: true, attributeFilter: ['style'] }); });
     const bannerMov = $('bannerMovimiento'); if (bannerMov) obsMov.observe(bannerMov, { childList: true });
+    document.addEventListener('bv:movimiento-pintado', () => { if (st.activo && st.vista3 === 'movimiento') estadoMovEnBarra(); });
     document.addEventListener('sis06p:validado', () => { if (st.activo) alValidar(); });
     // La publicación automática termina después de la validación: repinta el estado en el paso de entrega.
     document.addEventListener('sis06p:publicado', (ev) => {

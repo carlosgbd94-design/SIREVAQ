@@ -1370,11 +1370,12 @@ async function seleccionarBioRapido(bioId, enfocar) {
   document.querySelectorAll('#tbodyBiologicos tr.fila-bio').forEach((tr) => tr.classList.toggle('activa', tr.dataset.bio === estado.bioRapido));
   limpiarRapida();
   if (!bioId) return;
+  // El foco va antes de consultar: si la consulta tarda y ya pasaste a otro campo, no te regresa.
+  if (enfocar) $('rapLote').focus();
   const existentes = await lotesExistentesDe(bioId);
   if (estado.bioRapido === bioId) {
     $('rapListaLotes').innerHTML = existentes.map((l) => `<option value="${esc(l.numero_lote)}">${esc(formatMmmAa(l.caducidad))}</option>`).join('');
   }
-  if (enfocar) $('rapLote').focus();
 }
 
 function limpiarRapida() {

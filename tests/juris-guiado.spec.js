@@ -30,6 +30,14 @@ test.use({ viewport: { width: 1400, height: 1000 } });
 test('Jurisdicción: concentrado guiado por municipio en 4 pasos', async ({ page }) => {
   const errores = await abrir(page);
 
+  // «Qué te toca»: las tres tareas en orden, y solo la que toca tiene botón
+  const sigue = page.locator('#jurSigue');
+  await expect(sigue.locator('li')).toHaveCount(3);
+  await expect(sigue.locator('h3')).toContainText('Te toca validar Nuevo Hospital General');
+  await expect(sigue.locator('li.toca a[href="biovac.html"]')).toHaveText('Revisar y validar');
+  await expect(sigue).toContainText('Faltan: Querétaro');
+  await expect(sigue).toContainText('no se valida ni se cierra');
+
   // --- Paso 1: municipios (las unidades solo se consultan) --------------------
   await expect(page.locator('#rutaJuris .ruta-paso')).toHaveCount(4);
   await expect(page.locator('#estadoUnidades .jur-muni')).toHaveCount(4);             // Querétaro, Corregidora, NHG, HENM
@@ -75,6 +83,7 @@ test('Jurisdicción: concentrado guiado por municipio en 4 pasos', async ({ page
   await expect(page.locator('.jur-pendientes')).toContainText('3 municipios u hospitales sin cerrar');   // plegado, solo consulta
   await expect(page.locator('.jur-pendientes[open]')).toHaveCount(0);
   await expect(page.locator('#pildoraJ2')).toHaveText('1');
+  await expect(page.locator('#panelPaso2')).not.toContainText('dictamen');            // A.R.F./canje no alerta por antigüedad
 
   // "Ver el lote": detalle por MUNICIPIO con la explicación a la vista
   await page.click('[data-action="ir-lote"]');

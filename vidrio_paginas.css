@@ -1,0 +1,102 @@
+/* Vidrio y píldoras de las páginas aparte (Requisiciones y SINBA-SIS): mismo lenguaje que la cabecera y la botonera de la app.
+   Solo aplica con la muestra activa (html.pd-on, que pone pildoras_muestra.js). Vidrio = casi transparente + desenfoque; los botones
+   son tintes translúcidos con borde fino, nunca bloques sólidos. Claro y oscuro. */
+html.pd-on {
+  --vp-vidrio: rgba(255,255,255,.1); --vp-borde: rgba(255,255,255,.6); --vp-tinta: rgba(15,23,42,.055); --vp-tinta-h: rgba(15,23,42,.1); --vp-linea: rgba(15,23,42,.1); --vp-txt: #334155;
+  --vp-cel: rgba(14,165,233,.17); --vp-cel-l: rgba(14,165,233,.38); --vp-cel-t: #075985;
+  --vp-ver: rgba(22,163,74,.17); --vp-ver-l: rgba(22,163,74,.4); --vp-ver-t: #166534;
+  --vp-amb: rgba(245,158,11,.2); --vp-amb-l: rgba(245,158,11,.45); --vp-amb-t: #92400e;
+  --vp-rojo: rgba(239,68,68,.16); --vp-rojo-l: rgba(239,68,68,.4); --vp-rojo-t: #991b1b;
+  --vp-resorte: cubic-bezier(.3,1.35,.5,1);
+}
+html.dark.pd-on {
+  --vp-vidrio: rgba(20,20,22,.38); --vp-borde: rgba(255,255,255,.12); --vp-tinta: rgba(255,255,255,.07); --vp-tinta-h: rgba(255,255,255,.13); --vp-linea: rgba(255,255,255,.16); --vp-txt: #cbd5e1;
+  --vp-cel: rgba(56,189,248,.2); --vp-cel-l: rgba(56,189,248,.5); --vp-cel-t: #e0f2fe;
+  --vp-ver: rgba(74,222,128,.18); --vp-ver-l: rgba(74,222,128,.45); --vp-ver-t: #bbf7d0;
+  --vp-amb: rgba(251,191,36,.18); --vp-amb-l: rgba(251,191,36,.45); --vp-amb-t: #fde68a;
+  --vp-rojo: rgba(248,113,113,.18); --vp-rojo-l: rgba(248,113,113,.45); --vp-rojo-t: #fecaca;
+}
+
+/* ── Botonera: el mismo vidrio que la de la app ── */
+html.pd-on body .dock-sis:not(#_v1):not(#_v2) {
+  background: var(--vp-vidrio); border: 1px solid var(--vp-borde);
+  -webkit-backdrop-filter: blur(4px) saturate(180%); backdrop-filter: blur(4px) saturate(180%);
+  animation: vp-sube .55s var(--vp-resorte) both;
+}
+html.dark.pd-on body .dock-sis:not(#_v1):not(#_v2) { box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 14px 34px rgba(0,0,0,.5); }
+@keyframes vp-sube { from { opacity: 0; transform: translate(-50%, 22px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+
+/* ── Botones de la botonera: tintes translúcidos, una sola familia ── */
+html.pd-on body .dock-sis .dock-btn:not(#_v1):not(#_v2) {
+  background: var(--vp-tinta) !important; color: var(--vp-txt) !important; border: 1px solid var(--vp-linea) !important; box-shadow: none !important;
+  transition: background-color .25s ease, color .25s ease, border-color .25s ease, transform .22s var(--vp-resorte), opacity .2s ease;
+}
+html.pd-on body .dock-sis .dock-btn:not(#_v1):not(#_v2) * { color: inherit !important; -webkit-text-fill-color: currentColor !important; }
+html.pd-on body .dock-sis :is(.dock-guardar:not(.en-reposo), #btnSiguiente, .btn-primario):not(#_v1):not(#_v2) { background: var(--vp-cel) !important; color: var(--vp-cel-t) !important; border-color: var(--vp-cel-l) !important; }
+html.pd-on body .dock-sis :is(.dock-enviar, .dock-validar):not(#_v1):not(#_v2) { background: var(--vp-ver) !important; color: var(--vp-ver-t) !important; border-color: var(--vp-ver-l) !important; }
+html.pd-on body .dock-sis .dock-btn:disabled:not(#_v1):not(#_v2) { background: var(--vp-tinta) !important; color: var(--vp-txt) !important; border-color: var(--vp-linea) !important; opacity: .55; }
+@media (hover: hover) and (pointer: fine) {
+  html.pd-on body .dock-sis .dock-btn:hover:not(:disabled):not(#_v1):not(#_v2) { background: var(--vp-tinta-h) !important; transform: translateY(-2px); }
+  html.pd-on body .dock-sis :is(.dock-guardar:not(.en-reposo), #btnSiguiente):hover:not(:disabled):not(#_v1):not(#_v2) { background: color-mix(in srgb, var(--vp-cel) 160%, transparent) !important; }
+  html.pd-on body .dock-sis :is(.dock-enviar, .dock-validar):hover:not(:disabled):not(#_v1):not(#_v2) { background: color-mix(in srgb, var(--vp-ver) 160%, transparent) !important; }
+}
+html.pd-on body .dock-sis .dock-btn:active:not(:disabled):not(#_v1):not(#_v2) { transform: scale(.955); }
+/* «Todo guardado»: una píldora de vidrio, sin caja propia */
+html.pd-on body .dock-sis .dock-guardado:not(#_v1):not(#_v2) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html.pd-on body .dock-sis .dock-guardado .dg-ico:not(#_v1):not(#_v2) { background: var(--vp-ver) !important; color: var(--vp-ver-t) !important; }
+html.pd-on body .dock-sis .dock-guardado.pend .dg-ico:not(#_v1):not(#_v2), html.pd-on body .dock-sis .dock-guardado.err .dg-ico:not(#_v1):not(#_v2) { background: var(--vp-amb) !important; color: var(--vp-amb-t) !important; }
+html.pd-on body .dock-sis :is(.dock-estado b, .dg-txt b):not(#_v1):not(#_v2) { color: var(--vp-txt-fuerte, #0f172a) !important; }
+html.dark.pd-on body .dock-sis :is(.dock-estado b, .dg-txt b):not(#_v1):not(#_v2) { color: #f1f5f9 !important; }
+
+/* ── Cabecera de Requisiciones: un solo juego de controles ── */
+html.pd-on #pagina :is(.btn-outline, .btn-sm):not(#_v1):not(#_v2), html.pd-on #pagina .fecha-recepcion:not(#_v1):not(#_v2) {
+  min-height: 36px; padding: 0 14px; border-radius: 999px !important; border: 1px solid var(--vp-linea) !important; background: var(--vp-tinta) !important; color: var(--vp-txt) !important; box-shadow: none !important; font-weight: 700; gap: 6px;
+  transition: background-color .22s ease, border-color .22s ease, color .22s ease, transform .22s var(--vp-resorte);
+}
+html.pd-on #pagina :is(.btn-outline, .btn-sm) * { color: inherit !important; }
+@media (hover: hover) and (pointer: fine) { html.pd-on #pagina :is(.btn-outline, .btn-sm):hover:not(:disabled):not(#_v1):not(#_v2) { background: var(--vp-tinta-h) !important; transform: translateY(-2px); } }
+html.pd-on #pagina :is(.btn-outline, .btn-sm):active:not(:disabled):not(#_v1):not(#_v2) { transform: scale(.96); }
+html.pd-on #pagina .fecha-recepcion:not(#_v1):not(#_v2) { padding: 0 6px 0 14px; }
+html.pd-on #pagina .fecha-recepcion label:not(#_v1):not(#_v2) { color: var(--vp-txt) !important; }
+html.pd-on #pagina .fecha-recepcion input[type=date] { color: inherit; color-scheme: light; }
+html.dark.pd-on #pagina .fecha-recepcion input[type=date] { color-scheme: dark; }
+html.pd-on #pagina .fecha-recepcion:focus-within:not(#_v1):not(#_v2) { border-color: var(--vp-cel-l) !important; box-shadow: 0 0 0 3px var(--vp-cel) !important; }
+/* Selectores de año y mes: la misma píldora, sin la flecha nativa */
+html.pd-on #pagina .periodo-fila select:not(#_v1):not(#_v2) {
+  -webkit-appearance: none; appearance: none; min-height: 36px; padding: 0 34px 0 16px; border-radius: 999px; border: 1px solid var(--vp-linea) !important; background-color: var(--vp-tinta) !important; color: inherit; font-weight: 700; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; transition: background-color .22s ease, border-color .22s ease;
+}
+html.pd-on #pagina .periodo-fila select:focus:not(#_v1):not(#_v2) { border-color: var(--vp-cel-l) !important; box-shadow: 0 0 0 3px var(--vp-cel) !important; }
+/* La franja «Entregas del mes» deja de ser una caja gris: un contorno fino y ya */
+html.pd-on #pagina .barra-entregas:not(#_v1):not(#_v2) { background: transparent !important; border: 1px solid var(--vp-linea) !important; border-radius: 999px !important; padding: 6px 8px 6px 18px; }
+html.pd-on #pagina .entrega-tab:not(#_v1):not(#_v2) { border-radius: 999px !important; border: 1px solid var(--vp-linea) !important; background: var(--vp-tinta) !important; color: var(--vp-txt) !important; min-height: 36px; padding: 4px 16px; transition: background-color .22s ease, border-color .22s ease, transform .22s var(--vp-resorte); }
+html.pd-on #pagina .entrega-tab.activo:not(#_v1):not(#_v2) { background: var(--vp-cel) !important; border-color: var(--vp-cel-l) !important; color: var(--vp-cel-t) !important; }
+html.pd-on #pagina .entrega-tab.activo small:not(#_v1):not(#_v2) { color: inherit !important; opacity: .8; }
+@media (hover: hover) and (pointer: fine) { html.pd-on #pagina .entrega-tab:hover:not(#_v1):not(#_v2) { transform: translateY(-2px); } }
+/* Estado y rol: píldoras tintadas */
+html.pd-on #pagina #badgesEstadoRequisicion > *:not(#_v1):not(#_v2) { border-radius: 999px !important; background: var(--vp-amb) !important; color: var(--vp-amb-t) !important; border: 1px solid var(--vp-amb-l) !important; font-weight: 800; padding: 3px 12px; box-shadow: none !important; }
+html.pd-on #pagina .badge-role:not(#_v1):not(#_v2) { background: var(--vp-tinta) !important; color: var(--vp-txt) !important; border: 1px solid var(--vp-linea); padding: 5px 12px; }
+html.pd-on #pagina .campo label:not(#_v1):not(#_v2) { color: var(--vp-txt); }
+
+/* ── Avisos de las páginas: vidrio con tinte, no bloques sólidos ── */
+html.pd-on body .toast:not(#_v1):not(#_v2) {
+  background: color-mix(in srgb, var(--vp-cel) 100%, transparent) !important; color: var(--vp-cel-t) !important; border: 1px solid var(--vp-cel-l) !important; border-radius: 999px !important; padding: 11px 20px !important;
+  -webkit-backdrop-filter: blur(10px) saturate(170%); backdrop-filter: blur(10px) saturate(170%); box-shadow: 0 10px 28px rgba(15,23,42,.14) !important; font-weight: 700;
+  transform: translateY(16px) scale(.94); transition: opacity .25s ease, transform .42s var(--vp-resorte) !important;
+}
+html.pd-on body .toast.show:not(#_v1):not(#_v2) { transform: translateY(0) scale(1); }
+html.pd-on body .toast:is(.err, .error):not(#_v1):not(#_v2) { background: var(--vp-rojo) !important; color: var(--vp-rojo-t) !important; border-color: var(--vp-rojo-l) !important; }
+html.pd-on body .toast.ok:not(#_v1):not(#_v2) { background: var(--vp-ver) !important; color: var(--vp-ver-t) !important; border-color: var(--vp-ver-l) !important; }
+@media (prefers-reduced-motion: reduce) { html.pd-on body .dock-sis, html.pd-on body .toast { animation: none !important; transition: none !important; } }
+/* Pestañas de la botonera en oscuro: igual que la de la app */
+html.dark.pd-on body .dock-sis .hoja-tinta:not(#_v1):not(#_v2) { background: color-mix(in srgb, var(--hoja, #38bdf8) 30%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--hoja, #38bdf8) 55%, transparent); }
+html.dark.pd-on body .dock-sis .hoja-tab:not(#_v1):not(#_v2) { color: #a8b3c2; }
+html.dark.pd-on body .dock-sis :is(.hoja-tab.activo, .hoja-tab:hover):not(#_v1):not(#_v2) { color: #fff; }
+
+/* ── SINBA-SIS: nada de bloques casi negros ── */
+html.pd-on body :is(.pagina-titulo, table.concentrado tfoot .valor-final, .ruta-paso.actual .ruta-num):not(#_v1):not(#_v2) { background: var(--vp-cel) !important; color: var(--vp-cel-t) !important; border: 1px solid var(--vp-cel-l) !important; box-shadow: none !important; }
+html.pd-on body .pagina-titulo:not(#_v1):not(#_v2) { padding: 6px 16px; }
+html.pd-on body :is(.btn-secundario, .btn-mini):not(#_v1):not(#_v2) { background: var(--vp-tinta) !important; color: var(--vp-txt) !important; border: 1px solid var(--vp-linea) !important; border-radius: 999px !important; box-shadow: none !important; transition: background-color .22s ease, transform .22s var(--vp-resorte); }
+@media (hover: hover) and (pointer: fine) { html.pd-on body :is(.btn-secundario, .btn-mini):hover:not(:disabled):not(#_v1):not(#_v2) { background: var(--vp-tinta-h) !important; transform: translateY(-2px); } }
+html.pd-on body :is(.btn-secundario, .btn-mini):active:not(:disabled):not(#_v1):not(#_v2) { transform: scale(.96); }

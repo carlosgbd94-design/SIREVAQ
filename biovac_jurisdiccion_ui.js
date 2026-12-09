@@ -296,7 +296,6 @@ function cuentaParaJurisdiccion(u, anio, mes, todas) {
 const INFO_VALIDACION = {
   EXISTENCIA_NEGATIVA: { titulo: 'Existencia negativa', icono: 'remove_circle', nivel: 'ERROR' },
   CADUCIDAD_INCONSISTENTE: { titulo: 'Caducidades distintas', icono: 'event_busy', nivel: 'ADVERTENCIA' },
-  ARF_SIN_RESOLVER: { titulo: 'Lote en dictamen sin resolver', icono: 'hourglass_bottom', nivel: 'ADVERTENCIA' },
   MUNICIPIO_VS_UNIDADES: { titulo: 'Municipio vs. sus unidades', icono: 'compare_arrows', nivel: 'ADVERTENCIA' },
   LOTE_CADUCADO: { titulo: 'Biológico caducado con existencia', icono: 'event_busy', nivel: 'ADVERTENCIA' },
   LOTE_PROXIMO_A_CADUCAR: { titulo: 'Biológico próximo a caducar', icono: 'schedule', nivel: 'ADVERTENCIA' }
@@ -333,15 +332,6 @@ function explicarValidacion(v) {
       que: `El mismo lote aparece con caducidades diferentes${cads.length > 1 ? ` (${cads.join(' y ')})` : ''}${donde}.`,
       quien: 'Lo resuelve quien capturó la fecha mal',
       hacer: 'Confirma la fecha correcta en el empaque y pide que corrijan la que esté mal.'
-    };
-  }
-  if (v.codigo === 'ARF_SIN_RESOLVER') {
-    const f = filas.filter((x) => x.categoria === 'ARF' || x.categoria === 'CANJE');
-    const total = redondearFrascos(suma(f.length ? f : filas, 'existencia_final_frascos'));
-    return {
-      que: `Este lote lleva 3 meses o más en dictamen (A.R.F. o canje) y todavía tiene ${total} frascos sin resolver${donde}.`,
-      quien: 'Lo resuelve el municipio desde su Movimiento',
-      hacer: 'Pídele que lo regrese a existencia normal o registre el canje. No necesitas corregir nada aquí.'
     };
   }
   if (v.codigo === 'MUNICIPIO_VS_UNIDADES') {
@@ -426,7 +416,8 @@ async function cargarConcentrado(opciones) {
   estado.unidadPorId = new Map(cuentan.map((u) => [u.id, u]));
   estado.movPorUnidad = new Map((movimientos || []).map((m) => [m.unidad_id, m]));
   estado.concentrado = concentrado || [];
-  estado.validaciones = (validaciones || []).concat(avisosDeCaducidad(estado.concentrado, anio, mes));
+  // Lo apartado en A.R.F. o canje pasa de 3 meses por naturaleza: ese aviso del servidor no se muestra.
+  estado.validaciones = (validaciones || []).filter((v) => v.codigo !== 'ARF_SIN_RESOLVER').concat(avisosDeCaducidad(estado.concentrado, anio, mes));
   estado.informes = informes || [];
   estado.correccionesPend = [];
   try {
@@ -542,10 +533,70 @@ function renderTodoJur() {
   renderChipsBioJur();
   pintarConcentrado();
   renderInforme();
+  pintarSigueJur();
   if (window.SIS06PParalelos) window.SIS06PParalelos.pintar();   // PARALELOS (paso 4; solo JURISDICCIONAL/ADMIN)
   if (window.ConciliacionBiologico) window.ConciliacionBiologico.pintar();   // Conciliación de biológico (paso 4)
   if (window.SIS06PCsvJurisdiccional) window.SIS06PCsvJurisdiccional.pintar();   // CSV jurisdiccional (paso 4; solo JURISDICCIONAL/ADMIN)
   pintarRutaJur();
+}
+
+// «Qué te toca»: las tres tareas del mes de Jurisdicción en orden, dichas sin dar nada por sabido.
+function pintarSigueJur() {
+  const caja = document.getElementById('jurSigue');
+  if (!caja) return;
+  if (!puedeEditar()) { caja.hidden = true; return; }
+  const r = resumenJur();
+  const { mes, anio } = seleccion();
+  const nombres = (l) => l.map((x) => etiquetaMuniJ(x.municipio || x.muni)).join(' y ');
+
+  const hosp = (estado.sisFilas || []).filter((f) => ES_HOSPITAL_JUR[f.municipio]);
+  const porValidar = hosp.filter((f) => f.estado === 'ENVIADO');
+  const sinEnviar = hosp.filter((f) => f.estado !== 'ENVIADO' && f.estado !== 'VALIDADO' && !(estado.sinEnvio && estado.sinEnvio.has(f.clues)));
+  const hospListos = !porValidar.length && !sinEnviar.length;
+  const faltan = r.grupos.filter((g) => !g.completo);
+  const cerrados = r.munis > 0 && !faltan.length;
+  const ultimo = (estado.informes || [])[0];
+  const revisado = Boolean(ultimo && ultimo.estado === 'GENERADO');
+
+  const btn = (attr, texto) => `<button type="button" class="qs-btn" ${attr}>${texto}</button>`;
+  const t1 = {
+    hecho: hospListos, toca: porValidar.length > 0,
+    titulo: 'Validar el SINBA-SIS de los hospitales',
+    detalle: porValidar.length ? `${nombres(porValidar)}: ya envió y espera que lo revises y lo valides.`
+      : sinEnviar.length ? `Todavía no envía: ${nombres(sinEnviar)}. Cuando envíe, aquí aparece el botón para validar.`
+      : hosp.length ? 'Hospitales validados.' : 'Este mes no hay envíos de hospitales por validar.',
+    accion: porValidar.length ? '<a class="qs-btn" href="biovac.html">Revisar y validar</a>' : ''
+  };
+  const t2 = {
+    hecho: cerrados, toca: false,
+    titulo: 'Esperar a que cierren municipios y hospitales',
+    detalle: cerrados ? `Los ${r.munis} ya cerraron su Movimiento.`
+      : `Faltan: ${faltan.map((g) => etiquetaMuniJ(g.muni)).join(', ')}. Cada municipio cierra el suyo; tú no tienes que hacerlo.`,
+    accion: ''
+  };
+  const t3Toca = !revisado && cerrados && !porValidar.length;
+  const t3 = {
+    hecho: revisado, toca: t3Toca,
+    titulo: 'Registrar tu revisión del concentrado',
+    detalle: revisado ? `Registrada por ${ultimo.generado_por || '—'}.`
+      : ultimo ? 'Hubo cambios después de tu última revisión: regístrala otra vez.'
+      : r.errores ? `Antes revisa ${plural(r.errores, 'error', 'errores')} del paso 2.`
+      : cerrados ? 'Revisa el concentrado y deja constancia con «Registrar mi revisión».' : 'Se hace al final, cuando todos hayan cerrado.',
+    accion: !t3Toca ? '' : r.errores ? btn('data-jir="2"', 'Ver los errores') : btn('data-jir="4"', 'Ir a registrar mi revisión')
+  };
+  const tareas = [t1, t2, t3];
+  const titulo = t1.toca ? `Te toca validar ${nombres(porValidar)}`
+    : t3.toca ? (r.errores ? 'Te toca revisar los errores del concentrado' : 'Te toca registrar tu revisión')
+    : tareas.every((t) => t.hecho) ? `${nombreMesJ(mes)} ${anio} está terminado: no te falta nada`
+    : 'Por ahora no te toca nada: estás esperando envíos o cierres';
+
+  caja.hidden = false;
+  caja.innerHTML = `
+    <p class="qs-ceja">Qué te toca · ${nombreMesJ(mes)} ${anio}</p>
+    <h3 id="jurSigueTitulo">${escJ(titulo)}</h3>
+    <ol>${tareas.map((t, i) => `<li class="${t.hecho ? 'hecho' : (t.toca ? 'toca' : '')}" ${t.toca ? 'aria-current="step"' : ''}>
+      <i aria-hidden="true">${t.hecho ? '✓' : i + 1}</i><div><b>${t.titulo}</b><small>${escJ(t.detalle)}</small></div>${t.accion}</li>`).join('')}</ol>
+    <p>El Movimiento jurisdiccional no se valida ni se cierra: se suma solo con lo de cada municipio y hospital.</p>`;
 }
 
 // ------------------------------------------------------------------ paso 1

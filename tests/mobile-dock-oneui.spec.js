@@ -262,4 +262,16 @@ test.describe('Sin movimiento y fechas (móvil)', () => {
     await expect.poll(() => idx(srv.reqs, 'biologicos_existencia', 'POST').length).toBeGreaterThan(0);
     expect(idx(srv.reqs, 'biologicos_existencia', 'POST')[0].body.fecha).toBe('2026-10-22');
   });
+
+  test('la barra no brinca cuando el navegador muestra u oculta su barra de direcciones', async ({ page }) => {
+    await abrirMovil(page, estadoConExistencia(false), '2026-10-22T12:00:00');
+    // El viewport visible queda `menos` px más corto que el de layout y se avisa como lo hace el navegador
+    const offset = (menos) => page.evaluate((px) => {
+      Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => window.innerHeight - px });
+      window.visualViewport.dispatchEvent(new Event('resize'));
+      return document.documentElement.style.getPropertyValue('--vv-bottom');
+    }, menos);
+    expect(await offset(60)).toBe('0px');   // barra del navegador: la barra de paneles no se mueve
+    expect(await offset(300)).toBe('300px'); // teclado: sí se sube
+  });
 });

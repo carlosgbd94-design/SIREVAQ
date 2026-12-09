@@ -36,6 +36,9 @@ test('ESCRITORIO index.html: carga, feedback con respuesta automática y recuper
   expect(envios[0].h['apikey']).toBeTruthy();
   expect(envios[0].body).toContain('se me olvidó mi usuario');
   expect(discord).toBe(0);                             // nada directo a Discord
+  // La petición ya salió, pero el formulario se limpia y se cierra al llegar la respuesta: hay que esperar
+  // a que se cierre, o ese cierre borra el siguiente mensaje a medio escribir (fallaba a veces).
+  await expect(page.locator('#feedbackModal')).not.toHaveClass(/show/);
 
   // Mensaje normal: NO debe frenarse
   await page.evaluate(() => document.getElementById('btnFeedbackFAB').click());
@@ -44,6 +47,7 @@ test('ESCRITORIO index.html: carga, feedback con respuesta automática y recuper
   await expect(page.locator('.fb-autoreply')).toHaveCount(0);
   await page.click('#btnSubmitFeedback');
   await expect.poll(() => envios.length).toBe(2);
+  await expect(page.locator('#feedbackModal')).not.toHaveClass(/show/);
 
   // Recuperación: usuario (no correo) -> Edge Function con el cuerpo correcto
   await page.evaluate(() => localStorage.removeItem('JS1_last_reset_request'));

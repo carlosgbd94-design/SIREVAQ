@@ -11,8 +11,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:FILL@0..1">
 <script defer src="https://unpkg.com/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 <link rel="stylesheet" href="dock_glass.css?v=10">
-<link rel="stylesheet" href="ayuda.css?v=7">
-<script defer src="guias_contenido.js?v=10"></script>
+<link rel="stylesheet" href="ayuda.css?v=8">
+<script defer src="guias_contenido.js?v=11"></script>
 <script defer src="ayuda.js?v=30"></script>
 <script defer src="a11y_global.js?v=7"></script>
 <script defer src="dock_glass.js?v=6"></script>
@@ -22,7 +22,9 @@
 <script defer src="requisiciones_export_excel.js"></script>
 <script defer src="requisiciones_rutas_excel.js?v=2"></script>
 <script defer src="requisiciones_kardex_excel.js?v=4"></script>
-<script defer src="requisiciones_ui.js?v=31"></script>
+<script defer src="requisiciones_ui.js?v=32"></script>
+<script defer src="suave_muestra.js?v=2"></script>
+<script src="pildoras_muestra.js?v=15" defer></script>
 <style>
   :root {
     --primary: #0f172a; --secondary: #0ea5e9;
@@ -207,6 +209,8 @@
   body.vista-municipal .stepper-tarjeta, body.vista-municipal #panelPaso1, body.vista-municipal #panelPaso2,
   body.vista-municipal .paso-tab[data-paso="1"], body.vista-municipal .paso-tab[data-paso="2"],
   body.vista-municipal #btnSiguiente, body.vista-municipal #seccionJuris, body.vista-municipal #dockEstado { display: none !important; }
+  /* Municipal solo consulta un paso: la barra no ofrecía nada y tapaba la tabla */
+  body.vista-municipal[data-solo-lectura="1"] #dockPasos { display: none !important; }
   [data-solo-lectura="1"] .solo-lectura { display: inline-block !important; }
   .badge-role { font-size: 10.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--surface-container); color: var(--muted); }
 
@@ -436,6 +440,18 @@
   table.matriz th.col-lote-h .barra-color { display: block; height: 4px; border-radius: 4px; background: var(--c, #64748b); margin: 0 auto 6px; width: 100%; }
   table.matriz th.col-lote-h b { display: block; font: 800 11px 'Poppins', sans-serif; text-transform: none; letter-spacing: 0; color: var(--text); }
   table.matriz th.col-lote-h small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; text-transform: none; letter-spacing: 0; }
+  /* Encabezado de reparto a unidades: todas las columnas a la misma altura. La barra de color arriba, el nombre
+     en un bloque de dos renglones (aunque ocupe uno), lote y caducidad sin partirse y el saldo en línea. */
+  table.matriz thead th.col-lote-h { min-width: 112px; vertical-align: top; padding: 10px 8px; }
+  table.matriz th.col-lote-h b { display: flex; align-items: center; justify-content: center; min-height: 2.7em; line-height: 1.35; margin-bottom: 4px; }
+  table.matriz th.col-lote-h small { white-space: nowrap; line-height: 1.5; }
+  table.matriz th.col-lote-h .saldo-td { display: block; margin-top: 4px; }
+  table.matriz th.col-lote-h .saldo-chip { margin-top: 0; white-space: nowrap; }
+  #matrizUnidad thead th.col-fija, #matrizUnidad thead th.col-num { vertical-align: middle; }
+  #matrizUnidad th + th, #matrizUnidad th + td, #matrizUnidad td + td { border-left: 1px solid rgba(15, 23, 42, .06); }
+  #matrizUnidad tbody td { font-variant-numeric: tabular-nums; }
+  /* Municipal solo consulta y no tiene barra abajo: la tabla puede usar casi toda la pantalla */
+  body.vista-municipal .matriz-scroll { max-height: calc(100vh - 110px); }
   .saldo-chip { display: inline-flex; align-items: center; gap: 3px; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 800; background: var(--surface-container); color: var(--muted); text-transform: none; letter-spacing: 0; margin-top: 4px; }
   .saldo-chip.parcial { background: var(--warning-bg); color: var(--warning); }
   .saldo-chip.completo { background: #dcfce7; color: #15803d; }
@@ -676,6 +692,8 @@
     .modal-hoja { max-width: none; border-radius: 24px 24px 0 0; max-height: 92dvh; }
   }
 </style>
+<script>try{if(localStorage.getItem('sirevaq-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+<link rel="stylesheet" href="oscuro_paginas.css?v=16"><link rel="stylesheet" href="vidrio_paginas.css?v=3">
 </head>
 <body data-solo-lectura="0" id="pagina">
 

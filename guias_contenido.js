@@ -182,14 +182,14 @@
     version: '2026-10-b',
     pasos: [
       { titulo: 'SINBA-SIS e Influenza', bloques: [
-        I('assignment', '#0284c7', 'SINBA-SIS en un solo archivo', 'Tu mes completo en un lugar: SIS-06-P, Movimiento de Biológico, hoja de claves e Influenza. Una barra abajo te lleva entre hojas y muestra el estatus: captura, concilia, envía y validación.', 'Captura de reportes → SINBA-SIS'),
+        I('assignment', '#0284c7', 'SINBA-SIS en un solo archivo', 'Tu mes completo en un lugar: SIS-06-P, Movimiento de Biológico, hoja de claves e Influenza. Una barra abajo te lleva entre hojas y muestra el estatus: captura, concilia, envía y validación.', 'Botonera de abajo → SINBA-SIS'),
         I('play_circle', '#16a34a', 'Tutoriales cortos', 'Pequeñas películas que muestran, con un cursor que se mueve solo, cómo resolver lo que más dudas da: anotar lo que ya tenías de un lote, cuadrar tu paloteo con el Movimiento, mover un lote a A.R.F. o Canje y enviar.', 'Movimiento de Biológico → «Tutoriales cortos»'),
         I('checklist', '#d97706', '¿Qué falta para enviar?', 'Si el botón «Enviar» está apagado, tócalo: una lista con palomitas te dice qué falta y cómo resolverlo.', 'Barra de abajo del SINBA-SIS'),
-        I('vaccines', '#7c3aed', 'Influenza: un reporte por semana', 'La semana (de lunes a domingo) se abre el lunes y la capturas cualquier día. El panel te muestra cuántas dosis llevas contra tu meta y no deja pasarte de ella.', 'Captura de reportes → Influenza')
+        I('vaccines', '#7c3aed', 'Influenza: un reporte por semana', 'La semana (de lunes a domingo) se abre el lunes y la capturas cualquier día. El panel te muestra cuántas dosis llevas contra tu meta y no deja pasarte de ella.', 'Botonera de abajo → Influenza')
       ] },
       { titulo: 'Capacitaciones y pedidos', bloques: [
         I('event', '#0284c7', 'Calendario de capacitaciones', 'Consulta fechas, horarios y sedes de las capacitaciones de la Jurisdicción. Te avisa cuando se acercan (7, 3 y 1 día antes, y el mismo día).', 'Mi perfil → Más → Calendario de capacitaciones'),
-        I('inventory', '#d97706', 'Pedidos extraordinarios', 'Cuando la Jurisdicción abre un pedido extraordinario, eliges cuál capturar. Los extraordinarios no cuentan para tu cumplimiento del pedido mensual.', 'Captura de reportes → Pedido')
+        I('inventory', '#d97706', 'Pedidos extraordinarios', 'Cuando la Jurisdicción abre un pedido extraordinario, eliges cuál capturar. Los extraordinarios no cuentan para tu cumplimiento del pedido mensual.', 'Botonera de abajo → Pedido')
       ] },
       { titulo: 'Más comodidad', bloques: [
         I('cloud_sync', '#16a34a', 'Tu captura no se pierde', 'Si se va el internet, SIS-06-P, Movimiento de Biológico e Influenza guardan un respaldo en tu equipo y se envían al volver la conexión.', 'Automático, no hay que hacer nada'),

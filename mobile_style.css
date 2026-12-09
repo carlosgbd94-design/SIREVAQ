@@ -345,7 +345,8 @@ html.dark .dock-item.active .material-symbols-rounded { color: color-mix(in srgb
 .dock-item.active .dock-label { color: var(--text-primary); }
 
 @media (max-width: 340px) {
-  .dock-item .dock-label { font-size: 10px; }
+  .dock-item .dock-label { font-size: 9px; letter-spacing: -0.03em; } /* «Consumibles» y «Calendario» en una línea */
+  .dock-item { padding-left: 0; padding-right: 0; }
 }
 
 /* Con el teclado abierto (se edita un campo) la barra se retira: no tapa el campo ni salta. */
@@ -1833,3 +1834,9 @@ html.dark #panelINFC .ic-vac-lead { color: #e2e8f0; }
 
 /* Etiquetas del dock sobre el vidrio translucido: con #64748b el contraste caia a ~2.5 cuando detras pasaba contenido de color */
 html:not(.dark) .dock-item:not(.active) .dock-label { color: #334155; }
+
+/* Botones de color sólido: tailwind_compiled.css no trae estos fondos y quedaban con letra blanca sobre nada.
+   Tonos oscuros para que el texto blanco cumpla contraste. */
+#btnSaveBCGApertura { background: #0369a1; }
+#btnPrefillGapAccept, #btnAperturaFrascoAccept, #btnAperturaBatchAccept { background: #b45309; }
+.btn-confirm-pinol-receipt { background: #047857; }

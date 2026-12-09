@@ -1233,7 +1233,19 @@ function renderCorreccionesPendientes() {
   const cont = document.getElementById('alertaCorreccionesPendientes');
   if (!lista.length) { cont.style.display = 'none'; return; }
   cont.style.display = 'block';
-  document.getElementById('alertaCorreccionesCount').textContent = lista.length;
+  // Jurisdicción solo da por revisadas las de sus hospitales (es su «municipal»); las de unidades de un municipio las consulta.
+  const esJurisdiccion = estado.perfil?.rol === 'JURISDICCIONAL';
+  const municipioDe = new Map((estado.unidades || []).map((u) => [u.id, u.municipio]));
+  const leToca = (c) => !esJurisdiccion || MUNICIPIOS_HOSPITAL.indexOf(municipioDe.get(c.unidad_id)) >= 0;
+  const soloConsulta = !lista.every(leToca);
+  document.getElementById('alertaCorreccionesTitulo').innerHTML = soloConsulta
+    ? `<span id="alertaCorreccionesCount">${lista.length}</span> corrección(es) de revisión sin confirmar en las unidades`
+    : `Jurisdicción corrigió <span id="alertaCorreccionesCount">${lista.length}</span> dato(s) que debes revisar`;
+  document.getElementById('alertaCorreccionesNota').textContent = soloConsulta
+    ? 'Es para que les des seguimiento: les toca confirmarlas en cada municipio.'
+    : 'Verifica cada cambio contra lo que realmente pasó en tu unidad y márcalo como revisado.';
+  document.getElementById('btnReconocerTodasCorrecciones').hidden = soloConsulta;
+  pintarPlegadoCorrecciones(lista.length);
   document.getElementById('alertaCorreccionesLista').innerHTML = lista.map((c) => `
     <div class="correccion-pendiente-item">
       <div class="info">
@@ -1241,8 +1253,19 @@ function renderCorreccionesPendientes() {
         <span class="detalle">${FIELD_LABEL[c.campo] || c.campo}: <span class="cambio">${c.valor_anterior ?? '—'} → ${c.valor_nuevo ?? '—'}</span></span>
         <span class="meta">Por ${c.usuario} el ${new Date(c.creado_en).toLocaleString('es-MX')} · Motivo: ${c.motivo}</span>
       </div>
-      <button class="btn-mini btn-secundario" data-action="reconocer-correccion" data-correccion="${c.correccion_id}"><span class="material-symbols-rounded">check</span> Enterado</button>
+      ${leToca(c) ? `<button class="btn-mini btn-secundario" data-action="reconocer-correccion" data-correccion="${c.correccion_id}"><span class="material-symbols-rounded">check</span> Enterado</button>` : ''}
     </div>`).join('');
+}
+
+// Con pocas correcciones se ven de una vez; con muchas quedan plegadas para no tapar el trabajo del mes.
+function pintarPlegadoCorrecciones(total) {
+  const boton = document.getElementById('btnVerCorrecciones');
+  const lista = document.getElementById('alertaCorreccionesLista');
+  const muchas = total > 3;
+  const abierta = !muchas || boton.getAttribute('aria-expanded') === 'true';
+  boton.hidden = !muchas;
+  lista.hidden = !abierta;
+  boton.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">${abierta ? 'expand_less' : 'expand_more'}</span> ${abierta ? 'Ocultar' : `Ver los ${total} cambios`}`;
 }
 
 async function reconocerCorreccion(correccionId) {
@@ -1580,6 +1603,7 @@ async function cargarMovimientoJurisdiccional(anio, mes) {
       dosis_por_frasco_override: f.dosis_por_frasco_override, biologico_id: f.biologico_id
     }
   }));
+  estado.renglones = BiovacEngine.ordenarPorRecepcion(estado.renglones, await BiovacEngine.cargarFechasRecepcion(estado.db));
   render();
 }
 
@@ -1886,6 +1910,17 @@ async function ofrecerCargaDesdeRequisicionesUnidad(unidadClues) {
   });
 }
 
+// Las fechas de recepción se consultan una vez por Movimiento; se repiten solo si aparece un lote que no estaba.
+async function fechasRecepcionDelMovimiento(renglones) {
+  const m = estado.movimiento;
+  const cache = estado.recepcionLotes;
+  const claves = (renglones || []).filter((r) => r.biovac_lotes).map((r) => BiovacEngine.claveLote(r.biovac_lotes.biologico_id, r.biovac_lotes.numero_lote));
+  if (cache && cache.movimientoId === m.id && claves.every((c) => cache.vistas.has(c))) return cache.fechas;
+  const fechas = await BiovacEngine.cargarFechasRecepcion(estado.db, { unidadId: m.unidad_id });
+  estado.recepcionLotes = { movimientoId: m.id, fechas, vistas: new Set(claves) };
+  return fechas;
+}
+
 async function cargarRenglones() {
   const [{ data, error }, { data: ediciones }] = await Promise.all([
     estado.db.from('biovac_renglones')
@@ -1900,7 +1935,7 @@ async function cargarRenglones() {
     estado.db.rpc('biovac_ultimas_ediciones_jurisdiccionales', { p_movimiento_id: estado.movimiento.id })
   ]);
   if (error) { toast('Error cargando renglones: ' + error.message, 'error'); return; }
-  estado.renglones = data;
+  estado.renglones = BiovacEngine.ordenarPorRecepcion(data, await fechasRecepcionDelMovimiento(data));
   estado.ultimasEdicionesJurisdiccion = new Map((ediciones || []).map((e) => [e.renglon_id, e]));
 }
 
@@ -3312,6 +3347,7 @@ function alternarEdicionAnterior(renglonId, cancelar) {
 
 // Aviso de arriba de la tabla: cerrado (el municipal puede corregir) / modo corrección.
 function renderBannerMovimiento(m, esJurisdiccional) {
+  queueMicrotask(() => document.dispatchEvent(new Event('bv:movimiento-pintado')));   // el cierre guiado actualiza su «Qué te toca»
   const cont = document.getElementById('bannerMovimiento');
   if (!cont) return;
   // La franja "Recibido, aplicadas y desechadas por lote..." repite lo que ya dice el aviso del Movimiento del municipio
@@ -4560,6 +4596,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   await aplicarEnlaceDirectoNotificacion();
 
   document.getElementById('btnReconocerTodasCorrecciones').addEventListener('click', reconocerTodasCorrecciones);
+  document.getElementById('btnVerCorrecciones').addEventListener('click', (ev) => {
+    const boton = ev.currentTarget;
+    boton.setAttribute('aria-expanded', String(boton.getAttribute('aria-expanded') !== 'true'));
+    pintarPlegadoCorrecciones((estado.correccionesPendientes || []).length);
+  });
   document.getElementById('alertaCorreccionesLista').addEventListener('click', (ev) => {
     const btn = ev.target.closest('[data-action="reconocer-correccion"]');
     if (btn) reconocerCorreccion(btn.dataset.correccion);

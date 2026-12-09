@@ -34,30 +34,31 @@ window.onunhandledrejection = function (event) {
 </script>
 <script defer src="https://unpkg.com/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 <link rel="stylesheet" href="dock_glass.css?v=10">
-<link rel="stylesheet" href="ayuda.css?v=7">
-<link rel="stylesheet" href="municipal_guiado.css?v=18">
-<script defer src="guias_contenido.js?v=10"></script>
+<link rel="stylesheet" href="ayuda.css?v=8">
+<link rel="stylesheet" href="municipal_guiado.css?v=23">
+<script defer src="guias_contenido.js?v=11"></script>
 <script defer src="ayuda.js?v=30"></script>
 <script defer src="a11y_global.js?v=7"></script>
 <script defer src="dock_glass.js?v=6"></script>
 <script defer src="hints.js?v=4"></script>
 <script defer src="tutoriales_sis.js?v=17"></script>
-<script defer src="biovac_engine.js?v=2026.1"></script>
+<script defer src="biovac_engine.js?v=2026.2"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script defer src="biovac_export_excel.js?v=2026.14"></script>
+<script defer src="biovac_export_excel.js?v=2026.15"></script>
 <script defer src="conciliacion_biologico.js?v=4"></script>
 <script defer src="biovac_importer.js?v=2026.4"></script>
 <script defer src="feedback_autoreply.js?v=2026.2"></script>
+<script defer src="feedback_soporte.js?v=5"></script>
 <script defer src="covid_captura.js?v=2"></script>
 <script defer src="diagnostico_sis.js?v=12"></script>
-<script defer src="biovac_ui.js?v=2026.148"></script>
+<script defer src="biovac_ui.js?v=2026.152"></script>
 <script defer src="sis_mov_guia.js?v=4"></script>
-<script defer src="sis06p_biovac_module.js?v=2026.118"></script>
+<script defer src="sis06p_biovac_module.js?v=2026.120"></script>
 <script defer src="sis_csv.js?v=7"></script>
 <script defer src="sis06p_dashboard_module.js?v=2026.41"></script>
 <script defer src="sis06p_concentrado_municipal_module.js?v=2026.11"></script>
-<script defer src="municipal_guiado.js?v=43"></script>
+<script defer src="municipal_guiado.js?v=45"></script>
 <style>
   :root {
     --primary: #0f172a; --secondary: #0ea5e9;
@@ -115,6 +116,9 @@ window.onunhandledrejection = function (event) {
   .alerta-correcciones-header { display: flex; align-items: center; gap: 12px; }
   .alerta-correcciones-header > .material-symbols-rounded { color: var(--warning); font-size: 26px; flex: none; }
   .alerta-correcciones-texto { flex: 1; }
+  #btnVerCorrecciones[hidden], #alertaCorreccionesLista[hidden], #btnReconocerTodasCorrecciones[hidden] { display: none; }
+  /* Abierta, la lista tiene su propio desplazamiento: la revisión del mes no queda hasta abajo. */
+  #alertaCorreccionesLista { max-height: 46vh; overflow-y: auto; }
   .alerta-correcciones-texto strong { display: block; color: var(--warning); font-size: 13.5px; font-family: 'Poppins', sans-serif; }
   .alerta-correcciones-texto p { margin: 2px 0 0; color: var(--text); font-size: 12px; }
   .correccion-pendiente-item {
@@ -1195,6 +1199,31 @@ window.onunhandledrejection = function (event) {
   .enlace-cruzado:hover { color: #0c4a6e; }
 </style>
 <link rel="stylesheet" href="sis_claridad.css?v=6">
+<!-- Muestra de pulido: no hace nada salvo con la bandera ?dock=1 -->
+<script src="biovac_muestra.js?v=5" defer></script>
+<script src="pildoras_muestra.js?v=15" defer></script>
+<style>
+/* «Qué te toca»: el siguiente paso dicho en una frase, con su botón */
+.que-sigue { margin: 14px 0 0; padding: 16px 18px; border-radius: 18px; background: #f0f9ff; border: 1px solid #bae6fd; }
+.que-sigue.en-barra { margin: 12px 0 0; }
+.que-sigue .qs-ceja { margin: 0 0 2px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #075985; }
+.que-sigue h3 { margin: 0; font-size: 16px; line-height: 1.35; color: #0f172a; }
+.que-sigue p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: #334155; }
+.que-sigue ol { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.que-sigue li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border-radius: 14px; padding: 10px 14px; }
+.que-sigue li > i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 12px; background: #e2e8f0; color: #334155; }
+.que-sigue li.hecho > i { background: #dcfce7; color: #166534; }
+.que-sigue li.toca > i { background: #0369a1; color: #fff; }
+.que-sigue li > div { flex: 1 1 240px; min-width: 0; }
+.que-sigue li b { display: block; font-size: 13px; color: #0f172a; }
+.que-sigue li small { display: block; font-size: 12px; line-height: 1.45; color: #475569; font-weight: 600; }
+.que-sigue .qs-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.que-sigue .qs-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #7dd3fc; background: #e0f2fe; color: #075985; font: 800 13px Inter, sans-serif; text-decoration: none; cursor: pointer; }
+.que-sigue .qs-btn.suave { background: #fff; border-color: #cbd5e1; color: #334155; }
+.que-sigue .qs-btn:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+</style>
+<script>try{if(localStorage.getItem('sirevaq-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+<link rel="stylesheet" href="oscuro_paginas.css?v=16"><link rel="stylesheet" href="vidrio_paginas.css?v=3">
 </head>
 <body>
 
@@ -1205,9 +1234,10 @@ window.onunhandledrejection = function (event) {
   <div class="alerta-correcciones-header">
     <span class="material-symbols-rounded">campaign</span>
     <div class="alerta-correcciones-texto">
-      <strong>Jurisdicción corrigió <span id="alertaCorreccionesCount">0</span> dato(s) que debes revisar</strong>
-      <p>Verifica cada cambio contra lo que realmente pasó en tu unidad y márcalo como revisado.</p>
+      <strong id="alertaCorreccionesTitulo">Jurisdicción corrigió <span id="alertaCorreccionesCount">0</span> dato(s) que debes revisar</strong>
+      <p id="alertaCorreccionesNota">Verifica cada cambio contra lo que realmente pasó en tu unidad y márcalo como revisado.</p>
     </div>
+    <button type="button" class="btn-mini btn-secundario" id="btnVerCorrecciones" aria-expanded="false" aria-controls="alertaCorreccionesLista" hidden>Ver los cambios</button>
     <button class="btn-mini btn-secundario" id="btnReconocerTodasCorrecciones"><span class="material-symbols-rounded">done_all</span> Marcar todo como revisado</button>
   </div>
   <div id="alertaCorreccionesLista"></div>

@@ -70,6 +70,7 @@ test('Enviar pide confirmación: Cancelar y Enter sobre Cancelar no envían; Ace
 
   // Enter con el foco en Cancelar cancela (antes confirmaba por la espalda)
   await page.locator('#btnEnviarSIS06P').click();
+  await expect(page.locator('#modalOverlay')).toHaveClass(/abierto/); // el cuadro abre tras consultar: esperar antes de enfocar
   await page.locator('#modalBtnCancelar').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#modalOverlay')).not.toHaveClass(/abierto/);
@@ -77,6 +78,7 @@ test('Enviar pide confirmación: Cancelar y Enter sobre Cancelar no envían; Ace
 
   // Tab queda atrapado dentro del cuadro
   await page.locator('#btnEnviarSIS06P').click();
+  await expect(page.locator('#modalOverlay')).toHaveClass(/abierto/); // el cuadro abre tras consultar: esperar antes de enfocar
   await page.locator('#modalBtnAceptar').focus();
   await page.keyboard.press('Tab');
   await expect(page.locator('#modalBtnCancelar')).toBeFocused();

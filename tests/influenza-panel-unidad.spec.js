@@ -206,6 +206,24 @@ test.describe('Panel de Influenza (unidad)', () => {
     expect(errores).toEqual([]);
   });
 
+  test('Historial: un solo botón «Exportar» abre las tres opciones con nombre y Escape lo cierra', async ({ page }) => {
+    const { errores } = await abrirPanel(page);
+    await page.locator('#subtabUnitHistorico').click();
+    const boton = page.locator('#btnExportHist');
+    const menu = page.locator('#ipExpHistMenu');
+    await expect(menu).toBeHidden();
+    await boton.click();
+    await expect(menu.getByRole('menuitem')).toHaveText(['Lista de reportes (Excel)', 'Formato Meta-Logro (Excel)', 'Historial en PDF']);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await boton.click();
+    const [descarga] = await Promise.all([page.waitForEvent('download'), menu.locator('[data-hist=META]').click()]);
+    expect(descarga.suggestedFilename()).toMatch(/\.xlsx$/);
+    await expect(menu).toBeHidden();
+    await expect(boton).toHaveAttribute('aria-expanded', 'false');
+    expect(errores).toEqual([]);
+  });
+
   test('las tarjetas de abasto salen de Captura y viven en la pestaña «Resumen de meta»', async ({ page }) => {
     const { errores } = await abrirPanel(page);
     await expect(page.locator('#secUnitCaptura #influenzaBalanceUnidad')).toHaveCount(0);
@@ -396,7 +414,7 @@ test.describe('Panel de Influenza (unidad)', () => {
     await page.waitForTimeout(350);
     const hover = await estilo();
     expect(hover.t).not.toBe(reposo.t);
-    expect(hover.s).not.toBe(reposo.s);
+    // El diseño en píldora es plano: el hover se nota por el movimiento, ya sin sombra.
     await page.mouse.down();
     await page.waitForTimeout(250);
     expect((await estilo()).t).not.toBe(hover.t);

@@ -32,6 +32,8 @@
   ];
   const validaciones = [
     { severidad: 'ERROR', codigo: 'EXISTENCIA_NEGATIVA', mensaje: 'Existencia final negativa en un renglón', unidad: 'QUERETARO', biologico: 'VACUNA SRP', lote: 'AB123' },
+    // El servidor todavía lo manda; la pantalla no lo muestra (lo apartado pasa de 3 meses por naturaleza)
+    { severidad: 'ADVERTENCIA', codigo: 'ARF_SIN_RESOLVER', mensaje: 'x', unidad: 'C.S. Beta', biologico: 'VACUNA SRP', lote: 'AB123' },
     { severidad: 'ADVERTENCIA', codigo: 'MOVIMIENTO_NO_CERRADO', mensaje: 'x', unidad: 'C.S. Beta', biologico: null, lote: null },
     { severidad: 'ADVERTENCIA', codigo: 'MOVIMIENTO_NO_CERRADO', mensaje: 'x', unidad: 'C.S. Gamma', biologico: null, lote: null },
     { severidad: 'ADVERTENCIA', codigo: 'MOVIMIENTO_NO_CERRADO', mensaje: 'x', unidad: 'C.S. Dos', biologico: null, lote: null }
