@@ -31,8 +31,17 @@ function tooMany(ip: string): boolean {
   return recent.length > 5
 }
 
+// verify_jwt = false: se exige la llave pública del proyecto (la que manda la página)
+const esDeLaApp = (req: Request): boolean => {
+  const k = req.headers.get('apikey') ?? ''
+  if (!k) return false
+  if (k === Deno.env.get('SUPABASE_ANON_KEY')) return true
+  try { return Object.values(JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') ?? '{}')).includes(k) } catch (_e) { return false }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (!esDeLaApp(req)) return new Response(JSON.stringify({ ok: false, error: 'no autorizado' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   if (req.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405)
 
   const webhook = Deno.env.get('DISCORD_WEBHOOK_URL') ?? ''

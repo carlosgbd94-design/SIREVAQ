@@ -67,12 +67,24 @@ const hhmm = (t: string | null) => (t ? t.slice(0, 5) : '')
 const horario = (c: Cap) => (c.hora_inicio ? `${hhmm(c.hora_inicio)}${c.hora_fin ? ' a ' + hhmm(c.hora_fin) : ''} h` : '')
 const cuando = (n: number) => (n <= 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} días`)
 
+// Llaves nuevas de Supabase; respaldo a las antiguas mientras sigan activas
+const llaveDe = (variable: string, respaldo: string): string => {
+  try { const k = JSON.parse(Deno.env.get(variable) ?? '{}').default; if (k) return k } catch (_e) { /* sin llaves nuevas */ }
+  return Deno.env.get(respaldo) ?? ''
+}
+// verify_jwt = false: solo la base (cron y disparadores) llama, con una llave secreta en el encabezado apikey
+const esInterna = (req: Request): boolean => {
+  const k = req.headers.get('apikey') ?? ''
+  try { return !!k && Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}')).includes(k) } catch (_e) { return false }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (!esInterna(req)) return new Response(JSON.stringify({ ok: false, error: 'no autorizado' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    const supabaseServiceKey = llaveDe('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY')
     const gmailUser = Deno.env.get('GMAIL_USER') ?? ''
     const gmailPassword = Deno.env.get('GMAIL_APP_PASSWORD') ?? ''
     const platformUrl = Deno.env.get('PLATFORM_URL') ?? 'https://sirevaq.com/'

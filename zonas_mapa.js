@@ -330,7 +330,7 @@ function dl(name,txt,type){ const a=document.createElement('a'); a.href=URL.crea
 
 // ---------- SIREVAQ: sesión, permisos y guardado en la base (tabla zonas_colonias)
 const SB_URL = 'https://utclfqjietlxzlorxhrs.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV0Y2xmcWppZXRseHpsb3J4aHJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzNTYyNTQsImV4cCI6MjA5MTkzMjI1NH0.EgDK7xkSZHZyUlGF5m2C7bZjrfkx1M8cBXzxIFedDa4';
+const SB_KEY = 'sb_publishable_0QwQuFL1ruoURS8zkBl_Uw_bLH1X0ZH';
 const TABLA = 'zonas_colonias';
 const ROLES_LEEN = ['ADMIN', 'JURISDICCIONAL', 'VISUALIZADOR_JURISDICCIONAL', 'MUNICIPAL', 'UNIDAD', 'CARAVANAS'];
 const ROLES_ESCRIBEN = ['ADMIN', 'JURISDICCIONAL', 'MUNICIPAL', 'UNIDAD', 'CARAVANAS'];

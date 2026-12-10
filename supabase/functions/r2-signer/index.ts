@@ -17,6 +17,12 @@ function responder(cuerpo: Record<string, unknown>, estado: number) {
 // sesión según la carpeta (ver validar.mjs). Mientras R2_ALLOW_ANON no sea "false", las carpetas de
 // evidencias aceptan todavía las subidas SIN sesión de los clientes viejos (que no mandan el token);
 // al poner el secreto R2_ALLOW_ANON=false se cierran por completo.
+// Llaves nuevas de Supabase; respaldo a las antiguas mientras sigan activas
+const llaveDe = (variable: string, respaldo: string): string => {
+  try { const k = JSON.parse(Deno.env.get(variable) ?? '{}').default; if (k) return k } catch (_e) { /* sin llaves nuevas */ }
+  return Deno.env.get(respaldo) ?? ''
+}
+
 Deno.serve(async (req) => {
   // CORS Preflight
   if (req.method === "OPTIONS") {
@@ -36,7 +42,7 @@ Deno.serve(async (req) => {
     // 1. Cliente con service_role: lee credenciales de R2 y el perfil de quien sube.
     const supabaseClient = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      llaveDe('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY')
     );
 
     // 2. Quién sube: el JWT del usuario (si manda la clave pública como token, cuenta como "sin sesión").

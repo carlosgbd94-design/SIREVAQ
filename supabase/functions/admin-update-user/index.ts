@@ -34,6 +34,12 @@ function municipiosAllowedDe(rol: string, municipio: string): string[] {
   return [...new Set(municipio.split(/[;,]/).map((m) => m.trim().toUpperCase()).filter((m) => m && m !== 'SIN ASIGNAR'))];
 }
 
+// Llaves nuevas de Supabase; respaldo a las antiguas mientras sigan activas
+const llaveDe = (variable: string, respaldo: string): string => {
+  try { const k = JSON.parse(Deno.env.get(variable) ?? '{}').default; if (k) return k } catch (_e) { /* sin llaves nuevas */ }
+  return Deno.env.get(respaldo) ?? ''
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -41,8 +47,8 @@ serve(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+    const supabaseAnonKey = llaveDe('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY');
+    const supabaseServiceKey = llaveDe('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
 
     if (!supabaseServiceKey) {
        throw new Error('Configuración incompleta: Falta SUPABASE_SERVICE_ROLE_KEY en los Secrets.');

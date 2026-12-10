@@ -37,14 +37,28 @@ function tooMany(ip: string): boolean {
   return recent.length > 6
 }
 
+// Llaves nuevas de Supabase; respaldo a las antiguas mientras sigan activas
+const llaveDe = (variable: string, respaldo: string): string => {
+  try { const k = JSON.parse(Deno.env.get(variable) ?? '{}').default; if (k) return k } catch (_e) { /* sin llaves nuevas */ }
+  return Deno.env.get(respaldo) ?? ''
+}
+// verify_jwt = false: se exige la llave pública del proyecto (la que manda la página)
+const esDeLaApp = (req: Request): boolean => {
+  const k = req.headers.get('apikey') ?? ''
+  if (!k) return false
+  if (k === Deno.env.get('SUPABASE_ANON_KEY')) return true
+  try { return Object.values(JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') ?? '{}')).includes(k) } catch (_e) { return false }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (!esDeLaApp(req)) return new Response(JSON.stringify({ ok: false, error: 'no autorizado' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   if (req.method !== 'POST') return json({ ok: false, code: 'METHOD', message: 'Método no permitido' }, 405)
 
   try {
     const url = Deno.env.get('SUPABASE_URL') ?? ''
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
-    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    const anonKey = llaveDe('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY')
+    const serviceKey = llaveDe('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY')
     if (!url || !anonKey || !serviceKey) throw new Error('Configuración incompleta del servidor')
 
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown'

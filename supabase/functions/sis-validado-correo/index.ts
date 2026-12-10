@@ -21,31 +21,30 @@ const correoReconocido = (email: unknown): boolean => {
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
-// La puerta de Supabase (verify_jwt) ya comprobó la firma del token: aquí solo se exige que sea la llave de servicio.
-// No se compara el texto con SUPABASE_SERVICE_ROLE_KEY: la llave guardada en el Vault puede ser otra emisión válida
-// y todas las peticiones de la base respondían 401.
-const esServicio = (auth: string): boolean => {
-  try {
-    const parte = auth.replace(/^Bearer\s+/i, '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    return JSON.parse(atob(parte.padEnd(Math.ceil(parte.length / 4) * 4, '='))).role === 'service_role'
-  } catch (_e) { return false }
-}
-
 const corsHeaders = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
+// Llaves nuevas de Supabase; respaldo a las antiguas mientras sigan activas
+const llaveDe = (variable: string, respaldo: string): string => {
+  try { const k = JSON.parse(Deno.env.get(variable) ?? '{}').default; if (k) return k } catch (_e) { /* sin llaves nuevas */ }
+  return Deno.env.get(respaldo) ?? ''
+}
+// verify_jwt = false: solo la base (cron y disparadores) llama, con una llave secreta en el encabezado apikey
+const esInterna = (req: Request): boolean => {
+  const k = req.headers.get('apikey') ?? ''
+  try { return !!k && Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}')).includes(k) } catch (_e) { return false }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (!esInterna(req)) return new Response(JSON.stringify({ ok: false, error: 'no autorizado' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
-    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    const serviceKey = llaveDe('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY')
     const gmailUser = Deno.env.get('GMAIL_USER') ?? ''
     const gmailPassword = Deno.env.get('GMAIL_APP_PASSWORD') ?? ''
     const platformUrl = Deno.env.get('PLATFORM_URL') ?? 'https://sirevaq.com/'
 
-    // Solo la base de datos (service role) puede pedir este correo.
-    // OJO: la función debe seguir desplegada con verify_jwt = true.
-    if (!esServicio(req.headers.get('Authorization') ?? '')) return json({ error: 'no autorizado' }, 401)
 
     const payload = await req.json().catch(() => ({}))
     const dryRun = payload?.dry_run === true

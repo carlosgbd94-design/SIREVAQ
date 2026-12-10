@@ -409,7 +409,7 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 
 [functions.admin-create-user]
 enabled = true
-verify_jwt = true
+verify_jwt = false
 import_map = "./functions/admin-create-user/deno.json"
 # Uncomment to specify a custom file path to the entrypoint.
 # Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
@@ -422,3 +422,33 @@ entrypoint = "./functions/admin-create-user/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/r2-signer/index.ts"
+
+[functions.admin-delete-user]
+verify_jwt = false
+
+[functions.admin-reset-password]
+verify_jwt = false
+
+[functions.admin-set-active]
+verify_jwt = false
+
+[functions.admin-update-user]
+verify_jwt = false
+
+[functions.capacitacion-recordatorio]
+verify_jwt = false
+
+[functions.desabasto-digest]
+verify_jwt = false
+
+[functions.email-alerts]
+verify_jwt = false
+
+[functions.recover-access]
+verify_jwt = false
+
+[functions.send-feedback]
+verify_jwt = false
+
+[functions.sis-validado-correo]
+verify_jwt = false
