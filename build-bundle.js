@@ -35,6 +35,7 @@ const GROUP_HEAD = [
   'zonas_panel.js', // panel Zonas: comunidades y colonias de cada unidad (el mapa es zonas.html)
   'desabasto_center.js', // antes que main.js: main.js usa window.DesabastoCenter al cargar
   'pinol_ruta.js', // armador de la ruta de Pinol; main.js lo usa solo al operar, no al cargar
+  'clima_fuente.js', // antes que main.js: de dónde sale el clima (con respaldo si un servicio falla)
   'main.js',
   'dock_glass.js',
   'influenza_reglas.js',

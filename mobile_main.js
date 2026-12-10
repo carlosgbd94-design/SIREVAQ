@@ -1708,15 +1708,12 @@
     // --- Weather Widget ---
     const loadWeather = async () => {
         try {
-            const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=20.5881&longitude=-100.3899&current_weather=true&timezone=America/Mexico_City`);
-            if (res.ok) {
-                const data = await res.json();
-                if (data && data.current_weather) {
-                    const temp = Math.round(data.current_weather.temperature);
+            const lectura = await window.SirevaqClimaFuente();
+            {
+                if (lectura) {
+                    const { temp, code, isDay } = lectura;
                     document.getElementById('hdrClima').textContent = `${temp}°C`;
                     
-                    const code = data.current_weather.weathercode;
-                    const isDay = data.current_weather.is_day !== 0;
                     // Meteocons locales (assets/weather), mismo mapeo que el escritorio (getWeatherDetails).
                     let icon = 'partly-cloudy-day';
                     if (code === 0) icon = isDay ? 'clear-day' : 'clear-night';

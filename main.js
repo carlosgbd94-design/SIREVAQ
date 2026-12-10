@@ -22248,14 +22248,10 @@ function startRealtimeUX() {
  */
 async function initWeather() {
   try {
-    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=20.5881&longitude=-100.3899&current_weather=true&timezone=America/Mexico_City`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-
-    if (data && data.current_weather) {
-      const temp = Math.round(data.current_weather.temperature);
-      const code = data.current_weather.weathercode;
-      const isDay = data.current_weather.is_day === 1;
+    const lectura = await window.SirevaqClimaFuente();
+    if (!lectura) throw new Error('sin fuentes de clima');
+    {
+      const { temp, code, isDay } = lectura;
 
       const details = getWeatherDetails(code, isDay);
 
@@ -22272,7 +22268,7 @@ async function initWeather() {
       };
 
       // Para la píldora de clima de la cabecera (incluye el viento, que el saludo no usa).
-      window.SIREVAQ_CLIMA = Object.assign({ viento: Math.round(data.current_weather.windspeed || 0) }, CURRENT_WEATHER);
+      window.SIREVAQ_CLIMA = Object.assign({ viento: lectura.viento }, CURRENT_WEATHER);
       window.dispatchEvent(new CustomEvent("sirevaq:clima"));
 
       // Update legacy headers if they exist

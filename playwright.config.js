@@ -28,6 +28,9 @@ module.exports = defineConfig({
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
+    // Las pruebas no deben gastar el límite diario de los servicios del clima de la red donde corren
+    // (ya dejaron sin clima a la app real). Quien necesite una respuesta la simula con page.route.
+    launchOptions: { args: ['--host-resolver-rules=MAP api.open-meteo.com 0.0.0.0, MAP api.met.no 0.0.0.0'] },
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: 'http://localhost:3005',
 
