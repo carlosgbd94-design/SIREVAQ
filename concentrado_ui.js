@@ -153,13 +153,17 @@
   }
 
   async function loadUnidadesVisibles_() {
-    const [medRes, actRes] = await Promise.all([
+    const [medRes, actRes, bajaRes] = await Promise.all([
       window.supabase.from('unidades_medicas').select('clues, nombre, municipio'),
-      window.supabase.from('unidades').select('clues, activo').eq('activo', 'SI')
+      window.supabase.from('unidades').select('clues, activo').eq('activo', 'SI'),
+      window.supabase.from('unidades_bajas').select('clues, desde, hasta')
     ]);
     if (medRes.error) { console.error('[Concentrado] Error cargando unidades_medicas:', medRes.error); return; }
     if (actRes.error) { console.error('[Concentrado] Error cargando unidades activas:', actRes.error); return; }
     const activasSet = new Set((actRes.data || []).map((u) => u.clues));
+    // Una unidad dada de baja sigue contando en los años en que operó (igual que unidad_opero en la base)
+    const desdeEnero = `${new Date().getFullYear()}-01-01`;
+    (bajaRes.data || []).filter((b) => !b.hasta && b.desde > desdeEnero).forEach((b) => activasSet.add(b.clues));
     const user = window.USER || {};
     _state.unidades = (medRes.data || [])
       .filter((u) => activasSet.has(u.clues))

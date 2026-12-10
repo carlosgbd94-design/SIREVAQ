@@ -9045,7 +9045,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
       case "requestpasswordreset": {
         const targetEmail = payload.email || payload.usuario || "";
         const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
-          redirectTo: 'https://carlosgbd94-design.github.io/SIREVAQ/reset.html'
+          redirectTo: window.location.origin + window.location.pathname.replace('index.html', '') + 'reset.html'
         });
         if (error) throw error;
         return { ok: true };
@@ -16126,7 +16126,7 @@ window.activateOpsTab = function (tab) {
   // Sync AppState.mainTab to prevent async summary panel leaks
   if (tab === "NOTIFICATIONS") {
     AppState.mainTab = "NOTIFS";
-  } else if (tab === "SECURITY" || tab === "PARAMS" || tab === "JERINGAS") {
+  } else if (tab === "SECURITY" || tab === "PARAMS" || tab === "JERINGAS" || tab === "UNIDADES") {
     AppState.mainTab = "ADMIN";
   } else {
     AppState.mainTab = "CAP";
@@ -16154,7 +16154,8 @@ window.activateOpsTab = function (tab) {
       "ZONAS": "tabOPS_ZONAS",
       "SECURITY": "tabOPS_ADMIN",
       "PARAMS": "tabOPS_PARAMS",
-      "JERINGAS": "tabOPS_JERINGAS"
+      "JERINGAS": "tabOPS_JERINGAS",
+      "UNIDADES": "tabOPS_UNIDADES"
     };
     const targetId = buttonIds[tab];
     if (targetId) {
@@ -16182,7 +16183,8 @@ window.activateOpsTab = function (tab) {
     "ZONAS": "panelZONAS",
     "SECURITY": "panelADMIN",
     "PARAMS": "panelADMIN",
-    "JERINGAS": "panelADMIN"
+    "JERINGAS": "panelADMIN",
+    "UNIDADES": "panelADMIN"
   };
 
   const isMobileRda = tab === "RDA" && (document.body.classList.contains("touch-ui") || window.innerWidth < 768);
@@ -16282,6 +16284,9 @@ window.activateOpsTab = function (tab) {
   }
   if (tab === "JERINGAS") {
     if (typeof activateAdminSubPanel === 'function') activateAdminSubPanel("jeringas");
+  }
+  if (tab === "UNIDADES") {
+    if (typeof activateAdminSubPanel === 'function') activateAdminSubPanel("unidades");
   }
   if (tab === "CALENDARIO") {
     if (ensureCalendarioCap()) window.CalendarioCap.mount(document.getElementById("panelCALENDARIO"));
@@ -18548,6 +18553,7 @@ window.activateAdminSubPanel = function (panelId) {
 
   // 3. Carga Automática según el Panel
   if (panelId === 'seguridad') refreshUsers();
+  if (panelId === 'unidades' && typeof window.unidadesAdminAbrir === 'function') window.unidadesAdminAbrir();
   if (panelId === 'aperturas') loadConsumiblesOverrideAdmin();
   if (panelId === 'catalogo') {
     refreshBulkBioSetup();

@@ -238,3 +238,26 @@ html.dark #panelADMIN .an-alerta { background: #78350f; color: #fef3c7; }
 #panelADMIN .an-chip button:focus-visible { outline: 2px solid var(--adm-pri); border-radius: 999px; }
 #panelADMIN select.an-sel { width: auto !important; max-width: 220px; }
 @media (max-width: 900px) { #panelADMIN .an-fila { grid-template-columns: 1fr; } #panelADMIN .an-destinos { justify-content: flex-start; } }
+
+/* ── Admin › Unidades ── */
+#panelADMIN .un-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px !important; border-radius: 999px !important; border: 1px solid var(--adm-line) !important; background: var(--adm-card) !important; color: var(--adm-ink) !important; font-size: 12px; font-weight: 800; cursor: pointer; }
+#panelADMIN .un-chip.on { background: var(--adm-pri) !important; color: var(--adm-pri-ink) !important; border-color: var(--adm-pri) !important; }
+#panelADMIN .un-chip i { font-style: normal; opacity: .7; }
+#panelADMIN .un-lista { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+#panelADMIN .un-muni { margin-top: 8px; padding: 0 6px; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--adm-mut); }
+#panelADMIN .un-fila { display: grid; grid-template-columns: minmax(0, 1fr) 160px 160px auto; gap: 12px; align-items: center; padding: 10px 16px; border-radius: 24px; background: var(--adm-soft); }
+#panelADMIN .un-que { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+#panelADMIN .un-que b { font-size: 13px; color: var(--adm-ink); }
+#panelADMIN .un-que span { font-size: 12px; color: var(--adm-mut); }
+#panelADMIN .un-estado { justify-self: start; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+#panelADMIN .un-estado.si { background: #dcfce7; color: #166534; }
+#panelADMIN .un-estado.no { background: #fef3c7; color: #92400e; }
+html.dark #panelADMIN .un-estado.si { background: #14532d; color: #dcfce7; }
+html.dark #panelADMIN .un-estado.no { background: #78350f; color: #fef3c7; }
+#panelADMIN .un-acciones { display: flex; justify-content: flex-end; gap: 6px; }
+#panelADMIN .un-detalle { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--adm-line); }
+#panelADMIN .un-detalle label { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--adm-ink); }
+#panelADMIN .un-detalle input { width: 170px !important; }
+#panelADMIN .un-detalle p { margin: 0; flex-basis: 100%; }
+@media (max-width: 900px) { #panelADMIN .un-fila { grid-template-columns: 1fr; } #panelADMIN .un-acciones { justify-content: flex-start; } }
+#panelADMIN #unidadesAdmin select.un-ruta { width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; margin: 0 !important; }

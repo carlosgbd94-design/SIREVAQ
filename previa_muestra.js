@@ -23,6 +23,7 @@
     tabOPS_REQUISICIONES: ['Repartir el biológico surtido a municipios y unidades.', 'pasos'],
     tabOPS_PINOL: ['Solicitudes y rutas de reparto de Pinol.', 'tabla'],
     tabOPS_JERINGAS: ['Existencia de jeringas por unidad.', 'tabla'],
+    tabOPS_UNIDADES: ['Ruta de reparto de cada unidad.', 'tabla'],
     tabOPS_PARAMS: ['Máximos y mínimos de cada unidad.', 'tabla'],
     tabOPS_NOTIFS: ['Enviar avisos y ver los enviados.', 'listas'],
     tabOPS_CALENDARIO: ['Capacitaciones programadas.', 'calendario'],

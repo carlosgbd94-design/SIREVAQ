@@ -48,6 +48,18 @@ class RDAParser {
         'QTSSA002020|2026': 'QTSSA013034' // TLACOTE EL BAJO: cambio de CLUES a mitad de 2026
     };
 
+    // Cambios hechos desde Admin › Unidades (anterior -> nuevo); aplican a cualquier año porque el historial se movió
+    static CLUES_CAMBIOS = {};
+
+    static async cargarCambiosDeClues() {
+        try {
+            const { data } = await window.supabase.from('unidades_clues_cambios').select('anterior,nuevo');
+            this.CLUES_CAMBIOS = Object.fromEntries((data || []).map(c => [c.anterior, c.nuevo]));
+        } catch (e) {
+            console.warn('[RDA Parser] Sin lista de cambios de CLUES:', e);
+        }
+    }
+
     static init() {
         const fileInput = document.getElementById('rdaCsvInput');
         const btnConfirm = document.getElementById('btnConfirmUploadCSV');
@@ -336,6 +348,7 @@ class RDAParser {
      * volver a subir; es el mismo flujo de revisión y carga ya probado de un solo archivo.
      */
     static async parseFilesAndPreview(newFiles) {
+        await this.cargarCambiosDeClues();
         const incoming = Array.from(newFiles || []).filter(f => /\.(csv|xlsx|xls)$/i.test(f.name));
         if (!incoming.length) {
             if (!(RDAParser._selectedFiles || []).length) {
@@ -993,7 +1006,7 @@ class RDAParser {
             if (!clues || !variable || isNaN(valor) || isNaN(mes) || isNaN(anio)) continue;
 
             // Corregir CLUES histórico antes de guardar (ver RDAParser.CLUES_REASSIGNMENT arriba)
-            const reassignedClues = RDAParser.CLUES_REASSIGNMENT[`${clues}|${anio}`];
+            const reassignedClues = RDAParser.CLUES_CAMBIOS[clues] || RDAParser.CLUES_REASSIGNMENT[`${clues}|${anio}`];
             if (reassignedClues) clues = reassignedClues;
 
             // ⚠️ NO filtrar por ALL_RDA_SET — guardar TODAS las variables de aplicaciones.

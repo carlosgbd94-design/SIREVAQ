@@ -66,6 +66,7 @@ const GROUP_BODY = [
   'rda_analisis.js', // lectura analítica del avance RDA (puro, también lo prueba Node)
   'rda_lectura_ui.js',
   'rda_ui.js',
+  'unidades_admin.js', // Admin › Unidades (bajas, CLUES, rutas)
   'sis_anio_nuevo.js', // asistente de año nuevo del Mapeador SIS (lectura del CE-H pura; Node la prueba)
   'concentrado_motor.js', // cálculo puro del panel Concentrado de Aplicaciones (también lo prueba Node)
   'concentrado_ui.js',

@@ -3540,7 +3540,9 @@ async function exportarRutas() {
     const filas = await traerTodo(() => estado.db.from('requi_distribucion_unidad')
       .select('id, requisicion_id, unidad_id, requi_biologico_id, cantidad').in('requisicion_id', elegidas.map((e) => e.id)));
     if (filas.incompleto) return;
-    const unidades = estado.unidades.filter((u) => u.municipio === 'QUERETARO');
+    const { data: conRuta } = await estado.db.from('unidades').select('clues, ruta_requi');
+    const rutaDe = Object.fromEntries((conRuta || []).map((u) => [u.clues, u.ruta_requi]));
+    const unidades = estado.unidades.filter((u) => u.municipio === 'QUERETARO').map((u) => ({ ...u, ruta_requi: rutaDe[u.clues] || null }));
     const mesInfo = MESES.find((x) => x.v === estado.requisicion.mes);
     const grupos = unificar ? [elegidas] : elegidas.map((e) => [e]);
     const archivos = [];

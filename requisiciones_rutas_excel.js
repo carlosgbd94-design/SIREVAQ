@@ -81,11 +81,13 @@
     }));
     DESPUES_INFLUENZA.forEach(([codigo, titulo]) => columnas.push({ clave: codigo, titulo, grupo: /^COVID/.test(titulo) ? 'covid' : 'base' }));
 
-    const unidadesModelo = lista.map((u) => ({ id: u.id, clues: u.clues, nombre: u.nombre, valores: acumulado[u.id] || {} }));
+    const unidadesModelo = lista.map((u) => ({ id: u.id, clues: u.clues, nombre: u.nombre, ruta: u.ruta_requi || null, valores: acumulado[u.id] || {} }));
+    // La ruta se asigna en Admin › Unidades; si no llega ninguna, se usa el reparto del formato original
+    const hayRutas = unidadesModelo.some((u) => u.ruta);
     const porClues = Object.fromEntries(unidadesModelo.map((u) => [u.clues, u]));
     const enRuta = new Set();
     const rutas = RUTAS.map((r) => {
-      const us = r.clues.map((c) => porClues[c]).filter(Boolean);
+      const us = hayRutas ? unidadesModelo.filter((u) => u.ruta === r.hoja) : r.clues.map((c) => porClues[c]).filter(Boolean);
       us.forEach((u) => enRuta.add(u.clues));
       return { hoja: r.hoja, unidades: us };
     });

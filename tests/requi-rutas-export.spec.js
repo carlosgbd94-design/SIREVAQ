@@ -47,3 +47,15 @@ test('libro: 5 hojas, GENERAL en orden de CLUES, rutas con fórmulas hacia GENER
   expect(g.getCell(`B${fila}`).value).toBe(10);
   expect(wb.getWorksheet('CARAVANAS').rowCount).toBeGreaterThan(14);
 });
+
+test('la ruta asignada en la unidad manda sobre el reparto original, en orden de CLUES', () => {
+  const R = require('../requisiciones_rutas_excel.js');
+  const unidades = [
+    { id: 'b', clues: 'QTSSA001822', nombre: 'B', ruta_requi: 'RUTA 1' },
+    { id: 'a', clues: 'QTSSA001793', nombre: 'A', ruta_requi: 'RUTA 1' },
+    { id: 'c', clues: 'QTSSA001810', nombre: 'C', ruta_requi: null },
+  ];
+  const m = R.armarModelo({ unidades, catalogo: [], entregas: [], filas: [], unificar: false });
+  expect(m.rutas.find((r) => r.hoja === 'RUTA 1').unidades.map((u) => u.clues)).toEqual(['QTSSA001793', 'QTSSA001822']);
+  expect(m.sinRuta.map((u) => u.clues)).toEqual(['QTSSA001810']);
+});

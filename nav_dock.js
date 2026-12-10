@@ -85,7 +85,7 @@
   const GRUPOS = [
     { id: 'seg', nombre: 'Seguimiento', icono: 'dashboard', ids: ['tabOPS_CAPTURE', 'tabOPS_HISTORY', 'tabOPS_RDA', 'tabOPS_CONCENTRADO'] },
     { id: 'bio', nombre: 'Biológico', icono: 'vaccines', ids: ['tabOPS_INFLUENZA', 'tabOPS_BIOVAC', 'tabOPS_BIOVAC_JURISDICCION', 'tabLOTES', 'tabOPS_REQUISICIONES'] },
-    { id: 'ins', nombre: 'Insumos', icono: 'medical_services', ids: ['tabOPS_PINOL', 'tabOPS_JERINGAS', 'tabOPS_PARAMS'] },
+    { id: 'ins', nombre: 'Insumos', icono: 'medical_services', ids: ['tabOPS_PINOL', 'tabOPS_JERINGAS', 'tabOPS_PARAMS', 'tabOPS_UNIDADES'] },
     { id: 'ges', nombre: 'Gestión', icono: 'tune', ids: ['tabOPS_NOTIFS', 'tabOPS_CALENDARIO', 'tabOPS_REDFRIO', 'tabOPS_ZONAS', 'tabOPS_ADMIN'] },
   ];
   let grupoActual = 'seg';
