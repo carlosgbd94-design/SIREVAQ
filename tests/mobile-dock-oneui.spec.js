@@ -162,6 +162,10 @@ test.describe('Barra de paneles (móvil, One UI)', () => {
       expect(d).toEqual(antes);
     }
     await expect(page.locator('#toastContainer .toast-msg.error').first()).toBeVisible();
+    // Con el contenido en el extremo de la sacudida la página no se ensancha (en el móvil eso movía la barra)
+    await page.evaluate(() => { const m = document.getElementById('captureContentArea'); m.classList.remove('shake-organic'); m.style.transform = 'translateX(6px)'; });
+    expect(await page.evaluate(() => window.innerWidth)).toBe(390);
+    expect(await cajaDock(page)).toEqual(antes);
     // La sacudida se aplica al contenido, no a #mainApp
     expect(await page.evaluate(() => document.getElementById('mainApp').className.includes('shake-organic'))).toBe(false);
     expect(errores.filter((m) => !/Validación de pedido fallida/.test(m))).toEqual([]);

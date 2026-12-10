@@ -1840,3 +1840,7 @@ html:not(.dark) .dock-item:not(.active) .dock-label { color: #334155; }
 #btnSaveBCGApertura { background: #0369a1; }
 #btnPrefillGapAccept, #btnAperturaFrascoAccept, #btnAperturaBatchAccept { background: #b45309; }
 .btn-confirm-pinol-receipt { background: #047857; }
+
+/* La sacudida de error desplaza el contenido unos píxeles: sin este recorte el móvil ensancha la página y se mueve la barra.
+   (clip no crea contenedor para los elementos fijos, así que la barra y el botón flotante no cambian.) */
+#mainApp { overflow-x: clip; }
