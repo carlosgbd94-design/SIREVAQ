@@ -4,437 +4,122 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Restablecer Contraseña — SIREVAQ</title>
+  <title>Restablecer contraseña — SIREVAQ</title>
   <meta name="theme-color" content="#0f172a">
-
-  <!-- Fuentes e iconos -->
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
-    rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:FILL@0..1" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Estilos -->
-  <link rel="stylesheet" href="style.css?v=2026.26" type="text/css">
-  <link rel="stylesheet" href="tailwind_compiled.css">
-  <link rel="stylesheet" href="mobile.css?v=2026.22">
-
+  <!-- Página independiente a propósito: sin style.css ni tailwind, para que sus reglas globales no la alteren -->
   <style>
-    /* Estilos de doble panel responsive para restablecer contraseña */
-    @media (min-width: 1024px) {
-      body {
-        justify-content: flex-end !important;
-        padding: 0 !important;
-        background-color: var(--md-sys-color-surface) !important;
-        display: flex !important;
-        flex-direction: row !important;
-      }
-      
-      #desktopSplitLeft {
-        display: flex !important;
-        position: fixed;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        width: 55%;
-        flex-direction: column;
-        justify-content: flex-end;
-        padding: 4rem;
-        overflow: hidden;
-        background: linear-gradient(135deg, #0a1128 0%, #001f3f 100%);
-        z-index: 5;
-      }
-
-      #desktopSplitRight {
-        width: 45%;
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background-color: var(--md-sys-color-surface);
-        padding: 2rem;
-        box-sizing: border-box;
-        z-index: 10;
-        position: relative;
-      }
-
-      #mainCard {
-        max-width: 440px !important;
-        width: 100% !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-        background: transparent !important;
-        border: none !important;
-        margin: 0 auto !important;
-      }
-
-      #mainCardContent {
-        background: transparent !important;
-        backdrop-filter: none !important;
-        border: none !important;
-        padding: 0 !important;
-        box-shadow: none !important;
-      }
-
-      /* Logo superior oculto en desktop */
-      #topLogoHeader {
-        display: none !important;
-      }
+    :root { --carbon:#0f172a; --celeste:#0ea5e9; --texto:#1a1c20; --suave:#64748b; --borde:#cbd5e1; --rojo:#b91c1c; --verde:#047857; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { min-height:100vh; min-height:100dvh; display:flex; align-items:stretch; background:#fff; color:var(--texto); font-family:Inter,system-ui,sans-serif; }
+    [hidden] { display:none !important; }
+    .lado { display:none; }
+    main { flex:1; display:flex; align-items:center; justify-content:center; padding:24px 20px; }
+    .caja { width:100%; max-width:400px; text-align:center; }
+    .marca { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:26px; font:700 26px Poppins,sans-serif; color:var(--carbon); letter-spacing:-.5px; }
+    .marca img { height:38px; width:auto; }
+    h1 { font:700 24px Poppins,sans-serif; color:var(--carbon); margin-bottom:6px; }
+    .sub { font-size:14px; color:var(--suave); line-height:1.55; margin-bottom:24px; }
+    form { text-align:left; }
+    label { display:block; font-size:13px; font-weight:600; margin:0 0 6px 16px; }
+    .campo { position:relative; margin-bottom:16px; }
+    input { width:100%; height:52px; border-radius:999px; border:1.5px solid var(--borde); padding:0 96px 0 20px; font:500 16px Inter,sans-serif; color:var(--texto); background:#fff; outline:none; transition:border-color .15s, box-shadow .15s; }
+    input:focus { border-color:var(--celeste); box-shadow:0 0 0 4px rgba(14,165,233,.18); }
+    input[aria-invalid="true"] { border-color:var(--rojo); }
+    .ver { position:absolute; right:6px; top:6px; height:40px; padding:0 14px; border:0; border-radius:999px; background:#f1f4f8; color:var(--carbon); font:600 13px Inter,sans-serif; cursor:pointer; }
+    .ayuda { font-size:13px; line-height:1.5; color:var(--suave); min-height:20px; margin:-6px 16px 14px; }
+    .ayuda.mal { color:var(--rojo); font-weight:600; }
+    .ayuda.bien { color:var(--verde); font-weight:600; }
+    .boton { display:flex; align-items:center; justify-content:center; width:100%; height:52px; border:0; border-radius:999px; background:var(--carbon); color:#fff; font:700 15px Inter,sans-serif; text-decoration:none; cursor:pointer; transition:transform .15s, opacity .15s; }
+    .boton:active { transform:scale(.98); }
+    .boton:disabled { opacity:.6; cursor:progress; }
+    .boton:focus-visible, .ver:focus-visible { outline:3px solid var(--celeste); outline-offset:2px; }
+    .sello { width:68px; height:68px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 16px; }
+    .sello svg { width:34px; height:34px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+    .sello.mal { background:#fef2f2; color:var(--rojo); }
+    .sello.bien { background:#ecfdf5; color:var(--verde); }
+    .soporte { margin-top:22px; font-size:12.5px; color:var(--suave); }
+    .soporte a { color:#0369a1; font-weight:600; }
+    @media (min-width:1024px) {
+      .lado { display:flex; flex-direction:column; justify-content:flex-end; position:relative; overflow:hidden; width:55%; padding:64px; color:#fff; background:var(--carbon); }
+      .lado h2 { position:relative; font:600 44px/1.12 Poppins,sans-serif; margin-bottom:18px; }
+      .lado p { position:relative; max-width:620px; font-size:17px; font-weight:400; line-height:1.6; color:#cbd5e1; padding-bottom:18px; }
+      .lado p strong { color:#fff; }
     }
-
-    /* Animación de Ondas y Anillos Tecnológicos (Cybersecurity Core) */
-    .radar-container {
-      position: absolute;
-      top: 45%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 400px;
-      height: 400px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 2;
-    }
-
-    /* Brillo de núcleo pulsante trasero */
-    .glow-core {
-      position: absolute;
-      width: 200px;
-      height: 200px;
-      background: radial-gradient(circle, rgba(14, 165, 233, 0.3) 0%, transparent 70%);
-      border-radius: 50%;
-      animation: corePulse 4s ease-in-out infinite alternate;
-      pointer-events: none;
-    }
-
-    @keyframes corePulse {
-      0% { transform: scale(0.85); opacity: 0.4; }
-      100% { transform: scale(1.2); opacity: 0.85; }
-    }
-
-    /* Anillo exterior tecnológico (giro horario) */
-    .tech-ring-outer {
-      position: absolute;
-      width: 320px;
-      height: 320px;
-      border-radius: 50%;
-      border: 2px dashed rgba(14, 165, 233, 0.25);
-      border-top-color: rgba(56, 189, 248, 0.7);
-      border-bottom-color: rgba(56, 189, 248, 0.7);
-      animation: rotateCW 25s linear infinite;
-      pointer-events: none;
-    }
-
-    /* Anillo interior tecnológico (giro antihorario) */
-    .tech-ring-inner {
-      position: absolute;
-      width: 250px;
-      height: 250px;
-      border-radius: 50%;
-      border: 1.5px dotted rgba(14, 165, 233, 0.35);
-      border-left-color: rgba(56, 189, 248, 0.6);
-      border-right-color: rgba(56, 189, 248, 0.6);
-      animation: rotateCCW 15s linear infinite;
-      pointer-events: none;
-    }
-
-    @keyframes rotateCW {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    @keyframes rotateCCW {
-      from { transform: rotate(360deg); }
-      to { transform: rotate(0deg); }
-    }
-
-    /* Nodos de seguridad en órbita */
-    .orbiting-node {
-      position: absolute;
-      width: 8px;
-      height: 8px;
-      background-color: #38bdf8;
-      border-radius: 50%;
-      box-shadow: 0 0 12px #38bdf8, 0 0 4px #0ea5e9;
-      pointer-events: none;
-    }
-
-    .orbiting-node.node1 {
-      animation: orbit1 12s linear infinite;
-    }
-
-    .orbiting-node.node2 {
-      animation: orbit2 18s linear infinite;
-    }
-
-    .orbiting-node.node3 {
-      animation: orbit3 15s linear infinite;
-    }
-
-    @keyframes orbit1 {
-      from { transform: rotate(0deg) translateX(160px) rotate(0deg); }
-      to { transform: rotate(360deg) translateX(160px) rotate(-360deg); }
-    }
-
-    @keyframes orbit2 {
-      from { transform: rotate(120deg) translateX(125px) rotate(-120deg); }
-      to { transform: rotate(480deg) translateX(125px) rotate(-480deg); }
-    }
-
-    @keyframes orbit3 {
-      from { transform: rotate(240deg) translateX(160px) rotate(-240deg); }
-      to { transform: rotate(-120deg) translateX(160px) rotate(120deg); }
-    }
-    
-    /* Logo Central Pulsante y Giratorio Suave */
-    .logo-center-pulsing {
-      position: relative;
-      z-index: 10;
-      width: 150px;
-      height: 150px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 42px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      animation: logoBreath 6s ease-in-out infinite alternate;
-    }
-    
-    .logo-center-pulsing img {
-      width: 95px;
-      height: auto;
-      /* Aplicación de filtro invertido para que el logo oscuro destaque en blanco */
-      filter: brightness(0) invert(1) drop-shadow(0 4px 12px rgba(14, 165, 233, 0.4));
-    }
-    
-    @keyframes logoBreath {
-      0% {
-        transform: scale(0.95) rotate(-3deg);
-        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3), 0 0 15px rgba(14, 165, 233, 0.15);
-        border-color: rgba(255, 255, 255, 0.1);
-      }
-      100% {
-        transform: scale(1.05) rotate(6deg);
-        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5), 0 0 45px rgba(14, 165, 233, 0.4);
-        border-color: rgba(14, 165, 233, 0.45);
-      }
-    }
-
-    .left-panel-text {
-      position: relative;
-      z-index: 10;
-      color: white;
-      padding-bottom: 2rem;
-      max-width: 540px;
-      text-align: left;
-    }
-    
-    .left-panel-text h2 {
-      font-size: 2.6rem;
-      font-weight: 700;
-      margin-bottom: 1.2rem;
-      line-height: 1.15;
-      text-shadow: 0 4px 12px rgba(0,0,0,0.4);
-    }
-    
-    .left-panel-text p {
-      font-size: 1.1rem;
-      color: #cbd5e1;
-      line-height: 1.6;
-      font-weight: 300;
-      margin: 0;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.3);
-    }
-
-    /* Desactivar cualquier animación de zoom/escala en inputs o grupos al pasar el mouse o enfocar */
-    .modern-input-group, 
-    .modern-input-group:focus-within, 
-    .modern-input-group:hover,
-    .modern-input-group input,
-    .modern-input-group input:focus,
-    .fieldCard,
-    .fieldCard:hover,
-    .fieldCard:focus-within {
-      transform: none !important;
-    }
+    /* Logotipos flotantes, igual que en el inicio de sesión */
+    .particulas { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+    .particulas i { position:absolute; bottom:-150px; background:url('assets/logo_nuevo.png') center/contain no-repeat; opacity:0; filter:grayscale(100%) brightness(10); animation:flotar linear infinite; }
+    @keyframes flotar { 0% { transform:translateY(0) rotate(0); opacity:0; } 10%, 90% { opacity:.15; } 100% { transform:translateY(-120vh) rotate(360deg); opacity:0; } }
+    @media (prefers-reduced-motion:reduce) { * { transition:none !important; } .particulas { display:none; } }
   </style>
 
-  <!-- Supabase -->
   <script src="vendor/supabase-js-2.117.2.js"></script>
 </head>
 
-<body class="min-h-screen relative overflow-x-hidden flex items-center justify-center p-4">
-
-  <!-- Filtros GPU (Inline SVG) para Liquid Glass -->
-  <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="0" height="0"
-    style="position: absolute; pointer-events: none; visibility: hidden;">
-    <defs>
-      <filter id="liquid-refraction" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" result="raw-noise" />
-        <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.18 0" in="raw-noise"
-          result="noise-map" />
-        <feDisplacementMap in="SourceGraphic" in2="noise-map" scale="18" xChannelSelector="R" yChannelSelector="G"
-          result="refracted-source" />
-        <feOffset in="refracted-source" dx="-2.5" dy="0" result="red-layer" />
-        <feColorMatrix in="red-layer" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
-          result="red-only" />
-        <feOffset in="refracted-source" dx="2.5" dy="0" result="blue-layer" />
-        <feColorMatrix in="blue-layer" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
-          result="blue-only" />
-        <feColorMatrix in="refracted-source" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
-          result="green-only" />
-        <feComposite operator="over" in="chromatic-aberration" in2="SourceGraphic" />
-      </filter>
-    </defs>
-  </svg>
-
-  <!-- 🎨 PREMIUM BACKGROUND -->
-  <div id="mainAppBackground"
-    style="position: fixed; inset: 0; z-index: -3; pointer-events: none; overflow: hidden; background-color: #f8fafc;">
-    <div
-      style="position: absolute; inset: -50%; background-image: url('assets/logo_nuevo.png'); background-size: 150px; background-repeat: repeat; opacity: 0.02; transform: rotate(-25deg);">
+<body>
+  <aside class="lado">
+    <div class="particulas" aria-hidden="true">
+      <i style="width:45px;height:45px;left:10%;animation-duration:18s;animation-delay:-5s;filter:grayscale(100%) brightness(10) blur(2px)"></i>
+      <i style="width:30px;height:30px;left:25%;animation-duration:22s;animation-delay:-15s"></i>
+      <i style="width:55px;height:55px;left:40%;animation-duration:15s;animation-delay:-2s;filter:grayscale(100%) brightness(10) blur(4px)"></i>
+      <i style="width:25px;height:25px;left:55%;animation-duration:25s;animation-delay:-18s"></i>
+      <i style="width:65px;height:65px;left:70%;animation-duration:14s;animation-delay:-8s;filter:grayscale(100%) brightness(10) blur(1px)"></i>
+      <i style="width:35px;height:35px;left:85%;animation-duration:20s;animation-delay:-12s"></i>
+      <i style="width:50px;height:50px;left:15%;animation-duration:17s;animation-delay:-10s"></i>
+      <i style="width:40px;height:40px;left:65%;animation-duration:19s;animation-delay:-4s;filter:grayscale(100%) brightness(10) blur(3px)"></i>
+      <i style="width:60px;height:60px;left:90%;animation-duration:16s;animation-delay:-20s"></i>
+      <i style="width:28px;height:28px;left:5%;animation-duration:23s;animation-delay:-1s;filter:grayscale(100%) brightness(10) blur(2px)"></i>
+      <i style="width:48px;height:48px;left:45%;animation-duration:16s;animation-delay:-11s"></i>
+      <i style="width:33px;height:33px;left:80%;animation-duration:21s;animation-delay:-7s;filter:grayscale(100%) brightness(10) blur(1px)"></i>
     </div>
-    <div
-      style="position: absolute; inset: 0; background: radial-gradient(circle at 15% 50%, rgba(14, 165, 233, 0.04) 0%, transparent 40%), radial-gradient(circle at 85% 30%, rgba(15, 23, 42, 0.03) 0%, transparent 40%);">
-    </div>
-  </div>
+    <h2>Plataforma Jurisdiccional</h2>
+    <p><strong>SIREVAQ</strong> (Sistema de Reportes y Evaluación en Vacunación de Querétaro) es la plataforma institucional diseñada para centralizar la inteligencia operativa y el análisis de datos en salud pública, dentro de la Jurisdicción Sanitaria No. 1.</p>
+  </aside>
 
-  <!-- Contenedor de Toasts -->
-  <div id="toast-container" class="toast-container" style="z-index: 100000;"></div>
+  <main>
+    <div class="caja">
+      <div class="marca"><img src="assets/logo_nuevo.png" alt=""> SIREVAQ</div>
 
-  <!-- Overlay de Carga -->
-  <div id="overlay" class="overlay" aria-hidden="true" style="z-index: 99999;">
-    <div class="overlay-content">
-      <div class="elastic-bounce-container" style="margin-bottom: 8px;">
-        <img src="assets/logo_nuevo.png"
-          alt="Cargando..." class="bounce-logo" style="filter: brightness(0) invert(1);">
-      </div>
-      <div class="overlay-text">
-        <h3 id="overlayTitle" style="color: #001021 !important;">Procesando</h3>
-        <p id="overlayMsg" style="color: #2c2e33 !important;">Por favor espera...</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- PANEL IZQUIERDO SPLIT SCREEN (SOLO DESKTOP - CSS INLINE PURO) -->
-  <div id="desktopSplitLeft" style="display: none;">
-    <!-- Animación de logo central palpitante con ondas de radar -->
-    <div class="radar-container">
-      <div class="glow-core"></div>
-      <div class="tech-ring-outer"></div>
-      <div class="tech-ring-inner"></div>
-      <div class="orbiting-node node1"></div>
-      <div class="orbiting-node node2"></div>
-      <div class="orbiting-node node3"></div>
-      <div class="logo-center-pulsing">
-        <img src="assets/logo_nuevo.png" alt="Logo SIREVAQ">
-      </div>
-    </div>
-    
-    <div class="left-panel-text">
-      <h2>Restablecer Contraseña</h2>
-      <p>
-        Establece una clave de acceso robusta y segura para reanudar el control operativo de tu cuenta institucional.
-      </p>
-    </div>
-  </div>
-
-  <!-- Tarjeta Central de Contenido / Panel Derecho -->
-  <div id="desktopSplitRight">
-    <div class="GlassContainer w-full relative" style="--corner-radius: 32px; width: 100%;" id="mainCard">
-      <div class="GlassContent liquidGL p-8 sm:p-10 flex flex-col w-full" style="width: 100%;" id="mainCardContent">
-
-      <!-- Logo Superior -->
-      <div class="flex items-center justify-center gap-3 mb-6" id="topLogoHeader">
-        <img src="assets/logo_nuevo.png"
-          alt="JS1 Logo" class="h-10 w-auto">
-        <div class="text-xl font-bold tracking-tighter">
-          <span class="text-primary">JS1</span><span style="color: #64748b; font-weight: 500;"> SIREVAQ</span>
-        </div>
-      </div>
-
-      <!-- SECCIÓN 1: FORMULARIO DE REESTABLECIMIENTO -->
-      <div id="sectionReset" class="w-full">
-        <div class="text-center mb-6">
-          <h1 class="text-xl font-extrabold text-primary mb-2">Restablecer tu contraseña</h1>
-          <p class="text-[13px] text-slate-500 font-medium">Ingresa tu nueva contraseña para recuperar el acceso a tu cuenta.</p>
-        </div>
-
-        <form id="resetForm" class="space-y-4">
-          <!-- Nueva Contraseña -->
-          <div class="fieldCard" style="background:transparent; border:none; padding:0;">
-            <label class="text-[11px] font-extrabold text-primary/50 tracking-wider mb-2 block uppercase">Nueva Contraseña</label>
-            <div class="modern-input-group relative">
-              <span class="input-icon material-symbols-rounded">lock</span>
-              <input id="pwdNew" type="password" placeholder="Mínimo 6 caracteres" class="h-12 w-full pr-12 rounded-xl text-sm font-bold" required>
-              <span class="material-symbols-rounded absolute right-4 top-1/2 -translate-y-1/2 text-primary/30 cursor-pointer hover:text-primary transition-colors text-[18px] z-10"
-                id="togglePwdNew" onclick="togglePassField('pwdNew', 'togglePwdNew')">visibility_off</span>
-            </div>
+      <section id="sectionReset">
+        <h1>Crea tu contraseña nueva</h1>
+        <p class="sub">Escríbela dos veces. Con ella entrarás de ahora en adelante.</p>
+        <form id="resetForm" novalidate>
+          <label for="pwdNew">Contraseña nueva</label>
+          <div class="campo">
+            <input id="pwdNew" type="password" autocomplete="new-password" aria-describedby="pwdAyuda">
+            <button type="button" class="ver" data-ver="pwdNew" aria-pressed="false">Mostrar</button>
           </div>
-
-          <!-- Confirmar Contraseña -->
-          <div class="fieldCard" style="background:transparent; border:none; padding:0;">
-            <label class="text-[11px] font-extrabold text-primary/50 tracking-wider mb-2 block uppercase">Confirmar Contraseña</label>
-            <div class="modern-input-group relative">
-              <span class="input-icon material-symbols-rounded">gpp_maybe</span>
-              <input id="pwdConfirm" type="password" placeholder="Repite la nueva contraseña" class="h-12 w-full pr-12 rounded-xl text-sm font-bold" required>
-              <span class="material-symbols-rounded absolute right-4 top-1/2 -translate-y-1/2 text-primary/30 cursor-pointer hover:text-primary transition-colors text-[18px] z-10"
-                id="togglePwdConfirm" onclick="togglePassField('pwdConfirm', 'togglePwdConfirm')">visibility_off</span>
-            </div>
+          <label for="pwdConfirm">Repite la contraseña</label>
+          <div class="campo">
+            <input id="pwdConfirm" type="password" autocomplete="new-password" aria-describedby="pwdAyuda">
+            <button type="button" class="ver" data-ver="pwdConfirm" aria-pressed="false">Mostrar</button>
           </div>
-
-          <button type="submit" id="btnSubmit" class="btn-premium-action w-full h-14 text-sm tracking-widest mt-6">
-            ACTUALIZAR CONTRASEÑA
-          </button>
+          <p id="pwdAyuda" class="ayuda" aria-live="polite">Usa al menos 6 caracteres.</p>
+          <button type="submit" id="btnSubmit" class="boton">Guardar contraseña</button>
         </form>
-      </div>
+      </section>
 
-      <!-- SECCIÓN 2: ERROR -->
-      <div id="sectionError" class="w-full hidden">
-        <div class="text-center mb-6">
-          <div class="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-200">
-            <span class="material-symbols-rounded text-3xl">error</span>
-          </div>
-          <h1 class="text-lg font-black text-red-600 mb-2">Enlace inválido o expirado</h1>
-          <p id="errorDesc" class="text-[13px] text-slate-500 font-medium leading-relaxed">
-            El enlace para restablecer tu contraseña no es válido o ha caducado. Por favor, solicita uno nuevo desde la pantalla de login.
-          </p>
-        </div>
+      <section id="sectionError" hidden>
+        <div class="sello mal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6M12 17h.01"/></svg></div>
+        <h1>Este enlace ya no sirve</h1>
+        <p id="errorDesc" class="sub"></p>
+        <a href="index.html" class="boton">Volver al inicio</a>
+      </section>
 
-        <a href="index.html" class="btn-premium-action w-full h-14 text-sm tracking-widest mt-4 flex items-center justify-center gap-2" style="text-decoration: none;">
-          VOLVER AL INICIO
-          <span class="material-symbols-rounded">arrow_forward</span>
-        </a>
-      </div>
+      <section id="sectionSuccess" hidden>
+        <div class="sello bien"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></div>
+        <h1>¡Listo!</h1>
+        <p class="sub" role="status">Tu contraseña quedó guardada. Entrarás a SIREVAQ en <b id="countdown">5</b> segundos.</p>
+        <a href="index.html" class="boton">Entrar ahora</a>
+      </section>
 
-      <!-- SECCIÓN 3: ÉXITO -->
-      <div id="sectionSuccess" class="w-full hidden">
-        <div class="text-center mb-6">
-          <div class="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
-            <span class="material-symbols-rounded text-3xl">check_circle</span>
-          </div>
-          <h1 class="text-lg font-black text-emerald-600 mb-2">¡Contraseña actualizada!</h1>
-          <p class="text-[13px] text-slate-500 font-medium">
-            Tu contraseña ha sido restablecida exitosamente. Serás redirigido al inicio de sesión en unos momentos.
-          </p>
-          <div class="resetSuccess show mt-4">
-            Redireccionando en <span id="countdown" class="resetCountdown">5</span> segundos...
-          </div>
-        </div>
-
-        <a href="index.html" class="btn-premium-action w-full h-14 text-sm tracking-widest mt-4 flex items-center justify-center gap-2" style="text-decoration: none;">
-          INGRESAR AHORA
-        </a>
-      </div>
-
-      </div>
+      <p class="soporte">¿Necesitas ayuda? <a href="mailto:soporte@sirevaq.com">soporte@sirevaq.com</a></p>
     </div>
-  </div>
+  </main>
 
   <script>
     // Supabase Config
@@ -446,72 +131,26 @@
     }
 
 
-    // Toggle Password field visibility
-    function togglePassField(fieldId, toggleId) {
-      const input = document.getElementById(fieldId);
-      const toggle = document.getElementById(toggleId);
-      if (input && toggle) {
-        const isPass = input.type === "password";
-        input.type = isPass ? "text" : "password";
-        toggle.textContent = isPass ? "visibility" : "visibility_off";
-      }
+    // Mensajes de Supabase en español
+    function mensajeError(m) {
+      if (/different from the old/i.test(m)) return "La contraseña nueva debe ser distinta a la anterior.";
+      if (/weak|at least|should contain|pwned/i.test(m)) return "Esa contraseña es muy débil. Usa una más larga, con letras y números.";
+      if (/session|jwt|expired|token/i.test(m)) return "El enlace caducó. Pide uno nuevo desde «¿Olvidaste tu contraseña?».";
+      return "No se pudo guardar la contraseña. Revisa tu internet e intenta de nuevo.";
     }
 
-    // Toast notifications
-    function showToast(msg, ok = true, type = null) {
-      const container = document.getElementById("toast-container");
-      if (!container) return;
-
-      const finalType = type ? type : (ok ? "good" : "bad");
-      const duration = 4000;
-
-      const toastEl = document.createElement("div");
-      toastEl.className = `toast-new ${finalType}`;
-
-      let icon = "info";
-      if (finalType === "good") icon = "check_circle";
-      else if (finalType === "bad") icon = "error";
-      else if (finalType === "warn") icon = "warning";
-
-      toastEl.innerHTML = `
-        <div class="toast-ring-icon">
-          <svg class="toast-ring-svg" viewBox="0 0 36 36">
-            <path class="toast-ring-bg" stroke-width="3" stroke="currentColor" fill="none" pathLength="100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-            <path class="toast-ring-circle" stroke-width="3" stroke-linecap="round" stroke="currentColor" fill="none" pathLength="100" style="animation: toastRingProgress ${duration}ms linear forwards !important;" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-          </svg>
-          <span class="material-symbols-rounded toast-ring-symbol">${icon}</span>
-        </div>
-        <div class="toast-content">
-          <div class="toast-message">${msg}</div>
-        </div>
-        <button type="button" class="toast-close-btn" title="Cerrar" onclick="this.closest('.toast-new').remove()">
-          <span class="material-symbols-rounded" style="font-size:15px;">close</span>
-        </button>
-      `;
-
-      toastEl.style.setProperty('--toast-duration', `${duration}ms`);
-      container.appendChild(toastEl);
-
-      requestAnimationFrame(() => {
-        toastEl.classList.add("show");
-      });
-
-      setTimeout(() => {
-        toastEl.classList.add("removing");
-        toastEl.addEventListener("transitionend", () => toastEl.remove(), { once: true });
-      }, duration);
+    function avisar(texto, tipo, campo) {
+      const p = document.getElementById("pwdAyuda");
+      p.textContent = texto;
+      p.className = "ayuda" + (tipo ? " " + tipo : "");
+      ["pwdNew", "pwdConfirm"].forEach((id) => document.getElementById(id).setAttribute("aria-invalid", String(id === campo)));
+      if (campo) document.getElementById(campo).focus();
     }
 
-    // Overlays
-    function showOverlay(title, msg) {
-      const ov = document.getElementById("overlay");
-      document.getElementById("overlayTitle").textContent = title;
-      document.getElementById("overlayMsg").textContent = msg;
-      ov.classList.add("show");
-    }
-
-    function hideOverlay() {
-      document.getElementById("overlay").classList.remove("show");
+    function mostrarError(texto) {
+      document.getElementById("sectionReset").hidden = true;
+      document.getElementById("sectionError").hidden = false;
+      document.getElementById("errorDesc").textContent = texto;
     }
 
     // Parse params from Hash or Search parameters
@@ -527,36 +166,32 @@
 
     // Main logic on DOM load
     window.addEventListener("DOMContentLoaded", async () => {
-      const error = getParam("error") || getParam("error_code");
-      const errorDescription = getParam("error_description");
+      document.querySelectorAll("[data-ver]").forEach((b) => b.addEventListener("click", () => {
+        const input = document.getElementById(b.dataset.ver);
+        const ver = input.type === "password";
+        input.type = ver ? "text" : "password";
+        b.textContent = ver ? "Ocultar" : "Mostrar";
+        b.setAttribute("aria-pressed", String(ver));
+      }));
+      // La página nunca debe recargarse con la contraseña en la dirección
+      document.getElementById("resetForm").addEventListener("submit", (e) => e.preventDefault());
+      document.getElementById("resetForm").addEventListener("input", () => {
+        const a = document.getElementById("pwdNew").value.trim(), b = document.getElementById("pwdConfirm").value.trim();
+        if (a && a === b && a.length >= 6) avisar("Las contraseñas coinciden.", "bien");
+        else avisar("Usa al menos 6 caracteres.");
+      });
 
-      if (error) {
-        document.getElementById("sectionReset").classList.add("hidden");
-        document.getElementById("sectionError").classList.remove("hidden");
-        
-        let displayErrorMsg = "El enlace para restablecer tu contraseña no es válido o ha caducado. Por favor, solicita uno nuevo desde la pantalla de login.";
-        if (errorDescription) {
-          // Translate common Supabase messages
-          if (errorDescription.includes("Email link is invalid or has expired")) {
-            displayErrorMsg = "El enlace de recuperación ha expirado o ya fue utilizado. Por favor solicita uno nuevo.";
-          } else {
-            displayErrorMsg = decodeURIComponent(errorDescription.replace(/\+/g, " "));
-          }
-        }
-        document.getElementById("errorDesc").textContent = displayErrorMsg;
-        showToast("Error de acceso: Enlace inválido o expirado", false, "bad");
-        return;
-      }
+      const expirado = "El enlace ya caducó o ya se usó. Pide uno nuevo desde «¿Olvidaste tu contraseña?» y abre el correo más reciente.";
+      if (getParam("error") || getParam("error_code")) { mostrarError(expirado); return; }
+      if (!window.supabaseClientInstance) { mostrarError("No se pudo cargar la página. Revisa tu internet y vuelve a abrir el enlace del correo."); return; }
 
       // Check if user has an active recovery session in hash/session
-      const { data: { session }, error: sessionError } = await window.supabaseClientInstance.auth.getSession();
+      const { data: { session } } = await window.supabaseClientInstance.auth.getSession();
       
       // If we don't have an active session, let's verify if we have the access token in URL
       const accessToken = getParam("access_token");
       if (!session && !accessToken) {
-        document.getElementById("sectionReset").classList.add("hidden");
-        document.getElementById("sectionError").classList.remove("hidden");
-        document.getElementById("errorDesc").textContent = "No se detectó un token de recuperación de contraseña activo. Por favor solicita un nuevo enlace de recuperación.";
+        mostrarError("Para cambiar tu contraseña abre el enlace que te llegó por correo, o pide uno nuevo desde «¿Olvidaste tu contraseña?».");
         return;
       }
 
@@ -568,17 +203,12 @@
         const pwdNew = document.getElementById("pwdNew").value.trim();
         const pwdConfirm = document.getElementById("pwdConfirm").value.trim();
 
-        if (pwdNew.length < 6) {
-          showToast("La contraseña debe tener al menos 6 caracteres", false, "warn");
-          return;
-        }
+        if (pwdNew.length < 6) { avisar("La contraseña debe tener al menos 6 caracteres.", "mal", "pwdNew"); return; }
+        if (pwdNew !== pwdConfirm) { avisar("Las dos contraseñas no son iguales.", "mal", "pwdConfirm"); return; }
 
-        if (pwdNew !== pwdConfirm) {
-          showToast("Las contraseñas no coinciden", false, "bad");
-          return;
-        }
-
-        showOverlay("Actualizando seguridad...", "Guardando contraseña");
+        const boton = document.getElementById("btnSubmit");
+        boton.disabled = true;
+        boton.textContent = "Guardando…";
 
         try {
           // update user password in Supabase Auth
@@ -604,10 +234,8 @@
           }
 
           // Show success
-          hideOverlay();
-          document.getElementById("sectionReset").classList.add("hidden");
-          document.getElementById("sectionSuccess").classList.remove("hidden");
-          showToast("Contraseña restablecida con éxito", true, "good");
+          document.getElementById("sectionReset").hidden = true;
+          document.getElementById("sectionSuccess").hidden = false;
 
           // Countdown to redirect
           let secs = 5;
@@ -622,9 +250,10 @@
           }, 1000);
 
         } catch (err) {
-          hideOverlay();
           console.error(err);
-          showToast(err.message || "Error al actualizar contraseña", false, "bad");
+          boton.disabled = false;
+          boton.textContent = "Guardar contraseña";
+          avisar(mensajeError(err.message || ""), "mal");
         }
       });
     });
