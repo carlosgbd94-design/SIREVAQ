@@ -23,7 +23,7 @@ Pasar a la pantalla de captura de Influenza de CeNSIA las cifras de dosis que el
 
 ## Justificación de permisos
 - **storage:** guarda temporalmente en el navegador (máximo 12 horas) el paquete de cifras que SIREVAQ entrega, hasta que se abre la pantalla de captura de CeNSIA. Se borra al guardar o al expirar.
-- **Acceso a sitios** (`carlosgbd94-design.github.io/SIREVAQ/*` y `siscensia.salud.gob.mx/influenza26/ssa/captura.php*`): leer el paquete que entrega SIREVAQ y rellenar las casillas de esa única pantalla de CeNSIA.
+- **Acceso a sitios** (`sirevaq.com/*`, `www.sirevaq.com/*`, `carlosgbd94-design.github.io/SIREVAQ/*` y `siscensia.salud.gob.mx/influenza26/ssa/captura.php*`): leer el paquete que entrega SIREVAQ y rellenar las casillas de esa única pantalla de CeNSIA.
 
 ## Uso de datos (formulario de privacidad)
 - No recopila datos personales, de salud de personas, autenticación ni ubicación.

@@ -102,7 +102,7 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     const gmailUser = Deno.env.get('GMAIL_USER') ?? ''
     const gmailPassword = Deno.env.get('GMAIL_APP_PASSWORD') ?? ''
-    const platformUrl = Deno.env.get('PLATFORM_URL') ?? 'https://carlosgbd94-design.github.io/SIREVAQ/'
+    const platformUrl = Deno.env.get('PLATFORM_URL') ?? 'https://sirevaq.com/'
 
     if (!supabaseServiceKey) throw new Error('Falta SUPABASE_SERVICE_ROLE_KEY')
     if (!gmailUser || !gmailPassword) throw new Error('Configuración SMTP incompleta')
@@ -139,7 +139,7 @@ serve(async (req) => {
         subject: `[PRUEBA] ${subjectFor(sample, label)}`,
         text: textFor(sample, label),
         html: htmlFor(sample, label, platformUrl),
-        replyTo: 'no-reply@js1reportes.com',
+        replyTo: 'soporte@sirevaq.com',
       })
       testTransporter.close()
       return json({ ok: true, message: `Correo de prueba enviado a ${testTo} (${sample.length} unidades).` })
@@ -250,7 +250,7 @@ serve(async (req) => {
         subject: subjectFor(plan.units, todayLabel),
         text: textFor(plan.units, todayLabel),
         html: htmlFor(plan.units, todayLabel, platformUrl),
-        replyTo: 'no-reply@js1reportes.com',
+        replyTo: 'soporte@sirevaq.com',
       }).then(() => { sent++ }).catch((err) => {
         failed++
         console.error(`Error enviando desabasto a ${plan.email}:`, err)
@@ -356,7 +356,7 @@ function htmlFor(units: Alerta[], today: string, platformUrl: string) {
   </div>
   <div style="background:#f8fafc;padding:18px 14px;text-align:center;border-top:1px solid #e2e8f0;border-radius:0 0 13px 13px;">
     <p style="margin:0;color:#64748b;font-size:12px;font-weight:500;">Jurisdicción Sanitaria 1 - SIREVAQ</p>
-    <p style="margin:5px 0 0 0;color:#94a3b8;font-size:11px;">Correo automático de no-reply. Los desabastos se consolidan en un solo aviso por corrida.</p>
+    <p style="margin:5px 0 0 0;color:#94a3b8;font-size:11px;">Correo automático, no respondas a este mensaje. Escribe a soporte@sirevaq.com. Los desabastos se consolidan en un solo aviso por corrida.</p>
   </div>
 </div>
 </body></html>`

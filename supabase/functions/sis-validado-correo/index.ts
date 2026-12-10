@@ -41,7 +41,7 @@ serve(async (req) => {
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     const gmailUser = Deno.env.get('GMAIL_USER') ?? ''
     const gmailPassword = Deno.env.get('GMAIL_APP_PASSWORD') ?? ''
-    const platformUrl = Deno.env.get('PLATFORM_URL') ?? 'https://carlosgbd94-design.github.io/SIREVAQ/'
+    const platformUrl = Deno.env.get('PLATFORM_URL') ?? 'https://sirevaq.com/'
 
     // Solo la base de datos (service role) puede pedir este correo.
     // OJO: la función debe seguir desplegada con verify_jwt = true.
@@ -93,10 +93,11 @@ serve(async (req) => {
         </ul>
         ${cap.excepcion_conciliacion ? `<p style="background:#fef3c7;padding:8px 12px;border-radius:8px"><b>Se validó con una excepción de conciliación:</b> ${esc(cap.excepcion_conciliacion)}</p>` : ''}
         <p style="color:#6b7280;font-size:13px">Validado por ${esc(cap.validado_por || revisor)}.</p>
+        <p style="color:#6b7280;font-size:13px">Correo automático, no respondas a este mensaje. Escribe a soporte@sirevaq.com.</p>
         <p><a href="${esc(platformUrl)}" style="background:#15803d;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold">Abrir SIREVAQ</a></p>
       </div>`
       try {
-        await transporter.sendMail({ from: gmailUser, to: d.email, subject: `SINBA-SIS de ${periodo} definitivo — ${d.unidad || cap.clues}`, html })
+        await transporter.sendMail({ from: gmailUser, replyTo: 'soporte@sirevaq.com', to: d.email, subject: `SINBA-SIS de ${periodo} definitivo — ${d.unidad || cap.clues}`, html })
         enviados++
       } catch (err) { console.error(`Error enviando validación a ${d.email}:`, err) }
     }

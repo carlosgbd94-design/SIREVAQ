@@ -35,7 +35,7 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     const gmailUser = Deno.env.get('GMAIL_USER') ?? ''
     const gmailPassword = Deno.env.get('GMAIL_APP_PASSWORD') ?? ''
-    const platformUrl = Deno.env.get('PLATFORM_URL') ?? 'https://carlosgbd94-design.github.io/SIREVAQ/'
+    const platformUrl = Deno.env.get('PLATFORM_URL') ?? 'https://sirevaq.com/'
 
     if (!supabaseServiceKey) {
       throw new Error('Falta SUPABASE_SERVICE_ROLE_KEY')
@@ -163,7 +163,7 @@ serve(async (req) => {
               subject: `Aviso Pendiente: Captura en ${unit.unidad}`,
               text: `Recordatorio de captura pendiente para ${unit.unidad}: ${missingItems.join(', ')}`,
               html: reminderEmail(unit.unidad, missingItems, platformUrl),
-              replyTo: 'no-reply@js1reportes.com'
+              replyTo: 'soporte@sirevaq.com'
             }).then(() => { sentCount++ }).catch(err => console.error(`Error enviando recordatorio a ${userForUnit.email}:`, err))
           )
         }
@@ -245,7 +245,7 @@ serve(async (req) => {
           text = `Prueba del resumen general: ${doneTest}/${activeUnits.length} completadas.`
           html = adminSummaryEmail({ reportType, todayYmd, byMuni: byMuniTest, total: activeUnits.length, totalDone: doneTest })
         }
-        await transporter.sendMail({ from: gmailUser, to: testTo, subject, text, html, replyTo: 'no-reply@js1reportes.com' })
+        await transporter.sendMail({ from: gmailUser, to: testTo, subject, text, html, replyTo: 'soporte@sirevaq.com' })
         transporter.close()
         return json({ ok: true, message: `Correo de prueba (${payload.test_kind || 'general'}) enviado a ${testTo}.` })
       }
@@ -282,7 +282,7 @@ serve(async (req) => {
               reportType, regionLabel: `Región: ${muniLabel}`, todayYmd, units: statuses,
               who: 'Estimado(a) Coordinador(a),', tone: 'blue', whose: 'las unidades a tu cargo'
             }),
-            replyTo: 'no-reply@js1reportes.com'
+            replyTo: 'soporte@sirevaq.com'
           }).then(() => { sentCount++ }).catch(err => console.error(`Error enviando resumen municipal a ${supervisor.email}:`, err))
         )
       }
@@ -311,7 +311,7 @@ serve(async (req) => {
               reportType, regionLabel: 'Región: CARAVANAS MÓVILES (UMME/FAM)', todayYmd, units: statuses,
               who: 'Estimado(a) Coordinador(a),', tone: 'green', whose: 'las caravanas a tu cargo'
             }),
-            replyTo: 'no-reply@js1reportes.com'
+            replyTo: 'soporte@sirevaq.com'
           }).then(() => { sentCount++ }).catch(err => console.error(`Error enviando resumen de caravanas a ${supervisor.email}:`, err))
         )
       }
@@ -343,7 +343,7 @@ serve(async (req) => {
               subject: `[GENERAL] Reporte JS1 ${reportType} (${totalPct}% Global) - ${todayYmd}`,
               text: `Estatus general de captura: ${totalCompleted}/${activeUnits.length} completadas.`,
               html: htmlBodyAdmin,
-              replyTo: 'no-reply@js1reportes.com'
+              replyTo: 'soporte@sirevaq.com'
             }).then(() => { sentCount++ }).catch(err => console.error(`Error enviando resumen general a ${admin.email}:`, err))
           )
         }

@@ -41,7 +41,7 @@ function shell(o: Shell): string {
   </div>
   <div style="background:#f8fafc;padding:18px 14px;text-align:center;border-top:1px solid #e2e8f0;border-radius:0 0 9px 9px;">
     <p style="margin:0;color:#64748b;font-size:12px;font-weight:600;">SIREVAQ · Jurisdicción Sanitaria 1</p>
-    <p style="margin:5px 0 0 0;color:#94a3b8;font-size:11px;">Correo automático de no-reply. Favor de no responder a esta dirección.</p>
+    <p style="margin:5px 0 0 0;color:#94a3b8;font-size:11px;">Correo automático. Favor de no responder a esta dirección; escribe a soporte@sirevaq.com.</p>
   </div>
 </div>
 </body></html>`

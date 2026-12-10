@@ -75,7 +75,7 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     const gmailUser = Deno.env.get('GMAIL_USER') ?? ''
     const gmailPassword = Deno.env.get('GMAIL_APP_PASSWORD') ?? ''
-    const platformUrl = Deno.env.get('PLATFORM_URL') ?? 'https://carlosgbd94-design.github.io/SIREVAQ/'
+    const platformUrl = Deno.env.get('PLATFORM_URL') ?? 'https://sirevaq.com/'
 
     if (!supabaseServiceKey) throw new Error('Falta SUPABASE_SERVICE_ROLE_KEY')
     if (!gmailUser || !gmailPassword) throw new Error('Configuración SMTP incompleta')
@@ -134,7 +134,7 @@ serve(async (req) => {
     let sent = 0
     let failed = 0
     await Promise.allSettled(emails.map((to) =>
-      transporter.sendMail({ from: gmailUser, to, subject, text, html, replyTo: 'no-reply@js1reportes.com' })
+      transporter.sendMail({ from: gmailUser, to, subject, text, html, replyTo: 'soporte@sirevaq.com' })
         .then(() => { sent++ })
         .catch((err) => { failed++; console.error(`Error enviando recordatorio a ${to}:`, err) })
     ))
@@ -262,7 +262,7 @@ function htmlFor(caps: Cap[], hoy: string, platformUrl: string) {
     </td></tr>
     <tr><td align="center" bgcolor="#ffffff" style="background:#ffffff;border-top:1px solid #e2e8f0;border-radius:0 0 20px 20px;padding:20px 16px;">
       <div style="font-size:12px;font-weight:700;color:#64748b;">Jurisdicción Sanitaria 1 · SIREVAQ</div>
-      <div style="font-size:11px;color:#94a3b8;margin-top:4px;line-height:1.5;">Correo automático, no respondas a este mensaje.<br>Se envía una sola vez cuando faltan 3 días o menos.</div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:4px;line-height:1.5;">Correo automático, no respondas a este mensaje. Escribe a soporte@sirevaq.com.<br>Se envía una sola vez cuando faltan 3 días o menos.</div>
     </td></tr>
   </table>
 </td></tr></table>
