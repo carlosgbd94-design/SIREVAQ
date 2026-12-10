@@ -919,9 +919,11 @@ const CENSIA_CODIGOS = [
 const CENSIA_URL = "https://siscensia.salud.gob.mx/influenza26/ssa/captura.php";
 // Ficha del complemento en la Chrome Web Store (se llena al publicarlo); vacío = aún no disponible.
 const CENSIA_EXT_URL = "https://chromewebstore.google.com/detail/noofpbkapekpjcfegnmcndjejmkpmbin";
+// Chrome no deja que una página abra chrome:// con un enlace: se copia la dirección para pegarla en otra pestaña.
+const CENSIA_VIDEO_URL = "assets/guia_censia/activar-complemento.mp4";
 const censiaExtInstalada = () => document.documentElement.hasAttribute("data-sirevaq-censia-ext");
 // Última versión publicada del complemento (debe coincidir con extension-censia/manifest.json; lo vigila una prueba).
-const CENSIA_EXT_VERSION_ACTUAL = "1.1.4";
+const CENSIA_EXT_VERSION_ACTUAL = "1.1.5";
 /** ¿La versión instalada es anterior a la última? Solo con versión legible («1.1.1»); si no se puede leer, no se avisa nada. */
 function censiaExtDesactualizada() {
   const v = document.documentElement.getAttribute("data-sirevaq-censia-ext") || "";
@@ -1107,6 +1109,20 @@ function censiaGuiaExtension() {
   }
   if (!CENSIA_EXT_URL) return d;
   d.innerHTML = `
+    <div class="inf-censia__aviso" data-ext-apagada><span class="material-symbols-rounded" aria-hidden="true">info</span><div>
+      <b>¿Ya lo habías instalado y ahora no aparece?</b> Con la dirección nueva (sirevaq.com), Chrome lo apagó. Se enciende una sola vez:
+      <ol class="inf-censia__pasos inf-censia__pasos--grandes">
+        <li>Pulsa <b>Copiar dirección</b>.</li>
+        <li>Abre una pestaña nueva (<b>Ctrl + T</b>), pega (<b>Ctrl + V</b>) y pulsa <b>Enter</b>.</li>
+        <li>Busca <b>SIREVAQ → CeNSIA</b> y enciende su interruptor.</li>
+        <li>Regresa aquí y pulsa <b>Ya lo encendí</b>.</li>
+      </ol>
+      <div class="inf-censia__acciones">
+        <button type="button" class="inf-censia__btn" data-copiar>Copiar dirección</button>
+        <button type="button" class="inf-censia__btn is-sec" data-recargar>Ya lo encendí</button>
+        <a class="inf-censia__btn is-sec" href="${CENSIA_VIDEO_URL}" target="_blank" rel="noopener">Ver video</a>
+      </div>
+    </div></div>
     <div class="inf-censia__instala">
       <p class="inf-censia__instala-tit"><span class="material-symbols-rounded" aria-hidden="true">extension</span><b>Primero instala el complemento (solo una vez, tarda 1 minuto)</b></p>
       <ol class="inf-censia__pasos inf-censia__pasos--grandes">
@@ -1121,7 +1137,15 @@ function censiaGuiaExtension() {
       </div>
       <p class="inf-censia__nota">Solo funciona en Google Chrome de computadora, no en el celular.</p>
     </div>`;
-  d.querySelector("[data-recargar]").addEventListener("click", () => location.reload());
+  d.querySelectorAll("[data-recargar]").forEach((b) => b.addEventListener("click", () => location.reload()));
+  d.querySelector("[data-copiar]").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText("chrome://extensions");
+      showToast("Dirección copiada. Abre una pestaña nueva (Ctrl + T), pega (Ctrl + V) y pulsa Enter.", true, "warn", { duration: 12000 });
+    } catch (e) {
+      showToast("No se pudo copiar. En una pestaña nueva escribe chrome://extensions y pulsa Enter.", false, "warn", { duration: 12000 });
+    }
+  });
   d.querySelector("[data-guia]").addEventListener("click", (e) => censiaAbrirGuiaVisual(e.currentTarget));
   return d;
 }

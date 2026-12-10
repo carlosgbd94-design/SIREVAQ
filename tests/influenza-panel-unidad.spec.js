@@ -580,6 +580,15 @@ test.describe('Paso a CeNSIA', () => {
     await expect(page.locator('.inf-censia')).toBeVisible();
     const href = await page.locator('#infCensiaAbrir').getAttribute('href');
     expect(href).toContain('siscensia.salud.gob.mx/influenza26/ssa/captura.php#sirevaq=');
+    // sin complemento: aviso para volver a encenderlo (Chrome no abre chrome:// desde un enlace, se copia la dirección)
+    const aviso = page.locator('[data-ext-apagada]');
+    await expect(aviso).toContainText('Chrome lo apagó');
+    await expect(aviso.getByRole('link', { name: 'Ver video' })).toHaveAttribute('target', '_blank');
+    expect(require('fs').existsSync(path.join(__dirname, '..', await aviso.getByRole('link', { name: 'Ver video' }).getAttribute('href')))).toBe(true);
+    await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copiado = t; } }, configurable: true }); });
+    if (process.env.GUARDAR_CAPTURAS) await page.locator('.inf-censia').screenshot({ path: path.join(process.env.GUARDAR_CAPTURAS, 'sirevaq_tarjeta_sin_complemento.png') });
+    await aviso.getByRole('button', { name: 'Copiar dirección' }).click();
+    expect(await page.evaluate(() => window.__copiado)).toBe('chrome://extensions');
     // simula el complemento instalado y escucha el paquete
     await page.evaluate(() => {
       document.documentElement.setAttribute('data-sirevaq-censia-ext', '1');
@@ -590,6 +599,7 @@ test.describe('Paso a CeNSIA', () => {
     await expect(page.locator('.inf-censia__ok')).toBeVisible();
     await page.locator('#infCensiaAbrir').evaluate((a) => { a.target = '_self'; a.addEventListener('click', (e) => e.preventDefault()); });
     await page.locator('#infCensiaAbrir').click();
+    await expect.poll(() => page.evaluate(() => window.__paq)).not.toBeNull(); // postMessage llega en el siguiente turno
     const paq = await page.evaluate(() => window.__paq);
     expect(paq.v).toBe(1);
     expect(Object.keys(paq.valores)).toHaveLength(46);
