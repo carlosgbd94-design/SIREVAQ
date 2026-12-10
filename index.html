@@ -87,6 +87,8 @@
     // ni rompe ninguna función). Solo ensuciaba Sentry, así que se ignora.
     window.sentryOnLoad = function () {
       Sentry.init({
+        // En el servidor local (pruebas y desarrollo) no se reporta: ensuciaba las alertas como si fuera producción
+        enabled: !/^(localhost|127\.0\.0\.1)$/.test(location.hostname),
         ignoreErrors: [
           /ResizeObserver loop completed with undelivered notifications/i,
           /ResizeObserver loop limit exceeded/i
@@ -413,7 +415,7 @@
   <script defer src="ayuda.js?v=30"></script>
   <script defer src="recorrido.js?v=2"></script>
   <script defer src="a11y_global.js?v=7"></script>
-  <script src="dist/bundle-head.js?v=2026.404" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
+  <script src="dist/bundle-head.js?v=2026.405" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
   <!-- Diseño nuevo (botonera inferior, cabecera, píldoras). ?dock=0 lo apaga en un navegador. -->
   <script src="nav_dock.js?v=14" defer></script>
   <script src="hints.js?v=4" defer></script>

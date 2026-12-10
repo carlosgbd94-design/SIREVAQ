@@ -1090,12 +1090,23 @@ function censiaAbrirGuiaVisual(disparador) {
   $("cgSig").focus();
 }
 
+// La página no distingue un complemento apagado de uno que nunca se instaló (ninguno deja señal). Por eso se recuerda en
+// este equipo si alguna vez respondió ("visto") o si ya se pulsó «Ya lo instalé» sin que apareciera ("intento"): solo
+// entonces se habla de encenderlo. A quien no lo tiene se le muestra únicamente cómo instalarlo.
+const CENSIA_MEMORIA = "sirevaq_censia_complemento";
+function censiaMemoria() { try { return localStorage.getItem(CENSIA_MEMORIA) || ""; } catch (e) { return ""; } }
+function censiaRecordar(v) {
+  try { if (censiaMemoria() !== "visto") localStorage.setItem(CENSIA_MEMORIA, v); } catch (e) { /* sin almacenamiento */ }
+}
+if (censiaExtInstalada()) censiaRecordar("visto");
+
 /** Guía para quien no conoce el complemento: cómo instalarlo (solo una vez) o, ya instalado, cómo se usa.
  *  Se comparte entre la tarjeta de Influenza y la de COVID-19. */
 function censiaGuiaExtension() {
   const d = document.createElement("div");
   d.className = "inf-censia__guia";
   if (censiaExtInstalada()) {
+    censiaRecordar("visto");
     d.innerHTML = `
       <p class="inf-censia__ok"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span><span><b>Complemento instalado.</b> Así se usa:</span></p>
       ${censiaExtDesactualizada() ? `<p class="inf-censia__aviso" data-ext-vieja><span class="material-symbols-rounded" aria-hidden="true">info</span><span><b>Hay una versión nueva del complemento</b> (tienes la ${document.documentElement.getAttribute("data-sirevaq-censia-ext")}; la última es la ${CENSIA_EXT_VERSION_ACTUAL}). Chrome la instala sola en unas horas. Para adelantarla, escribe <b>chrome://extensions</b> en una pestaña nueva, activa «Modo de desarrollador» (arriba a la derecha) y pulsa <b>Actualizar</b>.</span></p>` : ""}
@@ -1109,9 +1120,12 @@ function censiaGuiaExtension() {
     return d;
   }
   if (!CENSIA_EXT_URL) return d;
-  d.innerHTML = `
+  const memoria = censiaMemoria();
+  const encender = !memoria ? "" : `
     <div class="inf-censia__aviso" data-ext-apagada><span class="material-symbols-rounded" aria-hidden="true">info</span><div>
-      <b>¿Ya lo habías instalado y ahora no aparece?</b> Con la dirección nueva (sirevaq.com), Chrome lo apagó. Se enciende una sola vez:
+      ${memoria === "visto"
+        ? "<b>El complemento ya estaba en esta computadora, pero ahora no responde.</b> Chrome pudo apagarlo. Se enciende así:"
+        : "<b>¿Sigue sin aparecer?</b> Si ya lo tenías instalado, con la dirección nueva (sirevaq.com) Chrome lo apagó. Se enciende una sola vez:"}
       <ol class="inf-censia__pasos inf-censia__pasos--grandes">
         <li>Pulsa <b>Copiar dirección</b>.</li>
         <li>Abre una pestaña nueva (<b>Ctrl + T</b>), pega (<b>Ctrl + V</b>) y pulsa <b>Enter</b>.</li>
@@ -1123,7 +1137,9 @@ function censiaGuiaExtension() {
         <button type="button" class="inf-censia__btn is-sec" data-recargar>Ya lo encendí</button>
         <a class="inf-censia__btn is-sec" href="${CENSIA_VIDEO_URL}" target="_blank" rel="noopener">Ver video</a>
       </div>
-    </div></div>
+      ${memoria === "visto" ? `<p class="inf-censia__nota">¿No está en esa lista? <a href="${CENSIA_EXT_URL}" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:700">Instálalo otra vez</a>.</p>` : ""}
+    </div></div>`;
+  const instalar = memoria === "visto" ? "" : `
     <div class="inf-censia__instala">
       <p class="inf-censia__instala-tit"><span class="material-symbols-rounded" aria-hidden="true">extension</span><b>Primero instala el complemento (solo una vez, tarda 1 minuto)</b></p>
       <ol class="inf-censia__pasos inf-censia__pasos--grandes">
@@ -1138,8 +1154,9 @@ function censiaGuiaExtension() {
       </div>
       <p class="inf-censia__nota">Solo funciona en Google Chrome de computadora, no en el celular.</p>
     </div>`;
-  d.querySelectorAll("[data-recargar]").forEach((b) => b.addEventListener("click", () => location.reload()));
-  d.querySelector("[data-copiar]").addEventListener("click", async () => {
+  d.innerHTML = encender + instalar;
+  d.querySelectorAll("[data-recargar]").forEach((b) => b.addEventListener("click", () => { censiaRecordar("intento"); location.reload(); }));
+  d.querySelector("[data-copiar]")?.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText("chrome://extensions");
       showToast("Dirección copiada. Abre una pestaña nueva (Ctrl + T), pega (Ctrl + V) y pulsa Enter.", true, "warn", { duration: 12000 });
@@ -1147,7 +1164,7 @@ function censiaGuiaExtension() {
       showToast("No se pudo copiar. En una pestaña nueva escribe chrome://extensions y pulsa Enter.", false, "warn", { duration: 12000 });
     }
   });
-  d.querySelector("[data-guia]").addEventListener("click", (e) => censiaAbrirGuiaVisual(e.currentTarget));
+  d.querySelector("[data-guia]")?.addEventListener("click", (e) => censiaAbrirGuiaVisual(e.currentTarget));
   return d;
 }
 

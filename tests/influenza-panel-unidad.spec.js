@@ -597,13 +597,20 @@ test.describe('Paso a CeNSIA', () => {
     await expect(page.locator('.inf-censia')).toBeVisible();
     const href = await page.locator('#infCensiaAbrir').getAttribute('href');
     expect(href).toContain('siscensia.salud.gob.mx/influenza26/ssa/captura.php#sirevaq=');
-    // sin complemento: aviso para volver a encenderlo (Chrome no abre chrome:// desde un enlace, se copia la dirección)
+    // en una computadora donde nunca se detectó: solo cómo instalarlo, sin hablar de encender nada
+    await expect(page.locator('.inf-censia__instala')).toBeVisible();
+    await expect(page.locator('[data-ext-apagada]')).toHaveCount(0);
+    if (process.env.GUARDAR_CAPTURAS) await page.locator('.inf-censia').screenshot({ path: path.join(process.env.GUARDAR_CAPTURAS, 'sirevaq_tarjeta_sin_complemento.png') });
+    // «Ya lo instalé» y sigue sin aparecer: entonces sí se ofrece encenderlo, junto a la instalación
+    await page.evaluate(() => { localStorage.setItem('sirevaq_censia_complemento', 'intento'); renderCaptureGrid(); });
+    await expect(page.locator('.inf-censia__instala')).toBeVisible();
+    // (Chrome no abre chrome:// desde un enlace, se copia la dirección)
     const aviso = page.locator('[data-ext-apagada]');
     await expect(aviso).toContainText('Chrome lo apagó');
     await expect(aviso.getByRole('link', { name: 'Ver video' })).toHaveAttribute('target', '_blank');
     expect(require('fs').existsSync(path.join(__dirname, '..', await aviso.getByRole('link', { name: 'Ver video' }).getAttribute('href')))).toBe(true);
     await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copiado = t; } }, configurable: true }); });
-    if (process.env.GUARDAR_CAPTURAS) await page.locator('.inf-censia').screenshot({ path: path.join(process.env.GUARDAR_CAPTURAS, 'sirevaq_tarjeta_sin_complemento.png') });
+    if (process.env.GUARDAR_CAPTURAS) await page.locator('.inf-censia').screenshot({ path: path.join(process.env.GUARDAR_CAPTURAS, 'sirevaq_tarjeta_intento.png') });
     await aviso.getByRole('button', { name: 'Copiar dirección' }).click();
     expect(await page.evaluate(() => window.__copiado)).toBe('chrome://extensions');
     // simula el complemento instalado y escucha el paquete
@@ -625,7 +632,19 @@ test.describe('Paso a CeNSIA', () => {
       await page.locator('.inf-censia').screenshot({ path: path.join(process.env.GUARDAR_CAPTURAS, 'sirevaq_tarjeta_censia.png') });
     }
     expect(paq.clues).toBe('QTSSA001904');
+    // si después deja de responder (Chrome lo apagó), solo se pide encenderlo
+    await page.evaluate(() => { document.documentElement.removeAttribute('data-sirevaq-censia-ext'); renderCaptureGrid(); });
+    await expect(page.locator('[data-ext-apagada]')).toContainText('ahora no responde');
+    await expect(page.locator('.inf-censia__instala')).toHaveCount(0);
+    await expect(page.locator('[data-ext-apagada]').getByRole('link', { name: 'Instálalo otra vez' })).toHaveAttribute('href', /chromewebstore/);
+    if (process.env.GUARDAR_CAPTURAS) await page.locator('.inf-censia').screenshot({ path: path.join(process.env.GUARDAR_CAPTURAS, 'sirevaq_tarjeta_apagado.png') });
     expect(errores).toEqual([]);
+  });
+
+  test('«Ya lo instalé» recarga y se recuerda para ofrecer encenderlo si no aparece', async ({ page }) => {
+    await abrirPanel(page, { fecha: '2026-10-17T11:00:00' });
+    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Ya lo instalé' }).click()]);
+    expect(await page.evaluate(() => localStorage.getItem('sirevaq_censia_complemento'))).toBe('intento');
   });
 
   test('actualización del complemento: avisa si la versión instalada es vieja y si se actualiza con la página abierta', async ({ page }) => {
