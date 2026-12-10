@@ -365,7 +365,123 @@
     return { wb, omitidas };
   }
 
-  const api = { construirLibroEntidades, agregarHojaCovid, construirLibroCovid, construirLibroUnidad, mesYSemana, SEMAFORO, HOJA_RESUMEN, N_RUBROS };
+  /**
+   * Reporte mensual de UNA unidad, mes ya cerrado: columnas por semana y total del mes.
+   * - Hoja «INFLUENZA»: formato oficial «Formatos/PLANTILLA REPORTE POR SEMANA.xlsx» (G..K = semanas, L = total).
+   * - Hoja «COVID-19» (si covid no es null): «DOSIS POR MARCA» de «Formatos/PLANTILLA COVID 2026-2027.xlsx».
+   * semanas: [{ fecha, semana, rango, corte }] del mes, en orden (máximo 5). influenza/covid: capturas de la unidad
+   * [{ fecha, valores, sin_movimiento }]. Una captura cuya fecha no sea exactamente la de una semana se suma a la
+   * semana que la contiene, para que el total del mes nunca pierda dosis.
+   */
+  async function construirLibroMensual({ ExcelJS, plantilla, plantillaCovid, rubroIds, semanas, mes, influenza, covid, covidRubros, unidad, clues, mesNombre, temporada }) {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(plantilla);
+    const ws = wb.worksheets[0];
+    ws.name = "INFLUENZA";
+    const sems = (semanas || []).slice(0, 5);
+    const porSemana = (capturas) => {
+      const out = sems.map(() => []);
+      (capturas || []).filter((c) => String(c.fecha).slice(0, 7) === mes).forEach((c) => {
+        const i = sems.findIndex((s) => s.fecha >= c.fecha);
+        if (out.length) out[i < 0 ? out.length - 1 : i].push(c);
+      });
+      return out;
+    };
+    const sinMov = (c) => c.sin_movimiento === true || c.sin_movimiento === "SI";
+    const estado = (lista) => !lista.length ? "SIN REPORTE" : (lista.every(sinMov) ? "Sin movimiento" : "Reportada");
+    const encabezadoSemana = (s) => `SEMANA ${s.semana}\n${s.rango}${s.corte ? " (corte)" : ""}`;
+    const fuente = (extra) => Object.assign({ name: "Montserrat", family: 4, size: 9 }, extra);
+    const pintarEstado = (celda, lista) => {
+      const e = estado(lista);
+      celda.value = e;
+      celda.font = fuente({ size: 8, bold: !lista.length, color: { argb: lista.length ? "FF475569" : "FFC00000" } });
+      celda.alignment = { horizontal: "center", vertical: "middle", shrinkToFit: true };
+    };
+    const suma = (formula, result) => ({ formula, result });
+
+    // ── Influenza ──
+    const inf = porSemana(influenza);
+    ws.getCell("C4").value = `Meta-Logro de Vacuna Anti Influenza Estacional Temporada Invernal ${temporada}`;
+    ws.getCell("B6").value = `UNIDAD DE SALUD: ${String(unidad || "").toUpperCase()} (${clues})`;
+    ws.getCell("I6").value = `MES: ${String(mesNombre).toUpperCase()}`;
+    ["B6", "I6"].forEach((a) => { ws.getCell(a).font = fuente({ size: 10, bold: true }); });
+    ws.getCell("B6").alignment = { horizontal: "left", vertical: "middle" };
+    ws.getRow(8).height = Math.max(ws.getRow(8).height || 0, 30);
+    const F1 = 8 + rubroIds.length, FT = F1 + 1, FF = FT + 1;   // 54, 55, 56
+    for (let j = 0; j < 5; j++) {
+      const col = 7 + j, L = letra(col), s = sems[j], lista = s ? inf[j] : [];
+      const cab = ws.getCell(8, col);
+      cab.value = s ? encabezadoSemana(s) : "—";
+      cab.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+      cab.font = Object.assign({}, cab.font, { size: 8 });
+      if (s) pintarEstado(ws.getCell(7, col), lista);
+      let total = 0;
+      rubroIds.forEach((id, i) => {
+        const celda = ws.getCell(9 + i, col);
+        const v = lista.reduce((t, c) => t + num((c.valores || {})[id]), 0);
+        total += v;
+        celda.value = lista.length ? v : null;
+        celda.numFmt = "#,##0";
+        celda.font = fuente();
+        celda.alignment = { horizontal: "center", vertical: "middle" };
+      });
+      ws.getCell(FT, col).value = suma(`SUM(${L}9:${L}${F1})`, total);
+      ws.getCell(FF, col).value = suma(`${L}${FT}/10`, total / 10);
+    }
+    let totalMes = 0;
+    rubroIds.forEach((id, i) => {
+      const fila = 9 + i;
+      const v = inf.reduce((t, lista) => t + lista.reduce((u, c) => u + num((c.valores || {})[id]), 0), 0);
+      totalMes += v;
+      const celda = ws.getCell(fila, 12);
+      celda.value = suma(`SUM(G${fila}:K${fila})`, v);
+      celda.numFmt = "#,##0";
+      celda.font = fuente({ bold: true });
+      celda.alignment = { horizontal: "center", vertical: "middle" };
+    });
+    ws.getCell(FT, 12).value = suma(`SUM(L9:L${F1})`, totalMes);
+    ws.getCell(FF, 12).value = suma(`L${FT}/10`, totalMes / 10);
+    for (let c = 7; c <= 12; c++) {
+      ws.getCell(FT, c).numFmt = "#,##0";
+      const frascos = ws.getCell(FF, c).value.result;     // «#,##0.#» dejaría un punto suelto en los enteros («6.»)
+      ws.getCell(FF, c).numFmt = Number.isInteger(frascos) ? "#,##0" : "#,##0.0";
+      [FT, FF].forEach((f) => { ws.getCell(f, c).font = fuente({ bold: true }); ws.getCell(f, c).alignment = { horizontal: "center", vertical: "middle" }; });
+    }
+    fijarBlancos(ws);
+    ws.pageSetup = Object.assign({}, ws.pageSetup, { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 1, horizontalCentered: true, printArea: `A1:L${FF}`,
+      margins: { left: 0.2, right: 0.2, top: 0.3, bottom: 0.3, header: 0.1, footer: 0.1 } });
+
+    // ── COVID-19: la hoja «DOSIS POR MARCA» de la plantilla oficial (grupo de edad × Moderna / Pfizer), un bloque
+    // por semana y al final el del total del mes ──
+    if (covid) {
+      const cov = porSemana(covid);
+      const bloque = (nombre, lista) => {
+        const marcaR = {};
+        ["MODERNA", "PFIZER"].forEach((m) => {
+          marcaR[m] = {};
+          (covidRubros || []).forEach((r) => { marcaR[m][r.id] = lista.reduce((t, c) => t + num((((c.valores || {})[m]) || {})[r.id]), 0); });
+        });
+        return { nombre, marcaR };
+      };
+      const semanasCovid = sems.map((s, j) => bloque(`SEMANA ${s.semana} · ${s.rango}${s.corte ? " (corte)" : ""} · ${estado(cov[j])}`, cov[j]));
+      await agregarHojaCovid({
+        ExcelJS, wb, plantilla: plantillaCovid, rubros: covidRubros, entidades: semanasCovid,
+        totalExplicito: bloque("TOTAL DEL MES", cov.flat()),
+        titulo: `${String(unidad || "").toUpperCase()} (${clues}) · MES: ${String(mesNombre).toUpperCase()}`, temporada
+      });
+      wb.removeWorksheet(wb.getWorksheet("META-LOGRO COVID-19").id);     // la unidad pide dosis del mes, no avance de meta
+      const wc = wb.getWorksheet("DOSIS POR MARCA");
+      wc.name = "COVID-19";
+      // 3 bloques por página (cada bloque ocupa 11 renglones a partir del 7)
+      for (let k = 3; k <= semanasCovid.length; k += 3) wc.getRow(6 + k * 11 - 1).addPageBreak();
+      wc.pageSetup = { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true };
+    }
+
+    wb.calcProperties = Object.assign({}, wb.calcProperties, { fullCalcOnLoad: true });
+    return wb;
+  }
+
+  const api = { construirLibroEntidades, agregarHojaCovid, construirLibroCovid, construirLibroUnidad, construirLibroMensual, mesYSemana, SEMAFORO, HOJA_RESUMEN, N_RUBROS };
   root.InfluenzaMetaLogroExport = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -15735,6 +15735,19 @@ html.dark .live-legend-chip { background: #1e293b; color: #f1f5f9; border-color:
 
 /* Menú «Exportar meta» del resumen de la unidad. */
 .ip-exp { position:relative; display:inline-block; }
+/* Reporte mensual del historial de Influenza/COVID-19: texto, mes y descarga en una sola píldora */
+.ip-rep { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; padding:10px 10px 10px 20px; border-radius:28px; background:#f1f5f9; }
+.ip-rep-txt { display:flex; flex-direction:column; flex:1 1 220px; min-width:0; line-height:1.35; }
+.ip-rep-txt b { font-size:14px; color:#0f172a; }
+.ip-rep-txt span { font-size:12px; color:#475569; }
+#secUnitHistorico .ip-rep select.ip-rep-mes { flex:0 1 220px; width:auto !important; min-width:190px; height:44px !important; margin:0 !important; padding:0 36px 0 18px !important; border:1px solid #cbd5e1 !important; border-radius:999px !important; background-color:#fff !important; color:#0f172a !important; font-size:14px !important; font-weight:700 !important; cursor:pointer; }
+#secUnitHistorico .ip-rep select.ip-rep-mes:disabled { opacity:.6; cursor:not-allowed; }
+#secUnitHistorico .ip-rep select.ip-rep-mes:focus-visible { outline:3px solid #2563eb; outline-offset:2px; }
+#secUnitHistorico .ip-rep .ip-btn { border-radius:999px !important; }
+html.dark .ip-rep { background:#111111; }
+html.dark .ip-rep-txt b { color:#f1f5f9; }
+html.dark .ip-rep-txt span { color:#94a3b8; }
+html.dark #secUnitHistorico .ip-rep select.ip-rep-mes { background-color:#000 !important; border-color:#334155 !important; color:#f1f5f9 !important; }
 .ip-exp-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:30; min-width:210px; padding:6px; background:#fff; border:1px solid #cbd5e1; border-radius:12px; box-shadow:0 8px 24px rgba(15,23,42,.14); display:flex; flex-direction:column; gap:2px; }
 .ip-exp-menu[hidden], .ip-exp-menu [hidden] { display:none; }
 .ip-exp-menu button { text-align:left; min-height:40px; padding:0 12px; border:0; border-radius:8px; background:transparent; color:#1e293b; font-weight:600; font-size:13px; cursor:pointer; }

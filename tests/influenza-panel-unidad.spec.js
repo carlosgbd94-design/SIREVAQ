@@ -80,6 +80,22 @@ async function abrirPanel(page, { metas = true, fecha = '2026-10-20T12:00:00', e
 test.describe('Panel de Influenza (unidad)', () => {
   test.use({ viewport: { width: 1280, height: 1000 }, acceptDownloads: true });
 
+  test('Historial: el reporte mensual del mes que se elige se descarga con Influenza y COVID-19', async ({ page }) => {
+    const { errores } = await abrirPanel(page, { fecha: '2026-11-10T12:00:00', covid: true });
+    await page.locator('#subtabUnitHistorico').click();
+    await expect(page.locator('#repMesSelect option')).toHaveText(['Octubre 2026']);
+    await page.locator('#repMesSelect').selectOption('2026-10');
+    const [descarga] = await Promise.all([page.waitForEvent('download'), page.locator('#btnRepMes').click()]);
+    expect(descarga.suggestedFilename()).toBe('Reporte_mensual_2026-10_JOFRITO_QTSSA001904.xlsx');
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.readFile(await descarga.path());
+    expect(wb.worksheets.map((w) => w.name)).toEqual(['INFLUENZA', 'COVID-19']);
+    const inf = wb.getWorksheet('INFLUENZA');
+    expect(inf.getCell('L9').value.result).toBe(50);          // r1: 20 + 30
+    expect(inf.getCell('L55').value.result).toBe(60);
+    expect(errores).toEqual([]);
+  });
+
   test('la barra de captura tiene 4 campos con la misma altura, radio y borde', async ({ page }) => {
     const { errores } = await abrirPanel(page);
     const r = await page.evaluate(() => {
@@ -206,19 +222,20 @@ test.describe('Panel de Influenza (unidad)', () => {
     expect(errores).toEqual([]);
   });
 
-  test('Historial: un solo botón «Exportar» abre las tres opciones con nombre y Escape lo cierra', async ({ page }) => {
+  test('Historial: un solo botón «Exportar historial» abre sus opciones con nombre y Escape lo cierra', async ({ page }) => {
     const { errores } = await abrirPanel(page);
     await page.locator('#subtabUnitHistorico').click();
     const boton = page.locator('#btnExportHist');
     const menu = page.locator('#ipExpHistMenu');
     await expect(menu).toBeHidden();
     await boton.click();
-    await expect(menu.getByRole('menuitem')).toHaveText(['Lista de reportes (Excel)', 'Formato Meta-Logro (Excel)', 'Historial en PDF']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['Lista de reportes (Excel)', 'Historial en PDF']);
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await boton.click();
-    const [descarga] = await Promise.all([page.waitForEvent('download'), menu.locator('[data-hist=META]').click()]);
-    expect(descarga.suggestedFilename()).toMatch(/\.xlsx$/);
+    await page.evaluate(() => { ExportManager.exportToExcel = (nombre, hoja, cols, filas) => { window.__lista = [nombre, filas.length, filas[0][3]]; }; });
+    await menu.locator('[data-hist=LISTA]').click();
+    expect(await page.evaluate(() => window.__lista)).toEqual(['Reportes_SIREVAQ', 2, 30]);   // 2 reportes; el del 9-oct suma 20 + 10
     await expect(menu).toBeHidden();
     await expect(boton).toHaveAttribute('aria-expanded', 'false');
     expect(errores).toEqual([]);
@@ -288,7 +305,7 @@ test.describe('Panel de Influenza (unidad)', () => {
     await expect(page.locator('#influenzaResumenGrupos caption')).toHaveText(/Meta y dosis aplicadas por grupo/);
     // Menú único de exportación: con meta de ambas vacunas aparecen las tres opciones
     await page.locator('#btnExportMeta').click();
-    await expect(page.locator('#ipExpMetaMenu [data-exp]:visible')).toHaveCount(3);
+    await expect(page.locator('#ipExpMetaMenu [data-exp]:visible')).toHaveCount(4);   // 3 de metas + Meta-Logro
     expect(errores).toEqual([]);
   });
 

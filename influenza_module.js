@@ -673,6 +673,7 @@ async function loadInfluenzaUnitData() {
       const resCovid = await AppService.call("getcovid_capturas", { clues: USER.clues, anio_campana: campana }, { silent: true });
       _covidCapturasCache = (resCovid && resCovid.data) || [];
     } catch (e) { _covidCapturasCache = []; }
+    pintarSelectorMesReporte();
     try {
       const resSis = await AppService.call("getsis06p_capturas", { clues: USER.clues }, { silent: true });
       _sisEstadosUnidad = {};
@@ -9027,7 +9028,80 @@ async function covidCargarMetaUnidad(campana) {
   renderInfluenzaResumenUnidad();
 }
 
-// ─── Exportar del historial (menú único): lista, formato Meta-Logro o PDF ────────────────────────────────
+// ─── Reporte mensual por semana (meses ya cerrados): Influenza y COVID-19 en un mismo libro ─────────────
+/** Meses de la campaña cuya última semana ya terminó, del más reciente al más antiguo: [{ mes:'2026-11', nombre, semanas }]. */
+function mesesCerradosCampana() {
+  const hoy = new Date().toLocaleDateString("en-CA");
+  const R = window.InfluenzaReglas;
+  const porMes = {};
+  generateCampaignWeeks().forEach(w => { (porMes[w.fecha.slice(0, 7)] = porMes[w.fecha.slice(0, 7)] || []).push(w); });
+  return Object.keys(porMes).sort().reverse().map(mes => {
+    const semanas = porMes[mes].map(w => ({ fecha: w.fecha, semana: w.semana, corte: !!w.corte, rango: influenzaRangoTexto(w.fecha) }));
+    const ultima = semanas[semanas.length - 1].fecha;
+    const fin = R ? R.rangoSemana(ultima, _campaignConfig.fecha_inicio, _campaignConfig.fecha_fin).hasta : ultima;
+    const [y, m] = mes.split("-").map(Number);
+    return { mes, nombre: `${INF_MESES_LARGOS[m - 1]} ${y}`, semanas, fin };
+  }).filter(x => x.fin < hoy);
+}
+
+/** Selector «Mes del reporte» del historial: conserva el mes elegido; por omisión, el último cerrado. */
+function pintarSelectorMesReporte() {
+  const sel = document.getElementById("repMesSelect");
+  const btn = document.getElementById("btnRepMes");
+  if (!sel || !btn) return;
+  const meses = mesesCerradosCampana();
+  const previo = sel.value;
+  sel.innerHTML = meses.length
+    ? meses.map(x => `<option value="${x.mes}">${x.nombre.charAt(0).toUpperCase() + x.nombre.slice(1)}</option>`).join("")
+    : '<option value="">Aún no hay meses cerrados</option>';
+  if (meses.some(x => x.mes === previo)) sel.value = previo;
+  sel.disabled = btn.disabled = !meses.length;
+  btn.onclick = async () => {
+    btn.disabled = true;
+    try { await exportReporteMensualUnidad(sel.value); } finally { btn.disabled = false; }
+  };
+}
+
+async function exportReporteMensualUnidad(mes) {
+  const x = mesesCerradosCampana().find(m => m.mes === mes);
+  if (!x) { showToast("Ese mes todavía no está cerrado.", false, "warn"); return; }
+  try {
+    showToast(`Generando el reporte de ${x.nombre}...`, true, "info");
+    await window.ensureLibsLoaded("exceljs");
+    const response = await fetch(encodeURI("./Formatos/PLANTILLA REPORTE POR SEMANA.xlsx"));
+    if (!response.ok) throw new Error("No se pudo cargar la plantilla de reporte semanal.");
+    const covid = _covidCapturasCache || [];
+    const conCovid = !!_covidMetaUnidadCache || covid.some(c => String(c.fecha).slice(0, 7) === mes);
+    let plantillaCovid = null;
+    if (conCovid) {
+      const respCov = await fetch(encodeURI(COVID_PLANTILLA_URL));
+      if (!respCov.ok) throw new Error("No se pudo cargar la plantilla de COVID-19.");
+      plantillaCovid = await respCov.arrayBuffer();
+    }
+    const wb = await window.InfluenzaMetaLogroExport.construirLibroMensual({
+      ExcelJS, plantillaCovid, plantilla: await response.arrayBuffer(), rubroIds: INFLUENZA_RUBROS.map(r => r.id),
+      semanas: x.semanas, mes, influenza: _influenzaCapturasCache || [], covid: conCovid ? covid : null, covidRubros: CovidFrascos.RUBROS,
+      unidad: USER.unidad, clues: USER.clues, mesNombre: x.nombre, temporada: campaignSeasonLabel()
+    });
+    descargarLibroXlsx(await wb.xlsx.writeBuffer(), `Reporte_mensual_${mes}_${String(USER.unidad || "").replace(/[^\p{L}\p{N}]+/gu, "_")}_${USER.clues}.xlsx`);
+    showToast(`Reporte de ${x.nombre} descargado.`, true, "good");
+  } catch (err) {
+    console.error("Error al exportar el reporte mensual:", err);
+    showToast("No se pudo generar el reporte mensual.", false, "bad");
+  }
+}
+
+/** Renglones de «Lista de reportes (Excel)»: respeta la vacuna elegida en el historial; del más antiguo al más reciente. */
+function historialFilasExcel() {
+  const inf = _histVacuna === "COVID" ? [] : (_influenzaCapturasCache || []).map(r => ["Influenza", influenzaFolio(r), r.fecha, _infTotalDosis(r), "", ""]);
+  const cov = _histVacuna === "INFLUENZA" ? [] : (_covidCapturasCache || []).map(r => {
+    const t = _covTotales(r);
+    return ["COVID-19", covidFolio(r), r.fecha, t.total, t.moderna, t.pfizer];
+  });
+  return [...inf, ...cov].sort((a, b) => a[2].localeCompare(b[2]) || a[0].localeCompare(b[0]));
+}
+
+// ─── Exportar del historial (menú único): lista o PDF ────────────────────────────────
 function prepararMenuExportHistorial() {
   const wrap = document.getElementById("ipExpHist");
   if (!wrap || wrap.dataset.listo) return;
@@ -9047,7 +9121,7 @@ function prepararMenuExportHistorial() {
   document.addEventListener("click", (e) => { if (!menu.hidden && !wrap.contains(e.target)) cerrar(false); });
 }
 
-// ─── Exportar meta (menú único): Influenza, COVID-19 o ambas ─────────────────────────────────────────────
+// ─── Exportar metas (menú único): Influenza, COVID-19, ambas o Meta-Logro ─────────────────────────────────────────────
 let _covidDistUnidad = [];
 let _covidDesUnidad = [];
 
@@ -9056,7 +9130,7 @@ function actualizarMenuExportMeta() {
   if (!wrap) return;
   const conInf = INFLUENZA_RUBROS.some(r => Number((_influenzaMetasCache || {})[r.id] || 0) > 0);
   const conCov = !!_covidMetaUnidadCache;
-  const vis = { INFLUENZA: true, COVID: conCov, AMBAS: conInf && conCov };   // Influenza siempre: sin meta, el aviso lo explica
+  const vis = { INFLUENZA: true, COVID: conCov, AMBAS: conInf && conCov, LOGRO: true };   // Influenza siempre: sin meta, el aviso lo explica
   wrap.querySelectorAll("[data-exp]").forEach(b => { b.hidden = !vis[b.dataset.exp]; });
   if (!wrap.dataset.listo) {
     wrap.dataset.listo = "1";
@@ -9081,6 +9155,7 @@ function actualizarMenuExportMeta() {
 }
 
 async function exportarMetaUnidad(que) {
+  if (que === "LOGRO") return exportInfluenzaExcelOficialUnidad();
   if (que === "INFLUENZA" || que === "AMBAS") await exportInfluenzaMetaUnidadExcel();
   if (que === "COVID" || que === "AMBAS") await exportCovidMetaUnidadExcel();
 }
