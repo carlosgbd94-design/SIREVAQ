@@ -37,6 +37,7 @@ const GROUP_HEAD = [
   'pinol_ruta.js', // armador de la ruta de Pinol; main.js lo usa solo al operar, no al cargar
   'clima_fuente.js', // antes que main.js: de dónde sale el clima (con respaldo si un servicio falla)
   'esqueleto.js', // antes que main.js: carga con la forma de la pantalla (cargaEnPanel)
+  'caducidad_lotes.js', // cuándo mostrar el día de caducidad en la captura de existencias (móvil lo carga suelto)
   'main.js',
   'dock_glass.js',
   'influenza_reglas.js',

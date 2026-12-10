@@ -1172,6 +1172,15 @@
             aperturaBadge.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleAperturaCheck(card, { prompt: true, force: true }); } });
         }
 
+        // MMM-AA; con el día cuando ya caducó, caduca pronto o hay otro lote del mismo mes
+        const pintarCaducidad = (cad) => {
+            const C = window.CaducidadLotes;
+            const conDia = C && C.conDia(cad, Array.from(loteSelect.options).map(o => o.dataset.cad));
+            cadBadge.className = `text-xs font-black sr-cad-badge ${getShelfLifeClass(cad)}`;
+            cadBadge.textContent = conDia ? C.fecha(cad) : formatToMmmAa(cad);
+            if (C && C.caducado(cad)) cadBadge.insertAdjacentHTML('beforeend', '<small class="sr-cad-nota">Caducado</small>');
+        };
+
         const updateLoteDropdown = (selectedBio, preselectedLote = null) => {
             if (!selectedBio) {
                 loteSelect.innerHTML = '<option value="">Selecciona lote...</option>';
@@ -1202,14 +1211,13 @@
                 `<option value="${l.lote}" data-cad="${l.caducidad}" data-municipio="${l.municipio || ''}" ${preselectedLote === l.lote ? 'selected' : ''}>${esPrestamo ? `${l.lote} — ${l.municipio || '?'}` : l.lote}</option>`
             ).join('');
             loteSelect.disabled = false;
+            window.CaducidadLotes?.etiquetarOpciones(loteSelect);
 
             if (preselectedLote) {
                 loteSelect.value = preselectedLote;
                 const matched = filteredLotes.find(l => l.lote === preselectedLote);
                 if (matched) {
-                    const lifeClass = getShelfLifeClass(matched.caducidad);
-                    cadBadge.className = `text-xs font-black sr-cad-badge ${lifeClass}`;
-                    cadBadge.textContent = formatToMmmAa(matched.caducidad);
+                    pintarCaducidad(matched.caducidad);
                 }
             }
         };
@@ -1231,10 +1239,7 @@
             const opt = loteSelect.selectedOptions[0];
             const cad = opt ? opt.dataset.cad : null;
             if (cad) {
-                const formatted = formatToMmmAa(cad);
-                const lifeClass = getShelfLifeClass(cad);
-                cadBadge.className = `text-xs font-black sr-cad-badge ${lifeClass}`;
-                cadBadge.textContent = formatted;
+                pintarCaducidad(cad);
             } else {
                 cadBadge.className = 'text-xs font-black text-slate-500 sr-cad-badge';
                 cadBadge.textContent = '—';
@@ -3203,7 +3208,7 @@
                         if (cad) {
                             let cadDate = new Date(cad + "T23:59:59");
                             if (cadDate < new Date()) {
-                                rowErrors.push(`el lote ${lote} está caducado (${formatToMmmAa(cad)})`);
+                                rowErrors.push(`el lote ${lote} caducó el ${window.CaducidadLotes ? window.CaducidadLotes.fecha(cad) : formatToMmmAa(cad)}`);
                             }
                         }
                     }

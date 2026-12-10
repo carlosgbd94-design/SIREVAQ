@@ -11531,6 +11531,7 @@ window.handleSRBioChange = function (selectEl, preselectLote = null) {
     }
     loteSelect.appendChild(opt);
   });
+  window.CaducidadLotes?.etiquetarOpciones(loteSelect);
 
   if (preselectLote || filtered.length === 1) {
     if (filtered.length === 1 && !preselectLote) loteSelect.selectedIndex = 1;
@@ -11610,9 +11611,11 @@ window.handleSRLoteChange = function (selectEl) {
   const cad = opt.dataset.cad || "—";
   const rec = opt.dataset.rec || "";
 
-  // ✅ Envolver en span para que se vea como pill centrado y formatear a MMM-YY
-  const formattedCad = formatToMmmAa(cad);
-  cadCell.innerHTML = `<span class="${getShelfLifeClass(cad)}">${formattedCad}</span>`;
+  // Pastilla MMM-AA; con el día cuando ya caducó, caduca pronto o hay otro lote del mismo mes
+  const C = window.CaducidadLotes;
+  const conDia = C && C.conDia(cad, Array.from(selectEl.options).map(o => o.dataset.cad));
+  cadCell.innerHTML = `<span class="${getShelfLifeClass(cad)}">${conDia ? C.fecha(cad) : formatToMmmAa(cad)}</span>`
+    + (C && C.caducado(cad) ? '<small class="sr-cad-nota">Caducado</small>' : '');
   cadCell.className = "sr-cad-cell"; // Limpiar clases en el td
 
   if (recInput && !recInput.value && rec) {
@@ -11626,6 +11629,19 @@ window.handleSRLoteChange = function (selectEl) {
 $("btnAddSRRow")?.addEventListener("click", () => addSRRow());
 
 
+
+// Encabezados fijos de las tablas de captura: marca la tabla mientras el encabezado está pegado arriba
+(function marcarEncabezadosFijos() {
+  let pendiente = 0;
+  const marcar = () => {
+    pendiente = 0;
+    document.querySelectorAll("#captureContentArea .cp-tablewrap > table").forEach((tabla) => {
+      const th = tabla.tHead?.rows[0]?.cells[0];
+      if (th) tabla.classList.toggle("th-pegado", th.getBoundingClientRect().top - tabla.getBoundingClientRect().top > 1);
+    });
+  };
+  document.addEventListener("scroll", () => { if (!pendiente) pendiente = requestAnimationFrame(marcar); }, { capture: true, passive: true });
+})();
 
 document.addEventListener("DOMContentLoaded", () => {
   initAppShell();
@@ -16660,7 +16676,7 @@ async function performSaveSR() {
     if (lote) {
       const cad = selectedOpt?.dataset?.cad;
       if (cad && isBatchExpired(cad)) {
-        rowErrors.push(`el lote ${lote} de ${bio} está caducado (${formatToMmmAa(cad)})`);
+        rowErrors.push(`el lote ${lote} de ${bio} caducó el ${window.CaducidadLotes ? window.CaducidadLotes.fecha(cad) : formatToMmmAa(cad)}`);
       }
     }
 

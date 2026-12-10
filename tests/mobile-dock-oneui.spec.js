@@ -231,6 +231,26 @@ test.describe('Sin movimiento y fechas (móvil)', () => {
     return e;
   }
 
+  test('dos lotes que caducan el mismo mes se distinguen por el día', async ({ page }) => {
+    const e = estadoConExistencia(false);
+    e.db.lotes = [['A5', '2026-11-05'], ['A24', '2026-11-24']].map(([lote, caducidad]) => ({ lote, biologico: 'TD', caducidad, municipio: 'CORREGIDORA', tipo: 'NORMAL' }));
+    e.db.existencia_detalle = e.db.lotes.map((l) => ({ ...e.db.existencia_detalle[0], lote: l.lote, caducidad: l.caducidad }));
+    await abrirMovil(page, e, '2026-11-10T12:00:00');
+    await page.click('.dock-item[data-panel="SR"]');
+    const badges = page.locator('#srCardsContainer .sr-cad-badge');
+    await expect(badges.nth(0)).toContainText('05-NOV-26');
+    await expect(badges.nth(0).locator('.sr-cad-nota')).toBeVisible();
+    await expect(badges.nth(1)).toHaveText('24-NOV-26');
+    // La pastilla no se sale de su tarjeta ni la página se ensancha
+    const fuera = await page.evaluate(() => [...document.querySelectorAll('#srCardsContainer .dynamic-sr-card')].filter((c) => {
+      const a = c.getBoundingClientRect(), b = c.querySelector('.sr-cad-badge').getBoundingClientRect();
+      return b.left < a.left - 1 || b.right > a.right + 1;
+    }).length);
+    expect(fuera).toBe(0);
+    expect(await page.evaluate(() => window.innerWidth)).toBe(390);
+    if (process.env.GUARDAR_CAPTURAS) await page.locator('#srCardsContainer').screenshot({ path: process.env.GUARDAR_CAPTURAS + '/caducidad_movil.png' });
+  });
+
   test('la última captura fue "sin movimiento": se precargan sus renglones y la casilla NO queda marcada', async ({ page }) => {
     await abrirMovil(page, estadoConExistencia(true), '2026-10-22T12:00:00');
     await page.click('.dock-item[data-panel="SR"]');

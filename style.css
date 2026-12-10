@@ -2024,15 +2024,18 @@ label,
   text-align: center !important; /* Center all column contents and headers */
 }
 
+/* En escritorio la tarjeta recorta lo que sobra (el encabezado fijo lo necesita): la tabla no puede ser más ancha */
+@media (min-width: 1100px) { #srCaptureTable { min-width: 0; } }
+
 /* Distribución de Anchos Equitativa (100% Total) */
-#srCaptureTable th:nth-child(1), #srCaptureTable td:nth-child(1) { width: 16%; } /* Biol */
-#srCaptureTable th:nth-child(2), #srCaptureTable td:nth-child(2) { width: 13%; } /* Lote */
-#srCaptureTable th:nth-child(3), #srCaptureTable td:nth-child(3) { width: 10%; } /* Caducidad */
-#srCaptureTable th:nth-child(4), #srCaptureTable td:nth-child(4) { width: 16%; } /* Recepción */
+#srCaptureTable th:nth-child(1), #srCaptureTable td:nth-child(1) { width: 15%; } /* Biol */
+#srCaptureTable th:nth-child(2), #srCaptureTable td:nth-child(2) { width: 17%; } /* Lote */
+#srCaptureTable th:nth-child(3), #srCaptureTable td:nth-child(3) { width: 11%; } /* Caducidad */
+#srCaptureTable th:nth-child(4), #srCaptureTable td:nth-child(4) { width: 15%; } /* Recepción */
 #srCaptureTable th:nth-child(5), #srCaptureTable td:nth-child(5) { width: 14%; } /* Origen */
 #srCaptureTable th:nth-child(6), #srCaptureTable td:nth-child(6) { width: 15%; } /* Cantidad */
 #srCaptureTable th:nth-child(7), #srCaptureTable td:nth-child(7) { 
-  width: 16%; 
+  width: 13%; 
   padding-right: 16px !important; /* Guarantee professional breathing room on the right edge */
 } /* Acción */
 
@@ -6544,6 +6547,11 @@ body.bioConfirmOpen {
   clear: both;
 }
 
+/* Aviso bajo la pastilla de caducidad en la captura de existencias */
+#srCaptureTable .sr-cad-cell { text-align: center; }
+#srCaptureTable .sr-cad-nota { display: block; margin-top: 3px; font-size: 10px; font-weight: 800; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.04em; color: #b91c1c; }
+html.dark #srCaptureTable .sr-cad-nota { color: #fca5a5; }
+
 .appFooter a {
   color: var(--md-sys-color-primary);
   text-decoration: none;
@@ -6595,8 +6603,11 @@ body.bioConfirmOpen {
 
 #srCaptureTable select.sr-lote-select,
 #srCaptureTable .sr-lote-select {
-  max-width: 125px !important;
+  /* Ancho mínimo con lugar para la flecha: los lotes largos la pisaban */
   width: 100% !important;
+  max-width: 168px !important;
+  padding-right: 32px !important;
+  text-overflow: ellipsis;
 }
 
 #srCaptureTable select.sr-tipo-select,
@@ -17048,6 +17059,9 @@ html body .modern-input-group input[type="date"]:not(.evd-date)::-webkit-datetim
   #captureContentArea .cp-tablewrap { overflow: clip !important; max-height: none !important; }
   #captureContentArea .cp-tablewrap thead th { position: sticky !important; top: 104px !important; z-index: 6; background-color: #f1f5f9; box-shadow: 0 1px 0 #cbd5e1; }
   html.dark #captureContentArea .cp-tablewrap thead th { background-color: #18181b; box-shadow: 0 1px 0 #27272a; }
+  /* Encabezado ya fijo: tapa la franja que queda bajo la barra de arriba, por donde se asomaban los renglones.
+     La clase la pone main.js solo mientras está fijo (si no, taparía lo que hay encima de la tabla). */
+  #captureContentArea .cp-tablewrap table.th-pegado thead th::after { content: ""; position: absolute; left: -1px; right: -1px; bottom: 100%; height: 104px; background: var(--cp-card, #fff); pointer-events: none; }
 }
 /* Aviso de permanencia («Excedido por…»): debajo de la fecha de recepción, centrado y dentro de su fila
    (antes flotaba a -10px y montaba el borde de la fila de arriba, más ancho que su columna) */
