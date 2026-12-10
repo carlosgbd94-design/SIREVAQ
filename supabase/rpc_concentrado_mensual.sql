@@ -64,9 +64,14 @@ BEGIN
         GROUP BY u.municipio, u.clues, cb.nombre_biologico_dedup, r.mes
     ),
     um AS (
-        SELECT b.b_muni AS um_muni, b.b_mes AS um_mes, COUNT(DISTINCT b.b_clues)::INTEGER AS um_n
-        FROM base b GROUP BY b.b_muni, b.b_mes
-    )
+    -- Cuenta cualquier renglón del mes: registros_sis ya no guarda ceros salvo la constancia (sis_sin_ceros.sql)
+    SELECT um1.municipio AS um_muni, rr.mes AS um_mes, COUNT(DISTINCT rr.clues)::INTEGER AS um_n
+    FROM public.registros_sis rr
+    INNER JOIN public.unidades_medicas um1 ON um1.clues = rr.clues
+    INNER JOIN public.unidades un1 ON un1.clues = rr.clues AND public.unidad_opero(un1.clues, un1.activo, p_anio)
+    WHERE rr.anio = p_anio
+    GROUP BY um1.municipio, rr.mes
+  )
     SELECT
         b.b_muni::VARCHAR,
         b.b_bio,

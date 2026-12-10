@@ -104,7 +104,6 @@ begin
                          where r.anio = v_ant group by r.mes) b on b.mes = m.mes),
       'unid', (select jsonb_agg(coalesce(c.n, 0) order by m.mes) from generate_series(1,12) m(mes)
                left join (select r.mes, count(distinct r.clues)::int n from public.registros_sis r
-                          join map on map.anio = r.anio and map.var = r.variable_sis and map.key = 'h1'
                           where r.anio = v_ant group by r.mes) c on c.mes = m.mes)
     ) as j
   )
