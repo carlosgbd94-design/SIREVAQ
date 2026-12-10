@@ -732,7 +732,7 @@
     construirDomRutas();
     S.openerHist = document.activeElement; S.textoRutas = ""; S.rutaAbierta = null;
     $("phBuscar").value = "";
-    $("phLista").innerHTML = `<li class="pl-vacio">Cargando rutas…</li>`;
+    $("phLista").innerHTML = `<li class="pl-vacio"><carga-sirevaq mini></carga-sirevaq>Cargando rutas…</li>`;
     $("pinolRutasOverlay").classList.add("show");
     try { await cargarRutas(); pintarHistorial(); }
     catch (err) { console.error("[PinolRuta] historial:", err); $("phLista").innerHTML = `<li class="pl-vacio">No se pudo cargar el historial de rutas: ${esc(err.message || err)}</li>`; }

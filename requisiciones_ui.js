@@ -2306,7 +2306,7 @@ function renderOpcionesPedido() {
 
 async function cargarPedidosMes() {
   const [anio, mes] = $('pedMes').value.split('-').map(Number);
-  $('pedOpciones').innerHTML = '<div class="ped-vacio">Cargando…</div>';
+  $('pedOpciones').innerHTML = '<div class="ped-vacio"><carga-sirevaq mini></carga-sirevaq>Cargando…</div>';
   $('pedAviso').textContent = '';
   $('pedDetalle').textContent = '';
   $('pedResumen').textContent = '';

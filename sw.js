@@ -4,7 +4,7 @@
  * Versión: 2026.4
  */
 
-const CACHE_NAME = 'js1-reportes-v2026-407';
+const CACHE_NAME = 'js1-reportes-v2026-408';
 
 // IMPORTANTE: index.html YA NO carga main.js/rda_ui.js/etc. sueltos -- desde que existe
 // build-bundle.js carga dist/bundle-head.js y dist/bundle-body.js (empaquetados). Antes
@@ -17,6 +17,7 @@ const CACHE_NAME = 'js1-reportes-v2026-407';
 // a este respaldo -- vía el fallback "ignoreSearch" del fetch handler de abajo -- cuando
 // la red realmente falla.
 const STATIC_ASSETS = [
+  './carga_sirevaq.js?v=2026.1',
   './',
   './index.html',
   './style.css',

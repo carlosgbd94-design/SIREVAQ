@@ -59,7 +59,7 @@
   const destinoDe = (u) => HOSPITALES[u.clues] || String(u.municipio || "").toUpperCase().trim();
   const claveDest = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim().replace(/^EL\s+/, "");
 
-  const cargandoHtml = (t) => `<div class="sv-cargando" role="status" aria-live="polite"><div class="sv-indet" aria-hidden="true"><i></i></div><p>${esc(t)}</p><small>Puede tardar unos segundos.</small></div>`;
+  const cargandoHtml = (t) => `<div class="sv-cargando" role="status" aria-live="polite"><carga-sirevaq mini></carga-sirevaq><p>${esc(t)}</p><small>Puede tardar unos segundos.</small></div>`;
 
   async function cargarBase() {
     const d = db();

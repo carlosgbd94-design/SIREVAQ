@@ -622,7 +622,7 @@
   // Devuelve { d, nDifRecibido, htmlRecibido(), descargar() } o null si no se pudo cargar.
   async function render(cont, municipio, mes, anio, opciones) {
     const op = opciones || {};
-    cont.innerHTML = '<div style="font-size:11.5px; color:var(--muted); padding:6px 0;">Cargando concentrado municipal…</div>';
+    cont.innerHTML = '<div style="font-size:11.5px; color:var(--muted); padding:6px 0;"><carga-sirevaq mini></carga-sirevaq>Cargando concentrado municipal…</div>';
     let d;
     try {
       d = await cargarDatos(municipio, mes, anio);

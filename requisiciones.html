@@ -22,7 +22,7 @@
 <script defer src="requisiciones_export_excel.js"></script>
 <script defer src="requisiciones_rutas_excel.js?v=3"></script>
 <script defer src="requisiciones_kardex_excel.js?v=4"></script>
-<script defer src="requisiciones_ui.js?v=34"></script>
+<script defer src="requisiciones_ui.js?v=35"></script>
 <script defer src="suave_muestra.js?v=2"></script>
 <script src="pildoras_muestra.js?v=15" defer></script>
 <style>
@@ -694,6 +694,7 @@
 </style>
 <script>try{if(localStorage.getItem('sirevaq-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
 <link rel="stylesheet" href="oscuro_paginas.css?v=16"><link rel="stylesheet" href="vidrio_paginas.css?v=3">
+  <script src="carga_sirevaq.js?v=2026.1"></script>
 </head>
 <body data-solo-lectura="0" id="pagina">
 
@@ -1029,14 +1030,16 @@
   </div>
 
   <!-- Confirmación propia (reemplaza al confirm del navegador) -->
-  <div class="export-overlay" id="exportOverlay" role="alertdialog" aria-modal="true" aria-labelledby="exportTitulo" aria-describedby="exportTexto" aria-busy="true">
-    <div class="export-caja">
-      <div class="export-spinner" aria-hidden="true"></div>
-      <h3 class="export-titulo" id="exportTitulo">Generando Excel</h3>
-      <p class="export-texto" id="exportTexto" role="status" aria-live="polite">Preparando…</p>
-      <div class="export-barra" aria-hidden="true"><i id="exportBarra"></i></div>
-      <div class="export-pie"><span id="exportDetalle">No cierres esta ventana.</span><span id="exportPct">0%</span></div>
+  <div class="export-overlay cs-pantalla" id="exportOverlay" role="alertdialog" aria-modal="true" aria-labelledby="exportTitulo" aria-describedby="exportTexto" aria-busy="true">
+    <div class="cs-caja">
+      <p class="cs-pct" id="exportPct">0%</p>
+      <carga-sirevaq de="exportBarra"></carga-sirevaq>
+      <h3 class="export-titulo cs-titulo" id="exportTitulo">Generando Excel</h3>
+      <p class="export-texto cs-texto" id="exportTexto" role="status" aria-live="polite">Preparando…</p>
+      <p class="cs-texto" id="exportDetalle">No cierres esta ventana.</p>
+      <div hidden><i id="exportBarra" style="width:0%"></i></div>
     </div>
+    <span class="cs-marca">SIREVAQ</span>
   </div>
   <div class="modal-fondo" id="modalConfirmar" style="display:none;">
     <div class="modal-hoja confirmar-hoja" role="alertdialog" aria-modal="true" aria-labelledby="confirmarTitulo" aria-describedby="confirmarMensaje" data-tono="aviso" style="max-width:440px;">

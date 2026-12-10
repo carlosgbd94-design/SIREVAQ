@@ -173,7 +173,7 @@
     if (D && D.fecha) sub += ` · Captura del ${esc(fechaLarga(D.fecha))}`;
     const capt = D && D.filas && D.filas[0] && (D.filas[0].capturado_por || D.filas[0].usuario);
     cab.innerHTML = `${sub}${capt ? `<br><span class="lv-quien">Capturó: ${esc(capt)}${D.filas[0].editado_por ? ` · Editado por ${esc(D.filas[0].editado_por)}` : ""}</span>` : ""}<br><span class="lv-quien">${esc(P.etiqueta || "")}</span>`;
-    if (estado === "cargando") cuerpo.innerHTML = `<p class="lv-vacio" role="status">Cargando…</p>`;
+    if (estado === "cargando") cuerpo.innerHTML = `<p class="lv-vacio" role="status"><carga-sirevaq mini></carga-sirevaq>Cargando…</p>`;
     else if (estado && estado.error) cuerpo.innerHTML = `<p class="lv-vacio" role="alert">${esc(estado.error)}</p><button type="button" class="sv-btn" id="lvReintentar">Reintentar</button>`;
     else {
       cuerpo.innerHTML = P.tipo === "SR" ? cuerpoSR() : P.tipo === "BIO" ? cuerpoBIO() : P.tipo === "INF" ? cuerpoINF() : cuerpoCONS();

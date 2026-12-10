@@ -973,7 +973,7 @@ function renderFilaConcentrado(f) {
     <td><button class="btn-mini btn-secundario" data-action="drilldown" data-lote="${f.lote_id}" data-categoria="${f.categoria}"><span class="material-symbols-rounded">manage_search</span> Ver por municipio</button></td>
   </tr>`;
   if (estado.drilldownAbierto && estado.drilldownAbierto.loteId === f.lote_id && estado.drilldownAbierto.categoria === f.categoria) {
-    html += `<tr><td colspan="${COLS_CONCENTRADO}" style="padding:0; border-bottom:1px solid #f1f5f9;"><div class="drilldown" id="drilldownContenido">Cargando…</div></td></tr>`;
+    html += `<tr><td colspan="${COLS_CONCENTRADO}" style="padding:0; border-bottom:1px solid #f1f5f9;"><div class="drilldown" id="drilldownContenido"><carga-sirevaq mini></carga-sirevaq>Cargando…</div></td></tr>`;
   }
   return html;
 }

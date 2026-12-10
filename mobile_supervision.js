@@ -238,7 +238,7 @@ ${listado}`;
 
     let cuerpo;
     if (S.cargando) {
-      cuerpo = `<p class="sv-vacio" role="status">Cargando…</p>`;
+      cuerpo = `<p class="sv-vacio" role="status"><carga-sirevaq mini></carga-sirevaq>Cargando…</p>`;
     } else if (S.error) {
       cuerpo = `<p class="sv-vacio" role="alert">${esc(S.error)}</p><button type="button" class="sv-btn" id="svReintentar">Reintentar</button>`;
     } else if (!lista.length) {
@@ -432,7 +432,7 @@ ${listado}`;
     const root = document.getElementById("supRdaRoot");
     if (!root || !R) return;
     let cuerpo;
-    if (R.cargando) cuerpo = `<div class="sv-cargando" role="status" aria-live="polite"><div class="sv-indet" aria-hidden="true"><i></i></div><p>Calculando indicadores…</p><small>Puede tardar unos segundos.</small></div>`;
+    if (R.cargando) cuerpo = `<div class="sv-cargando" role="status" aria-live="polite"><carga-sirevaq mini></carga-sirevaq><p><carga-sirevaq mini></carga-sirevaq>Calculando indicadores…</p><small>Puede tardar unos segundos.</small></div>`;
     else if (R.error) cuerpo = `<p class="sv-vacio" role="alert">${esc(R.error)}</p><button type="button" class="sv-btn" id="svRdaRe">Reintentar</button>`;
     else {
       const munis = [...new Set(R.filas.map((u) => String(u.municipio || "").toUpperCase().trim()).filter(Boolean))].sort();
@@ -511,7 +511,7 @@ ${listado}`;
     const [y, m] = M.mes.split("-").map(Number);
     const esActual = M.mes === mesActual();
     let cuerpo;
-    if (M.cargando) cuerpo = `<div class="sv-cargando" role="status" aria-live="polite"><div class="sv-indet" aria-hidden="true"><i></i></div><p>Cargando métricas…</p></div>`;
+    if (M.cargando) cuerpo = `<div class="sv-cargando" role="status" aria-live="polite"><carga-sirevaq mini></carga-sirevaq><p><carga-sirevaq mini></carga-sirevaq>Cargando métricas…</p></div>`;
     else if (M.error) cuerpo = `<p class="sv-vacio" role="alert">${esc(M.error)}</p><button type="button" class="sv-btn" id="svMetRe">Reintentar</button>`;
     else {
       const todas = M.filas.map((r) => ({ r, p: pctSemanal(r) }));

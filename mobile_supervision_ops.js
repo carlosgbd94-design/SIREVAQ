@@ -37,7 +37,7 @@
     return UNIDADES;
   }
 
-  const cargandoHtml = (t) => `<div class="sv-cargando" role="status" aria-live="polite"><div class="sv-indet" aria-hidden="true"><i></i></div><p>${esc(t)}</p></div>`;
+  const cargandoHtml = (t) => `<div class="sv-cargando" role="status" aria-live="polite"><carga-sirevaq mini></carga-sirevaq><p>${esc(t)}</p></div>`;
   const errorHtml = (m, id) => `<p class="sv-vacio" role="alert">${esc(m)}</p><button type="button" class="sv-btn" id="${id}">Reintentar</button>`;
 
   // ═══════════════════════════════════════════════════════════════════════════

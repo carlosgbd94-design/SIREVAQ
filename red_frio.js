@@ -1217,7 +1217,7 @@
 
     function pintar() {
       let kids;
-      if (st.cargando && !cache.at) kids = [el('div', { class: 'vacia', role: 'status', text: 'Cargando el diagnóstico…' })];
+      if (st.cargando && !cache.at) kids = [((m) => { m.setAttribute('mini', ''); return m; })(document.createElement('carga-sirevaq')), el('div', { class: 'vacia', role: 'status', text: 'Cargando el diagnóstico…' })];
       else if (st.error) kids = [el('div', { class: 'vacia', role: 'alert', text: 'No se pudo cargar: ' + st.error }), el('button', { type: 'button', class: 'btn pri', onclick: () => recargar(true), text: 'Reintentar' })];
       else if (role() === 'UNIDAD' && esHospital(user().clues)) kids = [el('div', { class: 'vacia', role: 'status', text: 'Los hospitales no participan en el diagnóstico de la red de frío: cada uno administra sus equipos con su propio presupuesto.' }),
         modal ? el('button', { type: 'button', class: 'btn sec', onclick: onClose, text: 'Cerrar' }) : null];

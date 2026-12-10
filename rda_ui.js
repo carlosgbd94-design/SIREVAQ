@@ -3555,43 +3555,17 @@ async function exportMasivoZIP(mode = 'pdf') {
                 animation: fadeInOverlay 0.25s ease-out forwards;
             `;
             
+            overlayElem.className = 'cs-pantalla';
             overlayElem.innerHTML = `
-                <div style="background: #ffffff; width: 92%; max-width: 480px; border-radius: 28px; padding: 36px 32px 30px 32px; box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255,255,255,0.15); text-align: center; position: relative; overflow: hidden; animation: fadeInOverlay 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;">
-                    <!-- CIRCULAR GAUGE RING WITH PULSING LOGO (OPCIÓN 2) -->
-                    <div style="position: relative; width: 108px; height: 108px; margin: 0 auto 18px auto; display: flex; align-items: center; justify-content: center;">
-                        <svg style="transform: rotate(-90deg); width: 108px; height: 108px;" viewBox="0 0 100 100">
-                            <circle cx="50" cy="50" r="45" fill="none" stroke="#f1f5f9" stroke-width="7"></circle>
-                            <circle id="rdaOverlayRing" cx="50" cy="50" r="45" fill="none" stroke="#0284c7" stroke-width="7" stroke-dasharray="283" stroke-dashoffset="283" stroke-linecap="round" style="transition: stroke-dashoffset 0.3s cubic-bezier(0.4, 0, 0.2, 1);"></circle>
-                        </svg>
-                        <img src="assets/logo_nuevo.png" alt="Exportando SIREVAQ..." class="bounce-logo" style="position: absolute; width: 52px; height: auto;">
-                    </div>
-
-                    <!-- BADGE (OPCIÓN 1) -->
-                    <div style="display: inline-block; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 11px; font-weight: 900; padding: 4px 14px; border-radius: 9999px; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(2,132,199,0.08);" id="rdaOverlayBadge">
-                        EXPORTACIÓN MASIVA
-                    </div>
-
-                    <!-- TITLE & PERCENTAGE -->
-                    <h3 id="rdaOverlayTitle" style="margin: 0 0 6px 0; font-size: 20px; font-weight: 900; color: #0f172a; letter-spacing: -0.02em;">
-                        Generando Exportación (0%)
-                    </h3>
-
-                    <!-- SUBTITLE CURRENT UNIT NAME -->
-                    <p id="rdaOverlayMsg" style="margin: 0 0 20px 0; font-size: 13px; font-weight: 700; color: #475569; min-height: 38px; display: flex; align-items: center; justify-content: center; line-height: 1.45;">
-                        Iniciando proceso...
-                    </p>
-
-                    <!-- PROGRESS BAR CONTAINER (OPCIÓN 1) -->
-                    <div style="background: #f1f5f9; border-radius: 9999px; height: 13px; width: 100%; overflow: hidden; border: 1px solid #e2e8f0; position: relative; margin-bottom: 12px; box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);">
-                        <div id="rdaOverlayBar" style="background: linear-gradient(90deg, #0084d4 0%, #0284c7 50%, #38bdf8 100%); height: 100%; width: 0%; border-radius: 9999px; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 2px 8px rgba(2,132,199,0.4);"></div>
-                    </div>
-
-                    <!-- STEP COUNTER -->
-                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 800; color: #64748b;">
-                        <span id="rdaOverlayCount">0 de 0 Unidades</span>
-                        <span id="rdaOverlayPct" style="color: #0284c7; font-weight: 900;">0% COMPLETADO</span>
-                    </div>
+                <div class="cs-caja">
+                    <p id="rdaOverlayPct" class="cs-pct">0 %</p>
+                    <carga-sirevaq de="rdaOverlayBar"></carga-sirevaq>
+                    <h3 id="rdaOverlayTitle" class="cs-titulo">Generando exportación</h3>
+                    <p id="rdaOverlayMsg" class="cs-texto">Iniciando proceso...</p>
+                    <p id="rdaOverlayCount" class="cs-texto">0 de 0 Unidades</p>
+                    <div hidden><i id="rdaOverlayBar" style="width:0%"></i></div>
                 </div>
+                <span class="cs-marca">SIREVAQ</span>
             `;
             
             if (!document.getElementById('rdaExportOverlayStyles')) {
@@ -3616,11 +3590,11 @@ async function exportMasivoZIP(mode = 'pdf') {
         const oRing = document.getElementById('rdaOverlayRing');
 
         if (oBadge && modeStr) oBadge.textContent = modeStr.toUpperCase();
-        if (oTitle) oTitle.textContent = `Exportando (${pct}%)`;
+        if (oTitle) oTitle.textContent = 'Generando exportación';
         if (oMsg) oMsg.textContent = name || 'Preparando archivos...';
         if (oBar) oBar.style.width = `${pct}%`;
         if (oCount) oCount.textContent = `${current} de ${total} Unidades`;
-        if (oPct) oPct.textContent = `${pct}% COMPLETADO`;
+        if (oPct) oPct.textContent = `${pct} %`;
         if (oRing) {
             const strokeDashoffset = 283 - (283 * pct / 100);
             oRing.style.strokeDashoffset = strokeDashoffset;

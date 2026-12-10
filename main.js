@@ -943,7 +943,7 @@ function showProgressOverlay(msg = "Cargando…", title = "Procesando", badge = 
   const countEl = $("globalOverlayCount");
   if (countEl) countEl.textContent = "Por favor espera...";
   const pctEl = $("globalOverlayPct");
-  if (pctEl) pctEl.textContent = "EN PROCESO";
+  if (pctEl) pctEl.textContent = "";
 
   const pOverlay = $("progressOverlay") || $("overlay");
   if (pOverlay) pOverlay.classList.add("show");
@@ -954,7 +954,7 @@ function updateOverlayProgress(current, total, detailMsg = "", title = "Procesan
   const pTitle = $("progressOverlayTitle") || $("overlayTitle");
   const pMsg = $("progressOverlayMsg") || $("overlayMsg");
   
-  if (pTitle) pTitle.textContent = `${title} (${pct}%)`;
+  if (pTitle) pTitle.textContent = title;
   if (detailMsg && pMsg) pMsg.textContent = detailMsg;
   
   const bEl = $("globalOverlayBadge");
@@ -973,7 +973,7 @@ function updateOverlayProgress(current, total, detailMsg = "", title = "Procesan
   if (countEl) countEl.textContent = total > 0 ? `${current} de ${total} Procesados` : `${current} Registros`;
 
   const pctEl = $("globalOverlayPct");
-  if (pctEl) pctEl.textContent = `${pct}% COMPLETADO`;
+  if (pctEl) pctEl.textContent = `${pct} %`;
 
   const pOverlay = $("progressOverlay") || $("overlay");
   if (pOverlay) pOverlay.classList.add("show");
@@ -18610,7 +18610,7 @@ async function loadEvidAperturasAdmin() {
   if (!tbody) return;
 
   try {
-    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-slate-400">Cargando aperturas...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-slate-400"><carga-sirevaq mini></carga-sirevaq>Cargando aperturas...</td></tr>';
 
     const [capRes, campRes, statsRes] = await Promise.all([
       supabase.from("capacitaciones").select("id, nombre, fecha, activo, created_at"),
@@ -19672,15 +19672,8 @@ function filterUsersCache(users, filters) {
   });
 }
 
-function getUsersSkeletonHtml(rowsCount = 6) {
-  const fila = `
-      <div class="sgb-row sgb-body-row">
-        <div class="sgb-cell usr-quien"><div class="skeleton-loader usr-avatar"></div><div class="skeleton-loader skeleton-text w-32"></div></div>
-        <div class="sgb-cell"><div class="skeleton-loader skeleton-text w-48"></div></div>
-        <div class="sgb-cell"><div class="skeleton-loader skeleton-text w-24"></div></div>
-        <div class="sgb-actions"><div class="skeleton-loader skeleton-text w-24"></div></div>
-      </div>`;
-  return fila.repeat(rowsCount);
+function getUsersSkeletonHtml() {
+  return '<div style="padding:32px 0;" role="status" aria-label="Cargando usuarios"><carga-sirevaq mini></carga-sirevaq></div>';
 }
 
 function renderUsersRows(users) {
@@ -22590,7 +22583,7 @@ async function loadActiveCapacitaciones() {
   const panel = $("uploadCapacitacionPanel");
   if (!wrap || !select) return;
 
-  if (panel) panel.innerHTML = `<div class="js1-combo-item-empty">Cargando capacitaciones…</div>`;
+  if (panel) panel.innerHTML = `<div class="js1-combo-item-empty"><carga-sirevaq mini></carga-sirevaq>Cargando capacitaciones…</div>`;
 
   try {
     const { data, error } = await supabase
@@ -22623,7 +22616,7 @@ async function loadActiveCampanas() {
   const panel = $("uploadCampanaPanel");
   if (!wrap || !select) return;
 
-  if (panel) panel.innerHTML = `<div class="js1-combo-item-empty">Cargando campañas…</div>`;
+  if (panel) panel.innerHTML = `<div class="js1-combo-item-empty"><carga-sirevaq mini></carga-sirevaq>Cargando campañas…</div>`;
 
   try {
     const { data, error } = await supabase
@@ -23430,39 +23423,10 @@ window.showLiveViewSkeletons = function() {
   if (window.CHART_SEM) { try { window.CHART_SEM.dispose(); } catch(e){} window.CHART_SEM = null; }
   if (window.CHART_CAD) { try { window.CHART_CAD.dispose(); } catch(e){} window.CHART_CAD = null; }
 
-  if (chartLeft) {
-    chartLeft.innerHTML = `
-      <div style="display:flex; align-items:center; justify-content:center; width:100%; height:100%;">
-        <div class="live-skeleton" style="width:70px; height:70px; border-radius:50%;"></div>
-      </div>
-    `;
-  }
-  if (chartRight) {
-    chartRight.innerHTML = `
-      <div style="display:flex; align-items:flex-end; justify-content:space-around; width:100%; height:100%; padding-bottom:10px;">
-        <div class="live-skeleton" style="width:12px; height:40px;"></div>
-        <div class="live-skeleton" style="width:12px; height:60px;"></div>
-        <div class="live-skeleton" style="width:12px; height:50px;"></div>
-        <div class="live-skeleton" style="width:12px; height:75px;"></div>
-      </div>
-    `;
-  }
-  if (tbody) {
-    let rowsHtml = "";
-    for (let i = 0; i < 4; i++) {
-      rowsHtml += `
-        <tr style="border-bottom: 1px solid #f1f5f9;">
-          <td style="padding:18px 24px;"><div class="live-skeleton" style="width:120px; height:16px;"></div></td>
-          <td style="padding:18px 24px;"><div class="live-skeleton" style="width:80px; height:16px; margin:0 auto;"></div></td>
-          <td style="padding:18px 24px;"><div class="live-skeleton" style="width:50px; height:16px; margin:0 auto;"></div></td>
-          <td style="padding:18px 24px;"><div class="live-skeleton" style="width:70px; height:16px; margin:0 auto;"></div></td>
-          <td style="padding:18px 24px;"><div class="live-skeleton" style="width:60px; height:20px; border-radius:12px; margin:0 auto;"></div></td>
-          <td style="padding:18px 24px;"><div class="live-skeleton" style="width:100px; height:16px; margin:0 auto;"></div></td>
-        </tr>
-      `;
-    }
-    tbody.innerHTML = rowsHtml;
-  }
+  const cargaMini = '<div style="display:flex; align-items:center; justify-content:center; width:100%; height:100%;"><carga-sirevaq mini></carga-sirevaq></div>';
+  if (chartLeft) chartLeft.innerHTML = cargaMini;
+  if (chartRight) chartRight.innerHTML = cargaMini;
+  if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="padding:32px 24px;" role="status" aria-label="Cargando"><carga-sirevaq mini></carga-sirevaq></td></tr>';
 };
 
 function formatAppDate(dateStr) {
@@ -27277,74 +27241,16 @@ function updateLiquidGlassMaps(indicatorId, w, h) {
 */
 
 // ===== PREMIUM SKELETON HELPERS =====
-function getTableSkeletonHtml(rowsCount = 5) {
-  let html = "";
-  for (let i = 0; i < rowsCount; i++) {
-    html += `
-      <tr class="border-b border-outline-variant/10">
-        <td class="px-6 py-5">
-          <div class="skeleton-loader skeleton-text w-24"></div>
-          <div class="skeleton-loader skeleton-text w-16 mt-1" style="height: 8px;"></div>
-        </td>
-        <td class="px-6 py-5">
-          <div class="skeleton-loader skeleton-text w-48"></div>
-        </td>
-        <td class="px-6 py-5">
-          <div class="skeleton-loader skeleton-text w-12 h-6" style="border-radius: 9999px;"></div>
-        </td>
-        <td class="px-6 py-5">
-          <div class="flex items-center gap-2">
-            <div class="skeleton-loader w-2.5 h-2.5 rounded-full"></div>
-            <div class="skeleton-loader skeleton-text w-16" style="margin-bottom: 0;"></div>
-          </div>
-        </td>
-        <td class="px-6 py-5 text-right">
-          <div class="flex items-center justify-end gap-1.5 opacity-30">
-            <div class="skeleton-loader w-8 h-8 rounded-xl"></div>
-            <div class="skeleton-loader w-8 h-8 rounded-xl"></div>
-            <div class="skeleton-loader w-8 h-8 rounded-xl"></div>
-          </div>
-        </td>
-      </tr>
-    `;
-  }
-  return html;
+function getTableSkeletonHtml() {
+  return '<tr><td colspan="5" class="px-6 py-8" role="status" aria-label="Cargando"><carga-sirevaq mini></carga-sirevaq></td></tr>';
 }
 
-function getBioSkeletonHtml(count = 5) {
-  let html = "";
-  for (let i = 0; i < count; i++) {
-    html += `
-      <div class="bio-card opacity-75">
-        <div class="skeleton-loader skeleton-text w-32 h-5"></div>
-        <div class="flex justify-center"><div class="skeleton-loader w-20 h-10 rounded-xl"></div></div>
-        <div class="flex justify-center"><div class="skeleton-loader w-20 h-10 rounded-xl"></div></div>
-        <div class="flex justify-center"><div class="skeleton-loader w-16 h-8 rounded-lg"></div></div>
-        <div class="flex justify-center"><div class="skeleton-loader w-16 h-8 rounded-lg"></div></div>
-        <div class="flex justify-center"><div class="skeleton-loader w-24 h-8 rounded-lg"></div></div>
-      </div>
-    `;
-  }
-  return html;
+function getBioSkeletonHtml() {
+  return '<div style="grid-column:1/-1; padding:32px 0;" role="status" aria-label="Cargando"><carga-sirevaq mini></carga-sirevaq></div>';
 }
 
-function getPinolSkeletonHtml(count = 4) {
-  let html = "";
-  for (let i = 0; i < count; i++) {
-    html += `
-      <tr class="border-b border-outline-variant/10">
-        <td class="px-6 py-5"><div class="skeleton-loader skeleton-text w-20"></div></td>
-        <td class="px-6 py-5"><div class="skeleton-loader skeleton-text w-24"></div></td>
-        <td class="px-6 py-5"><div class="skeleton-loader skeleton-text w-32"></div></td>
-        <td class="px-6 py-5"><div class="skeleton-loader skeleton-text w-16"></div></td>
-        <td class="px-6 py-5 text-center"><div class="skeleton-loader skeleton-text w-12 mx-auto"></div></td>
-        <td class="px-6 py-5 text-center"><div class="skeleton-loader skeleton-text w-12 mx-auto"></div></td>
-        <td class="px-6 py-5"><div class="skeleton-loader skeleton-text w-20"></div></td>
-        <td class="px-6 py-5 text-right"><div class="skeleton-loader w-8 h-8 rounded-xl ml-auto"></div></td>
-      </tr>
-    `;
-  }
-  return html;
+function getPinolSkeletonHtml() {
+  return '<tr><td colspan="8" class="px-6 py-8" role="status" aria-label="Cargando"><carga-sirevaq mini></carga-sirevaq></td></tr>';
 }
 
 // ===== COUNTER ANIMATION HELPER =====

@@ -224,7 +224,7 @@
     let visibles = [], filas = [], abierta = null, fTexto = '', fMun = '';
 
     const abrirMapa = (clues) => { location.href = 'zonas.html' + (clues ? '?u=' + encodeURIComponent(clues) : ''); };
-    const cargando = (t) => { caja.innerHTML = ''; caja.append(el('div', { class: 'vacio', role: 'status', text: t || 'Cargando…' })); };
+    const cargando = (t) => { caja.innerHTML = ''; caja.append(((m) => { m.setAttribute('mini', ''); return m; })(document.createElement('carga-sirevaq')), el('div', { class: 'vacio', role: 'status', text: t || 'Cargando…' })); };
     const falla = (t) => { caja.innerHTML = ''; caja.append(el('div', { class: 'err', role: 'alert', text: t }), el('div', { style: 'text-align:center' }, el('button', { class: 'btn sec', type: 'button', text: 'Reintentar', onclick: () => iniciar(true) }))); };
 
     function cabecera(titulo, sub, botones) {

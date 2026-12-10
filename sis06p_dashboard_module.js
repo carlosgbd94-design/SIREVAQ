@@ -82,8 +82,8 @@
       }
     }
 
-    tbody.innerHTML = '<tr><td colspan="7" style="padding:14px; text-align:center; color:var(--muted);">Cargando…</td></tr>';
-    if (vistaGrupos) vistaGrupos.innerHTML = '<div style="padding:14px; text-align:center; color:var(--muted);">Cargando…</div>';
+    tbody.innerHTML = '<tr><td colspan="7" style="padding:14px; text-align:center; color:var(--muted);"><carga-sirevaq mini></carga-sirevaq>Cargando…</td></tr>';
+    if (vistaGrupos) vistaGrupos.innerHTML = '<div style="padding:14px; text-align:center; color:var(--muted);"><carga-sirevaq mini></carga-sirevaq>Cargando…</div>';
 
     const { data, error } = await unaVez('seg:' + mes + ':' + anio, () => estado.db.rpc('sis06p_resumen_seguimiento', { p_mes: mes, p_anio: anio }));
     if (error) {
@@ -521,7 +521,7 @@
 
       const comparativoCont = document.createElement('div');
       comparativoCont.style.cssText = 'padding:0 16px 14px;';
-      comparativoCont.innerHTML = '<div style="font-size:11.5px; color:var(--muted); padding:6px 0;">Cargando conciliación paloteo vs. aplicado…</div>';
+      comparativoCont.innerHTML = '<div style="font-size:11.5px; color:var(--muted); padding:6px 0;"><carga-sirevaq mini></carga-sirevaq>Cargando conciliación paloteo vs. aplicado…</div>';
       tarjeta.appendChild(comparativoCont);
       cont.appendChild(tarjeta);
 
@@ -643,14 +643,15 @@
     ov.setAttribute('role', 'alertdialog');
     ov.setAttribute('aria-modal', 'true');
     ov.setAttribute('aria-labelledby', 'sisGenCsvTit');
-    ov.style.cssText = 'position:fixed; inset:0; z-index:100000; display:flex; align-items:center; justify-content:center; background:rgba(15,23,42,.55); padding:16px;';
-    ov.innerHTML = `<div style="background:#fff; border-radius:20px; padding:26px 30px; max-width:380px; width:100%; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.3);">
-      <div class="sis-gencsv-rueda" style="margin:0 auto 16px;" aria-hidden="true"></div>
-      <h2 id="sisGenCsvTit" style="font-size:16px; font-weight:800; margin:0 0 6px; color:#0f172a;">Generando CSV para estadística…</h2>
-      <p style="font-size:12.5px; color:#475569; margin:0 0 4px;">${etiqueta}</p>
-      <p id="sisGenCsvAvance" role="status" aria-live="polite" style="font-size:12.5px; font-weight:700; color:#0f172a; margin:0 0 8px;">Preparando…</p>
-      <p style="font-size:11.5px; color:#64748b; margin:0;">Puede tardar unos segundos. No cierres ni vuelvas a pulsar el botón.</p>
-    </div>`;
+    ov.className = 'cs-pantalla';
+    ov.style.cssText = 'position:fixed; inset:0; z-index:100000; display:flex; align-items:center; justify-content:center;';
+    ov.innerHTML = `<div class="cs-caja">
+      <carga-sirevaq></carga-sirevaq>
+      <h2 id="sisGenCsvTit" class="cs-titulo">Generando CSV para estadística…</h2>
+      <p class="cs-texto">${etiqueta}</p>
+      <p id="sisGenCsvAvance" role="status" aria-live="polite" class="cs-texto" style="margin:6px 0 !important;">Preparando…</p>
+      <p class="cs-texto">Puede tardar unos segundos. No cierres ni vuelvas a pulsar el botón.</p>
+    </div><span class="cs-marca">SIREVAQ</span>`;
     document.body.appendChild(ov);
     return {
       avance: (n) => { const el = document.getElementById('sisGenCsvAvance'); if (el) el.textContent = `${n.toLocaleString('es-MX')} filas leídas…`; },

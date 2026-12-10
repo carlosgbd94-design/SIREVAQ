@@ -6753,7 +6753,7 @@ async function renderCovidAvance() {
   }
 
   if (!_covidAvance.cargado || _covidAvance.hasta !== `${corte.value}-01`) {
-    document.getElementById("cavTbody").innerHTML = '<tr><td colspan="5" class="cav-vacio">Calculando avance…</td></tr>';
+    document.getElementById("cavTbody").innerHTML = '<tr><td colspan="5" class="cav-vacio"><carga-sirevaq mini></carga-sirevaq>Calculando avance…</td></tr>';
     await covidAvanceCargar();
   }
 
@@ -9862,7 +9862,7 @@ async function renderInfluenzaIndicatorsDashboard(muniFilter, uniFilter, destino
   // `destino`: elemento donde pintar (el tablero de la temporada invernal lo pide aparte para reusar sus cifras).
   const container = destino || document.getElementById("rdaDashboardContent");
   if (!container) return;
-  container.innerHTML = '<div class="iinf-cargando" role="status">Calculando indicadores de influenza…</div>';
+  container.innerHTML = '<div class="iinf-cargando" role="status"><carga-sirevaq mini></carga-sirevaq>Calculando indicadores de influenza…</div>';
 
   // Campaña activa (nunca fija: cambia cada temporada)
   const resConfig = await AppService.call("getinfluenza_config");
@@ -10853,7 +10853,7 @@ async function renderTemporadaInvernalDashboard(muniFilter, uniFilter) {
   if (!container) return;
   const token = ++_tinv.token;
   _tinv.datos = null;   // hasta que termine el cálculo, las exportaciones no usan cifras de otro ámbito
-  container.innerHTML = '<div class="iinf-cargando" role="status">Calculando la temporada invernal…</div>';
+  container.innerHTML = '<div class="iinf-cargando" role="status"><carga-sirevaq mini></carga-sirevaq>Calculando la temporada invernal…</div>';
   const aparte = document.createElement("div");
   await renderInfluenzaIndicatorsDashboard(muniFilter, uniFilter, aparte, (c) => covidIndPedir(c.camp));   // deja listas las cifras de Influenza (y las del Excel/PDF)
   if (token !== _tinv.token) return;

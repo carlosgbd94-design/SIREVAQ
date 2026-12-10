@@ -414,7 +414,7 @@
         tools));
 
       if (state.error) mount.append(el('div', { class: 'msg', text: state.error }));
-      if (state.loading) { mount.append(el('div', { class: 'empty', text: 'Cargando calendario…' })); return; }
+      if (state.loading) { mount.append(((m) => { m.setAttribute('mini', ''); return m; })(document.createElement('carga-sirevaq')), el('div', { class: 'empty', text: 'Cargando calendario…' })); return; }
 
       if (upcoming) {
         const c = countdown(upcoming);

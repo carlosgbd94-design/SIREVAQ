@@ -272,7 +272,7 @@
 
   function cargando(si) {
     if (!rootEl) return;
-    if (si) rootEl.innerHTML = `<div class="iv-wrap"><p class="iv-cargando" role="status">Cargando…</p></div>`;
+    if (si) rootEl.innerHTML = `<div class="iv-wrap"><p class="iv-cargando" role="status"><carga-sirevaq mini></carga-sirevaq>Cargando…</p></div>`;
   }
 
   // ── Vista: detalle (vista en vivo + corrección) ──

@@ -894,7 +894,7 @@
     }
     if (S && S.listo) { pintar(); return; }
     const vacPrevia = S && S.vac;
-    rootEl.innerHTML = `<div class="ic-wrap"><p class="ic-vacio" role="status">Cargando…</p></div>`;
+    rootEl.innerHTML = `<div class="ic-wrap"><p class="ic-vacio" role="status"><carga-sirevaq mini></carga-sirevaq>Cargando…</p></div>`;
     try {
       S = S || {};
       S.vac = vacPrevia || "INFLUENZA";

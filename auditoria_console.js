@@ -43,7 +43,7 @@ window.auditRunFindings = async function() {
     if (typeof showOverlay === 'function') {
         showOverlay('Corriendo auditoría de integridad de datos...', 'Auditoría de Datos');
     }
-    tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-4 text-center text-slate-400">Consultando...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-4 text-center text-slate-400"><carga-sirevaq mini></carga-sirevaq>Consultando...</td></tr>`;
 
     try {
         const currentYear = new Date().getFullYear();

@@ -54,10 +54,10 @@ window.onunhandledrejection = function (event) {
 <script defer src="diagnostico_sis.js?v=12"></script>
 <script defer src="biovac_ui.js?v=2027.152"></script>
 <script defer src="sis_mov_guia.js?v=4"></script>
-<script defer src="sis06p_biovac_module.js?v=2026.120"></script>
+<script defer src="sis06p_biovac_module.js?v=2026.121"></script>
 <script defer src="sis_csv.js?v=7"></script>
-<script defer src="sis06p_dashboard_module.js?v=2026.41"></script>
-<script defer src="sis06p_concentrado_municipal_module.js?v=2026.11"></script>
+<script defer src="sis06p_dashboard_module.js?v=2026.42"></script>
+<script defer src="sis06p_concentrado_municipal_module.js?v=2026.12"></script>
 <script defer src="municipal_guiado.js?v=45"></script>
 <style>
   :root {
@@ -1224,6 +1224,7 @@ window.onunhandledrejection = function (event) {
 </style>
 <script>try{if(localStorage.getItem('sirevaq-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
 <link rel="stylesheet" href="oscuro_paginas.css?v=16"><link rel="stylesheet" href="vidrio_paginas.css?v=3">
+  <script src="carga_sirevaq.js?v=2026.1"></script>
 </head>
 <body>
 
@@ -1579,23 +1580,24 @@ window.onunhandledrejection = function (event) {
   </div>
 </div>
 
-<div id="loadingOverlay" class="loading-overlay" role="alert" aria-live="assertive" aria-busy="true">
-  <div class="loading-caja">
-    <div class="loading-spinner"></div>
-    <span class="loading-texto" id="loadingTexto">Cargando…</span>
+<div id="loadingOverlay" class="loading-overlay cs-pantalla" role="alert" aria-live="assertive" aria-busy="true">
+  <div class="cs-caja">
     <div class="loading-progreso" id="loadingProgreso" hidden>
-      <div class="loading-barra" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loadingBarraCaja"><i id="loadingBarra"></i></div>
-      <b id="loadingPct">0 %</b>
+      <b id="loadingPct" class="cs-pct">0 %</b>
+      <div class="loading-barra" style="display:none" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loadingBarraCaja"><i id="loadingBarra"></i></div>
     </div>
-    <small class="loading-nota" id="loadingNota" hidden></small>
+    <carga-sirevaq de="loadingBarra"></carga-sirevaq>
+    <p class="loading-texto cs-titulo" id="loadingTexto">Cargando…</p>
+    <small class="loading-nota cs-texto" id="loadingNota" hidden></small>
   </div>
+  <span class="cs-marca">SIREVAQ</span>
 </div>
 
 <div id="avisoMovimientoDerivado" class="tarjeta" style="display:none">
   <p><b>El Movimiento del municipio ya no se captura.</b> Desde octubre 2026 cada unidad captura su propio SIS (paloteo SIS-06-P + Movimiento de Biológico) y el municipio nunca se queda con vacuna: la requisición ya se reparte por unidad. El concentrado del municipio (seguimiento de biológico, paloteo y recibido vs. requisición) se arma solo -- lo ves en la pestaña <b>Seguimiento</b>.</p>
 </div>
 
-<div id="panelCargandoMov" class="cargando-mov" role="status" aria-live="polite" style="display:none"><span class="material-symbols-rounded" aria-hidden="true">hourglass_top</span> Cargando el movimiento…</div>
+<div id="panelCargandoMov" class="cargando-mov" role="status" aria-live="polite" style="display:none"><carga-sirevaq mini></carga-sirevaq> Cargando el movimiento…</div>
 <div id="panelSinMovimiento" style="display:none">
   <div class="tarjeta">
     <p>No existe movimiento para esta unidad en el mes seleccionado.</p>

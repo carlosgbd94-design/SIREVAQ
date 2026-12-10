@@ -224,7 +224,7 @@
     const o = overlay();
     o.innerHTML = `<div class="pm-card"><div class="pm-head"><div><h2 id="pmTitulo">${esc(unidad || clues)}</h2></div>
       <button type="button" class="pm-ib pm-x" aria-label="Cerrar" data-pm-cerrar><span class="material-symbols-rounded" aria-hidden="true">close</span></button></div>
-      <div class="pm-carga" role="status">Cargando parámetros de la unidad…</div></div>`;
+      <div class="pm-carga" role="status"><carga-sirevaq mini></carga-sirevaq>Cargando parámetros de la unidad…</div></div>`;
     o.classList.add("pm-open");
     o.querySelector("[data-pm-cerrar]").onclick = cerrar;
     const x = o.querySelector("[data-pm-cerrar]"); if (x) x.focus();

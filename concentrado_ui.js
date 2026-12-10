@@ -655,7 +655,7 @@
         <button type="button" class="cn-seg-btn ${_state.vista === 'biologico' ? 'is-on' : ''}" data-a="agrupar" data-v="biologico" aria-pressed="${_state.vista === 'biologico'}">Biológico</button>
         <button type="button" class="cn-seg-btn ${_state.vista === 'clave' ? 'is-on' : ''}" data-a="agrupar" data-v="clave" aria-pressed="${_state.vista === 'clave'}">Clave SIS</button>
       </div></div>`;
-    if (_state.vista === 'clave' && _state.claveLoading) return `${agrupar}<p class="cn-vacio">Cargando el desglose por clave SIS…</p>`;
+    if (_state.vista === 'clave' && _state.claveLoading) return `${agrupar}<p class="cn-vacio"><carga-sirevaq mini></carga-sirevaq>Cargando el desglose por clave SIS…</p>`;
     if (!cols.length) return `${agrupar}<p class="cn-vacio">No hay columnas con datos para este rango y filtro.</p>`;
 
     const maxCol = {};

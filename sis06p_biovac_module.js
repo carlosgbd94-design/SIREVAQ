@@ -1872,7 +1872,7 @@
       subtitulo.textContent = 'Vista previa con todas las CLUES del municipio, una fila por clave SIS: incluye borradores y se va llenando (0 mientras no capturan). El archivo que se descarga solo sale cuando TODAS las unidades están validadas.';
     }
 
-    tbody.innerHTML = '<tr><td colspan="5" style="padding:14px; text-align:center; color:var(--muted);">Cargando…</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="padding:14px; text-align:center; color:var(--muted);"><carga-sirevaq mini></carga-sirevaq>Cargando…</td></tr>';
     let rows;
     try {
       rows = await filasCSVSegunRol();
