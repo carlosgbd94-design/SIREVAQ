@@ -3748,7 +3748,29 @@
         return local.substring(0, 3) + "***" + local.substring(local.length - 2) + "@" + domain;
     };
 
-    const openForgotModalMobile = () => {
+    // El mismo cuadro sirve para recuperar la contraseña y para el enlace mágico
+    const ACCESO_MODOS = {
+        recovery: {
+            titulo: 'Recuperar contraseña',
+            texto: 'Ingresa tu correo institucional o usuario. Si tu cuenta tiene un correo registrado, recibirás un enlace seguro para restablecerla.',
+            pagina: 'reset.html', espera: 'JS1_last_reset_request',
+            enviado: (correo) => `Enlace enviado a ${correo}. Revisa también tu bandeja de SPAM.`
+        },
+        magiclink: {
+            titulo: 'Entrar con enlace mágico',
+            texto: 'Ingresa tu correo o usuario. Te llegará un correo con un enlace para entrar sin contraseña; ábrelo en este mismo teléfono.',
+            pagina: 'mobile.html', espera: 'JS1_last_magiclink_request',
+            enviado: (correo) => `Enlace de acceso enviado a ${correo}. Ábrelo en este teléfono y revisa también SPAM.`
+        }
+    };
+    let modoAcceso = 'recovery';
+
+    const openForgotModalMobile = (modo) => {
+        modoAcceso = modo;
+        const { titulo, texto } = ACCESO_MODOS[modo];
+        document.getElementById('forgotTitleMobile').textContent = titulo;
+        document.getElementById('forgotDescMobile').textContent = texto;
+        document.getElementById('forgotDialogMobile').setAttribute('aria-label', titulo);
         const input = document.getElementById('forgotUsuarioMobile');
         if (input) input.value = '';
         document.getElementById('forgotOverlayMobile')?.classList.remove('hidden');
@@ -3760,14 +3782,16 @@
     };
 
     const requestPasswordResetFlowMobile = async () => {
-        const lastRequest = localStorage.getItem("JS1_last_reset_request");
+        const modo = modoAcceso;
+        const cfg = ACCESO_MODOS[modo];
+        const lastRequest = localStorage.getItem(cfg.espera);
         const now = Date.now();
         const cooldownMs = 60000; // 60 segundos de bloqueo para evitar saturar Supabase
         if (lastRequest) {
             const elapsed = now - parseInt(lastRequest, 10);
             if (elapsed < cooldownMs) {
                 const remaining = Math.ceil((cooldownMs - elapsed) / 1000);
-                showToast(`Espera ${remaining} segundos antes de solicitar otra recuperación.`, "error");
+                showToast(`Espera ${remaining} segundos antes de solicitar otro enlace.`, "error");
                 return;
             }
         }
@@ -3792,8 +3816,8 @@
             const { data, error } = await supabaseClient.functions.invoke('recover-access', {
                 body: {
                     identifier: emailOrUser,
-                    mode: 'recovery',
-                    redirectTo: window.location.origin + window.location.pathname.replace('mobile.html', '') + 'reset.html'
+                    mode: modo,
+                    redirectTo: window.location.origin + window.location.pathname.replace('mobile.html', '') + cfg.pagina
                 }
             });
             if (error) {
@@ -3804,16 +3828,19 @@
             }
 
             if (!res.ok) {
-                showToast(res.message || "No se pudo enviar el enlace", "error");
+                // Supabase responde en inglés cuando el correo del enlace mágico no tiene cuenta
+                showToast(/signups? not allowed/i.test(res.message || "")
+                    ? "No encontramos una cuenta con ese correo o usuario."
+                    : (res.message || "No se pudo enviar el enlace"), "error");
                 return;
             }
 
-            localStorage.setItem("JS1_last_reset_request", Date.now().toString());
-            showToast(`Enlace enviado a ${res.masked}. Revisa también tu bandeja de SPAM.`, "success");
+            localStorage.setItem(cfg.espera, Date.now().toString());
+            showToast(cfg.enviado(res.masked), "success");
             closeForgotModalMobile();
         } catch (e) {
             console.error(e);
-            showToast("Error al solicitar recuperación", "error");
+            showToast("Error al solicitar el enlace", "error");
         } finally {
             if (btn) { btn.disabled = false; }
             if (btnLabel) { btnLabel.textContent = 'Enviar enlace'; }
@@ -3831,7 +3858,8 @@
             else handleAuthSuccess(data.user);
         });
 
-        document.getElementById('btnForgotPasswordMobile')?.addEventListener('click', openForgotModalMobile);
+        document.getElementById('btnForgotPasswordMobile')?.addEventListener('click', () => openForgotModalMobile('recovery'));
+        document.getElementById('btnMagicLinkMobile')?.addEventListener('click', () => openForgotModalMobile('magiclink'));
         document.getElementById('btnForgotCloseMobile')?.addEventListener('click', closeForgotModalMobile);
         document.getElementById('btnForgotSendMobile')?.addEventListener('click', requestPasswordResetFlowMobile);
         document.getElementById('forgotOverlayMobile')?.addEventListener('click', (e) => {

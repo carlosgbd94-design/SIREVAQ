@@ -68,7 +68,7 @@
       window.location.replace('reset.html' + window.location.hash);
     } else if (('ontouchstart' in window || navigator.maxTouchPoints > 0) &&
       (window.innerWidth <= 1024 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent))) {
-      window.location.replace('mobile.html');
+      window.location.replace('mobile.html' + window.location.hash); // el hash trae la sesión del enlace mágico
     }
   </script>
   <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -155,7 +155,7 @@
   <link rel="stylesheet" href="tailwind_compiled.css">
   <link rel="stylesheet" href="dock_glass.css?v=10">
   <link rel="stylesheet" href="ayuda.css?v=8">
-  <link rel="stylesheet" href="style.css?v=2026.363" type="text/css">
+  <link rel="stylesheet" href="style.css?v=2026.364" type="text/css">
   <link rel="stylesheet" href="admin_panel.css?v=6">
 
   <style>
@@ -952,6 +952,12 @@
             favor, ingresa a tu cuenta
             para continuar.</p>
         </div>
+
+        <!-- Aviso del cambio de dirección: el navegador ya no autocompleta la contraseña guardada para la anterior -->
+        <p id="avisoDominio" class="aviso-dominio">
+          <span class="material-symbols-rounded" aria-hidden="true">info</span>
+          <span><b>Ahora estamos en sirevaq.com.</b> Tu contraseña es la misma; si no la recuerdas, usa el enlace mágico o búscala en tu navegador (github.io).</span>
+        </p>
 
         <form id="loginForm" autocomplete="on" class="w-full">
 

@@ -85,6 +85,17 @@ test('MÓVIL mobile.html: carga, recuperación con Edge Function', async ({ brow
   expect(recover[0]).toMatchObject({ identifier: 'CARLOS_BECERRA', mode: 'recovery' });
   expect(recover[0].redirectTo).toMatch(/reset\.html$/);
 
+  // Aviso de la nueva dirección y enlace mágico (el mismo cuadro, en otro modo; regresa a mobile.html)
+  await expect(page.locator('#avisoDominio')).toContainText('sirevaq.com');
+  await page.evaluate(() => localStorage.removeItem('JS1_last_magiclink_request'));
+  await page.click('#btnMagicLinkMobile');
+  await expect(page.locator('#forgotTitleMobile')).toHaveText('Entrar con enlace mágico');
+  await page.fill('#forgotUsuarioMobile', 'CARLOS_BECERRA');
+  await page.click('#btnForgotSendMobile');
+  await expect.poll(() => recover.length).toBe(2);
+  expect(recover[1]).toMatchObject({ identifier: 'CARLOS_BECERRA', mode: 'magiclink' });
+  expect(recover[1].redirectTo).toMatch(/mobile\.html$/);
+
   expect(errores, errores.join('\n')).toEqual([]);
   await ctx.close();
 });

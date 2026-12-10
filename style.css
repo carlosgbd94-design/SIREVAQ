@@ -14499,6 +14499,29 @@ html.tab-hidden *, html.tab-hidden *::before, html.tab-hidden *::after {
 .pedExtraBtn.peligro { color: #b91c1c; border-color: #fecaca; }
 .pedExtraBtn.peligro:hover { border-color: #b91c1c; }
 
+/* Aviso del cambio de dirección en el inicio de sesión */
+.aviso-dominio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 10px 16px;
+  border-radius: 24px;
+  background: #e0f2fe;
+  color: #075985;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
+}
+/* !important: las reglas globales del inicio de sesión pintan todo el texto de negro y en negritas */
+html body .aviso-dominio span { color: #075985 !important; font-weight: 500 !important; }
+html body .aviso-dominio b { font-weight: 700 !important; }
+html body .aviso-dominio .material-symbols-rounded { flex: none; font-size: 20px; }
+html.dark .aviso-dominio { background: rgba(56, 189, 248, .16); }
+html.dark body .aviso-dominio span { color: #e0f2fe !important; }
+
 /* Login: opciones alternativas (biométrico + enlace mágico) en una sola columna ordenada,
    debajo de ENTRAR. Ambos botones comparten la clase .biometric-pulse-btn => mismo tamaño y estilo. */
 #loginAltOptions {
