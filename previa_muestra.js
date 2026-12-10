@@ -95,6 +95,9 @@
   }
 
   function mostrar(boton) {
+    // La botonera se vuelve a pintar sola: el botón sobre el que se esperaba puede haber desaparecido (SIREVAQ-1B)
+    const barra = boton.closest('#navDock');
+    if (!barra) { ocultar(); return; }
     const original = document.getElementById(boton.dataset.origen);
     if (!original) return;
     const [texto, forma] = PANTALLAS[boton.dataset.origen] || ['', 'tablero'];
@@ -109,7 +112,7 @@
 
     const r = boton.getBoundingClientRect();
     const ancho = tarjeta.offsetWidth;
-    const tope = boton.closest('#navDock').getBoundingClientRect().top;
+    const tope = barra.getBoundingClientRect().top;
     tarjeta.style.left = Math.max(8, Math.min(window.innerWidth - ancho - 8, r.left + r.width / 2 - ancho / 2)) + 'px';
     tarjeta.style.bottom = (window.innerHeight - tope + 10) + 'px';
     tarjeta.classList.add('ver');
