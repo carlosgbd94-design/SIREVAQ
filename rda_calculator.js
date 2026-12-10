@@ -82,6 +82,28 @@ let DICT_RDA_BY_YEAR = {
 
 let DICT_RDA = DICT_RDA_BY_YEAR[2026];
 
+// Años de trabajo: nada se queda fijo en 2026 al cambiar de año. 2025 es el primer año cargado y la limpieza de la base
+// conserva 36 meses, así que la lista nunca baja de hace tres años.
+window.SirevaAnios = {
+    lista(hasta) {
+        const hoy = new Date().getFullYear();
+        const tope = Math.max(hoy, hasta || 2026);
+        const out = [];
+        for (let a = Math.max(2025, hoy - 3); a <= tope; a++) out.push(a);
+        return out;
+    },
+    // El año en curso en cuanto tiene SIS cargado; mientras tanto (p. ej. en enero), el anterior.
+    async vigente() {
+        const hoy = Math.max(new Date().getFullYear(), 2026);
+        if (hoy === 2026) return 2026;
+        try {
+            const { data, error } = await window.supabase.from('registros_sis').select('anio').eq('anio', hoy).limit(1);
+            if (!error && data && data.length) return hoy;
+        } catch (_e) { /* sin conexión: se usa el año anterior */ }
+        return hoy - 1;
+    }
+};
+
 // Set rápido para filtrado en parser
 let ALL_RDA_VARIABLES = Object.values(DICT_RDA).flat();
 let ALL_RDA_SET = new Set(ALL_RDA_VARIABLES);

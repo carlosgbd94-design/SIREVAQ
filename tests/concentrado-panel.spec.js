@@ -158,6 +158,8 @@ function servidor(rpcLog, opc = {}) {
       rpcLog.push({ fn, a });
       const pagina = (filas) => json(200, filas.slice(a.p_offset || 0, (a.p_offset || 0) + (a.p_limit || 100000)));
       if (fn === 'get_rda_max_mes') return json(200, MESES_CORTE);
+      if (fn === 'get_rda_indicators') return json(200, []);
+      if (fn === 'rda_hay_poblacion') return json(200, !!opc.hayPoblacion);
       if (fn === 'get_concentrado_por_biologico') return pagina(filasUnidad(a.p_anio, a.p_mes_ini, a.p_mes_fin));
       if (fn === 'get_concentrado_mensual') return opc.sinMensual ? json(404, { message: 'function not found' }) : pagina(filasMensual(a.p_anio));
       if (fn === 'get_concentrado_aplicaciones') {
@@ -170,6 +172,7 @@ function servidor(rpcLog, opc = {}) {
     if (nombre === 'unidades_medicas') return json(200, UNIDADES.map((u) => ({ clues: u.clues, nombre: u.nombre, municipio: u.municipio })));
     if (nombre === 'unidades') return json(200, UNIDADES.map((u) => ({ clues: u.clues, activo: 'SI' })));
     if (nombre === 'sis_variables_mapeo') return json(200, [{ biologico: 'HEXAVALENTE', variables: ['HEXA_1', 'HEXA_2'] }, { biologico: 'INFLUENZA', variables: ['INFLUENZA'] }, { biologico: 'SRP', variables: ['SRP'] }, { biologico: 'BCG', variables: ['BCG'] }]);
+    if (nombre === 'registros_sis') return json(200, opc.sisDelAnio ? [{ anio: opc.sisDelAnio }] : []);
     return json(200, []);
   };
 }
@@ -180,7 +183,7 @@ async function abrir(page, opc = {}) {
   page.on('console', (m) => { if (m.type() === 'error' && !RUIDO.test(m.text())) errores.push('CONSOLE: ' + m.text().slice(0, 200)); });
   await page.route(/\.supabase\.co\//, servidor(rpcLog, opc));
   await page.route(/exceljs/, (r) => r.fulfill({ contentType: 'application/javascript', path: path.join(__dirname, '..', 'node_modules', 'exceljs', 'dist', 'exceljs.min.js') }));
-  await page.clock.setFixedTime(new Date('2026-11-25T12:00:00'));
+  await page.clock.setFixedTime(new Date(opc.reloj || '2026-11-25T12:00:00'));
   await page.goto('/index.html', { waitUntil: 'load' });
   await page.waitForFunction(() => typeof window.initConcentradoPanel === 'function' && !!window.supabase && !!window.supabase.rpc, null, { timeout: 20000 });
   await page.evaluate(async () => {
@@ -339,5 +342,36 @@ test.describe('Pantalla del concentrado', () => {
     const fila = ws.getRow(6).values;
     expect(typeof fila[4]).toBe('number');
     expect(errores).toEqual([]);
+  });
+});
+
+// ── Cambio de año: nada se queda fijo en 2026 ─────────────────────────────────────────────────────────────────────
+test.describe('Cambio de año', () => {
+  const anios = (page) => page.locator('#concFilterAnio option').allInnerTexts();
+
+  test('en enero de 2027, sin SIS de 2027, se sigue abriendo en 2026 y 2027 ya se puede elegir', async ({ page }) => {
+    await abrir(page, { reloj: '2027-01-15T12:00:00' });
+    expect(await anios(page)).toEqual(['2027', '2026', '2025']);
+    await expect(page.locator('#concFilterAnio')).toHaveValue('2026');
+  });
+
+  test('con SIS de 2027 cargado, el panel abre en 2027', async ({ page }) => {
+    await abrir(page, { reloj: '2027-03-15T12:00:00', sisDelAnio: 2027 });
+    await expect(page.locator('#concFilterAnio')).toHaveValue('2027');
+  });
+
+  test('indicadores: abre en 2027, avisa que falta la población y la comparativa es 2026 contra 2027', async ({ page }) => {
+    const { rpcLog } = await abrir(page, { reloj: '2027-03-15T12:00:00', sisDelAnio: 2027 });
+    await page.evaluate(() => window.loadAndRender());
+    await expect(page.locator('#rdaFilterAnio')).toHaveValue('2027');
+    await expect(page.locator('#optComparativeDynamic')).toHaveText('Comparativa Multianual (2026 vs 2027)');
+    await expect(page.locator('#rdaAvisoPoblacion')).toContainText('Falta cargar la población 2027');
+    rpcLog.length = 0;
+    await page.evaluate(() => {
+      const sel = [...document.querySelectorAll('select')].find((s) => s.querySelector('#optComparativeDynamic'));
+      sel.value = 'comparativa_multianual';
+      sel.dispatchEvent(new Event('change'));
+    });
+    await expect.poll(() => rpcLog.filter((r) => r.fn === 'get_rda_indicators').map((r) => r.a.p_anio).sort()).toEqual(expect.arrayContaining([2026, 2027]));
   });
 });

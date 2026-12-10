@@ -226,13 +226,11 @@ function initRDADashboard() {
         const selAnio = document.createElement('select');
         selAnio.id = 'rdaFilterAnio';
         selAnio.setAttribute('aria-label', 'Año de los indicadores');
-        selAnio.innerHTML = `
-            <option value="2025">Año 2025</option>
-            <option value="2026" selected>Año 2026</option>
-            <option value="2027">Año 2027</option>
-        `;
+        selAnio.innerHTML = window.SirevaAnios.lista(2027)
+            .map(a => `<option value="${a}"${a === _rdaCache.anio ? ' selected' : ''}>Año ${a}</option>`).join('');
         selAnio.addEventListener('change', () => {
             _rdaCache.anio = parseInt(selAnio.value, 10);
+            _rdaCache.anioElegido = true;
             _rdaCache.unidades = null; // Invalidate cache for new year fetch
             updateComparativeOptionLabel();
             loadAndRender();
@@ -346,13 +344,7 @@ function initRDADashboard() {
         function updateComparativeOptionLabel() {
             const opt = document.getElementById('optComparativeDynamic');
             if (opt) {
-                const cur = parseInt(selAnio.value, 10);
-                let base = cur - 1;
-                let comp = cur;
-                if (cur <= 2025) {
-                    base = 2025;
-                    comp = 2026;
-                }
+                const { base, comp } = rdaAniosComparados_();
                 opt.textContent = `Comparativa Multianual (${base} vs ${comp})`;
             }
         }
@@ -521,7 +513,35 @@ function rdaMunicipalVeHospitales_(muni, allowed) {
         && (allowed || []).some(a => /^(HENM|NHG|HOSPITAL)/i.test(String(a || '').trim()));
 }
 
+// Comparativa: el año elegido contra el anterior (con 2025 elegido, 2025 contra 2026).
+function rdaAniosComparados_() {
+    const comp = Math.max(parseInt(_rdaCache.anio, 10) || 2026, 2026);
+    return { base: comp - 1, comp };
+}
+
+function rdaPintarAvisoPoblacion_() {
+    const content = document.getElementById('rdaDashboardContent');
+    let aviso = document.getElementById('rdaAvisoPoblacion');
+    if (!_rdaCache.sinPoblacion || !content) { aviso?.remove(); return; }
+    if (!aviso) {
+        aviso = document.createElement('div');
+        aviso.id = 'rdaAvisoPoblacion';
+        aviso.setAttribute('role', 'alert');
+        aviso.style.cssText = 'margin:0 0 16px;padding:12px 18px;border-radius:999px;background:#fef3c7;color:#78350f;font-weight:700;font-size:13px;text-align:center;';
+        content.parentNode.insertBefore(aviso, content);
+    }
+    aviso.textContent = `Falta cargar la población ${_rdaCache.anio}: los porcentajes se están calculando con la población anterior.`;
+}
+
 async function fetchRDAData() {
+    if (!_rdaCache.anioElegido) {
+        _rdaCache.anio = await window.SirevaAnios.vigente();
+        _rdaCache.anioElegido = true;
+        const sel = document.getElementById('rdaFilterAnio');
+        if (sel) sel.value = String(_rdaCache.anio);
+        const opt = document.getElementById('optComparativeDynamic');
+        if (opt) { const a = rdaAniosComparados_(); opt.textContent = `Comparativa Multianual (${a.base} vs ${a.comp})`; }
+    }
     if (_rdaCache.unidades) return _rdaCache;
 
     const curYear = _rdaCache.anio;
@@ -532,6 +552,16 @@ async function fetchRDAData() {
     // He creado una función RPC 'get_rda_max_mes' en la base de datos (SECURITY DEFINER)
     // que puentea el bloqueo y calcula el mes máximo instantáneamente en el servidor.
     const yearInt = parseInt(curYear, 10);
+
+    // Sin población del año, la base calcula con la de otro año: hay que decirlo.
+    _rdaCache.sinPoblacion = false;
+    if (yearInt >= 2027) {
+        try {
+            const { data, error } = await window.supabase.rpc('rda_hay_poblacion', { p_anio: yearInt });
+            if (!error) _rdaCache.sinPoblacion = data === false;
+        } catch (_e) { /* sin respuesta no se avisa */ }
+    }
+
     const maxAllowedMes = (yearInt === new Date().getFullYear()) ? (new Date().getMonth() + 1) : 12;
 
     const { data: maxMesRpc, error: mesError } = await window.supabase
@@ -750,7 +780,7 @@ async function renderDashboard() {
             embarazadas: 'Embarazadas',
             invernal: 'Temporada Invernal',
             meta_logro_influenza: 'Temporada Invernal (Influenza y COVID-19)',
-            comparativa_multianual: 'Comparativa Multianual (2025 vs 2026)',
+            comparativa_multianual: `Comparativa Multianual (${rdaAniosComparados_().base} vs ${rdaAniosComparados_().comp})`,
             abandono_esquema: 'Índice de Deserción de Esquema'
         };
         const label = labelMap[esquema] || 'Análisis RDA';
@@ -894,6 +924,7 @@ async function renderDashboard() {
         grid.style.gridTemplateColumns = '350px 1fr';
     }
 
+    rdaPintarAvisoPoblacion_();
     renderKPIs(agg, esquema);
     if (esquema === 'basico' && _rdaState.vistaBasico === 'biologico' && window.renderRdaLecturaBio) window.renderRdaLecturaBio(fUnits, maxMes);
     else if (esquema === 'basico' && window.renderRdaLectura) window.renderRdaLectura(fUnits, maxMes, _rdaCache.anio);
@@ -2455,7 +2486,7 @@ async function generarPDFRobusto(elementoOrigenId, nombreArchivo, devolverBlob =
                 doc.text("SECRETARÍA DE SALUD DEL ESTADO DE QUERÉTARO — JURISDICCIÓN SANITARIA NO. 1", marginX, currentY + 2);
 
                 doc.setFontSize(18); doc.setTextColor(15, 23, 42);
-                doc.text("Comparativa Multianual de Cobertura Vacunal (2025 vs 2026)", marginX, currentY + 10);
+                doc.text(`Comparativa Multianual de Cobertura Vacunal (${rdaAniosComparados_().base} vs ${rdaAniosComparados_().comp})`, marginX, currentY + 10);
 
                 doc.setFont('helvetica', 'bold');
                 doc.setFontSize(9.5); doc.setTextColor(2, 132, 199);
@@ -2477,7 +2508,7 @@ async function generarPDFRobusto(elementoOrigenId, nombreArchivo, devolverBlob =
                     doc.setFillColor(248, 250, 252); doc.setDrawColor(226, 232, 240);
                     doc.roundedRect(marginX, currentY, 249.4, 75, 4, 4, 'FD');
                     doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(100, 116, 139);
-                    doc.text("HISTOGRAMA DE COBERTURA (2025 vs 2026)", marginX + 6, currentY + 7);
+                    doc.text(`HISTOGRAMA DE COBERTURA (${rdaAniosComparados_().base} vs ${rdaAniosComparados_().comp})`, marginX + 6, currentY + 7);
                     doc.addImage(chartImgBase64, 'PNG', marginX + 6, currentY + 10, 237.4, 60, undefined, 'FAST');
                     currentY += 82;
                 }
@@ -3100,7 +3131,7 @@ const _applyExportFixesToRoot = (clonedContent) => {
                 mayores: 'Adultos Mayores',
                 embarazadas: 'Embarazadas',
                 invernal: 'Temporada Invernal',
-                comparativa_multianual: 'Comparativa Multianual (2025 vs 2026)',
+                comparativa_multianual: `Comparativa Multianual (${rdaAniosComparados_().base} vs ${rdaAniosComparados_().comp})`,
                 meta_logro_influenza: 'Cobertura e Indicadores de Influenza y COVID-19',
                 abandono_esquema: 'Índice de Deserción de Esquema'
             };
@@ -5553,13 +5584,14 @@ async function renderAbandonoEsquema(muniFilter, uniFilter) {
     }
 }
 
-// Panel Único de Comparativa Multianual Executive (2025 vs 2026)
+// Panel Único de Comparativa Multianual Executive (año base vs año comparado; las variables *2025 son el base y *2026 el comparado)
 async function renderComparativaMultianual(muniFilter, uniFilter) {
     const container = document.getElementById('rdaDashboardContent');
     if (!container) return;
+    const { base: anioBase, comp: anioComp } = rdaAniosComparados_();
 
     if (!window._isBatchExporting && typeof showOverlay === 'function') {
-        showOverlay("Cargando Diagnóstico Multianual (2025 vs 2026)...", "Análisis Avanzado");
+        showOverlay(`Cargando Diagnóstico Multianual (${anioBase} vs ${anioComp})...`, "Análisis Avanzado");
     }
 
     try {
@@ -5579,8 +5611,8 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
         const maxMesName = MONTH_NAMES[maxMes2026 - 1] || 'FINAL';
         
         // Consultar agregaciones 2025 (12 meses o corte homólogo) y 2026 simultáneamente
-        const { data: ind2025, error: err2025 } = await window.supabase.rpc('get_rda_indicators', { p_anio: 2025, p_max_mes: maxMes2025 });
-        const { data: ind2026, error: err2026 } = await window.supabase.rpc('get_rda_indicators', { p_anio: 2026, p_max_mes: maxMes2026 });
+        const { data: ind2025, error: err2025 } = await window.supabase.rpc('get_rda_indicators', { p_anio: anioBase, p_max_mes: maxMes2025 });
+        const { data: ind2026, error: err2026 } = await window.supabase.rpc('get_rda_indicators', { p_anio: anioComp, p_max_mes: maxMes2026 });
 
         if (err2025) throw err2025;
         if (err2026) throw err2026;
@@ -5589,7 +5621,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
         let raw2026 = rdaAparteHospitales_(ind2026 || []);
 
         // Fallback de rescate directo con catálogo completo de claves SIS 2025 históricas
-        if (raw2025.length > 0) {
+        if (anioBase === 2025 && raw2025.length > 0) {   // claves históricas que solo aplican a 2025
             try {
                 const keysTdComplete = [
                     'VAC39','VAC40','VAC43','VAC46','VAC47','VAC48','VAC51','VAC54','VAC55','VAC56','VAC59','VAC62',
@@ -5877,14 +5909,14 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; align-items: baseline;">
-                        <!-- AÑO 2025 (Soft Slate) -->
+                        <!-- AÑO ${anioBase} (Soft Slate) -->
                         <div style="background: #f8fafc; padding: 10px 12px; border-radius: 12px; border: 1px solid #e2e8f0;">
-                            <span style="font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.04em; display: block;">AÑO 2025</span>
+                            <span style="font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.04em; display: block;">AÑO ${anioBase}</span>
                             <div style="font-size: 21px; font-weight: 800; color: #475569; margin-top: 2px;">${cov25}%</div>
                         </div>
-                        <!-- AÑO 2026 (Electric Vibrant Blue) -->
+                        <!-- AÑO ${anioComp} (Electric Vibrant Blue) -->
                         <div style="background: #f0f9ff; padding: 10px 12px; border-radius: 12px; border: 1px solid #bae6fd;">
-                            <span style="font-size: 11px; font-weight: 900; color: #0369a1; text-transform: uppercase; letter-spacing: 0.04em;">AÑO 2026 <span style="font-size: 11px;">⚡</span></span>
+                            <span style="font-size: 11px; font-weight: 900; color: #0369a1; text-transform: uppercase; letter-spacing: 0.04em;">AÑO ${anioComp} <span style="font-size: 11px;">⚡</span></span>
                             <div style="font-size: 25px; font-weight: 900; color: #0369a1; margin-top: 2px;">${cov26}%</div>
                         </div>
                     </div>
@@ -5924,7 +5956,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                             <span style="font-size: 12px; font-weight: 800; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; padding: 5px 14px; border-radius: 8px; box-shadow: 0 2px 6px rgba(2,132,199,0.08);">${getPeriodoText(maxMes2026)}</span>
                         </div>
                         <h2 style="margin: 8px 0 0 0; font-size: 22px; font-weight: 900; color: #0f172a; letter-spacing: -0.03em;">
-                            Comparativa Multianual de Cobertura Vacunal (2025 vs 2026)
+                            Comparativa Multianual de Cobertura Vacunal (${anioBase} vs ${anioComp})
                         </h2>
                         ${scopeHtml}
                     </div>
@@ -5937,21 +5969,21 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                     ${renderKpiCard('Niños de 4 Años (4)', t25.cov4A, t26.cov4A)}
                 </div>
 
-                ${(!uniFilter && window.rdaLecturaComparativaHtml) ? window.rdaLecturaComparativaHtml(u2025, u2026, maxMes2025, maxMes2026) : ''}
+                ${(!uniFilter && window.rdaLecturaComparativaHtml) ? window.rdaLecturaComparativaHtml(u2025, u2026, maxMes2025, maxMes2026, anioComp) : ''}
 
                 <!-- HISTOGRAMA GRÁFICO DUAL EN TONOS PIZARRA SOBRIOS (SLATE) -->
                 <div style="background: #ffffff; border-radius: 20px; padding: 24px; border: 1px solid #e2e8f0; box-shadow: 0 4px 20px rgba(15,23,42,0.03); margin-bottom: 32px;">
-                    <div id="chartComparativeMulti" role="img" aria-label="Gráfica de barras: cobertura por grupo de edad de 2025 contra 2026. Los valores exactos están en las tablas de abajo." style="width: 100%; height: 400px;"></div>
+                    <div id="chartComparativeMulti" role="img" aria-label="Gráfica de barras: cobertura por grupo de edad de ${anioBase} contra ${anioComp}. Los valores exactos están en las tablas de abajo." style="width: 100%; height: 400px;"></div>
                 </div>
 
                 <!-- TABLA 1: DESGLOSE POR MUNICIPIOS (Solo se despliega en el Concentrado Jurisdiccional) -->
                 ${(!muniFilter && !uniFilter) ? `
                 <div style="margin-bottom: 32px;">
                     <h3 style="margin: 0 0 16px 0; font-size: 15px; font-weight: 900; color: #0f172a; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 8px;">
-                        <span class="material-symbols-rounded" style="color: #0f172a; font-size: 20px;">location_on</span> Comportamiento por Municipio (Avance 2025 vs 2026 | ${getPeriodoText(maxMes2026)})
+                        <span class="material-symbols-rounded" style="color: #0f172a; font-size: 20px;">location_on</span> Comportamiento por Municipio (Avance ${anioBase} vs ${anioComp} | ${getPeriodoText(maxMes2026)})
                     </h3>
                     <div style="border-radius: 20px; border: 1px solid #e2e8f0; overflow: hidden; background: #ffffff; box-shadow: 0 4px 20px rgba(15,23,42,0.03);">
-                        <table aria-label="Comparativa de cobertura 2025 contra 2026 por municipio" style="width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 11.5px;">
+                        <table aria-label="Comparativa de cobertura ${anioBase} contra ${anioComp} por municipio" style="width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 11.5px;">
                             <colgroup>
                                 <col style="width: 22%;">
                                 <col style="width: 9%;">
@@ -5972,12 +6004,12 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                                 </tr>
                                 <tr style="background: #f1f5f9; font-weight: 800; color: #475569; border-bottom: 2px solid #e2e8f0;">
                                     <th style="padding: 8px 14px; text-align: left; border-right: 1px solid #e2e8f0; position: sticky; top: 37px; background: #f1f5f9; z-index: 20;">JS1 QUERÉTARO</th>
-                                    <th style="padding: 8px 10px; text-align: left; color: #475569; font-weight: 800; position: sticky; top: 37px; background: #f1f5f9; z-index: 20;">2025</th>
-                                    <th style="padding: 8px 10px; text-align: left; color: #0369a1; font-weight: 900; background: #f0f9ff; border-right: 1px solid #e2e8f0; position: sticky; top: 37px; z-index: 20;">2026 ⚡</th>
-                                    <th style="padding: 8px 10px; text-align: left; color: #475569; font-weight: 800; position: sticky; top: 37px; background: #f1f5f9; z-index: 20;">2025</th>
-                                    <th style="padding: 8px 10px; text-align: left; color: #0369a1; font-weight: 900; background: #f0f9ff; border-right: 1px solid #e2e8f0; position: sticky; top: 37px; z-index: 20;">2026 ⚡</th>
-                                    <th style="padding: 8px 10px; text-align: left; color: #475569; font-weight: 800; position: sticky; top: 37px; background: #f1f5f9; z-index: 20;">2025</th>
-                                    <th style="padding: 8px 10px; text-align: left; color: #0369a1; font-weight: 900; background: #f0f9ff; border-right: 1px solid #e2e8f0; position: sticky; top: 37px; z-index: 20;">2026 ⚡</th>
+                                    <th style="padding: 8px 10px; text-align: left; color: #475569; font-weight: 800; position: sticky; top: 37px; background: #f1f5f9; z-index: 20;">${anioBase}</th>
+                                    <th style="padding: 8px 10px; text-align: left; color: #0369a1; font-weight: 900; background: #f0f9ff; border-right: 1px solid #e2e8f0; position: sticky; top: 37px; z-index: 20;">${anioComp} ⚡</th>
+                                    <th style="padding: 8px 10px; text-align: left; color: #475569; font-weight: 800; position: sticky; top: 37px; background: #f1f5f9; z-index: 20;">${anioBase}</th>
+                                    <th style="padding: 8px 10px; text-align: left; color: #0369a1; font-weight: 900; background: #f0f9ff; border-right: 1px solid #e2e8f0; position: sticky; top: 37px; z-index: 20;">${anioComp} ⚡</th>
+                                    <th style="padding: 8px 10px; text-align: left; color: #475569; font-weight: 800; position: sticky; top: 37px; background: #f1f5f9; z-index: 20;">${anioBase}</th>
+                                    <th style="padding: 8px 10px; text-align: left; color: #0369a1; font-weight: 900; background: #f0f9ff; border-right: 1px solid #e2e8f0; position: sticky; top: 37px; z-index: 20;">${anioComp} ⚡</th>
                                     <th style="padding: 8px 12px; text-align: left; position: sticky; top: 37px; background: #f1f5f9; z-index: 20;">ESTADO</th>
                                 </tr>
                             </thead>
@@ -6033,7 +6065,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                         <span class="material-symbols-rounded" style="color: #0f172a; font-size: 20px;">vaccines</span> Matriz Multianual por Biológico e Indicadores de Población
                     </h3>
                     <div style="border-radius: 20px; border: 1px solid #e2e8f0; overflow-y: auto; max-height: 520px; background: #ffffff; box-shadow: 0 4px 20px rgba(15,23,42,0.03);">
-                        <table aria-label="Comparativa de cobertura y dosis 2025 contra 2026 por biológico" style="width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 11.5px;">
+                        <table aria-label="Comparativa de cobertura y dosis ${anioBase} contra ${anioComp} por biológico" style="width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 11.5px;">
                             <colgroup>
                                 <col style="width: 22%;">
                                 <col style="width: 14%;">
@@ -6047,11 +6079,11 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                                 <tr style="background: #f8fafc; font-weight: 900; color: #334155; border-bottom: 2px solid #e2e8f0;">
                                     <th style="padding: 12px 14px; text-align: left; position: sticky; top: 0; background: #f8fafc; z-index: 25; box-shadow: 0 2px 4px rgba(15,23,42,0.04);">BIOLÓGICO Y ESQUEMA</th>
                                     <th style="padding: 12px 10px; text-align: left; position: sticky; top: 0; background: #f8fafc; z-index: 25; box-shadow: 0 2px 4px rgba(15,23,42,0.04);">GRUPO POBLACIONAL</th>
-                                    <th style="padding: 12px 14px; text-align: left; color: #475569; font-weight: 800; position: sticky; top: 0; background: #f8fafc; z-index: 25; box-shadow: 0 2px 4px rgba(15,23,42,0.04);">DOSIS 2025</th>
-                                    <th style="padding: 12px 14px; text-align: left; color: #0369a1; font-weight: 900; background: #f0f9ff; position: sticky; top: 0; z-index: 25; box-shadow: 0 2px 4px rgba(15,23,42,0.04);">DOSIS 2026</th>
-                                    <th style="padding: 12px 14px; text-align: left; color: #475569; font-weight: 800; position: sticky; top: 0; background: #f8fafc; z-index: 25; box-shadow: 0 2px 4px rgba(15,23,42,0.04);">AVANCE 2025</th>
-                                    <th style="padding: 12px 14px; text-align: left; color: #0369a1; font-weight: 900; background: #f0f9ff; position: sticky; top: 0; z-index: 25; box-shadow: 0 2px 4px rgba(15,23,42,0.04);">AVANCE 2026</th>
-                                    <th style="padding: 12px 10px; text-align: left; position: sticky; top: 0; background: #f8fafc; z-index: 25; box-shadow: 0 2px 4px rgba(15,23,42,0.04);">COMPARATIVA (2026 VS 2025)</th>
+                                    <th style="padding: 12px 14px; text-align: left; color: #475569; font-weight: 800; position: sticky; top: 0; background: #f8fafc; z-index: 25; box-shadow: 0 2px 4px rgba(15,23,42,0.04);">DOSIS ${anioBase}</th>
+                                    <th style="padding: 12px 14px; text-align: left; color: #0369a1; font-weight: 900; background: #f0f9ff; position: sticky; top: 0; z-index: 25; box-shadow: 0 2px 4px rgba(15,23,42,0.04);">DOSIS ${anioComp}</th>
+                                    <th style="padding: 12px 14px; text-align: left; color: #475569; font-weight: 800; position: sticky; top: 0; background: #f8fafc; z-index: 25; box-shadow: 0 2px 4px rgba(15,23,42,0.04);">AVANCE ${anioBase}</th>
+                                    <th style="padding: 12px 14px; text-align: left; color: #0369a1; font-weight: 900; background: #f0f9ff; position: sticky; top: 0; z-index: 25; box-shadow: 0 2px 4px rgba(15,23,42,0.04);">AVANCE ${anioComp}</th>
+                                    <th style="padding: 12px 10px; text-align: left; position: sticky; top: 0; background: #f8fafc; z-index: 25; box-shadow: 0 2px 4px rgba(15,23,42,0.04);">COMPARATIVA (${anioComp} VS ${anioBase})</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -6144,7 +6176,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                                     html += sectionHeader('MUJERES EMBARAZADAS', 'pregnant_woman');
                                     let dEmbTdpa = calcDosisDiff(t25.emb_tdpa, t26.emb_tdpa);
                                     html += buildRow('Tdpa Embarazadas', 'Embarazadas', t25.emb_tdpa, t26.emb_tdpa, `${t25.emb_tdpa.toLocaleString('es-MX')} Dosis`, `${t26.emb_tdpa.toLocaleString('es-MX')} Dosis`, dEmbTdpa.label, dEmbTdpa.isUp);
-                                    html += buildRow('VSR Embarazadas', 'Embarazadas', 0, t26.emb_vsr, 'Sin Registro 2025', `${t26.emb_vsr.toLocaleString('es-MX')} Dosis`, `+${t26.emb_vsr.toLocaleString('es-MX')} Dosis (Estrategia 2026)`, true, true);
+                                    html += buildRow('VSR Embarazadas', 'Embarazadas', 0, t26.emb_vsr, `Sin Registro ${anioBase}`, `${t26.emb_vsr.toLocaleString('es-MX')} Dosis`, `+${t26.emb_vsr.toLocaleString('es-MX')} Dosis (Estrategia ${anioComp})`, true, true);
 
                                     // Temporada Invernal
                                     html += sectionHeader('TEMPORADA INVERNAL', 'ac_unit');
@@ -6193,7 +6225,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
 
                 const option = {
                     title: {
-                        text: 'Comparativa de Cobertura Vacunal por Grupo de Edad (2025 vs 2026)',
+                        text: `Comparativa de Cobertura Vacunal por Grupo de Edad (${anioBase} vs ${anioComp})`,
                         subtext: subtextStr,
                         left: 'center',
                         top: 10,
@@ -6214,7 +6246,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                         }
                     },
                     legend: {
-                        data: ['Año 2025', 'Año 2026'],
+                        data: [`Año ${anioBase}`, `Año ${anioComp}`],
                         top: 58,
                         left: 'center',
                         textStyle: { fontFamily: fontModern, fontWeight: 800, color: _dk ? '#cbd5e1' : '#334155', fontSize: 12 }
@@ -6233,7 +6265,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                     },
                     series: [
                         {
-                            name: 'Año 2025',
+                            name: `Año ${anioBase}`,
                             type: 'bar',
                             data: [t25.covM1, t25.cov1A, t25.cov4A],
                             showBackground: false,
@@ -6252,7 +6284,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                             label: { show: true, position: 'top', formatter: '{c}%', fontFamily: fontModern, fontWeight: 900, fontSize: 12, color: _t2 }
                         },
                         {
-                            name: 'Año 2026',
+                            name: `Año ${anioComp}`,
                             type: 'bar',
                             data: [t26.covM1, t26.cov1A, t26.cov4A],
                             showBackground: false,

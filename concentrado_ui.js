@@ -334,7 +334,7 @@
     const selMuni = $('concFilterMunicipio'), inpBusqueda = $('concSearchUnidad');
 
     if (selAnio && !selAnio.dataset.filled) {
-      selAnio.innerHTML = ['2026', '2025'].map((a) => `<option value="${a}">${a}</option>`).join('');
+      selAnio.innerHTML = window.SirevaAnios.lista().reverse().map((a) => `<option value="${a}">${a}</option>`).join('');
       selAnio.value = String(_state.anio);
       selAnio.dataset.filled = '1';
       selAnio.addEventListener('change', async () => {
@@ -1058,6 +1058,7 @@
       _state.loading = true;
       render_();
       await loadUnidadesVisibles_();
+      _state.anio = await window.SirevaAnios.vigente();
       await buildAliasLookup_(_state.anio);
       _state.mesCorte = await resolveMesCorte_(_state.anio);
       _state.mesFin = _state.mesCorte;

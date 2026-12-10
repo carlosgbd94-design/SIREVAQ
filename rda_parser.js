@@ -1375,3 +1375,15 @@ window.handleCsvDrop = function(event) {
 window.resetCsvUploadModal = function() {
     RDAParser.resetUploadModalUI();
 };
+
+// El "Año destino" de la carga abre en el año del mes anterior (el que se está cerrando); en enero sigue siendo el que acaba.
+(function () {
+    const poner = () => {
+        const sel = document.getElementById('csvAnioSelector');
+        if (!sel) return;
+        const hoy = new Date();
+        const anio = String(Math.max(2026, new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1).getFullYear()));
+        if ([...sel.options].some(o => o.value === anio)) sel.value = anio;
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', poner); else poner();
+})();

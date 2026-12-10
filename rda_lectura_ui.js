@@ -178,7 +178,7 @@
     };
 
     // Comparativa multianual: devuelve el HTML (la vista arma su contenido con una plantilla de texto)
-    window.rdaLecturaComparativaHtml = function (u25, u26, mm25, mm26) {
+    window.rdaLecturaComparativaHtml = function (u25, u26, mm25, mm26, anioComp = 2026) {
         const A = window.RdaAnalisis;
         if (!A || !A.comparaAnios) return '';
         const r = A.comparaAnios(u25, u26, mm25, mm26);
@@ -200,7 +200,7 @@
               ${g.mejores.length ? `<div class="rl-sub">Mayores avances (puntos)</div>${filas(g.mejores, 1)}` : ''}
             </article>`;
         }).join('');
-        const nota = mm25 !== mm26 ? `El 2025 se toma completo (${mm25} meses) y el 2026 a ${mm26}; el avance se calcula contra la meta de los meses de cada corte, así que los porcentajes sí son comparables.` : 'Mismo corte en ambos años.';
+        const nota = mm25 !== mm26 ? `El ${anioComp - 1} se toma completo (${mm25} meses) y el ${anioComp} a ${mm26}; el avance se calcula contra la meta de los meses de cada corte, así que los porcentajes sí son comparables.` : 'Mismo corte en ambos años.';
         return `<section class="rl" id="rdaLecturaComparativa" style="margin:0 0 32px" aria-label="Lectura de la comparación">
           <div class="rl-head"><h3>Lectura de la comparación</h3><p>${esc(nota)} Se comparan las unidades presentes en los dos años; "avanzan más" y "van por debajo" usan una banda de ±3 puntos.</p></div>
           ${r.titulares.length ? `<ul class="rl-tit">${r.titulares.map(t => `<li><span class="material-symbols-rounded" aria-hidden="true">${t.icon}</span><span>${esc(t.texto)}</span></li>`).join('')}</ul>` : ''}
