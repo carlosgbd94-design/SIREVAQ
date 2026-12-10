@@ -4,7 +4,7 @@
  * Versión: 2026.4
  */
 
-const CACHE_NAME = 'js1-reportes-v2026-409';
+const CACHE_NAME = 'js1-reportes-v2026-411';
 
 // IMPORTANTE: index.html YA NO carga main.js/rda_ui.js/etc. sueltos -- desde que existe
 // build-bundle.js carga dist/bundle-head.js y dist/bundle-body.js (empaquetados). Antes
@@ -34,6 +34,7 @@ const STATIC_ASSETS = [
   './mobile_supervision_rda.js',
   './mobile_supervision.css',
   './medal_badges.js',
+  './hints.js?v=4',
   './vendor/supabase-js-2.117.2.js',
   './vendor/dexie-3.2.4.min.js',
   './vendor/lucide-1.52.0.min.js',

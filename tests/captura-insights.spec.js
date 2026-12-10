@@ -390,6 +390,21 @@ test.describe('Resumen de captura con indicadores', () => {
     expect(errores).toEqual([]);
   });
 
+  test('La ayuda flotante queda por encima de los encabezados y no hereda la transparencia del botón', async ({ page }) => {
+    const { errores } = await preparar(page, estadoBase());
+    await pintarResumen(page, 'SR', HOY);
+    const ojo = page.locator('#capturadasTbody button[data-hint]').first();
+    await ojo.hover();
+    const burbuja = page.locator('#hintBurbuja.visible');
+    await expect(burbuja).toHaveText('Inspeccionar inventario en vivo');
+    const donde = await burbuja.evaluate((b) => ({ padre: b.parentElement.tagName, posicion: getComputedStyle(b).position, capa: Number(getComputedStyle(b).zIndex) }));
+    expect(donde).toMatchObject({ padre: 'BODY', posicion: 'fixed' });
+    expect(donde.capa).toBeGreaterThan(1000);
+    // el globito viejo (pseudo-elemento dentro del botón) ya no existe: no se pintan dos
+    expect(await ojo.evaluate((e) => getComputedStyle(e, '::before').content)).toBe('none');
+    expect(errores).toEqual([]);
+  });
+
   test('Existencia: copiar resumen y accesibilidad del panel', async ({ page }) => {
     const { errores } = await preparar(page, estadoBase());
     await pintarResumen(page, 'SR', HOY);

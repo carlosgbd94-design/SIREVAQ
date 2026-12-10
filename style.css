@@ -3256,35 +3256,7 @@ tr:hover td {
   padding: 0 16px !important;
 }
 
-/* Tooltips Hints */
-#panelCaptureSummary [data-hint] {
-  position: relative;
-  overflow: visible;
-}
-#panelCaptureSummary [data-hint]::before {
-  content: attr(data-hint);
-  position: absolute;
-  right: 0;
-  top: 100%;
-  margin-top: 6px;
-  background-color: #1e293b;
-  color: #ffffff;
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
-  z-index: 9999;
-  transform: translateY(-4px) scale(0.95);
-}
-#panelCaptureSummary [data-hint]:hover::before {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
+/* Las ayudas de [data-hint] las pinta hints.js sobre toda la página: aquí dentro quedaban debajo de los encabezados */
 
 /* Indicadores Estáticos */
 #panelCaptureSummary .ico-naked-static {
