@@ -86,7 +86,7 @@
   ];
 
   function agrupar(tbody, esFaltante) {
-    if (!tbody || tbody.querySelector('.rm-grupo')) return;
+    if (!tbody || tbody.querySelector('.rm-grupo, .esq-fila')) return;   // el relleno de la carga no se agrupa
     const filas = [...tbody.rows].filter((f) => f.cells.length >= 3);
     if (!filas.length) return;
     filas.forEach((f) => {
@@ -142,7 +142,7 @@
 
   function metricas(panel) {
     const tbody = panel.querySelector('#historyTbody');
-    if (!tbody) return;
+    if (!tbody || tbody.querySelector('.esq-fila')) return;   // ni se cuenta como unidades
     const filas = [...tbody.rows].filter((f) => f.cells.length >= 6);
     filas.forEach((f) => {
       const celda = f.cells[5];

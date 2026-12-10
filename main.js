@@ -1149,34 +1149,6 @@ function createRipple(event, targetElement = null) {
 }
 
 
-function smartLoader(taskFn, options = {}) {
-  const {
-    delay = 180,
-    message = "Cargando…",
-    title = "Procesando"
-  } = options;
-
-  let shown = false;
-
-  const timer = setTimeout(() => {
-    shown = true;
-    showOverlay(message, title);
-  }, delay);
-
-  return Promise.resolve()
-    .then(() => taskFn())
-    .then((result) => {
-      clearTimeout(timer);
-      if (shown) hideOverlay();
-      return result;
-    })
-    .catch((error) => {
-      clearTimeout(timer);
-      if (shown) hideOverlay();
-      throw error;
-    });
-}
-
 // ===== SIREVAQ AUDIO FX ENGINE =====
 const SirevaqAudioEngine = (() => {
   let audioCtx = null;
@@ -10249,7 +10221,7 @@ async function hydrateSessionUi(user, status, opts = {}) {
 
       // Estas también se agrupan
       const [summary] = await Promise.all([
-        getCaptureOverview(fechaHoy, "SR"),
+        cargaEnPanel("panelCaptureSummary", () => getCaptureOverview(fechaHoy, "SR")),
         refreshPinolBadgeOnly()
       ]);
       if (summary) renderCaptureSummary(summary);
@@ -16412,14 +16384,7 @@ async function reloadCaptureSummary(force = false) {
       const fecha = $("summaryFecha")?.value || todayYmdLocal();
       const tipo = $("summaryTipo")?.value || "SR";
 
-      const data = await smartLoader(
-        () => getCaptureOverview(fecha, tipo, !!force),
-        {
-          delay: 220,
-          message: "Cargando resumen…",
-          title: "Resumen de captura"
-        }
-      );
+      const data = await cargaEnPanel("panelCaptureSummary", () => getCaptureOverview(fecha, tipo, !!force));
 
       const pCapSummary = document.getElementById("panelCaptureSummary");
       const panel = pCapSummary;
@@ -16502,14 +16467,7 @@ async function reloadCaptureSummarySilent(force = false) {
       const fecha = $("summaryFecha")?.value || todayYmdLocal();
       const tipo = $("summaryTipo")?.value || "SR";
 
-      const data = await smartLoader(
-        () => getCaptureOverview(fecha, tipo, !!force),
-        {
-          delay: 220,
-          message: "Cargando resumen…",
-          title: "Resumen de captura"
-        }
-      );
+      const data = await cargaEnPanel("panelCaptureSummary", () => getCaptureOverview(fecha, tipo, !!force));
 
       const pCapSummary = document.getElementById("panelCaptureSummary");
       const panel = pCapSummary;
@@ -16565,11 +16523,7 @@ async function reloadHistorySilent(force = false) {
     try {
       const mes = $("histMesEvaluacion")?.value || todayYmdLocal().substring(0, 7);
 
-      const data = await smartLoader(
-        () => getHistoryMetrics(mes, null, !!force),
-        "Consultando histórico...",
-        "Calculando ranking..."
-      );
+      const data = await cargaEnPanel("panelHISTORY", () => getHistoryMetrics(mes, null, !!force));
 
       if (data && data.ok !== false) {
         renderHistoryMetrics(data);
@@ -19673,7 +19627,7 @@ function filterUsersCache(users, filters) {
 }
 
 function getUsersSkeletonHtml() {
-  return '<div style="padding:32px 0;" role="status" aria-label="Cargando usuarios"><carga-sirevaq mini></carga-sirevaq></div>';
+  return window.Esqueleto.usuarios(6);
 }
 
 function renderUsersRows(users) {
@@ -19834,15 +19788,10 @@ async function refreshUsers() {
   }
 
   try {
-    const r = await smartLoader(
-      () => apiCall({ action: "adminListUsers", token: TOKEN }),
-      {
-        delay: 140,
-        message: "Cargando usuarios…",
-        title: "Usuarios"
-      }
-    );
+    // Sin velo: la tabla ya muestra su propia carga, y esto corre en segundo plano al entrar.
+    const r = await apiCall({ action: "adminListUsers", token: TOKEN });
     if (!r || !r.ok) {
+      if (tbody) tbody.innerHTML = `<div class="sgb-empty" role="status">No se pudo cargar la lista de usuarios</div>`;
       showToast((r && r.error) ? r.error : "No se pudo cargar", false);
       return;
     }
@@ -19852,6 +19801,7 @@ async function refreshUsers() {
 
     rerenderUsersFiltered();
   } catch (e) {
+    if (tbody) tbody.innerHTML = `<div class="sgb-empty" role="status">No se pudo cargar la lista de usuarios</div>`;
     console.error("refreshUsers error:", e);
   }
 }
@@ -20569,14 +20519,7 @@ async function refreshPinol() {
   }
 
   try {
-    const items = await smartLoader(
-      () => listPinol(true),
-      {
-        delay: 220,
-        message: "Cargando solicitudes de pinol…",
-        title: "Pinol"
-      }
-    );
+    const items = await listPinol(true); // la tabla ya muestra su propia carga
 
     window._pinolRawItems = Array.isArray(items) ? items : [];
     window._pinolSelectedIds = window._pinolSelectedIds || new Set();
@@ -27250,7 +27193,7 @@ function getBioSkeletonHtml() {
 }
 
 function getPinolSkeletonHtml() {
-  return '<tr><td colspan="8" class="px-6 py-8" role="status" aria-label="Cargando"><carga-sirevaq mini></carga-sirevaq></td></tr>';
+  return window.Esqueleto.tabla("pinolTbody", 5);
 }
 
 // ===== COUNTER ANIMATION HELPER =====

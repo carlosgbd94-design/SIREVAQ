@@ -236,7 +236,7 @@
     let html = barraHtml();
     if (S.resumen) html += `<div class="ci-tiles">${S.resumen.tiles.map(tileHtml).join("")}</div>`;
     else if (S.error) html += `<div class="ci-load" role="status">No se pudieron calcular los indicadores (${esc(S.error)}). Las tablas siguen funcionando.</div>`;
-    else html += `<div class="ci-load" role="status">Calculando indicadores…</div>`;
+    else html += `<div class="ci-tiles esq" role="status" aria-label="Calculando indicadores">${'<span class="esq-barra" style="height:46px;margin:0"></span>'.repeat(4)}</div>`;
     c.innerHTML = html;
     if (previo != null) { const i = document.getElementById("ciBuscar"); if (i) { i.focus(); i.setSelectionRange(previo, previo); } }
   }

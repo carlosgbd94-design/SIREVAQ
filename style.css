@@ -18145,3 +18145,23 @@ html.dark #genericConfirmOverlay .gc-si:not(#_a) { background: #f1f5f9 !importan
 html.dark #genericConfirmOverlay.gc-peligro .gc-si:not(#_a) { background: linear-gradient(135deg, #fb7185, #e11d48) !important; color: #fff !important; }
 #genericConfirmOverlay:not(.gc-peligro) .gc-ico { background: rgba(2,132,199,.12); color: #0284c7; }
 html.dark #genericConfirmOverlay:not(.gc-peligro) .gc-ico { background: rgba(56,189,248,.16); color: #7dd3fc; }
+
+/* Carga «respiración» (esqueleto.js): la pantalla conserva su forma con el texto tapado y late suave. */
+:root { --esq-hueso: #e7eaef; }
+html.dark { --esq-hueso: #242428; }
+.esq { animation: esqRespira 1.4s ease-in-out infinite; pointer-events: none; user-select: none; }
+.esq .esq-t:not(#_):not(#__), .esq .esq-t:not(#_):not(#__) * { color: transparent !important; background: var(--esq-hueso) !important; border-color: transparent !important; border-radius: 99px; text-shadow: none !important; }
+.esq .esq-t { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.esq .esq-caja:not(#_):not(#__), .esq .esq-caja:not(#_):not(#__) * { color: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.esq .esq-caja:not(#_):not(#__) { background: var(--esq-hueso) !important; }
+.esq .esq-ico, .esq .esq-caja > * { opacity: 0; }
+.esq-barra { display: block; height: 11px; margin: 3px 0; border-radius: 99px; background: var(--esq-hueso); }
+.esq-fila td { padding: 12px 10px; }
+.esq-fichas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 14px 24px; }
+.esq-fichas .esq-barra { height: 46px; margin: 0; }
+.esq .usr-avatar.esq-barra { height: 36px; width: 36px; flex: none; }
+.esq .usr-textos { flex: 1; }
+.esq-entra { animation: esqEntra .25s ease-out; }
+@keyframes esqRespira { 50% { opacity: .45; } }
+@keyframes esqEntra { from { opacity: .35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .esq, .esq-entra { animation: none; } }
