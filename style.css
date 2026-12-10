@@ -14735,11 +14735,11 @@ html.dark .cp-note.is-ok   { background: #04140a; border-color: #166534; color: 
   display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important;
   width: 100% !important; min-height: 48px !important; padding: 0 20px !important; border-radius: 14px !important;
   font-family: inherit !important; font-size: 14px !important; font-weight: 700 !important;
-  background: transparent !important; color: var(--cp-accent) !important;
+  background: var(--cp-card) !important; color: var(--cp-accent) !important;
   border: 1.5px dashed var(--cp-accent) !important; box-shadow: none !important; cursor: pointer;
   transition: background-color .2s ease, transform .2s ease;
 }
-#formSR .cp-add-btn:disabled { opacity: .5; cursor: not-allowed; }
+#formSR .cp-add-btn:disabled { filter: grayscale(1); color: var(--md-sys-color-outline) !important; cursor: not-allowed; }
 @media (hover: hover) and (pointer: fine) {
   #formSR .cp-add-btn:not(:disabled):hover { background: var(--cp-tint) !important; transform: translateY(-1px); }
 }
@@ -14825,7 +14825,7 @@ html.dark #formBIO .bio-card { border-color: #27272a; }
   display: inline-flex !important; align-items: center !important; gap: 6px !important;
   min-height: 32px !important; padding: 0 12px !important; margin: 0 !important; border-radius: 999px !important;
   font-family: inherit !important; font-size: 12px !important; font-weight: 700 !important; line-height: 1.2 !important;
-  background: transparent !important; color: var(--cp-accent) !important;
+  background: var(--cp-card) !important; color: var(--cp-accent) !important;
   border: 1.5px solid var(--cp-accent) !important; box-shadow: none !important; cursor: pointer;
   transition: background-color .2s ease;
 }
@@ -14854,7 +14854,7 @@ html.dark #formINFLUENZA { --cp-accent: #c4b5fd; --cp-tint: #0a0a0a; --cp-line: 
   display: inline-flex !important; align-items: center !important; gap: 6px !important;
   min-height: 32px !important; padding: 0 12px !important; margin: 0 !important; border-radius: 999px !important;
   font-family: inherit !important; font-size: 12px !important; font-weight: 700 !important; line-height: 1.2 !important;
-  background: transparent !important; color: var(--cp-accent) !important;
+  background: var(--cp-card) !important; color: var(--cp-accent) !important;
   border: 1.5px solid var(--cp-accent) !important; box-shadow: none !important; cursor: pointer;
 }
 #formINFLUENZA .cp-help-btn .material-symbols-rounded { font-size: 18px; }
