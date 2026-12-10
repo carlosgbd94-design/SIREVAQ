@@ -158,7 +158,7 @@ function servidor(rpcLog, opc = {}) {
       rpcLog.push({ fn, a });
       const pagina = (filas) => json(200, filas.slice(a.p_offset || 0, (a.p_offset || 0) + (a.p_limit || 100000)));
       if (fn === 'get_rda_max_mes') return json(200, MESES_CORTE);
-      if (fn === 'get_rda_indicators') return json(200, []);
+      if (fn === 'get_rda_indicators') return json(200, opc.unidadRda ? [{ clues: 'QTSSA000001', nombre: 'Unidad 01', unidad: 'Unidad 01', municipio: 'QUERETARO', pob_menor_1: 100, pob_1_ano: 100, pob_4_anos: 100 }] : []);
       if (fn === 'rda_hay_poblacion') return json(200, !!opc.hayPoblacion);
       if (fn === 'get_concentrado_por_biologico') return pagina(filasUnidad(a.p_anio, a.p_mes_ini, a.p_mes_fin));
       if (fn === 'get_concentrado_mensual') return opc.sinMensual ? json(404, { message: 'function not found' }) : pagina(filasMensual(a.p_anio));
@@ -373,5 +373,20 @@ test.describe('Cambio de año', () => {
       sel.dispatchEvent(new Event('change'));
     });
     await expect.poll(() => rpcLog.filter((r) => r.fn === 'get_rda_indicators').map((r) => r.a.p_anio).sort()).toEqual(expect.arrayContaining([2026, 2027]));
+  });
+
+  test('la comparativa con 2025 pide las sumas ya hechas a la base, sin bajar los renglones del SIS', async ({ page }) => {
+    const { rpcLog } = await abrir(page, { unidadRda: true });
+    const renglones = [];
+    page.on('request', (r) => { if (/registros_sis?select=id/.test(r.url())) renglones.push(r.url()); });
+    await page.evaluate(() => window.loadAndRender());
+    await page.evaluate(() => {
+      const sel = document.getElementById('rdaFilterEsquema');
+      sel.value = 'comparativa_multianual';
+      sel.dispatchEvent(new Event('change'));
+    });
+    await expect.poll(() => rpcLog.filter((r) => r.fn === 'rda_extras_2025').map((r) => r.a.p_max_mes)).toContain(12);
+    await expect(page.locator('#chartComparativeMulti')).toBeAttached();
+    expect(renglones).toEqual([]);
   });
 });

@@ -5594,64 +5594,28 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
         let raw2025 = rdaAparteHospitales_(ind2025 || []);
         let raw2026 = rdaAparteHospitales_(ind2026 || []);
 
-        // Fallback de rescate directo con catálogo completo de claves SIS 2025 históricas
-        if (anioBase === 2025 && raw2025.length > 0) {   // claves históricas que solo aplican a 2025
+        // Cuatro sumas de 2025 con su catálogo histórico de claves (Td, SR y Neumo en adultos). Las suma la base
+        // (rda_extras_2025): bajar los renglones para sumarlos aquí tardaba más de 30 segundos.
+        if (anioBase === 2025 && raw2025.length > 0) {
             try {
-                const keysTdComplete = [
-                    'VAC39','VAC40','VAC43','VAC46','VAC47','VAC48','VAC51','VAC54','VAC55','VAC56','VAC59','VAC62',
-                    'VTD01','VTD02','VTD03','VTD05','VTD07','VTD09','VTD11','VTD13','VTD14','VTD16','VTD19','VTD20',
-                    'VTD21','VTD22','VTD23','VTD24','VTD25','VTD26','VTD27','VTD28','VTD29','VTD30','VTD31','VTD32',
-                    'VTD33','VTD34','VTD35','VTD36','VTT01','VTT02','VTT03','VTT04','VTT05','VTT06','VTT07','VTT08',
-                    'VTT09','VTT10','VTT11','VTT12'
-                ];
-                const keysNeumoAm   = ['VAC93', 'VAC94', 'VNC04']; // AM_NEUMO13 (Neumo 13 Conjugada - Adultos Mayores)
-                const keysNeumo23   = ['VNP01'];                     // NEUMO_23 (Neumo 23 Polisacárida - 2025)
-                const keysSrAdol = ['VAC83','VDV01','VDV02','VDV03','VDV04','VDV05','VDV06'];
-                const allKeysQuery = [...new Set([...keysTdComplete, ...keysNeumoAm, ...keysNeumo23, ...keysSrAdol])];
-
-                // registros_sis tiene miles de renglones por año (unidad x variable x mes): PostgREST corta en 1000,
-                // así que se pide por bloques con orden estable para no perder unidades.
-                let rawSis2025 = [];
-                for (let desde = 0; ; desde += 1000) {
-                    const { data: bloque, error: errBloque } = await window.supabase
-                        .from('registros_sis')
-                        .select('id, clues, variable_sis, valor')
-                        .eq('anio', 2025)
-                        .lte('mes', maxMes2025)
-                        .in('variable_sis', allKeysQuery)
-                        .order('id')
-                        .range(desde, desde + 999);
-                    if (errBloque) { console.warn('[RDA] registros_sis 2025:', errBloque); break; }
-                    rawSis2025 = rawSis2025.concat(bloque || []);
-                    if ((bloque || []).length < 1000) break;
-                }
-                
-                if (rawSis2025 && rawSis2025.length > 0) {
-                    const sisByClues = {};
-                    rawSis2025.forEach(r => {
-                        if (!sisByClues[r.clues]) sisByClues[r.clues] = { neumo13: 0, neumo23: 0, tdTotal: 0, sr: 0 };
-                        const v = (r.variable_sis || '').toUpperCase().trim();
-                        const val = Number(r.valor) || 0;
-                        if (keysNeumoAm.includes(v))   sisByClues[r.clues].neumo13 += val;
-                        if (keysNeumo23.includes(v))   sisByClues[r.clues].neumo23 += val;
-                        if (keysTdComplete.includes(v)) sisByClues[r.clues].tdTotal += val;
-                        if (keysSrAdol.includes(v))    sisByClues[r.clues].sr += val;
-                    });
-
-                    raw2025.forEach(u => {
-                        if (sisByClues[u.clues]) {
-                            if (sisByClues[u.clues].neumo13 > 0) u.am_neumo13 = sisByClues[u.clues].neumo13;
-                            if (sisByClues[u.clues].neumo23 > 0) u.neumo_23   = sisByClues[u.clues].neumo23;
-                            if (sisByClues[u.clues].tdTotal > 0) {
-                                if (!u.am_td   || u.am_td   < sisByClues[u.clues].tdTotal) u.am_td   = sisByClues[u.clues].tdTotal;
-                                if (!u.adol_td || u.adol_td < sisByClues[u.clues].tdTotal) u.adol_td = sisByClues[u.clues].tdTotal;
-                            }
-                            if (sisByClues[u.clues].sr > 0) u.adol_sr = sisByClues[u.clues].sr;
-                        }
-                    });
-                }
+                const { data: extras, error: errExtras } = await window.supabase.rpc('rda_extras_2025', { p_max_mes: maxMes2025 });
+                if (errExtras) throw errExtras;
+                const porClues = new Map((extras || []).map(x => [x.clues, x]));
+                raw2025.forEach(u => {
+                    const x = porClues.get(u.clues);
+                    if (!x) return;
+                    const neumo13 = Number(x.neumo13) || 0, neumo23 = Number(x.neumo23) || 0;
+                    const tdTotal = Number(x.td_total) || 0, sr = Number(x.sr) || 0;
+                    if (neumo13 > 0) u.am_neumo13 = neumo13;
+                    if (neumo23 > 0) u.neumo_23 = neumo23;
+                    if (tdTotal > 0) {
+                        if (!u.am_td || u.am_td < tdTotal) u.am_td = tdTotal;
+                        if (!u.adol_td || u.adol_td < tdTotal) u.adol_td = tdTotal;
+                    }
+                    if (sr > 0) u.adol_sr = sr;
+                });
             } catch (err2025Sis) {
-                console.warn('[RDA 2025 SIS Fallback Warning]', err2025Sis);
+                console.warn('[RDA] sumas 2025:', err2025Sis);
             }
         }
 
