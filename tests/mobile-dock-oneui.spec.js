@@ -277,6 +277,21 @@ test.describe('Sin movimiento y fechas (móvil)', () => {
     expect(resumen.td).toBe(4);
   });
 
+  test('Sin movimiento (SR) no replica un lote caducado', async ({ page }) => {
+    const e = estadoConExistencia(false);
+    e.db.lotes[0].caducidad = e.db.existencia_detalle[0].caducidad = '2026-10-05';
+    const { srv } = await abrirMovil(page, e, '2026-10-22T12:00:00');
+    await page.click('.dock-item[data-panel="SR"]');
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { const c = document.getElementById('chkSinMovimientoSR'); c.checked = true; c.dispatchEvent(new Event('change')); });
+    await page.evaluate(() => document.getElementById('hubSaveBtn').click());
+    // El aviso puede estar en la fila (detrás del de bienvenida): se comprueba que se emitió
+    await expect(page.locator('#toastContainer')).toContainText('el lote L1 caducó el 05-OCT-26. Desmarca «Sin movimiento»');
+    await page.waitForTimeout(800);
+    expect(idx(srv.reqs, 'existencia_detalle', 'POST')).toHaveLength(0);
+    expect(idx(srv.reqs, 'existencia_detalle', 'DELETE')).toHaveLength(0);
+  });
+
   test('a las 9 pm (hora local) la captura lleva la fecha de HOY, no la de mañana (UTC)', async ({ page }) => {
     const e = estadoConExistencia(false);
     const { srv } = await abrirMovil(page, e, '2026-10-22T21:00:00');

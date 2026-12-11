@@ -85,3 +85,31 @@ for (const ancho of [1100, 1366]) test('captura de existencias a ' + ancho + ' p
   expect(await page.evaluate(() => { const t = document.getElementById('srCaptureTable'); return t.scrollWidth - t.parentElement.clientWidth; })).toBeLessThanOrEqual(1);
   if (process.env.GUARDAR_CAPTURAS) await page.locator('#srCaptureTable').screenshot({ path: path.join(process.env.GUARDAR_CAPTURAS, 'caducidad_escritorio_' + ancho + '.png') });
 });
+
+test('«Sin movimiento» en computadora no replica un lote caducado, y sí uno vigente', async ({ page }) => {
+  await page.clock.setFixedTime(HOY);
+  await page.route(/\.supabase\.co\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  await page.goto('/index.html', { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof performSaveSR === 'function' && window.CaducidadLotes, null, { timeout: 20000 });
+  const guardar = (lotes) => page.evaluate(async (lotes) => {
+    window.CONFIG_BIOLOGICOS_CATALOG = [];
+    UNIT_BATCHES = lotes;
+    document.getElementById('srCaptureTbody').innerHTML = '';
+    for (const l of lotes) addSRRow({ biologico: 'COVID-19', lote: l.lote, fecha_recepcion: '2026-10-14', cantidad: 6 });
+    document.getElementById('nombreSR').value = 'ANA';
+    const avisos = [];
+    let guardados = 0;
+    window.showToast = (m) => avisos.push(m);
+    AppService.runCapture = async () => { guardados++; };
+    SIN_MOVIMIENTO_SR = true;
+    await performSaveSR();
+    return { avisos, guardados };
+  }, lotes);
+
+  const conCaducado = await guardar([lote('3062808', '2026-12-24'), lote('3062813', '2026-12-05')]);
+  expect(conCaducado.guardados).toBe(0);
+  expect(conCaducado.avisos).toEqual(['Fila 2: el lote 3062813 de COVID-19 caducó el 05-DIC-26. Desmarca «Sin movimiento», quítalo y guarda.']);
+
+  const vigente = await guardar([lote('3062808', '2026-12-24')]);
+  expect(vigente.guardados).toBe(1);
+});

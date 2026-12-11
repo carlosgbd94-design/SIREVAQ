@@ -16561,20 +16561,53 @@ async function performSaveSR() {
   const nombre = $("nombreSR")?.value.trim() || "";
   if (!nombre) return showToast("Ingresa el nombre del responsable", false, "warn");
 
-  // 🛡️ Modo Sin Movimiento: usar items del prefill directamente (ya validados)
+  const isBatchExpired = (cad) => {
+    if (!cad) return false;
+    let cadDate = null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(cad)) {
+      cadDate = new Date(cad + "T23:59:59");
+    } else {
+      const parts = String(cad).split('-');
+      if (parts.length === 2) {
+        const monthsMap = {
+          'ENE': 0, 'FEB': 1, 'MAR': 2, 'ABR': 3, 'MAY': 4, 'JUN': 5,
+          'JUL': 6, 'AGO': 7, 'SEP': 8, 'OCT': 9, 'NOV': 10, 'DIC': 11
+        };
+        const mStr = parts[0].toUpperCase();
+        const yShort = parseInt(parts[1]);
+        const mIdx = monthsMap[mStr];
+        if (!isNaN(yShort) && mIdx !== undefined) {
+          cadDate = new Date(2000 + yShort, mIdx + 1, 0, 23, 59, 59);
+        }
+      }
+    }
+    if (!cadDate || isNaN(cadDate.getTime())) return false;
+    return cadDate < new Date();
+  };
+
+  // 🛡️ Modo Sin Movimiento: usar items del prefill directamente. Un lote caducado no se replica.
   if (SIN_MOVIMIENTO_SR) {
     if (HAS_TODAY_SR && !EDIT_SR) return showToast("Ya existe una captura de hoy", false, "warn");
     const sinMovItems = [];
-    document.querySelectorAll("#srCaptureTbody tr").forEach(tr => {
+    const caducados = [];
+    document.querySelectorAll("#srCaptureTbody tr").forEach((tr, index) => {
       const row = tr._cache || {};
       const bio = (row.bioSelect || tr.querySelector(".sr-bio-select"))?.value;
       const lote = (row.loteSelect || tr.querySelector(".sr-lote-select"))?.value;
       const cant = (row.cantidadInput || tr.querySelector(".sr-cantidad-input"))?.value;
       const recep = (row.recepcionInput || tr.querySelector(".sr-recepcion-input"))?.value;
       if (bio && lote && cant && recep) {
+        const cad = (row.loteSelect || tr.querySelector(".sr-lote-select"))?.selectedOptions?.[0]?.dataset?.cad;
+        const caducado = isBatchExpired(cad);
+        tr.style.background = caducado ? "rgba(239, 68, 68, 0.15)" : "";
+        if (caducado) caducados.push(`Fila ${index + 1}: el lote ${lote} de ${bio} caducó el ${window.CaducidadLotes ? window.CaducidadLotes.fecha(cad) : formatToMmmAa(cad)}. Desmarca «Sin movimiento», quítalo y guarda.`);
         sinMovItems.push({ biologico: bio, lote, cantidad: Number(cant), fecha_recepcion: recep, fecha_apertura: tr.dataset.fechaApertura || null });
       }
     });
+    if (caducados.length) {
+      caducados.forEach(err => showToast(err, false, "warn", { force: true }));
+      return;
+    }
     if (!sinMovItems.length) return showToast("No hay datos previos para replicar", false, "warn");
 
     await AppService.runCapture({
@@ -16600,30 +16633,6 @@ async function performSaveSR() {
     });
     return;
   }
-
-  const isBatchExpired = (cad) => {
-    if (!cad) return false;
-    let cadDate = null;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(cad)) {
-      cadDate = new Date(cad + "T23:59:59");
-    } else {
-      const parts = String(cad).split('-');
-      if (parts.length === 2) {
-        const monthsMap = {
-          'ENE': 0, 'FEB': 1, 'MAR': 2, 'ABR': 3, 'MAY': 4, 'JUN': 5,
-          'JUL': 6, 'AGO': 7, 'SEP': 8, 'OCT': 9, 'NOV': 10, 'DIC': 11
-        };
-        const mStr = parts[0].toUpperCase();
-        const yShort = parseInt(parts[1]);
-        const mIdx = monthsMap[mStr];
-        if (!isNaN(yShort) && mIdx !== undefined) {
-          cadDate = new Date(2000 + yShort, mIdx + 1, 0, 23, 59, 59);
-        }
-      }
-    }
-    if (!cadDate || isNaN(cadDate.getTime())) return false;
-    return cadDate < new Date();
-  };
 
   const items = [];
   let hasInvalid = false;

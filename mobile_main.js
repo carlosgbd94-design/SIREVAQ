@@ -3202,18 +3202,24 @@
                     }
 
                     let cad = "";
+                    let errorCaducado = "";
                     const selectedOpt = loteSelect?.selectedOptions?.[0];
                     if (lote && loteSelect) {
                         cad = selectedOpt?.dataset?.cad || "";
                         if (cad) {
                             let cadDate = new Date(cad + "T23:59:59");
                             if (cadDate < new Date()) {
-                                rowErrors.push(`el lote ${lote} caducó el ${window.CaducidadLotes ? window.CaducidadLotes.fecha(cad) : formatToMmmAa(cad)}`);
+                                errorCaducado = `el lote ${lote} caducó el ${window.CaducidadLotes ? window.CaducidadLotes.fecha(cad) : formatToMmmAa(cad)}`;
+                                rowErrors.push(errorCaducado);
                             }
                         }
                     }
 
-                    if (sinMovimiento) rowErrors.length = 0;
+                    // Sin movimiento replica sin revisar cada campo, salvo la caducidad: un lote caducado no se vuelve a guardar
+                    if (sinMovimiento) {
+                        rowErrors.length = 0;
+                        if (errorCaducado) rowErrors.push(`${errorCaducado}. Desmarca «Sin movimiento», quítalo y guarda`);
+                    }
 
                     if (rowErrors.length > 0) {
                         hasInvalid = true;
