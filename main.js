@@ -14066,8 +14066,71 @@ function renderBioModoSelector(modos, modoActual) {
   if (teniaFoco) { const r = lista.querySelector('input[name="bioModo"]:checked'); if (r) r.focus(); }
 }
 
+/** «Tu último pedido»: consulta lo más reciente que registró la unidad en biologicos_pedido (aunque la ventana de captura esté cerrada). */
+async function consultarUltimoPedidoBio() {
+  if (!window.supabase || !USER || USER.rol !== "UNIDAD") return null;
+  const clues = String(USER.clues || "").trim();
+  if (!clues) return null;
+  try {
+    const { data, error } = await window.supabase.from("biologicos_pedido")
+      .select("biologico, existencia_actual_frascos, pedido_frascos, fecha_pedido_programada, fecha_captura, tipo_pedido, sin_pedido, capturado_por, editado, editado_por, timestamp")
+      .eq("clues", clues)
+      .order("fecha_pedido_programada", { ascending: false, nullsFirst: false })
+      .order("timestamp", { ascending: false })
+      .limit(150);
+    if (error) throw error;
+    return data || [];
+  } catch (err) {
+    console.warn("[Último pedido] no se pudo consultar:", err);
+    return null;
+  }
+}
+
+function pintarUltimoPedidoBio(filas) {
+  const box = $("bioUltimoPedido");
+  if (!box || filas == null) return;
+  if (!filas.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  const clave = (f) => f.fecha_pedido_programada || f.fecha_captura || "";
+  const k0 = clave(filas[0]);
+  const vistos = new Set();
+  const mias = filas.filter(f => clave(f) === k0).filter(f => { const b = String(f.biologico || ""); if (vistos.has(b)) return false; vistos.add(b); return true; });
+  const orden = new Map((BIO_STATE.rows || []).map((r, i) => [r.biologico, i]));
+  mias.sort((a, b) => (orden.has(a.biologico) ? orden.get(a.biologico) : 999) - (orden.has(b.biologico) ? orden.get(b.biologico) : 999) || String(a.biologico).localeCompare(String(b.biologico), "es"));
+  const f0 = mias[0];
+  const num = (v) => Number(v || 0).toLocaleString("es-MX", { maximumFractionDigits: 1 });
+  const pedidos = mias.filter(f => Number(f.pedido_frascos || 0) > 0);
+  const totalFrascos = pedidos.reduce((t, f) => t + Number(f.pedido_frascos || 0), 0);
+  const soloExist = !pedidos.length;
+  const extra = String(f0.tipo_pedido || "").toUpperCase() === "EXTRAORDINARIO";
+  const porMuni = String(f0.tipo_pedido || "").toUpperCase() === "MUNICIPAL";
+  const fechaTxt = k0 ? formatDateMx(new Date(k0 + "T12:00:00")) : "—";
+  const quien = f0.capturado_por ? escapeHtml(String(f0.capturado_por)) : "";
+  const chips = [
+    `<span class="ulp-chip">${extra ? "Extraordinario" : (porMuni ? "Capturado por tu municipio" : "Ordinario")}</span>`,
+    soloExist ? '<span class="ulp-chip ulp-chip--ok">Solo existencias</span>' : `<span class="ulp-chip ulp-chip--pide">${num(totalFrascos)} ${totalFrascos === 1 ? "frasco pedido" : "frascos pedidos"} · ${pedidos.length} ${pedidos.length === 1 ? "biológico" : "biológicos"}</span>`,
+    String(f0.editado || "").toUpperCase() === "SI" ? `<span class="ulp-chip">Ajustado por ${escapeHtml(String(f0.editado_por || "revisión").toLowerCase())}</span>` : ""
+  ].join("");
+  const lista = (soloExist ? mias : pedidos).map(f => `
+      <li class="ulp-fila">
+        <span class="ulp-nom">${escapeHtml(f.biologico || "")}</span>
+        <span class="ulp-num"><small>Existencia</small><b>${num(f.existencia_actual_frascos)}</b></span>
+        <span class="ulp-num ulp-num--ped"><small>Pediste</small><b>${num(f.pedido_frascos)}</b></span>
+      </li>`).join("");
+  const otros = soloExist ? 0 : mias.length - pedidos.length;
+  box.innerHTML = `
+    <div class="ulp-cab">
+      <div><span class="ulp-eyebrow">Tu último pedido</span><h3 class="ulp-tit" id="ulpTit">${escapeHtml(fechaTxt)}</h3></div>
+      <div class="ulp-chips">${chips}</div>
+    </div>
+    ${quien ? `<p class="ulp-nota">Capturado por <b>${quien}</b>. Cantidades en frascos.</p>` : '<p class="ulp-nota">Cantidades en frascos.</p>'}
+    <ul class="ulp-lista" aria-label="Biológicos de tu último pedido">${lista}</ul>
+    ${otros > 0 ? `<p class="ulp-nota">Los otros ${otros} ${otros === 1 ? "biológico" : "biológicos"} del pedido no tuvieron pedido (solo se registró su existencia).</p>` : ""}`;
+  box.classList.remove("hidden");
+}
+
 async function loadBioForm() {
   if (!TOKEN || !USER || USER.rol !== "UNIDAD") return;
+  const ultimoPedidoPendiente = consultarUltimoPedidoBio();   // en paralelo; se pinta al terminar el formulario
 
   if ($("bioTbody")) {
     $("bioTbody").innerHTML = getBioSkeletonHtml(6);
@@ -14301,6 +14364,7 @@ async function loadBioForm() {
   renderBioRows(BIO_STATE.rows || []);
   applyCaptureLockState();
   updateCaptureStateBanner();
+  pintarUltimoPedidoBio(await ultimoPedidoPendiente);
 }
 
 function setEditModeSR(on) {

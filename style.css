@@ -18179,3 +18179,60 @@ html.dark { --esq-hueso: #242428; }
 @keyframes esqRespira { 50% { opacity: .45; } }
 @keyframes esqEntra { from { opacity: .35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .esq, .esq-entra { animation: none; } }
+
+/* Botón «Actualizar» de las notificaciones: el icono gira mientras llega la lista (sin pantalla de carga) */
+.notifIconPureBtn.isBusy .material-symbols-rounded { animation: notifBusyGira .8s linear infinite; }
+@keyframes notifBusyGira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .notifIconPureBtn.isBusy .material-symbols-rounded { animation: none; opacity: .5; } }
+
+/* Tableros de Influenza / Temporada invernal: lectura en palabras y tablas más legibles */
+.iinf-lectura { border-color: #ddd6fe; background: linear-gradient(135deg, #faf5ff, #ffffff 65%); }
+.iinf-lec-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.iinf-lec-lista li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.55; font-weight: 500; color: #334155; }
+.iinf-lec-lista li b { color: #0f172a; font-weight: 800; }
+.iinf-lec-lista li > .material-symbols-rounded { flex: none; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; font-size: 19px; background: #ede9fe; color: #6d28d9; margin-top: 1px; }
+.iinf-lec-lista li[data-tono="good"] > .material-symbols-rounded { background: #d1fae5; color: #047857; }
+.iinf-lec-lista li[data-tono="warn"] > .material-symbols-rounded { background: #fef3c7; color: #b45309; }
+.iinf-lec-lista li[data-tono="bad"] > .material-symbols-rounded { background: #fee2e2; color: #b91c1c; }
+.iinf-tabla { font-size: 14px; }
+.iinf-tabla thead th { font-size: 12.5px; color: #334155; }
+.iinf-tabla tbody th small, .iinf-sub, .iinf-kpi em { font-size: 13px; }
+.iinf-tabla tbody tr:nth-child(even) { background: #f8fafc; }
+.iinf-tabla tbody tr:hover { background: #f1f5f9; }
+.iinf-tabla--rank thead th:first-child { width: 26%; }
+html.dark .iinf-lectura { background: #131315; border-color: rgba(167,139,250,.28); }
+html.dark .iinf-lec-lista li { color: #cbd5e1; }
+html.dark .iinf-lec-lista li b { color: #f1f5f9; }
+html.dark .iinf-lec-lista li > .material-symbols-rounded { background: rgba(139,92,246,.2); color: #c4b5fd; }
+html.dark .iinf-lec-lista li[data-tono="good"] > .material-symbols-rounded { background: rgba(16,185,129,.2); color: #6ee7b7; }
+html.dark .iinf-lec-lista li[data-tono="warn"] > .material-symbols-rounded { background: rgba(245,158,11,.2); color: #fcd34d; }
+html.dark .iinf-lec-lista li[data-tono="bad"] > .material-symbols-rounded { background: rgba(239,68,68,.2); color: #fca5a5; }
+html.dark .iinf-tabla thead th { color: #cbd5e1; }
+html.dark .iinf-tabla tbody tr:nth-child(even) { background: rgba(255,255,255,.03); }
+html.dark .iinf-tabla tbody tr:hover { background: rgba(255,255,255,.06); }
+
+/* Pedido de biológico: «Tu último pedido» */
+.ulp { display: flex; flex-direction: column; gap: 12px; }
+.ulp.hidden { display: none; }
+.ulp-cab { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.ulp-eyebrow { display: block; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+.ulp-tit { margin: 2px 0 0; font-size: 20px; font-weight: 900; color: #0f172a; }
+.ulp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ulp-chip { display: inline-flex; align-items: center; justify-content: center; line-height: 1; padding: 8px 14px; border-radius: 999px; background: #f1f5f9; color: #334155; font-size: 13px; font-weight: 700; }
+.ulp-chip--pide { background: #ede9fe; color: #5b21b6; }
+.ulp-chip--ok { background: #d1fae5; color: #047857; }
+.ulp-nota { margin: 0; font-size: 13px; font-weight: 600; color: #64748b; line-height: 1.5; }
+.ulp-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.ulp-fila { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 999px; background: #f8fafc; border: 1px solid #e2e8f0; min-width: 0; }
+.ulp-nom { flex: 1; min-width: 0; font-size: 14px; font-weight: 800; color: #0f172a; overflow-wrap: anywhere; }
+.ulp-num { display: flex; flex-direction: column; align-items: center; line-height: 1.15; min-width: 58px; }
+.ulp-num small { font-size: 11px; font-weight: 700; color: #64748b; }
+.ulp-num b { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; color: #334155; }
+.ulp-num--ped b { color: #5b21b6; }
+html.dark .ulp-tit, html.dark .ulp-nom { color: #f1f5f9; }
+html.dark .ulp-chip { background: rgba(255,255,255,.08); color: #cbd5e1; }
+html.dark .ulp-chip--pide { background: rgba(139,92,246,.22); color: #c4b5fd; }
+html.dark .ulp-chip--ok { background: rgba(16,185,129,.2); color: #6ee7b7; }
+html.dark .ulp-fila { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.09); }
+html.dark .ulp-num b { color: #e2e8f0; }
+html.dark .ulp-num--ped b { color: #c4b5fd; }

@@ -9948,6 +9948,16 @@ function infIndEtiqueta(tono, pct) {
 }
 
 let _infIndRenderToken = 0;
+/** Tarjeta «Cómo va, en palabras»: frases cortas con lo que importa del tablero (cada una puede llevar un tono). */
+function infIndLecturaHtml(frases) {
+  const lista = (frases || []).filter(Boolean);
+  if (!lista.length) return "";
+  return `<section class="iinf-card iinf-lectura" aria-labelledby="iinfLecTit">
+      <header><h3 id="iinfLecTit">Cómo va, en palabras</h3><span class="iinf-sub">Lo más importante, sin tener que leer las tablas</span></header>
+      <ul class="iinf-lec-lista">${lista.map(f => `<li data-tono="${f.tono || "none"}"><span class="material-symbols-rounded" aria-hidden="true">${f.icono || "chevron_right"}</span><span>${f.html}</span></li>`).join("")}</ul>
+    </section>`;
+}
+
 async function renderInfluenzaIndicatorsDashboard(muniFilter, uniFilter, destino, alContexto) {
   const miToken = ++_infIndRenderToken;
   window._infIndicadoresDatos = null;   // hasta que termine este cálculo, el Excel/PDF no usan cifras de otro ámbito
@@ -10177,8 +10187,8 @@ async function renderInfluenzaIndicatorsDashboard(muniFilter, uniFilter, destino
   const mapa = {};
   evaluables.forEach(f => {
     const k = porUnidad ? f.clues : f.destino;
-    const o = mapa[k] || (mapa[k] = { clave: k, nombre: porUnidad ? f.unidad : f.destino, n: 0, meta: 0, apl: 0, ultima: "", sinRep: 0, metasR: {}, aplR: {} });
-    o.n++; o.meta += f.meta; o.apl += f.apl;
+    const o = mapa[k] || (mapa[k] = { clave: k, nombre: porUnidad ? f.unidad : f.destino, n: 0, meta: 0, apl: 0, ultima: "", sinRep: 0, metasR: {}, aplR: {}, frascos: 0 });
+    o.n++; o.meta += f.meta; o.apl += f.apl; o.frascos += f.frascos || 0;
     INFLUENZA_RUBROS.forEach(rb => {
       o.metasR[rb.id] = (o.metasR[rb.id] || 0) + Number(f.metasR[rb.id] || 0);
       o.aplR[rb.id] = (o.aplR[rb.id] || 0) + Number(f.aplR[rb.id] || 0);
@@ -10193,13 +10203,14 @@ async function renderInfluenzaIndicatorsDashboard(muniFilter, uniFilter, destino
     <section class="iinf-card" aria-labelledby="iinfRankTit">
       <header><h3 id="iinfRankTit">Avance por ${porUnidad ? "unidad" : "municipio"}</h3><span class="iinf-sub">Primero quienes van más atrasados contra lo esperado</span></header>
       <div class="iinf-scroll">
-        <table class="iinf-tabla" aria-label="Avance de la meta de influenza por ${porUnidad ? "unidad" : "municipio"}, ordenado del más atrasado al más adelantado">
-          <thead><tr><th scope="col">${porUnidad ? "Unidad" : "Municipio / hospital"}</th><th scope="col" class="c">Meta</th><th scope="col" class="c">Aplicadas</th><th scope="col">Avance</th><th scope="col" class="c">Contra lo esperado</th><th scope="col" class="c">Último reporte</th></tr></thead>
+        <table class="iinf-tabla iinf-tabla--rank" aria-label="Avance de la meta de influenza por ${porUnidad ? "unidad" : "municipio"}, ordenado del más atrasado al más adelantado">
+          <thead><tr><th scope="col">${porUnidad ? "Unidad" : "Municipio / hospital"}</th><th scope="col" class="c">Meta</th><th scope="col" class="c">Aplicadas</th><th scope="col" class="c">Faltan</th><th scope="col" class="c" title="Dosis por semana que necesita para llegar a su meta">Por semana</th><th scope="col">Avance</th><th scope="col" class="c">Contra lo esperado</th><th scope="col" class="c">Último reporte</th></tr></thead>
           <tbody>${lista.map(o => {
             const tt = infIndTono(o.d);
             return `<tr>
               <th scope="row">${e(o.nombre)}${!porUnidad ? `<small>${fmt(o.n)} ${o.n === 1 ? "unidad" : "unidades"}${o.sinRep ? ` · ${fmt(o.sinRep)} sin reporte` : ""}</small>` : ""}</th>
               <td class="c">${fmt(o.meta)}</td><td class="c"><b>${fmt(o.apl)}</b></td>
+              <td class="c">${o.meta > o.apl ? fmt(o.meta - o.apl) : "—"}</td><td class="c">${(o.meta > o.apl && restantes > 0) ? fmt((o.meta - o.apl) / restantes) : "—"}</td>
               <td class="iinf-avance"><div class="iinf-avance-in">${barra(o.p, tt, "Avance de " + o.nombre)}<span>${f1(o.p)}%</span></div></td>
               <td class="c">${chip(tt, `${o.d >= 0 ? "+" : "−"}${f1(Math.abs(o.d))} pts`)}</td>
               <td class="c">${o.ultima ? rangoDe(o.ultima) : "Sin reporte"}</td></tr>`;
@@ -10329,9 +10340,31 @@ async function renderInfluenzaIndicatorsDashboard(muniFilter, uniFilter, destino
     revisar: { rebasan: rebasan.map(f => f.unidad), sinMeta: sinMeta.map(f => f.unidad), nunca: (vencidas.length >= 2 ? nuncaReportaron : []).map(f => f.unidad) }
   };
 
+  const nombreAmb = porUnidad ? "unidad" : "municipio";
+  const frases = [];
+  if (!uniFilter && lista.length > 1) {
+    const atras = lista[0], adel = lista[lista.length - 1];
+    if (atras.d < -5) frases.push({ icono: "trending_down", tono: infIndTono(atras.d), html: `<b>${e(atras.nombre)}</b> es ${porUnidad ? "la unidad" : "el municipio"} más atrasad${porUnidad ? "a" : "o"}: lleva <b>${f1(atras.p)}%</b>, ${f1(-atras.d)} puntos abajo de lo esperado, y le faltan <b>${fmt(Math.max(0, atras.meta - atras.apl))}</b> dosis.` });
+    if (adel.d >= -5 && adel.nombre !== atras.nombre) frases.push({ icono: "trending_up", tono: "good", html: `<b>${e(adel.nombre)}</b> va al frente: <b>${f1(adel.p)}%</b> de su meta.` });
+    const enRitmo = lista.filter(o => o.d >= -5).length;
+    frases.push({ icono: "fact_check", tono: enRitmo === lista.length ? "good" : "none", html: `<b>${fmt(enRitmo)} de ${fmt(lista.length)}</b> ${lista.length === 1 ? nombreAmb + " va" : (porUnidad ? "unidades van" : "municipios van")} en ritmo (a menos de 5 puntos de lo esperado).` });
+  }
+  if (necesario != null) {
+    frases.push({ icono: "speed", tono: tonoRitmo, html: `Para cumplir la meta hacen falta <b>${fmt(necesario)}</b> dosis por semana durante las ${fmt(restantes)} ${restantes === 1 ? "semana" : "semanas"} que quedan; el ritmo reciente es de <b>${fmt(ritmo4)}</b> (${necesario > 0 ? fmt(ritmo4 * 100 / necesario) : 0}% de lo necesario).` });
+  } else if (faltan <= 0) {
+    frases.push({ icono: "emoji_events", tono: "good", html: "La meta de la campaña ya se cumplió." });
+  }
+  if (ultimaSemana && !uniFilter) {
+    frases.push({ icono: sinReporte.length ? "pending_actions" : "task_alt", tono: sinReporte.length ? tonoCob : "good", html: sinReporte.length ? `<b>${fmt(sinReporte.length)}</b> de ${fmt(evaluables.length)} unidades con meta no han reportado la semana del ${rangoDe(ultimaSemana)}.` : `Todas las unidades con meta reportaron la semana del ${rangoDe(ultimaSemana)}.` });
+  }
+  if (frascosRec) frases.push({ icono: "inventory_2", tono: excedenReparto.length ? "bad" : "none", html: `Se han repartido <b>${fmt(frascosRec)}</b> frascos (${fmt(dosisRec)} dosis) y se ha aplicado el <b>${f1(dosisRec ? aplConReparto * 100 / dosisRec : 0)}%</b> de lo repartido${excedenReparto.length ? `; ${fmt(excedenReparto.length)} ${excedenReparto.length === 1 ? "unidad aplicó" : "unidades aplicaron"} más de lo que recibió` : ""}.` });
+  if (blancoM > 0 && riesgoM > 0) frases.push({ icono: "groups", html: `Población blanco: <b>${f1(blancoA * 100 / blancoM)}%</b> de su meta. Población de riesgo: <b>${f1(riesgoA * 100 / riesgoM)}%</b>.` });
+  const lectura = infIndLecturaHtml(frases);
+
   container.innerHTML = `
     <div class="iinf">
       ${hero}
+      ${lectura}
       ${kpis}
       <div class="iinf-dos">${cobertura}<section class="iinf-card" aria-labelledby="iinfPobTit"><header><h3 id="iinfPobTit">Población blanco y de riesgo</h3></header><div class="iinf-pobs">${poblacion}</div></section></div>
       ${revisar}
@@ -10736,8 +10769,16 @@ function tinvAmbas(D) {
   if (cov.nunca.length && cal.vencidas.length >= 2) alertas.push(`<li><b>${fmt(cov.nunca.length)} ${cov.nunca.length === 1 ? "unidad con meta de COVID-19 no ha reportado" : "unidades con meta de COVID-19 no han reportado"} nunca:</b> ${cov.nunca.slice(0, 6).map(u => e(u.unidad)).join(", ")}${cov.nunca.length > 6 ? "…" : "."}</li>`);
   const revisar = alertas.length ? `<section class="iinf-card iinf-card--alerta" aria-labelledby="tinvRevTit"><header><h3 id="tinvRevTit">Por revisar</h3></header><ul class="iinf-alertas">${alertas.join("")}</ul></section>` : "";
 
+  const fa = [];
+  fa.push({ icono: "vaccines", html: `Influenza lleva <b>${iMeta ? f1(iPct) + "%" : "sin meta"}</b>${iMeta ? ` (${fmt(iApl)} de ${fmt(iMeta)} dosis)` : ""} y COVID-19 <b>${cMeta ? f1(cPct) + "%" : "sin meta"}</b>${cMeta ? ` (${fmtC(cApl)} de ${fmtC(cMeta)} dosis equivalentes)` : ""}; lo esperado a hoy es <b>${f1(esp)}%</b>.`, tono: (iMeta && cMeta) ? infIndTono(Math.min(iPct, cPct) - esp) : "none" });
+  if (necTot) fa.push({ icono: "speed", tono: tonoRitmo, html: `Entre las dos vacunas hacen falta <b>${fmt(necTot)}</b> dosis por semana (Influenza ${fmt(necI || 0)} · COVID-19 ${fmt(necC || 0)}); el ritmo reciente es de <b>${fmt(ritmo)}</b>.` });
+  if (cal.ultimaSemana && !D.uniFilter && totRep) fa.push({ icono: faltantes.length ? "pending_actions" : "task_alt", tono: faltantes.length ? tonoRep : "good", html: faltantes.length ? `<b>${fmt(faltantes.length)}</b> de ${fmt(totRep)} unidades deben algún reporte de la semana del ${semTxt} (${fmt(fInf.length)} solo Influenza, ${fmt(fCov.length)} solo COVID-19, ${fmt(fAmb.length)} ambas).` : `Todas las unidades con meta reportaron sus vacunas la semana del ${semTxt}.` });
+  if (cov.hayMeta && cov.marcas.some(m => m.rep > 0)) fa.push({ icono: "inventory_2", html: `COVID-19: ${cov.marcas.filter(m => m.rep > 0).map(m => `<b>${m.label}</b> ${fmt(m.frascos)} frascos repartidos, existencia estimada ${fmtC(m.existencia)} dosis`).join(" · ")}.` });
+  const lectura = infIndLecturaHtml(fa);
+
   return `
     ${hero}
+    ${lectura}
     ${kpis}
     <div class="iinf-dos">${cobertura}${marcas}</div>
     ${revisar}
@@ -10816,11 +10857,12 @@ function tinvCovid(D) {
   const ranking = !D.uniFilter && cov.entidades.length ? `
     <section class="iinf-card" aria-labelledby="tinvCRankTit">
       <header><h3 id="tinvCRankTit">Avance por ${porUnidad ? "unidad" : "municipio"}</h3><span class="iinf-sub">Primero quienes van más atrasados contra lo esperado</span></header>
-      <div class="iinf-scroll"><table class="iinf-tabla" aria-label="Avance de COVID-19 por ${porUnidad ? "unidad" : "municipio"}, del más atrasado al más adelantado">
-        <thead><tr><th scope="col">${porUnidad ? "Unidad" : "Municipio / hospital"}</th><th scope="col" class="c">Meta</th><th scope="col" class="c">Aplicadas</th><th scope="col">Avance</th><th scope="col" class="c">Contra lo esperado</th><th scope="col" class="c">Último reporte</th></tr></thead>
+      <div class="iinf-scroll"><table class="iinf-tabla iinf-tabla--rank" aria-label="Avance de COVID-19 por ${porUnidad ? "unidad" : "municipio"}, del más atrasado al más adelantado">
+        <thead><tr><th scope="col">${porUnidad ? "Unidad" : "Municipio / hospital"}</th><th scope="col" class="c">Meta</th><th scope="col" class="c">Aplicadas</th><th scope="col" class="c">Faltan</th><th scope="col" class="c" title="Dosis equivalentes por semana que necesita para llegar a su meta">Por semana</th><th scope="col">Avance</th><th scope="col" class="c">Contra lo esperado</th><th scope="col" class="c">Último reporte</th></tr></thead>
         <tbody>${cov.entidades.map(o => { const tt = infIndTono(o.d); return `<tr>
           <th scope="row">${e(o.nombre)}${!porUnidad ? `<small>${fmt(o.n)} ${o.n === 1 ? "unidad" : "unidades"}${o.sinRep ? ` · ${fmt(o.sinRep)} sin reporte` : ""}</small>` : ""}</th>
           <td class="c">${fmtC(o.meta)}</td><td class="c"><b>${fmtC(o.apl)}</b></td>
+          <td class="c">${o.meta > o.apl ? fmtC(o.meta - o.apl) : "—"}</td><td class="c">${(o.meta > o.apl && cal.restantes > 0) ? fmt((o.meta - o.apl) / cal.restantes) : "—"}</td>
           <td class="iinf-avance"><div class="iinf-avance-in">${barra(o.p, tt, "Avance de " + o.nombre)}<span>${f1(o.p)}%</span></div></td>
           <td class="c">${chip(tt, pts(o.d))}</td><td class="c">${o.ultima ? rangoDe(o.ultima) : "Sin reporte"}</td></tr>`; }).join("")}</tbody>
       </table></div>
@@ -10863,8 +10905,23 @@ function tinvCovid(D) {
   if (cov.nunca.length && cal.vencidas.length >= 2) alertas.push(`<li><b>${fmt(cov.nunca.length)} ${cov.nunca.length === 1 ? "unidad con meta no ha reportado" : "unidades con meta no han reportado"} nunca:</b> ${cov.nunca.slice(0, 6).map(u => e(u.unidad)).join(", ")}${cov.nunca.length > 6 ? "…" : "."}</li>`);
   const revisar = alertas.length ? `<section class="iinf-card iinf-card--alerta" aria-labelledby="tinvCRevTit"><header><h3 id="tinvCRevTit">Por revisar</h3></header><ul class="iinf-alertas">${alertas.join("")}</ul></section>` : "";
 
+  const fr = [];
+  if (!D.uniFilter && cov.entidades.length > 1) {
+    const atras = cov.entidades[0], adel = cov.entidades[cov.entidades.length - 1];
+    if (atras.d < -5) fr.push({ icono: "trending_down", tono: infIndTono(atras.d), html: `<b>${e(atras.nombre)}</b> es ${porUnidad ? "la unidad" : "el municipio"} más atrasad${porUnidad ? "a" : "o"}: lleva <b>${f1(atras.p)}%</b>, ${f1(-atras.d)} puntos abajo de lo esperado, y le faltan <b>${fmtC(Math.max(0, atras.meta - atras.apl))}</b> dosis equivalentes.` });
+    if (adel.d >= -5 && adel.nombre !== atras.nombre) fr.push({ icono: "trending_up", tono: "good", html: `<b>${e(adel.nombre)}</b> va al frente: <b>${f1(adel.p)}%</b> de su meta.` });
+  }
+  if (necesario != null) fr.push({ icono: "speed", tono: tonoRitmo, html: `Para cumplir la meta hacen falta <b>${fmt(necesario)}</b> dosis equivalentes por semana durante las ${fmt(cal.restantes)} ${cal.restantes === 1 ? "semana" : "semanas"} que quedan; el ritmo reciente es de <b>${fmt(ritmo)}</b> (${fmt(ritmo * 100 / necesario)}% de lo necesario).` });
+  else if (faltan <= 0) fr.push({ icono: "emoji_events", tono: "good", html: "La meta de COVID-19 ya se cumplió." });
+  if (cal.ultimaSemana && !D.uniFilter) fr.push({ icono: sinRep.length ? "pending_actions" : "task_alt", tono: sinRep.length ? tonoCob : "good", html: sinRep.length ? `<b>${fmt(sinRep.length)}</b> de ${fmt(evaluables.length)} unidades con meta no han reportado la semana del ${semTxt}.` : `Todas las unidades con meta reportaron la semana del ${semTxt}.` });
+  const totM = cov.marcas.reduce((t, m) => t + m.apl, 0);
+  if (totM > 0) fr.push({ icono: "donut_small", html: `Por marca: ${cov.marcas.map(m => `<b>${m.label}</b> ${fmtC(m.apl)} (${f1(m.apl * 100 / totM)}%)`).join(" · ")}.` });
+  cov.marcas.forEach(m => { if (m.rep > 0) fr.push({ icono: "inventory_2", tono: m.exceden.length ? "bad" : "none", html: `${m.label}: <b>${fmt(m.frascos)}</b> frascos repartidos (${fmt(m.rep)} dosis), existencia estimada <b>${fmtC(m.existencia)}</b> dosis${m.exceden.length ? `; ${fmt(m.exceden.length)} ${m.exceden.length === 1 ? "unidad aplicó" : "unidades aplicaron"} más de lo repartido` : ""}.` }); });
+  const lectura = infIndLecturaHtml(fr);
+
   return `
     ${hero}
+    ${lectura}
     ${kpis}
     <div class="iinf-dos">${cobertura}${marcas}</div>
     ${revisar}

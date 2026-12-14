@@ -150,8 +150,12 @@ test.describe('Indicadores de influenza con una jurisdicción completa', () => {
       await expect(fila).toContainText(v.meta.toLocaleString('es-MX'));
       await expect(fila).toContainText(v.apl.toLocaleString('es-MX'));
     }
+    // Lectura en palabras y columnas de lo que falta por municipio
+    await expect(raiz.locator('.iinf-lectura')).toContainText('van en ritmo');
+    await expect(raiz.locator('.iinf-lectura')).toContainText('dosis por semana');
+    await expect(raiz.locator('#iinfRankTit').locator('xpath=ancestor::section').locator('thead')).toContainText('Faltan');
     // Más atrasados primero: la diferencia contra lo esperado va en orden ascendente
-    const difs = await filas.evaluateAll((trs) => trs.map((tr) => Number((tr.children[4].innerText || '').replace('−', '-').replace(/[^0-9.+-]/g, ''))));
+    const difs = await filas.evaluateAll((trs) => trs.map((tr) => Number((tr.children[6].innerText || '').replace('−', '-').replace(/[^0-9.+-]/g, ''))));
     expect([...difs].sort((a, b) => a - b)).toEqual(difs);
     // Abasto: suma de frascos de todas las unidades con reparto
     await expect(raiz.locator('#iinfAbTit').locator('xpath=ancestor::section')).toContainText(E.frascos.toLocaleString('es-MX'));

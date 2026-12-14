@@ -519,4 +519,43 @@ test.describe('Pedidos extraordinarios', () => {
       expect(errores).toEqual([]);
     });
   });
+  test.describe('Tu último pedido', () => {
+    test('con la ventana cerrada, la unidad ve lo que pidió la última vez', async ({ page }) => {
+      const e = estadoBase('2026-11-10');
+      e.db.biologicos_pedido = [
+        { id: 'v1', clues: 'QTSSA000830', biologico: 'TD', fecha_pedido_programada: '2026-10-22', fecha_captura: '2026-10-22', tipo_pedido: 'MENSUAL', pedido_frascos: 4, existencia_actual_frascos: 2, capturado_por: 'ANA', timestamp: '2026-10-22T10:00:00Z' },
+        { id: 'v2', clues: 'QTSSA000830', biologico: 'BCG', fecha_pedido_programada: '2026-10-22', fecha_captura: '2026-10-22', tipo_pedido: 'MENSUAL', pedido_frascos: 0, existencia_actual_frascos: 9, capturado_por: 'ANA', timestamp: '2026-10-22T10:00:00Z' },
+        { id: 'v0', clues: 'QTSSA000830', biologico: 'TD', fecha_pedido_programada: '2026-09-22', fecha_captura: '2026-09-22', tipo_pedido: 'MENSUAL', pedido_frascos: 99, existencia_actual_frascos: 1, timestamp: '2026-09-22T10:00:00Z' },
+        { id: 'otra', clues: 'QTSSA999999', biologico: 'TD', fecha_pedido_programada: '2026-11-05', fecha_captura: '2026-11-05', tipo_pedido: 'MENSUAL', pedido_frascos: 77, existencia_actual_frascos: 1, timestamp: '2026-11-05T10:00:00Z' }
+      ];
+      const { errores } = await preparar(page, e);
+      await abrirPedido(page);
+      const caja = page.locator('#bioUltimoPedido');
+      await expect(caja).toBeVisible();
+      await expect(caja).toContainText('4 frascos pedidos');
+      await expect(caja).toContainText('ANA');
+      await expect(caja.locator('.ulp-fila')).toHaveCount(1);          // solo lo que sí pidió
+      await expect(caja.locator('.ulp-fila')).toContainText('TD');
+      await expect(caja).not.toContainText('99');                       // pedidos viejos y de otra unidad no entran
+      await expect(caja).not.toContainText('77');
+      expect(errores).toEqual([]);
+    });
+
+    test('si solo registró existencias lo dice, y sin pedidos previos no se muestra', async ({ page }) => {
+      const e = estadoBase('2026-11-10');
+      e.db.biologicos_pedido = [
+        { id: 's1', clues: 'QTSSA000830', biologico: 'TD', fecha_pedido_programada: '2026-10-22', fecha_captura: '2026-10-22', tipo_pedido: 'MENSUAL', pedido_frascos: 0, existencia_actual_frascos: 12, sin_pedido: true, timestamp: '2026-10-22T10:00:00Z' }
+      ];
+      const { errores } = await preparar(page, e);
+      await abrirPedido(page);
+      await expect(page.locator('#bioUltimoPedido')).toContainText('Solo existencias');
+      await page.evaluate(() => { window.supabase.from = window.supabase.from; });
+      const e2 = estadoBase('2026-11-10');
+      const p2 = await page.context().newPage();
+      const r2 = await preparar(p2, e2);
+      await abrirPedido(p2);
+      await expect(p2.locator('#bioUltimoPedido')).toBeHidden();
+      expect([...errores, ...r2.errores]).toEqual([]);
+    });
+  });
 });

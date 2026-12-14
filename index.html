@@ -157,7 +157,7 @@
   <link rel="stylesheet" href="tailwind_compiled.css">
   <link rel="stylesheet" href="dock_glass.css?v=10">
   <link rel="stylesheet" href="ayuda.css?v=8">
-  <link rel="stylesheet" href="style.css?v=2026.369" type="text/css">
+  <link rel="stylesheet" href="style.css?v=2026.370" type="text/css">
   <link rel="stylesheet" href="admin_panel.css?v=6">
 
   <style>
@@ -415,7 +415,7 @@
   <script defer src="ayuda.js?v=30"></script>
   <script defer src="recorrido.js?v=2"></script>
   <script defer src="a11y_global.js?v=7"></script>
-  <script src="dist/bundle-head.js?v=2026.406" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
+  <script src="dist/bundle-head.js?v=2026.407" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
   <!-- Diseño nuevo (botonera inferior, cabecera, píldoras). ?dock=0 lo apaga en un navegador. -->
   <script src="nav_dock.js?v=14" defer></script>
   <script src="hints.js?v=4" defer></script>
@@ -1662,6 +1662,9 @@
                 <div class="hint-message bioDayMsg">Cargando...</div>
               </div>
             </div>
+
+            <!-- Lo más reciente que pidió la unidad (lo llena pintarUltimoPedidoBio) -->
+            <section id="bioUltimoPedido" class="cp-card ulp hidden" aria-labelledby="ulpTit" aria-live="polite"></section>
 
             <section class="cp-card" aria-labelledby="cpBioS1">
               <div class="cp-card-head">
@@ -8431,7 +8434,7 @@
 
   <!-- Empaquetado: bundle-body.js = rda_calculator + rda_parser + param_calculator
        + rda_ui, en ese mismo orden. Generado por build-bundle.js. -->
-  <script src="dist/bundle-body.js?v=2026.114" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
+  <script src="dist/bundle-body.js?v=2026.115" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
 
   <!-- FEEDBACK FAB & MODAL -->
   <style>
