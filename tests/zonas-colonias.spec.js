@@ -330,6 +330,20 @@ test.describe('página zonas.html', () => {
     expect(errores).toEqual([]);
   });
 
+  test('herramientas: la capa de escuelas y guarderías del DENUE muestra las que están a 5 km', async ({ page }) => {
+    const errores = []; page.on('pageerror', (e) => errores.push(e.message));
+    await abrirUnidad(page, []);
+    await page.locator('[data-h=capas]').click();
+    await page.locator('#hEsc').check();
+    await expect(page.locator('#leyEsc')).toContainText('a 5 km');
+    await expect(page.locator('#leyEsc')).toContainText('DENUE-INEGI');
+    const n = await page.locator('#leyEsc b').innerText();
+    expect(parseInt(n, 10)).toBeGreaterThan(5);
+    await page.locator('#hEsc').uncheck();
+    await expect(page.locator('#leyEsc')).toBeHidden();
+    expect(errores).toEqual([]);
+  });
+
   test('herramientas: la ficha de una colonia con borrador da superficie, distancia, viviendas y niños', async ({ page }) => {
     await abrirUnidad(page, []);
     await page.locator('.filtro[data-f=conf]').click();

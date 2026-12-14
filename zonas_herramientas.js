@@ -74,7 +74,8 @@
   }
 
   // ---------- estado de las herramientas
-  const H = { listo: false, capas: null, popCapas: false, busca: false, medir: false, medidas: [], sat: false, anillos: false, vor: false, agebViv: false,
+  const H = { listo: false, capas: null, popCapas: false, busca: false, medir: false, medidas: [], sat: false, anillos: false, vor: false, agebViv: false, escuelas: false, esc: null, escCarga: null,
+    lyEsc: null,
     lyAnillos: null, lyVor: null, lyMedir: null, lyBusca: null, lyYo: null, sat_ly: null, claveRev: '' };
   const $q = (s, r) => (r || document).querySelector(s);
 
@@ -104,9 +105,11 @@
         <p class="et">Para ubicarte</p>
         <label><input type="checkbox" id="hAnillos"><span>Distancias desde tu unidad <small>500 m, 1, 2 y 5 km</small></span></label>
         <label><input type="checkbox" id="hVor"><span>Zona más cercana a tu unidad <small>Solo referencia: no es el límite oficial</small></span></label>
+        <label><input type="checkbox" id="hEsc"><span>Escuelas y guarderías a 5 km <small>DENUE de INEGI, para planear dónde vacunar o dar pláticas</small></span></label>
         <label><input type="checkbox" id="hAgeb"><span>Colorear AGEB por viviendas <small>Zonas del censo de INEGI</small></span></label>
         <div class="escala" id="escalaAgeb" hidden><span>pocas</span><i></i><i></i><i></i><i></i><i></i><span>muchas viviendas</span></div>
       </div>
+      <div class="leyenda-esc" id="leyEsc" hidden role="status" aria-live="polite"></div>
       <div class="medida" id="medida" hidden role="status" aria-live="polite">
         <b id="medidaTxt">Toca el mapa para empezar a medir</b>
         <button type="button" class="hb chico" data-h="medirUndo" aria-label="Quitar el último punto">${ICO('undo')}</button>
@@ -114,7 +117,7 @@
       </div>`);
     L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
     H.lyMedir = L.featureGroup().addTo(map); H.lyBusca = L.layerGroup().addTo(map); H.lyYo = L.layerGroup().addTo(map);
-    H.lyAnillos = L.layerGroup(); H.lyVor = L.layerGroup();
+    H.lyAnillos = L.layerGroup(); H.lyVor = L.layerGroup(); H.lyEsc = L.layerGroup();
     H.satLy = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics' });
     map.on('click', alClickMapa);
     document.addEventListener('keydown', (e) => {
@@ -132,6 +135,7 @@
     $q('#segFondo').addEventListener('click', (e) => { const b = e.target.closest('[data-fondo]'); if (b) fondo(b.dataset.fondo === 'sat'); });
     $q('#hAnillos').addEventListener('change', (e) => { H.anillos = e.target.checked; pintarAnillos(); });
     $q('#hVor').addEventListener('change', (e) => { H.vor = e.target.checked; pintarVor(); });
+    $q('#hEsc').addEventListener('change', (e) => { H.escuelas = e.target.checked; pintarEscuelas(); });
     $q('#hAgeb').addEventListener('change', (e) => { H.agebViv = e.target.checked; colorearAgeb(); });
     // Pintar sobre el mapa con el modo de medición activo no debe elegir colonias
     document.addEventListener('click', alClickFicha);
@@ -189,7 +193,35 @@
     if (!map.hasLayer(H.lyVor)) H.lyVor.addTo(map);
     H.lyVor.eachLayer((l) => l.bringToBack && l.bringToBack());
   }
-  function anillosYVor() { pintarAnillos(); pintarVor(); }
+  // ---------- escuelas y guarderías (DENUE, archivo assets/zonas/escuelas.json generado por scripts/denue_escuelas.js)
+  const COLOR_ESC = ['#f59e0b', '#16a34a', '#2563eb', '#7c3aed', '#db2777', '#0891b2', '#ef4444'];
+  async function cargarEscuelas() {
+    if (H.esc) return H.esc;
+    if (!H.escCarga) H.escCarga = fetch('assets/zonas/escuelas.json').then((r) => { if (!r.ok) throw new Error('escuelas'); return r.json(); }).then((j) => (H.esc = j));
+    try { return await H.escCarga; } catch (e) { H.escCarga = null; throw e; }
+  }
+  function escuelasCerca(u, r) {
+    if (!H.esc || !u) return [];
+    return H.esc.d.map((x) => ({ x, m: distM([u.lat, u.lon], [x[0], x[1]]) })).filter((o) => o.m <= r).sort((a, b) => a.m - b.m);
+  }
+  async function pintarEscuelas() {
+    H.lyEsc.clearLayers();
+    const ley = $q('#leyEsc'), u = U();
+    if (!H.escuelas || !u) { if (map.hasLayer(H.lyEsc)) map.removeLayer(H.lyEsc); ley.hidden = true; return; }
+    ley.hidden = false; ley.textContent = 'Cargando escuelas…';
+    try { await cargarEscuelas(); } catch (e) { ley.textContent = 'No se pudieron cargar las escuelas. Revisa tu conexión.'; return; }
+    if (!H.escuelas || U() !== u) return;
+    const lista = escuelasCerca(u, 5000), cuenta = H.esc.tipos.map(() => 0);
+    lista.forEach(({ x, m }) => {
+      cuenta[x[2]]++;
+      L.circleMarker([x[0], x[1]], { radius: 5, color: '#fff', weight: 1, fillColor: COLOR_ESC[x[2]], fillOpacity: .95 })
+        .bindTooltip(`<b>${esc(x[4] || H.esc.tipos[x[2]])}</b><br>${H.esc.tipos[x[2]]} · ${x[3] ? 'pública' : 'privada'}<br>${esc([x[6], x[5]].filter(Boolean).join(', '))}<br>A ${fmtDist(m)} de tu unidad`, { direction: 'top' }).addTo(H.lyEsc);
+    });
+    if (!map.hasLayer(H.lyEsc)) H.lyEsc.addTo(map);
+    ley.innerHTML = `<b>${lista.length} a 5 km</b> · ` + H.esc.tipos.map((t, i) => (cuenta[i] ? `<span><i style="background:${COLOR_ESC[i]}"></i>${t} ${cuenta[i]}</span>` : '')).join('') + '<small>DENUE-INEGI, ' + esc(H.esc.generado) + '</small>';
+  }
+  
+  function anillosYVor() { pintarAnillos(); pintarVor(); if (H.escuelas) pintarEscuelas(); }
   function colorearAgeb() {
     $q('#escalaAgeb').hidden = !H.agebViv;
     if (H.agebViv && !$q('#vAgeb').checked) { $q('#vAgeb').checked = true; $q('#vAgeb').dispatchEvent(new Event('change')); }
@@ -289,13 +321,19 @@
     const ar = rs.reduce((a, r) => a + areaM2(r), 0), big = rs.slice().sort((a, b) => areaM2(b) - areaM2(a))[0], c = centro(big);
     const s = compute([{ id: 'x', rings: rs }]).x || { viv: 0, p02: 0, sp02: 0, n: 0 };
     const u = U();
-    return { ar, dist: u ? distM([u.lat, u.lon], c) : 0, c, viv: Math.round(s.viv), manz: s.n, p02: Math.round(s.p02), sp02: Math.round(s.sp02) };
+    const escs = H.esc ? H.esc.d.filter((x) => enAlguno(x[0], x[1], rs)) : null;
+    return { escs, ar, dist: u ? distM([u.lat, u.lon], c) : 0, c, viv: Math.round(s.viv), manz: s.n, p02: Math.round(s.p02), sp02: Math.round(s.sp02) };
+  }
+  function resumenEsc(l) {
+    const c = {}; l.forEach((x) => { c[x[2]] = (c[x[2]] || 0) + 1; });
+    return Object.keys(c).map((i) => `${c[i]} ${H.esc.tipos[i].toLowerCase()}`).join(', ');
   }
   function fichaHtml(it) {
+    if (!H.esc && !H.escCarga) cargarEscuelas().then(() => pintarFicha()).catch(() => {});
     const rs = ringsDe(it); if (!rs) return '';
     const d = datosContorno(rs), borr = !it.m || it.k === 'rev';
     const f = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
-    return `<div class="ficha"><h4>Datos del contorno${borr ? ' (borrador)' : ''}</h4><dl>${f('Superficie', fmtArea(d.ar))}${f('Distancia a tu unidad', fmtDist(d.dist))}${f('Manzanas habitadas', nf(d.manz))}${f('Viviendas (censo)', nf(d.viv))}${f('Niños de 0 a 2 años (censo)', nf(d.p02))}${f('…sin seguridad social', nf(d.sp02))}</dl></div>`;
+    return `<div class="ficha"><h4>Datos del contorno${borr ? ' (borrador)' : ''}</h4><dl>${f('Superficie', fmtArea(d.ar))}${f('Distancia a tu unidad', fmtDist(d.dist))}${f('Manzanas habitadas', nf(d.manz))}${f('Viviendas (censo)', nf(d.viv))}${f('Niños de 0 a 2 años (censo)', nf(d.p02))}${f('…sin seguridad social', nf(d.sp02))}${d.escs ? f('Escuelas y guarderías dentro', d.escs.length ? nf(d.escs.length) + ' <small>(' + resumenEsc(d.escs) + ')</small>' : 'ninguna registrada') : ''}</dl></div>`;
   }
   function pintarFicha() {
     const box = $q('#accion'); if (!box) return; const old = box.querySelector('.ficha,.herr-col'); if (old) box.querySelectorAll('.ficha,.herr-col').forEach((n) => n.remove());
