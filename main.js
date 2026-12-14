@@ -2083,6 +2083,19 @@ function queueDesabastoRealtimeToast(n) {
 }
 
 const NOTIF_NUEVOS_IDS = new Set();
+// Ids que YO acabo de leer/borrar: el tiempo real devuelve el eco de mi propio cambio y no hay por qué recargar la
+// bandeja ni sonar otro aviso por algo que ya se pintó al instante.
+const NOTIF_ECO_PROPIO = new Map();
+function marcarEcoNotif_(ids) {
+  const hasta = Date.now() + 15000;
+  (ids || []).forEach(id => NOTIF_ECO_PROPIO.set(String(id), hasta));
+}
+function esEcoNotifPropio_(id) {
+  const hasta = NOTIF_ECO_PROPIO.get(String(id));
+  if (!hasta) return false;
+  if (Date.now() > hasta) { NOTIF_ECO_PROPIO.delete(String(id)); return false; }
+  return true;
+}
 let NOTIF_NUEVOS_TIMER = null;
 let NOTIF_RECARGA_TIMER = null;
 
@@ -2129,6 +2142,10 @@ function initNotificationsRealtime() {
       },
       async (payload) => {
         console.log("[Realtime] Cambio en mi buzón personal:", payload.eventType);
+
+        // Eco de lo que yo mismo acabo de leer/borrar desde esta pantalla: ya está pintado, no se recarga nada.
+        const idEco = (payload.new && payload.new.notificacion_id) || (payload.old && payload.old.notificacion_id);
+        if (idEco && esEcoNotifPropio_(idEco)) return;
 
         // Aviso nuevo PARA MÍ: aquí sí suena/avisa (antes lo hacía cualquier alta de la jurisdicción).
         if (payload.eventType === 'INSERT' && payload.new && payload.new.notificacion_id) {
@@ -2475,9 +2492,10 @@ function getFilteredNotifications(items = []) {
   const arr = Array.isArray(items) ? items : [];
   const q = String(NOTIF_SEARCH_QUERY || "").trim();
 
-  let filtered = arr;
+  // «Solo no leídas»: antes el botón no filtraba al cargar (solo quitaba lo que se leía después).
+  let filtered = ONLY_UNREAD_NOTIFS ? arr.filter(item => String(item?.status || "UNREAD").toUpperCase() !== "READ") : arr;
   if (typeof CURRENT_NOTIF_TAB !== "undefined" && CURRENT_NOTIF_TAB === "announcements") {
-    filtered = arr.filter(item => {
+    filtered = filtered.filter(item => {
       const type = String(item?.type || "").toUpperCase();
       const title = String(item?.title || "").toLowerCase();
       return type === "CAPACITACION" || title.includes("capacitación") || title.includes("capacitacion") || title.includes("aviso") || title.includes("reunión") || title.includes("reunion") || item?.is_announcement === true;
@@ -3062,6 +3080,91 @@ function buildGroupedNotificationsHtml(items = []) {
   }).join("");
 }
 
+// Saca un nodo con un pliegue corto (o de golpe si la persona pidió menos movimiento).
+function salirNotifNodo_(el) {
+  if (!el || el._sale) return;
+  el._sale = true;
+  const quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (quieto || !el.isConnected || !el.offsetHeight) { el.remove(); return; }
+  el.style.height = el.offsetHeight + "px";
+  el.style.overflow = "hidden";
+  el.style.pointerEvents = "none";
+  void el.offsetHeight;
+  el.style.transition = "opacity .14s ease, transform .14s ease, height .18s ease .04s, margin .18s ease .04s, padding .18s ease .04s";
+  el.style.opacity = "0";
+  el.style.transform = "translateX(16px)";
+  el.style.height = "0";
+  el.style.marginTop = el.style.marginBottom = el.style.paddingTop = el.style.paddingBottom = "0";
+  setTimeout(() => el.remove(), 260);
+}
+
+// El HTML con el que nació cada pieza se guarda aparte: otros scripts (accesibilidad, etc.) le agregan atributos
+// al nodo ya pintado, y comparar contra el nodo vivo siempre daba «distinto» y lo reemplazaba sin necesidad.
+function marcarHtmlNotif_(raiz) {
+  const marca = (el) => { el._h = el.outerHTML; };
+  if (raiz.matches && raiz.matches(".notifCard, .notifGroupHead, .notifVerMas")) marca(raiz);
+  raiz.querySelectorAll && raiz.querySelectorAll(".notifCard, .notifGroupHead, .notifVerMas").forEach(marca);
+}
+
+function patchNotifBody_(cuerpoA, cuerpoN) {
+  const clave = (el) => el.dataset.id ? "id:" + el.dataset.id : "x:" + el.className;
+  const viejos = new Map();
+  [...cuerpoA.children].forEach((el) => { if (!el._sale) viejos.set(clave(el), el); });
+  if (cuerpoA.getAttribute("style") !== cuerpoN.getAttribute("style")) cuerpoA.setAttribute("style", cuerpoN.getAttribute("style") || "");
+  let i = 0;
+  [...cuerpoN.children].forEach((n) => {
+    const k = clave(n);
+    let a = viejos.get(k);
+    if (a) {
+      viejos.delete(k);
+      const nuevoHtml = n.outerHTML;
+      if ((a._h || a.outerHTML) !== nuevoHtml) { n._h = nuevoHtml; a.replaceWith(n); a = n; }
+    } else {
+      marcarHtmlNotif_(n);
+      a = n;
+    }
+    const ref = cuerpoA.children[i];
+    if (ref !== a) cuerpoA.insertBefore(a, ref || null);
+    i++;
+  });
+  viejos.forEach(salirNotifNodo_);
+}
+
+function patchNotifList(wrap, html) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  const nuevas = [...tpl.content.children];
+  const actuales = [...wrap.children];
+  const esGrupo = (el) => el.matches && el.matches("section.notifGroup");
+  // Sin grupos (lista vacía, primera vez): se pinta completo.
+  if (!actuales.length || !actuales.every(esGrupo) || !nuevas.length || !nuevas.every(esGrupo)) {
+    wrap.innerHTML = html;
+    marcarHtmlNotif_(wrap);
+    return;
+  }
+  const porClave = new Map(actuales.filter((el) => !el._sale).map((el) => [el.dataset.group, el]));
+  let i = 0;
+  nuevas.forEach((sec) => {
+    const k = sec.dataset.group;
+    const actual = porClave.get(k);
+    if (!actual) {
+      marcarHtmlNotif_(sec);
+      wrap.insertBefore(sec, wrap.children[i] || null);
+      i++;
+      return;
+    }
+    porClave.delete(k);
+    if (wrap.children[i] !== actual) wrap.insertBefore(actual, wrap.children[i] || null);
+    i++;
+    if (actual.className !== sec.className) actual.className = sec.className;
+    const cabA = actual.querySelector(".notifGroupHead");
+    const cabN = sec.querySelector(".notifGroupHead");
+    if (cabA && cabN && (cabA._h || cabA.outerHTML) !== cabN.outerHTML) { cabN._h = cabN.outerHTML; cabA.replaceWith(cabN); }
+    patchNotifBody_(actual.querySelector(".notifGroupBody"), sec.querySelector(".notifGroupBody"));
+  });
+  porClave.forEach(salirNotifNodo_);
+}
+
 function renderNotifications(items = [], options = {}) {
   const {
     wrapId = "notifListWrap",
@@ -3074,11 +3177,12 @@ function renderNotifications(items = [], options = {}) {
   const sourceItems = Array.isArray(items) ? items : [];
   const filteredItems = getFilteredNotifications(sourceItems);
 
-  // Solo se reconstruye si cambió: rehacer la lista idéntica la hacía parpadear (y trababa) al abrir el panel.
+  // Solo cambia lo que cambió: leer, borrar o recibir un aviso toca esa tarjeta y nada más (la lista no se
+  // reconstruye, así no se pierden el cursor encima, el foco ni el scroll, y lo que sale se pliega suave).
   const html = buildGroupedNotificationsHtml(filteredItems);
-  if (!wrap.firstElementChild || wrap.firstElementChild._notifHtml !== html) {
-    wrap.innerHTML = html;
-    if (wrap.firstElementChild) wrap.firstElementChild._notifHtml = html;
+  if (wrap._notifHtml !== html) {
+    patchNotifList(wrap, html);
+    wrap._notifHtml = html;
   }
 
   const totalKpi = $(totalKpiId);
@@ -3266,7 +3370,6 @@ function applyNotificationsViewState(items = [], unreadServerCount = null) {
     notifUnreadKpi.textContent = String(unreadVisible);
   }
 
-  console.log(`[Badge DEBUG] unreadForBadge:`, unreadForBadge);
   LIVE_STATE.notifCount = unreadForBadge;
   syncMainNotifBadge(unreadForBadge);
 
@@ -3419,25 +3522,31 @@ async function markVisibleNotificationsReadFlow() {
   }
 
   try {
-    showOverlay(`Marcando ${ids.length} notificación(es)…`, "Notificaciones");
+    // Una sola pasada: se pinta todo al instante y se manda UNA petición con todos los ids (antes eran N en fila).
+    const items = Array.isArray(LIVE_STATE.notifications) ? LIVE_STATE.notifications : [];
+    const idsReales = [];
+    ids.forEach(id => {
+      const it = items.find(n => String(n?.id) === String(id));
+      if (it && it.digest_ids && it.digest_ids.length) idsReales.push(...it.digest_ids);
+      else idsReales.push(id);
+    });
+    marcarEcoNotif_(idsReales);
 
-    for (const id of ids) {
-      await apiCall("markNotificationRead", { id });
-      applyLocalNotificationRead(id);
-    }
+    const marcar = new Set(ids.map(String));
+    LIVE_STATE.notifications = items
+      .map(it => marcar.has(String(it?.id)) ? Object.assign({}, it, { status: "READ", is_read: "SI" }) : it)
+      .filter(it => !ONLY_UNREAD_NOTIFS || String(it?.status || "UNREAD").toUpperCase() !== "READ");
+    const resState = rerenderNotificationsFromState();
+    if (resState && typeof resState.unreadLocal === "number") LAST_NOTIF_UNREAD = resState.unreadLocal;
 
     showToast(`${ids.length} notificación(es) marcada(s) como leídas`);
-    refreshNotifBulkButtons();
+    if (Number($("notifUnreadKpi")?.textContent || 0) <= 0) clearTabAttention("tabNOTIFS", "bNotif");
 
-    const unreadNow = Number($("notifUnreadKpi")?.textContent || 0);
-    if (unreadNow <= 0) {
-      clearTabAttention("tabNOTIFS", "bNotif");
-    }
+    await apiCall("markNotificationRead", { ids: idsReales });
   } catch (e) {
     console.error("markVisibleNotificationsReadFlow error:", e);
     showToast(e.message || "No se pudieron marcar las notificaciones visibles", false);
-  } finally {
-    hideOverlay();
+    loadNotifications({ silent: true }).catch(() => { });
   }
 }
 
@@ -3447,25 +3556,19 @@ async function resolveDesabastoFlow(id) {
       showToast("No se recibió el identificador de la notificación", false);
       return;
     }
-    showOverlay("Verificando alerta de desabasto…", "Desabasto");
-
-    const r = await apiCall("resolveDesabasto", { id });
-    if (!r || !r.ok) {
-      showToast((r && r.error) ? r.error : "No se pudo marcar como verificado", false);
-      return;
-    }
-
-    applyLocalNotificationRead(id);
-
+    // Al instante: se pinta como resuelta y el servidor se entera por detrás (si falla, se recarga la bandeja real).
+    marcarEcoNotif_(expandNotifIds_({ id }));
     const current = Array.isArray(LIVE_STATE.notifications) ? LIVE_STATE.notifications : [];
     LIVE_STATE.notifications = current.map(item => {
       if (String(item?.id || "") !== String(id || "")) return item;
       const patched = patchNotificationMeta(item, { status: "resuelta" });
       return Object.assign({}, patched, { status: "READ", is_read: "SI" });
     });
-
     rerenderNotificationsFromState();
     showToast("Alerta de desabasto marcada como verificada/resuelta");
+
+    const r = await apiCall("resolveDesabasto", { id });
+    if (!r || !r.ok) throw new Error((r && r.error) ? r.error : "No se pudo marcar como verificado");
 
     const unreadNow = Number($("notifUnreadKpi")?.textContent || 0);
     if (unreadNow <= 0) {
@@ -3474,29 +3577,27 @@ async function resolveDesabastoFlow(id) {
   } catch (e) {
     console.error("resolveDesabastoFlow error:", e);
     showToast(e.message || "Error al resolver la alerta de desabasto", false);
-  } finally {
-    hideOverlay();
+    loadNotifications({ silent: true }).catch(() => { });
   }
 }
 
 async function markNotificationReadFlow(id) {
+  // Al instante: se pinta primero y el servidor se entera en segundo plano (si falla, se recarga la bandeja real).
   try {
-    showOverlay("Marcando notificación como leída…", "Notificaciones");
-
-    await apiCall("markNotificationRead", { id });
-
+    const ids = expandNotifIds_({ id });
+    marcarEcoNotif_(ids.length ? ids : [id]);
     applyLocalNotificationRead(id);
-    showToast("Notificación marcada como leída");
 
     const unreadNow = Number($("notifUnreadKpi")?.textContent || 0);
     if (unreadNow <= 0) {
       clearTabAttention("tabNOTIFS", "bNotif");
     }
+
+    await apiCall("markNotificationRead", { id });
   } catch (e) {
     console.error("markNotificationReadFlow error:", e);
     showToast(e.message || "No se pudo marcar como leída", false);
-  } finally {
-    hideOverlay();
+    loadNotifications({ silent: true }).catch(() => { });
   }
 }
 
@@ -3511,29 +3612,25 @@ async function goToPinolPanelFlow(notifId) {
 
 async function confirmPinolReceiptFlow(notificationId) {
   try {
-    showOverlay("Confirmando recepción del pinol…", "Pinol");
-
-    const r = await apiCall("confirmPinolReceipt", {
-      notification_id: notificationId
-    });
-
-    if (!r || !r.ok) {
-      showToast((r && r.error) ? r.error : "No se pudo confirmar la recepción", false);
-      return;
-    }
-
+    // Al instante: la tarjeta pasa a «confirmada» y el servidor se entera por detrás; si falla se regresa.
+    marcarEcoNotif_([notificationId]);
+    const respaldo = (Array.isArray(LIVE_STATE.notifications) ? LIVE_STATE.notifications : []).slice();
     applyLocalPinolReceiptConfirm(notificationId);
+    showToast("Recepción confirmada correctamente");
 
     try {
-      await refreshAfterMutation({ touchPinol: true });
-    } catch (e) { /* silent */ }
-
-    showToast("Recepción confirmada correctamente");
+      const r = await apiCall("confirmPinolReceipt", { notification_id: notificationId });
+      if (!r || !r.ok) throw new Error((r && r.error) ? r.error : "No se pudo confirmar la recepción");
+    } catch (e) {
+      LIVE_STATE.notifications = respaldo;
+      rerenderNotificationsFromState();
+      throw e;
+    }
+    // El resto de las pantallas de Pinol se ponen al día sin hacer esperar a quien confirmó.
+    refreshAfterMutation({ touchPinol: true }).catch(() => { /* silent */ });
   } catch (e) {
     console.error("confirmPinolReceiptFlow error:", e);
     showToast(e.message || "No se pudo confirmar la recepción", false);
-  } finally {
-    hideOverlay();
   }
 }
 
@@ -3550,31 +3647,59 @@ async function deleteNotificationFlow(id) {
       return;
     }
 
-    const isDesabastoDigest = id === DESAB_DIGEST_ID;
-    const ok = await window.showConfirmDialog(
-      "Eliminar Notificación",
-      isDesabastoDigest
-        ? "Esto quita de tu bandeja todas las alertas de desabasto actuales (no las resuelve). ¿Continuar?"
-        : "¿Deseas eliminar esta notificación?"
-    );
-    if (!ok) return;
-
-    showOverlay("Eliminando notificación…", "Notificaciones");
-
-    const r = await apiCall("deleteNotification", { id });
-
-    if (!r || !r.ok) {
-      showToast((r && r.error) ? r.error : "No se pudo eliminar la notificación", false);
-      return;
+    // Sin confirmación ni pantalla de carga: se quita al instante y el aviso trae «Deshacer».
+    // Solo la tarjeta consolidada de desabasto (agrupa varias alertas) conserva su pregunta.
+    if (id === DESAB_DIGEST_ID) {
+      const ok = await window.showConfirmDialog(
+        "Eliminar Notificación",
+        "Esto quita de tu bandeja todas las alertas de desabasto actuales (no las resuelve). ¿Continuar?"
+      );
+      if (!ok) return;
     }
 
+    const ids = expandNotifIds_({ id });
+    const respaldo = (Array.isArray(LIVE_STATE.notifications) ? LIVE_STATE.notifications : []).slice();
+    marcarEcoNotif_(ids.length ? ids : [id]);
     applyLocalNotificationDelete(id);
-    showToast("Notificación eliminada correctamente");
+    NOTIF_ULTIMO_BORRADO = { ids: ids.length ? ids : [id], respaldo };
+    showToast("Notificación eliminada", true, "info", {
+      title: "Eliminada",
+      duration: 6000,
+      force: true,
+      action: { label: "Deshacer", onclick: "undoDeleteNotificationFlow(this)" }
+    });
+
+    try {
+      const r = await apiCall("deleteNotification", { id });
+      if (!r || !r.ok) throw new Error((r && r.error) ? r.error : "No se pudo eliminar la notificación");
+    } catch (e) {
+      NOTIF_ULTIMO_BORRADO = null;
+      LIVE_STATE.notifications = respaldo;
+      rerenderNotificationsFromState();
+      throw e;
+    }
   } catch (e) {
     console.error("deleteNotificationFlow error:", e);
     showToast(e.message || "No se pudo eliminar la notificación", false);
-  } finally {
-    hideOverlay();
+  }
+}
+
+let NOTIF_ULTIMO_BORRADO = null;
+
+async function undoDeleteNotificationFlow(btn) {
+  btn?.closest?.(".toast-new")?.remove();
+  const ult = NOTIF_ULTIMO_BORRADO;
+  if (!ult) return;
+  NOTIF_ULTIMO_BORRADO = null;
+  try {
+    marcarEcoNotif_(ult.ids);
+    LIVE_STATE.notifications = ult.respaldo;
+    rerenderNotificationsFromState();
+    await apiCall("restoreNotification", { ids: ult.ids });
+  } catch (e) {
+    console.error("undoDeleteNotificationFlow error:", e);
+    showToast(e.message || "No se pudo deshacer", false);
+    loadNotifications({ silent: true }).catch(() => { });
   }
 }
 
@@ -3583,25 +3708,26 @@ async function clearAllNotificationsFlow() {
     const ok = await window.showConfirmDialog("Vaciar Buzón", "¿Deseas vaciar tu buzón personal de notificaciones?");
     if (!ok) return;
 
-    showOverlay("Limpiando tu buzón…", "Notificaciones");
-
     // Las entregas de Pinol sin confirmar se conservan hasta que la unidad confirme.
-    const keep = (Array.isArray(LIVE_STATE.notifications) ? LIVE_STATE.notifications : [])
-      .filter(n => canConfirmPinolReceipt(n));
-    const r = await apiCall("clearAllNotifications", { keep_ids: keep.map(n => String(n.id)) });
-    if (!r || !r.ok) {
-      showToast((r && r.error) ? r.error : "No se pudieron borrar las notificaciones", false);
-      return;
-    }
-
+    const todas = Array.isArray(LIVE_STATE.notifications) ? LIVE_STATE.notifications : [];
+    const keep = todas.filter(n => canConfirmPinolReceipt(n));
+    // Se vacía al instante; el servidor se entera en segundo plano.
+    marcarEcoNotif_(todas.flatMap(n => (n.digest_ids && n.digest_ids.length) ? n.digest_ids : [n.id]));
     LIVE_STATE.notifications = keep;
     rerenderNotificationsFromState();
     showToast(keep.length ? "Buzón limpiado; se conservó el aviso de Pinol por confirmar" : "Tu buzón ha sido limpiado");
+
+    try {
+      const r = await apiCall("clearAllNotifications", { keep_ids: keep.map(n => String(n.id)) });
+      if (!r || !r.ok) throw new Error((r && r.error) ? r.error : "No se pudieron borrar las notificaciones");
+    } catch (e) {
+      LIVE_STATE.notifications = todas;
+      rerenderNotificationsFromState();
+      throw e;
+    }
   } catch (e) {
     console.error("clearAllNotificationsFlow error:", e);
     showToast(e.message || "No se pudo limpiar el buzón", false);
-  } finally {
-    hideOverlay();
   }
 }
 
@@ -3616,6 +3742,7 @@ window.closePinolDrawer = closePinolDrawer;
 window.closePinolBatchModal = closePinolBatchModal;
 window.imprimirGuiaEmbarquePinol = imprimirGuiaEmbarquePinol;
 window.deleteNotificationFlow = deleteNotificationFlow;
+window.undoDeleteNotificationFlow = undoDeleteNotificationFlow;
 window.clearAllNotificationsFlow = clearAllNotificationsFlow;
 window.markVisibleNotificationsReadFlow = markVisibleNotificationsReadFlow;
 // Alias por compatibilidad con versiones cacheadas anteriores
@@ -4027,11 +4154,15 @@ function bindNotificationsUiEvents() {
     topNotifSearchInput?.focus();
   });
 
-  const reloadNotifs = () => {
-    loadNotifications({ silent: false }).catch(err => {
+  // Actualizar: el icono gira mientras llega y la lista sigue usable (antes tapaba todo con una pantalla de carga).
+  const reloadNotifs = (ev) => {
+    const btn = ev?.currentTarget;
+    if (btn?.classList.contains("isBusy")) return;
+    btn?.classList.add("isBusy");
+    loadNotifications({ silent: true }).catch(err => {
       console.error("Notif refresh error:", err);
       showToast("Error al actualizar notificaciones", false);
-    });
+    }).finally(() => btn?.classList.remove("isBusy"));
   };
 
   btnNotifRefresh?.addEventListener("click", reloadNotifs);
@@ -6158,32 +6289,24 @@ async function supabaseRequest(action = "", payload, options = {}) {
         const userClues = USER?.clues || "";
         const userRole = String(USER?.rol || "").toUpperCase();
 
-        console.log(`[Notif] Cargando buzón personal de ${usuario}...`);
-
-        // 1. Consultar estado personal de lectura/eliminación en notificaciones_perfil para el usuario actual
+        // 1 y 2. Mi buzón (lectura/borrado) y los avisos maestros no dependen uno del otro: se piden a la vez
+        // (antes iban en fila y la bandeja tardaba la suma de las dos consultas).
         let perfilMap = new Map();
         const propiasEmbebidas = [];   // avisos que SON mios (tengo fila en mi buzon), aunque ya no esten entre los 200 mas recientes
-        try {
-          const myPerfilRows = await fetchAllRows(() => supabase
+        const [perfilRes, masterRes] = await Promise.all([
+          fetchAllRows(() => supabase
             .from('notificaciones_perfil')
             .select('notificacion_id, status, read_ts, deleted, notificaciones(*)')
             .eq('usuario', usuario)
-            .order('notificacion_id'));
-
-          (myPerfilRows || []).forEach(p => {
-            perfilMap.set(p.notificacion_id, p);
-            if (p.notificaciones && !p.deleted) propiasEmbebidas.push(p.notificaciones);
-          });
-        } catch (ePerfil) {
-          console.warn("[Notif] Aviso al leer notificaciones_perfil:", ePerfil);
-        }
-
-        // 2. Consultar notificaciones maestras directamente
-        const { data: masterNotifs, error: masterErr } = await supabase
-          .from('notificaciones')
-          .select('*')
-          .order('created_ts', { ascending: false })
-          .limit(200);
+            .order('notificacion_id')).then((rows) => ({ rows }), (error) => ({ error })),
+          supabase.from('notificaciones').select('*').order('created_ts', { ascending: false }).limit(200)
+        ]);
+        if (perfilRes.error) console.warn("[Notif] Aviso al leer notificaciones_perfil:", perfilRes.error);
+        (perfilRes.rows || []).forEach(p => {
+          perfilMap.set(p.notificacion_id, p);
+          if (p.notificaciones && !p.deleted) propiasEmbebidas.push(p.notificaciones);
+        });
+        const { data: masterNotifs, error: masterErr } = masterRes;
 
         if (masterErr) {
           console.error(`[Notif] Error al cargar notificaciones maestras:`, masterErr);
@@ -6285,8 +6408,6 @@ async function supabaseRequest(action = "", payload, options = {}) {
 
         finalItems.sort((a, b) => new Date(b.created_ts || 0) - new Date(a.created_ts || 0));
         const unreadCount = finalItems.filter(n => String(n.status).toUpperCase() !== 'READ').length;
-
-        console.log(`[Notif] Lista final maestra: ${finalItems.length} items (${items.length} sin agrupar), ${unreadCount} no leídas`);
 
         return {
           ok: true,
@@ -7675,6 +7796,20 @@ async function supabaseRequest(action = "", payload, options = {}) {
             .upsert(delRows, { onConflict: 'notificacion_id,usuario' });
           if (delError) throw delError;
         }
+        return { ok: true };
+      }
+
+      case "restorenotification": {
+        // Deshacer un borrado: vuelve a mostrar SOLO mis copias (el aviso maestro nunca se tocó).
+        const targetUsuario = String(USER?.usuario || "").trim();
+        const ids = Array.isArray(payload?.ids) ? payload.ids.filter(Boolean) : [];
+        if (!targetUsuario || !ids.length) return { ok: true };
+        const { error: restError } = await supabase
+          .from('notificaciones_perfil')
+          .update({ deleted: false, deleted_ts: null })
+          .eq('usuario', targetUsuario)
+          .in('notificacion_id', ids);
+        if (restError) throw restError;
         return { ok: true };
       }
 
@@ -16353,8 +16488,10 @@ window.activateOpsTab = function (tab) {
     if (AppState.rol !== "UNIDAD" && typeof initNotificationCenter === 'function') {
       initNotificationCenter().catch(err => console.error("initNotificationCenter error:", err));
     }
+    // La bandeja ya está pintada con lo último (el tiempo real la mantiene al día): se muestra al instante y,
+    // si tiene más de 20 s, se refresca por detrás sin pantalla de carga.
     if (typeof loadNotifications === 'function') {
-      loadNotifications({ silent: false }).catch(err => {
+      loadNotifications({ silent: true, maxAgeMs: 20000 }).catch(err => {
         console.error("loadNotifications error:", err);
       });
     }

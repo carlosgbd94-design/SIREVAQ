@@ -18236,3 +18236,8 @@ html.dark .ulp-chip--ok { background: rgba(16,185,129,.2); color: #6ee7b7; }
 html.dark .ulp-fila { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.09); }
 html.dark .ulp-num b { color: #e2e8f0; }
 html.dark .ulp-num--ped b { color: #c4b5fd; }
+
+/* Botón «Actualizar» de las notificaciones: el icono gira mientras llega la lista (sin pantalla de carga) */
+.notifIconPureBtn.isBusy .material-symbols-rounded { animation: notifBusyGira .8s linear infinite; }
+@keyframes notifBusyGira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .notifIconPureBtn.isBusy .material-symbols-rounded { animation: none; opacity: .5; } }
