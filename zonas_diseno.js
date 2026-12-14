@@ -139,10 +139,22 @@
     return true;
   }
 
+  /* ---------- barra de capas: al tocar una, su nombre se abre un momento y vuelve a quedar solo el icono (así nunca desborda) ---------- */
+  function barraCapas() {
+    const barra = $('.barra-capas'); if (!barra) return;
+    let t = null, ult = null;
+    barra.addEventListener('click', (e) => {
+      const it = e.target.closest('.cr, label'); if (!it || !barra.contains(it)) return;
+      if (ult && ult !== it) ult.classList.remove('recien');
+      ult = it; it.classList.add('recien'); clearTimeout(t);
+      t = setTimeout(() => it.classList.remove('recien'), 2200);
+    });
+  }
+
   function iniciar() {
     if (listo || !$('.mapcard') || !$('.side')) return; listo = true;
     $('.side').id = 'zonasPanel';
-    botonPanel(); asaHoja(); aplicarModo(); vigilarEdicion();
+    botonPanel(); barraCapas(); asaHoja(); aplicarModo(); vigilarEdicion();
     if (!atarDibujo()) { const t = setInterval(() => { if (atarDibujo()) clearInterval(t); }, 200); setTimeout(() => clearInterval(t), 10000); }
     mq.addEventListener('change', aplicarModo);
     window.addEventListener('resize', () => { if (mq.matches) ponerHoja(hoja, false); refrescarMapa(60); });

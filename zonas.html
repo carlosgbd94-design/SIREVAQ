@@ -9,10 +9,10 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:FILL@0..1&amp;icon_names=adjust,apps,check_circle,close,fullscreen,fullscreen_exit,help,hexagon,layers,left_panel_close,left_panel_open,local_hospital,my_location,satellite_alt,school,search,straighten,undo,upload_file,warning&amp;display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:FILL@0..1&amp;icon_names=adjust,apps,check_circle,close,fullscreen,fullscreen_exit,health_and_safety,help,hexagon,layers,left_panel_close,left_panel_open,local_hospital,my_location,satellite_alt,school,search,straighten,undo,upload_file,warning&amp;display=block">
 <link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css">
 <link rel="stylesheet" href="vendor/leaflet-draw-1.0.4/leaflet.draw.css">
-<link rel="stylesheet" href="zonas.css?v=26">
+<link rel="stylesheet" href="zonas.css?v=29">
 <link rel="stylesheet" href="oscuro_paginas.css?v=15">
   <script src="carga_sirevaq.js?v=2026.1"></script>
 </head>
@@ -55,18 +55,18 @@
     <section class="card mapcard" aria-label="Mapa">
       <div class="maphint" id="maphint" role="status" aria-live="polite"></div>
       <div class="barra-capas"><div class="capas-rapidas" id="capasRapidas" role="group" aria-label="Qué mostrar en el mapa">
-        <button type="button" class="cr" data-cr="esc" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">school</span>Escuelas y guarderías</button>
-        <button type="button" class="cr" data-cr="vec" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">local_hospital</span>Centros de salud vecinos</button>
-        <button type="button" class="cr" data-cr="ani" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">adjust</span>Distancias</button>
-        <button type="button" class="cr" data-cr="sat" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">satellite_alt</span>Satélite</button>
+        <button type="button" class="cr" data-cr="esc" aria-pressed="false" data-tip="Escuelas y guarderías"><span class="material-symbols-rounded" aria-hidden="true">school</span><span class="tx">Escuelas y guarderías</span></button>
+        <button type="button" class="cr" data-cr="vec" aria-pressed="false" data-tip="Centros de salud vecinos"><span class="material-symbols-rounded" aria-hidden="true">local_hospital</span><span class="tx">Centros de salud vecinos</span></button>
+        <button type="button" class="cr" data-cr="ani" aria-pressed="false" data-tip="Distancias"><span class="material-symbols-rounded" aria-hidden="true">adjust</span><span class="tx">Distancias</span></button>
+        <button type="button" class="cr" data-cr="sat" aria-pressed="false" data-tip="Satélite"><span class="material-symbols-rounded" aria-hidden="true">satellite_alt</span><span class="tx">Satélite</span></button>
       </div>
       
       <i class="sep" aria-hidden="true"></i>
       
       <div class="leg" id="capasExtra" role="group" aria-label="Más capas del mapa">
-          <label><input type="checkbox" id="vMz" checked><span class="material-symbols-rounded" aria-hidden="true">apps</span>Manzanas <small>(al acercar)</small></label>
-          <label><input type="checkbox" id="vAgeb"><span class="material-symbols-rounded" aria-hidden="true">hexagon</span>Zonas del censo <small>(AGEB)</small></label>
-          <label><input type="checkbox" id="vUni" checked><span class="material-symbols-rounded" aria-hidden="true">local_hospital</span>Otras unidades de salud</label>
+          <label data-tip="Manzanas (al acercar)"><input type="checkbox" id="vMz" checked><span class="material-symbols-rounded" aria-hidden="true">apps</span><span class="tx">Manzanas <small>(al acercar)</small></span></label>
+          <label data-tip="Zonas del censo (AGEB)"><input type="checkbox" id="vAgeb"><span class="material-symbols-rounded" aria-hidden="true">hexagon</span><span class="tx">Zonas del censo <small>(AGEB)</small></span></label>
+          <label data-tip="Otras unidades de salud"><input type="checkbox" id="vUni" checked><span class="material-symbols-rounded" aria-hidden="true">health_and_safety</span><span class="tx">Otras unidades de salud</span></label>
         </div></div>
       <div class="mapwrap"><div class="modo" id="modo" hidden role="region" aria-label="Qué hacer con la colonia elegida"></div><div id="map" role="application" aria-label="Mapa de la unidad"></div></div>
       <ul class="clave" aria-label="Claves del mapa">
@@ -158,7 +158,7 @@
 <script defer src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script defer src="vendor/leaflet-draw-1.0.4/leaflet.draw.js"></script>
 <script defer src="zonas_mapa.js?v=21"></script>
-<script defer src="zonas_diseno.js?v=1"></script>
+<script defer src="zonas_diseno.js?v=2"></script>
 <script defer src="zonas_herramientas.js?v=13"></script>
 <script src="pildoras_muestra.js?v=15" defer></script>
 </body>
