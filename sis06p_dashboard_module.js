@@ -82,8 +82,8 @@
       }
     }
 
-    tbody.innerHTML = '<tr><td colspan="7" style="padding:14px; text-align:center; color:var(--muted);"><carga-sirevaq mini></carga-sirevaq>Cargando…</td></tr>';
-    if (vistaGrupos) vistaGrupos.innerHTML = '<div style="padding:14px; text-align:center; color:var(--muted);"><carga-sirevaq mini></carga-sirevaq>Cargando…</div>';
+    tbody.innerHTML = '<tr><td colspan="7" style="padding:14px; text-align:center; color:var(--muted);">Cargando…</td></tr>';
+    if (vistaGrupos) vistaGrupos.innerHTML = '<div style="padding:14px; text-align:center; color:var(--muted);">Cargando…</div>';
 
     const { data, error } = await unaVez('seg:' + mes + ':' + anio, () => estado.db.rpc('sis06p_resumen_seguimiento', { p_mes: mes, p_anio: anio }));
     if (error) {
@@ -521,7 +521,7 @@
 
       const comparativoCont = document.createElement('div');
       comparativoCont.style.cssText = 'padding:0 16px 14px;';
-      comparativoCont.innerHTML = '<div style="font-size:11.5px; color:var(--muted); padding:6px 0;"><carga-sirevaq mini></carga-sirevaq>Cargando conciliación paloteo vs. aplicado…</div>';
+      comparativoCont.innerHTML = '<div style="font-size:11.5px; color:var(--muted); padding:6px 0;">Cargando conciliación paloteo vs. aplicado…</div>';
       tarjeta.appendChild(comparativoCont);
       cont.appendChild(tarjeta);
 

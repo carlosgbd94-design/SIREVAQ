@@ -15455,6 +15455,7 @@ function populateHistoryMunicipioFilter(user) {
   }
 }
 
+let _vistaInicial = null; // { uid, snap } de la pantalla que pintó el arranque
 function setLoggedInUI(user, status) {
   USER = user;
   document.body.setAttribute("data-role", USER.rol);
@@ -15615,16 +15616,25 @@ function setLoggedInUI(user, status) {
     $("tabCONS").title = "";
   }
 
+  // El arranque llama a esta función dos veces (sin y con el status fresco). Si entre una y otra la persona
+  // ya abrió otro panel, la segunda pasada NO debe devolverla a la pantalla inicial (parpadeo y "se vuelve a cargar").
+  const snapVista = () => [AppState.mainPanel, AppState.captureTab, AppState.capTab, AppState.opsTab].join("|");
+  const yaNavego = !!_vistaInicial && _vistaInicial.uid === user.uid && _vistaInicial.snap !== snapVista();
   if (isUnidad) {
-    Object.assign(AppState, { mainPanel: "CAP", captureTab: "SR" });
-    activateDefaultMainForRole();
+    if (!yaNavego) {
+      Object.assign(AppState, { mainPanel: "CAP", captureTab: "SR" });
+      activateDefaultMainForRole();
+    }
     loadBioForm().catch(err => console.error("loadBioForm error:", err));
     // reloadTodayState se llamará de forma controlada y secuencial en hydrateSessionUi
   } else {
-    Object.assign(AppState, { mainPanel: "CAP" });
-    activateMain("CAP");
+    if (!yaNavego) {
+      Object.assign(AppState, { mainPanel: "CAP" });
+      activateMain("CAP");
+    }
     refreshPinolBadgeOnly();
   }
+  if (!yaNavego) _vistaInicial = { uid: user.uid, snap: snapVista() };
 
   if (canExport) {
     if ($("exportConfigBox")) $("exportConfigBox").style.display = "block";
@@ -15815,6 +15825,7 @@ function resetApplicationState() {
 }
 
 function setLoggedOutUI() {
+  _vistaInicial = null;
   // Hubo una sesión en esta carga: el DOM quedó "sucio" (ver hydrateSessionUi).
   if (USER || AppState.user) window.__JS1_DIRTY = true;
   resetApplicationState();
@@ -18792,7 +18803,7 @@ async function loadEvidAperturasAdmin() {
   if (!tbody) return;
 
   try {
-    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-slate-400"><carga-sirevaq mini></carga-sirevaq>Cargando aperturas...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-slate-400">Cargando aperturas...</td></tr>';
 
     const [capRes, campRes, statsRes] = await Promise.all([
       supabase.from("capacitaciones").select("id, nombre, fecha, activo, created_at"),
@@ -22754,7 +22765,7 @@ async function loadActiveCapacitaciones() {
   const panel = $("uploadCapacitacionPanel");
   if (!wrap || !select) return;
 
-  if (panel) panel.innerHTML = `<div class="js1-combo-item-empty"><carga-sirevaq mini></carga-sirevaq>Cargando capacitaciones…</div>`;
+  if (panel) panel.innerHTML = `<div class="js1-combo-item-empty">Cargando capacitaciones…</div>`;
 
   try {
     const { data, error } = await supabase
@@ -22787,7 +22798,7 @@ async function loadActiveCampanas() {
   const panel = $("uploadCampanaPanel");
   if (!wrap || !select) return;
 
-  if (panel) panel.innerHTML = `<div class="js1-combo-item-empty"><carga-sirevaq mini></carga-sirevaq>Cargando campañas…</div>`;
+  if (panel) panel.innerHTML = `<div class="js1-combo-item-empty">Cargando campañas…</div>`;
 
   try {
     const { data, error } = await supabase
@@ -23594,10 +23605,10 @@ window.showLiveViewSkeletons = function() {
   if (window.CHART_SEM) { try { window.CHART_SEM.dispose(); } catch(e){} window.CHART_SEM = null; }
   if (window.CHART_CAD) { try { window.CHART_CAD.dispose(); } catch(e){} window.CHART_CAD = null; }
 
-  const cargaMini = '<div style="display:flex; align-items:center; justify-content:center; width:100%; height:100%;"><carga-sirevaq mini></carga-sirevaq></div>';
+  const cargaMini = '<div style="width:100%; padding:24px;"><div class="esq"><span class="esq-barra" style="width:70%"></span><span class="esq-barra" style="width:55%"></span><span class="esq-barra" style="width:80%"></span><span class="esq-barra" style="width:62%"></span><span class="esq-barra" style="width:48%"></span></div></div>';
   if (chartLeft) chartLeft.innerHTML = cargaMini;
   if (chartRight) chartRight.innerHTML = cargaMini;
-  if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="padding:32px 24px;" role="status" aria-label="Cargando"><carga-sirevaq mini></carga-sirevaq></td></tr>';
+  if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="padding:24px;" role="status" aria-label="Cargando"><div class="esq"><span class="esq-barra" style="width:70%"></span><span class="esq-barra" style="width:55%"></span><span class="esq-barra" style="width:80%"></span></div></td></tr>';
 };
 
 function formatAppDate(dateStr) {
@@ -27442,11 +27453,11 @@ function updateLiquidGlassMaps(indicatorId, w, h) {
 
 // ===== PREMIUM SKELETON HELPERS =====
 function getTableSkeletonHtml() {
-  return '<tr><td colspan="5" class="px-6 py-8" role="status" aria-label="Cargando"><carga-sirevaq mini></carga-sirevaq></td></tr>';
+  return '<tr><td colspan="5" class="px-6 py-8" role="status" aria-label="Cargando"><div class="esq"><span class="esq-barra" style="width:70%"></span><span class="esq-barra" style="width:55%"></span><span class="esq-barra" style="width:80%"></span></div></td></tr>';
 }
 
 function getBioSkeletonHtml() {
-  return '<div style="grid-column:1/-1; padding:32px 0;" role="status" aria-label="Cargando"><carga-sirevaq mini></carga-sirevaq></div>';
+  return '<div style="grid-column:1/-1; padding:32px 0;" role="status" aria-label="Cargando"><div class="esq"><span class="esq-barra" style="width:70%"></span><span class="esq-barra" style="width:55%"></span><span class="esq-barra" style="width:80%"></span><span class="esq-barra" style="width:62%"></span></div></div>';
 }
 
 function getPinolSkeletonHtml() {
