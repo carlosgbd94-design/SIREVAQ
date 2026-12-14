@@ -18289,3 +18289,44 @@ html.dark #formINFLUENZA .inf-censia--sin-ext > .inf-censia__acciones .inf-censi
 html:not(.dark) #formINFLUENZA #secUnitHistorico .ip-btn.ip-btn--chico { color: #334155 !important; background: #ffffff !important; border: 1px solid #cbd5e1 !important; }
 html.dark #formINFLUENZA #secUnitHistorico .ip-btn.ip-btn--chico { color: #e2e8f0 !important; background: #1a1a1d !important; }
 #secUnitHistorico .ip-rep--hero select.ip-rep-mes { flex: 0 1 260px; min-width: 230px; }
+/* ── Captura de influenza (UNIDAD): un solo ritmo — mismo radio, relleno lateral y separación en tarjetas y franjas ── */
+#formINFLUENZA { --inf-gap: 14px; --inf-px: 20px; --inf-rad: 24px; }
+#secUnitCaptura, #formINFLUENZA .inf-carril, #formINFLUENZA #influenzaCaptureGroupsContainer, #formINFLUENZA .inf-ctl,
+#formINFLUENZA #influenzaCaptureGroupsContainer > .gap-2 { gap: var(--inf-gap); }
+#formINFLUENZA #influenzaCaptureGroupsContainer > .gap-2:empty, #formINFLUENZA .inf-ctl[hidden] { display: none; }
+/* Tarjeta «Reportas dos vacunas»: una fila (texto a la izquierda, selector a la derecha); ya no es una píldora gigante */
+#formINFLUENZA #capVacunaSel { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 12px var(--inf-px); border: 1px solid #e2e8f0; border-radius: var(--inf-rad); background: #ffffff; align-self: stretch; }
+#formINFLUENZA #capVacunaSel[hidden] { display: none; }
+#formINFLUENZA #capVacunaSel .vx-lead { flex: 1 1 320px; min-width: 0; padding: 0; font-size: 14px; font-weight: 600; color: #475569; line-height: 1.45; align-items: flex-start; gap: 12px; }
+#formINFLUENZA #capVacunaSel .vx-lead .material-symbols-rounded { font-size: 22px; margin-top: -1px; color: #64748b; }
+#formINFLUENZA #capVacunaSel .vx-lead b { color: #0f172a; font-weight: 800; }
+#formINFLUENZA #capVacunaSel .vx-opciones { flex: 0 0 auto; flex-wrap: wrap; gap: 10px; }
+/* Franjas informativas: misma forma, relleno lateral y tamaño de letra */
+#formINFLUENZA :is(.inf-aviso, .inf-reemplazo, .inf-ctl-msg) { display: flex; align-items: flex-start; gap: 12px; padding: 12px var(--inf-px); border-radius: var(--inf-rad); font-size: 14px; line-height: 1.45; }
+#formINFLUENZA :is(.inf-aviso, .inf-reemplazo, .inf-ctl-msg) > .material-symbols-rounded { font-size: 22px; width: 22px; height: 22px; margin-top: -1px; flex: none; overflow: hidden; }
+#formINFLUENZA .inf-aviso > .material-symbols-rounded { color: #b45309; }
+#formINFLUENZA .inf-aviso > div, #formINFLUENZA .inf-reemplazo > div, #formINFLUENZA .inf-ctl-msg > div { min-width: 0; flex: 1; }
+#formINFLUENZA .inf-sinmeta { border-radius: var(--inf-rad); padding: 0 var(--inf-px); }
+/* Aviso de frascos rebasados: qué pasó, la cuenta y qué hacer */
+#formINFLUENZA .inf-abasto { display: flex; flex-direction: column; gap: 8px; }
+#formINFLUENZA .inf-abasto__t { font-size: 15px; font-weight: 800; color: #7f1d1d; }
+#formINFLUENZA .inf-abasto__p, #formINFLUENZA .inf-abasto__que { margin: 0; font-weight: 500; color: #7f1d1d; }
+#formINFLUENZA .inf-abasto__p b, #formINFLUENZA .inf-abasto__que b { font-weight: 800; color: #7f1d1d; }
+#formINFLUENZA .inf-abasto__cuenta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin: 2px 0; padding: 0; border: 1px solid #fecaca; border-radius: 18px; background: #fecaca; overflow: hidden; }
+#formINFLUENZA .inf-abasto__cuenta > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 16px; background: #ffffff; }
+#formINFLUENZA .inf-abasto__cuenta dt { font-size: 12px; font-weight: 700; color: #64748b; }
+#formINFLUENZA .inf-abasto__cuenta dd { margin: 0; font-size: 18px; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; }
+#formINFLUENZA .inf-abasto__cuenta > .is-exceso { background: #fef2f2; }
+#formINFLUENZA .inf-abasto__cuenta > .is-exceso dt { color: #b91c1c; }
+#formINFLUENZA .inf-abasto__cuenta > .is-exceso dd { color: #b91c1c; }
+html.dark #formINFLUENZA #capVacunaSel { background: #131315; border-color: rgba(255,255,255,.1); }
+html.dark #formINFLUENZA #capVacunaSel .vx-lead { color: #cbd5e1; }
+html.dark #formINFLUENZA #capVacunaSel .vx-lead b { color: #f1f5f9; }
+html.dark #formINFLUENZA .inf-aviso > .material-symbols-rounded { color: #fbbf24; }
+html.dark #formINFLUENZA .inf-abasto__t, html.dark #formINFLUENZA .inf-abasto__p, html.dark #formINFLUENZA .inf-abasto__que, html.dark #formINFLUENZA .inf-abasto__p b, html.dark #formINFLUENZA .inf-abasto__que b { color: #fecaca; }
+html.dark #formINFLUENZA .inf-abasto__cuenta { border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.25); }
+html.dark #formINFLUENZA .inf-abasto__cuenta > div { background: #131315; }
+html.dark #formINFLUENZA .inf-abasto__cuenta dt { color: #94a3b8; }
+html.dark #formINFLUENZA .inf-abasto__cuenta dd { color: #f1f5f9; }
+html.dark #formINFLUENZA .inf-abasto__cuenta > .is-exceso { background: #2a1416; }
+html.dark #formINFLUENZA .inf-abasto__cuenta > .is-exceso :is(dt, dd) { color: #fca5a5; }

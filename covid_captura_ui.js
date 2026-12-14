@@ -200,7 +200,7 @@
         const nota = el.querySelector(".cvc-ab-nota");
         const frascos = repartido[m] / dpf[m];
         const baja = des > 0 ? ` · ${nf(des)} desechadas ya descontadas` : "";
-        if (apl > rep) nota.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">warning</span>Te pasas por ${nf(apl - rep)} dosis de lo repartido${baja}. Revisa la captura o pide que registren tu entrega de frascos; si subes lo aplicado, no se podrá guardar.`;
+        if (apl > rep) nota.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">warning</span><span>Te pasas por ${nf(apl - rep)} dosis de lo repartido: tu unidad recibió ${nf(rep)} dosis (${nf(frascos)} ${frascos === 1 ? "frasco" : "frascos"}${baja}) y con esta captura llegarías a ${nf(apl)}. Revisa que las cifras estén bien tecleadas; si de verdad las aplicaste, pide a tu municipio o Jurisdicción que registre la entrega que falta. Mientras tanto no se podrá subir lo aplicado.</span>`;
         else nota.textContent = repartido[m] > 0 ? `${nf(frascos)} ${frascos === 1 ? "frasco repartido" : "frascos repartidos"}${baja} · quedan ${nf(rep - apl)} dosis` : "Sin frascos de esta marca repartidos a tu unidad.";
       });
     };

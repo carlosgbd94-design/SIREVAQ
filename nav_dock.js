@@ -120,8 +120,9 @@
     #ndBarra > * { pointer-events:auto; }
     #ndBarra > #navDock { position:relative; left:auto; bottom:auto; transform:none; max-width:100%; }
     html.sirevaq-scroll-locked #ndBarra, html.lm-abierto #ndBarra { display:none; }
-    #ndAcciones { display:flex; align-items:center; gap:6px; min-height:56px; padding:6px; border-radius:999px; background:rgba(255,255,255,.4); -webkit-backdrop-filter:blur(9px) saturate(160%); backdrop-filter:blur(9px) saturate(160%); border:1px solid rgba(255,255,255,.7); box-shadow:0 10px 30px rgba(15,23,42,.14); color:#0f172a; transform-origin:left center; animation:nd-anexa .45s cubic-bezier(.2,.9,.25,1.2) both; }
+    #ndAcciones { display:flex; align-items:center; gap:6px; min-height:56px; padding:6px; border-radius:999px; position:relative; isolation:isolate; background:linear-gradient(135deg, rgba(255,255,255,.52) 0%, rgba(255,255,255,.14) 48%, rgba(255,255,255,.30) 100%); -webkit-backdrop-filter:blur(20px) saturate(190%) brightness(1.05); backdrop-filter:blur(20px) saturate(190%) brightness(1.05); border:1px solid rgba(255,255,255,.72); box-shadow:0 14px 36px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.05), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.4), inset 0 0 18px rgba(255,255,255,.28); color:#0f172a; transform-origin:left center; animation:nd-anexa .45s cubic-bezier(.2,.9,.25,1.2) both; }
     #ndAcciones[hidden] { display:none; }
+    #ndAcciones::before { content:''; position:absolute; inset:1px 1px auto 1px; height:48%; border-radius:999px 999px 60% 60% / 999px 999px 24px 24px; background:linear-gradient(to bottom, rgba(255,255,255,.55), rgba(255,255,255,0)); opacity:.55; pointer-events:none; z-index:-1; }
     /* Salida de la píldora y entrada de los botones que van apareciendo */
     #ndAcciones.nd-sale { pointer-events:none; animation:nd-despide .24s cubic-bezier(.4,0,1,1) forwards; }
     @keyframes nd-despide { to { opacity:0; transform:translateX(-22px) scale(.82); } }
@@ -196,7 +197,8 @@
     #ndAcciones .frs-pill[data-estado="falta"] { background:rgba(217,119,6,.14); color:#854d0e; }
     #ndAcciones .frs-pill[data-estado="excede"] { background:rgba(220,38,38,.13); color:#991b1b; }
 
-    html.dark #ndAcciones { background:rgba(20,20,22,.48); border-color:rgba(255,255,255,.12); color:#f1f5f9; }
+    html.dark #ndAcciones { background:linear-gradient(135deg, rgba(60,60,66,.52) 0%, rgba(20,20,22,.34) 50%, rgba(40,40,46,.46) 100%); border-color:rgba(255,255,255,.16); color:#f1f5f9; box-shadow:0 14px 36px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.04), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.06); }
+    html.dark #ndAcciones::before { opacity:.18; }
     html.dark #ndAcciones .hub-dosis { background:rgba(56,189,248,.16) !important; }
     html.dark #ndAcciones .hub-dosis b { color:#fff; }
     html.dark #ndAcciones .hub-dosis__txt, html.dark #ndAcciones .hub-marca small { color:#cbd5e1; }

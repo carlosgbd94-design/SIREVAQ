@@ -719,7 +719,7 @@ function avisoReglasSemana(fecha) {
     const r = reglaDosisRubro(rb, fecha);
     if (r) ejemplos[r.tipo] = r;
   });
-  return Object.values(ejemplos).map(r => `<div class="inf-aviso"><b>${r.tipo === "segunda" ? "2ª dosis" : "1ª dosis"} no disponible esta semana.</b> ${r.texto}</div>`).join("");
+  return Object.values(ejemplos).map(r => `<div class="inf-aviso"><span class="material-symbols-rounded" aria-hidden="true">event_busy</span><div><b>${r.tipo === "segunda" ? "2ª dosis" : "1ª dosis"} no disponible esta semana.</b> ${r.texto}</div></div>`).join("");
 }
 
 // Estado de la tabla pintada (acumulado previo por rubro) para recalcular sin volver a pintar.
@@ -883,7 +883,12 @@ function actualizarControlMetaInfluenza() {
   if (ab2) {
     const nf = (n) => Math.round(n).toLocaleString("es-MX");
     if (ab2.exceso > 0) {
-      abasto = `<div class="inf-ctl-msg is-over" role="alert"><span class="material-symbols-rounded" aria-hidden="true">inventory_2</span><div><b>Te pasas por ${nf(ab2.exceso)} dosis de lo repartido:</b> llevarías ${nf(ab2.total)} aplicadas y tu unidad tiene ${nf(ab2.rep)} (${nf(ab2.frascos)} frascos). Revisa la captura o pide que registren tu entrega de frascos${ab2.sube ? "; así no se podrá guardar" : ""}.</div></div>`;
+      const fr = `${nf(ab2.frascos)} ${ab2.frascos === 1 ? "frasco" : "frascos"}`;
+      abasto = `<div class="inf-ctl-msg is-over" role="alert"><span class="material-symbols-rounded" aria-hidden="true">inventory_2</span><div class="inf-abasto">
+        <b class="inf-abasto__t">Con esta captura aplicarías más dosis de las que ha recibido tu unidad</b>
+        <p class="inf-abasto__p">A tu unidad le han registrado <b>${fr}</b> (${nf(ab2.rep)} dosis, a ${DOSIS_POR_FRASCO} dosis por frasco). Sumando lo que aplicaste en las otras semanas y lo que capturas ahora llegarías a <b>${nf(ab2.total)} dosis</b>: <b>${nf(ab2.exceso)} de más</b>.</p>
+        <dl class="inf-abasto__cuenta"><div><dt>Recibidas</dt><dd>${nf(ab2.rep)}</dd></div><div><dt>Aplicadas en otras semanas</dt><dd>${nf(ab2.otras)}</dd></div><div><dt>Capturadas esta semana</dt><dd>${nf(ab2.nuevo)}</dd></div><div class="is-exceso"><dt>De más</dt><dd>${nf(ab2.exceso)}</dd></div></dl>
+        <p class="inf-abasto__que"><b>Qué hacer:</b> primero revisa que las cifras de esta semana estén bien tecleadas. Si de verdad las aplicaste, pide a tu municipio o Jurisdicción que registre la entrega de frascos que te falta${ab2.sube ? ". Mientras no se registre, el reporte no se podrá guardar" : ". El reporte ya guardado se queda como está, pero no se pueden subir más dosis"}.</p></div></div>`;
     } else if (ab2.rep > 0 && ab2.total * 100 / ab2.rep >= 90) {
       abasto = `<div class="inf-ctl-msg is-warn"><span class="material-symbols-rounded" aria-hidden="true">inventory_2</span><div><b>Te quedan ${nf(ab2.quedan)} dosis</b> de las ${nf(ab2.rep)} repartidas (${nf(ab2.frascos)} frascos). Pide tu siguiente entrega a tiempo.</div></div>`;
     }
@@ -2170,7 +2175,8 @@ function influenzaValidarCaptura(selectedFecha) {
   if (!error && !isSinMov) {
     const ab = influenzaAbastoSemana(selectedFecha, Object.values(valores).reduce((t, v) => t + v, 0));
     if (ab && ab.sube && ab.exceso > 0) {
-      error = `No se puede guardar el reporte: con él tu unidad habría aplicado ${ab.total.toLocaleString("es-MX")} dosis y solo tiene ${ab.rep.toLocaleString("es-MX")} repartidas (te pasas por ${ab.exceso.toLocaleString("es-MX")}). Revisa la captura o pide a tu municipio o Jurisdicción que registre la entrega de frascos.`;
+      const nfm = (n) => Math.round(n).toLocaleString("es-MX");
+      error = `No se puede guardar el reporte: tu unidad tiene registradas ${nfm(ab.rep)} dosis (${nfm(ab.frascos)} ${ab.frascos === 1 ? "frasco" : "frascos"}) y con este reporte habría aplicado ${nfm(ab.total)} (te pasas por ${nfm(ab.exceso)}). Revisa que las cifras de esta semana estén bien tecleadas; si de verdad las aplicaste, pide a tu municipio o Jurisdicción que registre la entrega de frascos que te falta.`;
     }
   }
   if (!error) error = influenzaVentanaError(selectedFecha);

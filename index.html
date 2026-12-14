@@ -157,7 +157,7 @@
   <link rel="stylesheet" href="tailwind_compiled.css">
   <link rel="stylesheet" href="dock_glass.css?v=10">
   <link rel="stylesheet" href="ayuda.css?v=8">
-  <link rel="stylesheet" href="style.css?v=2026.372" type="text/css">
+  <link rel="stylesheet" href="style.css?v=2026.373" type="text/css">
   <link rel="stylesheet" href="admin_panel.css?v=6">
 
   <style>
@@ -415,9 +415,9 @@
   <script defer src="ayuda.js?v=30"></script>
   <script defer src="recorrido.js?v=2"></script>
   <script defer src="a11y_global.js?v=7"></script>
-  <script src="dist/bundle-head.js?v=2026.410" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
+  <script src="dist/bundle-head.js?v=2026.411" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
   <!-- Diseño nuevo (botonera inferior, cabecera, píldoras). ?dock=0 lo apaga en un navegador. -->
-  <script src="nav_dock.js?v=14" defer></script>
+  <script src="nav_dock.js?v=15" defer></script>
   <script src="hints.js?v=4" defer></script>
   <script src="lotes_muestra.js?v=2" defer></script>
   <script src="avisos_muestra.js?v=2" defer></script>
@@ -1833,10 +1833,10 @@
               </section>
 
               <!-- Formulario de Captura -->
-              <div class="flex-1 flex flex-col gap-6 w-full">
+              <div class="inf-carril flex-1 flex flex-col gap-6 w-full">
                 <!-- Vacuna que se reporta (solo si la unidad tiene meta de COVID-19); el guardado es el mismo botón azul -->
-                <div id="capVacunaSel" class="cvc-seg vx-seg vx-seg--captura" role="group" aria-label="Vacuna que vas a reportar" hidden>
-                  <p class="vx-lead">Reportas <b>dos vacunas</b>: elige cuál capturar. Con <b>Sin movimiento</b> se guardan las dos en ceros.</p>
+                <div id="capVacunaSel" class="vx-seg vx-seg--captura" role="group" aria-label="Vacuna que vas a reportar" hidden>
+                  <p class="vx-lead"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Reportas <b>dos vacunas</b>. Elige cuál capturar; con <b>Sin movimiento</b> se guardan las dos en ceros.</span></p>
                   <div class="vx-opciones">
                     <button type="button" class="cvc-seg-btn vx-btn" data-vac="INFLUENZA" aria-pressed="true">
                       <span class="material-symbols-rounded vx-ico" aria-hidden="true">vaccines</span>
