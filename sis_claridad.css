@@ -221,3 +221,23 @@ table.renglones thead th .th-con-icono { letter-spacing: .02em; }
 .edp-mas[open] > summary .material-symbols-rounded { transform: rotate(180deg); }
 .edp-mas[open] > summary { margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) { .edp-mas > summary .material-symbols-rounded { transition: none; } }
+
+/* ── SIS: una sola forma para todas las franjas y avisos (antes cada una traía su radio, relleno y borde) ── */
+html body :is(#sisAlertaDiferencias, #sis06pBannerVentana, #seguimientoVentana, .mun-aviso, .banner-mov, .aviso-caducidad, #sisListoEnviar, #sisSinMovimiento, .ayuda-franja, #sis06pConciliacion > div:first-child) { border-radius: 24px !important; }
+html body :is(#sis06pBannerVentana, #seguimientoVentana, .mun-aviso, .banner-mov, .aviso-caducidad, #sisListoEnviar) { padding: 12px 18px !important; border-width: 1px !important; }
+html body #sisAlertaDiferencias { padding: 16px 20px !important; }
+html body #sisAlertaDiferencias .sis-dif-acciones { margin-top: 14px; }
+/* Franja de ayuda de Movimiento: ahora es una franja como las demás, alineada con las tarjetas */
+html body .ayuda-franja { padding: 12px 18px; margin: 0 0 14px; background: #ffffff; border: 1px solid #e2e8f0; font-size: 13px; font-weight: 500; color: #475569; line-height: 1.45; }
+html body .ayuda-franja > span { color: #475569; }
+html body .ayuda-franja b { color: #0f172a; font-weight: 800; }
+/* Guía de captura: tarjetas con el mismo radio y relleno */
+html body .guia-captura .paso { border-radius: 24px; padding: 14px 18px; font-size: 12.5px; }
+html body .guia-captura .paso b { font-size: 13px; }
+/* Tabla de diferencias: ocupa todo el ancho de su tarjeta en lugar de dejar un hueco a la derecha */
+html body #sis06pConciliacion table { width: 100%; max-width: none; }
+html.dark body .ayuda-franja { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.12); color: #cbd5e1; }
+html.dark body .ayuda-franja > span { color: #cbd5e1; }
+html.dark body .ayuda-franja b { color: #f1f5f9; }
+html body #seguimientoVentana { border-style: solid; border-color: #a7f3d0; }
+html.dark body #seguimientoVentana { border-color: rgba(52,211,153,.35); }

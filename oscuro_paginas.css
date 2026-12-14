@@ -104,7 +104,6 @@ html.dark #sisAlertaDiferencias, html.dark #sisAlertaDiferencias.preliminar { ba
 html.dark #sisAlertaDiferencias:not(.preliminar) { background: rgba(248,113,113,.1) !important; border-color: rgba(248,113,113,.4) !important; }
 html.dark #sisAlertaDiferencias .sis-dif-cab b, html.dark #sisAlertaDiferencias.preliminar .sis-dif-cab b { color: #f1f5f9 !important; }
 html.dark #sisAlertaDiferencias .sis-dif-chip { background: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.16) !important; color: #e2e8f0 !important; }
-html.dark #sisAlertaDiferencias .sis-dif-chip em { color: #7dd3fc !important; }
 html.dark .sis-dif-lista .sis-dif-chip { --t:#fcd34d; --ts:rgba(251,191,36,.18); --tb:rgba(251,191,36,.35); --tf:rgba(251,191,36,.08); color:#e2e8f0 !important; }
 html.dark .sis-dif-lista .sis-dif-chip.is-sobra { --t:#fca5a5; --ts:rgba(248,113,113,.2); --tb:rgba(248,113,113,.4); --tf:rgba(248,113,113,.1); }
 html.dark #sisAlertaDiferencias.preliminar .sis-dif-lista .sis-dif-chip { --t:#7dd3fc; --ts:rgba(56,189,248,.2); --tb:rgba(56,189,248,.35); --tf:rgba(56,189,248,.08); }
@@ -163,3 +162,27 @@ html.dark table.matriz tbody tr.resalte th, html.dark table.matriz tbody tr.resa
 /* Columna fija de la matriz: opaca (translúcida dejaba ver blanco al desplazar) */
 html.dark table.matriz tbody th.col-fija:not(#_a):not(#_b) { background: #151518 !important; }
 html.dark table.matriz thead th.col-fija:not(#_a):not(#_b) { background: #1b1b1f !important; }
+
+/* ===== SIS (unidad y municipal) en oscuro: tarjetas y textos que se quedaban claros o invisibles ===== */
+html.dark body #sisSinMovimiento { background: rgba(255,255,255,.05) !important; border-color: rgba(255,255,255,.14) !important; color: #e2e8f0 !important; }
+html.dark body #sisSinMovimiento b { color: #f1f5f9 !important; }
+html.dark body #sisSinMovimiento > .material-symbols-rounded { color: #94a3b8 !important; }
+html.dark body #sisSinMovimiento.on, html.dark body #sisSinMovimiento.declarado { background: rgba(34,211,238,.1) !important; border-color: rgba(34,211,238,.35) !important; color: #a5f3fc !important; }
+html.dark body #sisSinMovimiento.on > .material-symbols-rounded, html.dark body #sisSinMovimiento.declarado > .material-symbols-rounded { color: #67e8f9 !important; }
+html.dark body #sis06pBannerVentana strong, html.dark body #sis06pBannerVentana b { color: #f1f5f9 !important; }
+html.dark body .banner-mov .texto > b:first-child, html.dark body .banner-mov .texto b { color: #f1f5f9 !important; }
+html.dark body .banner-mov .texto { color: #cbd5e1 !important; }
+html.dark body #sis06pConciliacion tbody td:first-child { color: #f1f5f9 !important; }
+html.dark body #sis06pConciliacion tbody td { color: #e2e8f0 !important; }
+html.dark body #sis06pConciliacion thead th { color: #94a3b8 !important; }
+html.dark body .guia-captura .paso { background: rgba(255,255,255,.05) !important; color: #cbd5e1 !important; box-shadow: none !important; }
+html.dark body .guia-captura .paso.ant { border-color: rgba(56,189,248,.4) !important; } html.dark body .guia-captura .paso.ant b { color: #7dd3fc !important; }
+html.dark body .guia-captura .paso.rec { border-color: rgba(52,211,153,.4) !important; } html.dark body .guia-captura .paso.rec b { color: #6ee7b7 !important; }
+html.dark body .guia-captura .paso.sal { border-color: rgba(251,191,36,.4) !important; } html.dark body .guia-captura .paso.sal b { color: #fcd34d !important; }
+html.dark body .guia-captura .paso.fin { border-color: rgba(255,255,255,.22) !important; } html.dark body .guia-captura .paso.fin b { color: #f1f5f9 !important; }
+html.dark body #guiaCaptura summary { color: #7dd3fc !important; }
+html.dark body .ruta-ayuda.ayuda-btn { background: rgba(56,189,248,.16) !important; color: #bae6fd !important; }
+html.dark body #munCtaSiguiente { background: rgba(56,189,248,.18) !important; color: #bae6fd !important; border-color: rgba(56,189,248,.4) !important; }
+html.dark body #seguimientoVentana table tbody tr, html.dark body .tabla-wrap table tbody tr { border-bottom-color: rgba(255,255,255,.08) !important; }
+html.dark body .tabla-wrap table tbody td, html.dark body .tabla-wrap table tbody th { border-bottom-color: rgba(255,255,255,.08) !important; border-top-color: transparent !important; }
+html.dark body #sis06pConciliacion tbody td:first-child > div { color: #fca5a5 !important; }
