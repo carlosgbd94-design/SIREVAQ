@@ -2390,7 +2390,8 @@
         const userClues = currentProfile.clues || "";
 
         const { data } = await supabaseClient.rpc('get_evidences_list_by_category', {
-            category_name: 'Evidencia_de_capacitaciones'
+            category_name: 'Evidencia_de_capacitaciones',
+            p_max_rows: 5000   // por omisión el RPC corta en 100 y las más viejas no salían
         });
 
         if (data) {

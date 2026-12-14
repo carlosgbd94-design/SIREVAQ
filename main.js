@@ -8294,6 +8294,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
           console.warn("Registro en r2_objects falló, pero el archivo fue subido con éxito a R2:", dbError);
         }
 
+        if (typeof ARCHIVOS_CACHE !== "undefined") Object.keys(ARCHIVOS_CACHE).forEach(k => delete ARCHIVOS_CACHE[k]);
         return { ok: true, data: { path: folderPath } };
       }
 
@@ -8303,8 +8304,9 @@ async function supabaseRequest(action = "", payload, options = {}) {
         const userMunicipios = (USER?.municipio || "").split(",").map(m => m.trim().toUpperCase());
         const category = payload.category || "Evidencia_de_capacitaciones";
 
-        let { data: filesData, error: filesErr } = await supabase.rpc('get_evidences_list_by_category', { category_name: category });
-        if (filesErr) throw filesErr;
+        // El RPC limita a 100 filas por omisión: en capacitaciones ya hay más y las más viejas (de cualquier
+        // unidad) no aparecían. Se pide sin ese tope y por bloques (PostgREST corta cada respuesta en 1000).
+        let filesData = await fetchAllRpc('get_evidences_list_by_category', { category_name: category, p_max_rows: 100000 });
 
         // --- FILTRADO DE JERARQUÍA (Senior Logic) ---
         if (role === "ADMIN" || role === "JURISDICCIONAL" || role === "VISUALIZADOR_JURISDICCIONAL") {
@@ -25870,7 +25872,7 @@ document.addEventListener("keydown", ev => {
 
 $("btnRefreshArchivos")?.addEventListener("click", () => {
   ARCHIVOS_PAGE = 1;
-  renderArchivosView();
+  renderArchivosView({ force: true });
 });
 
 // Con debounce: sin esto, cada tecla reconstruye toda la grilla (hasta
@@ -25981,29 +25983,60 @@ function initEvidenceTabs() {
 
 initEvidenceTabs();
 
-async function renderArchivosView() {
-  try {
-    showOverlay("Cargando evidencias...", "Leyendo desde Supabase");
+// Lo ya consultado de cada categoría se conserva: abrir el explorador o cambiar de pestaña pinta al instante
+// y, si lo guardado tiene más de ARCHIVOS_FRESCO_MS, se actualiza por detrás (sin pantalla de carga).
+const ARCHIVOS_CACHE = {};
+const ARCHIVOS_FRESCO_MS = 45000;
+let ARCHIVOS_CARGA_SEQ = 0;
 
-    // 🛡️ Garantizar que el catálogo de unidades esté cargado (crítico para filtro MUNICIPAL)
-    if (!UNIT_CATALOG || UNIT_CATALOG.length === 0) {
-      await loadUnitCatalog();
+function pintarArchivosCargando_(mensaje) {
+  const wrap = $("archivosTableWrap");
+  if (wrap) wrap.innerHTML = `<div class="evd-empty"><span class="material-symbols-rounded">hourglass_top</span><p>${escapeHtml(mensaje)}</p></div>`;
+  const countEl = $("archivosResultCount");
+  if (countEl) countEl.textContent = "";
+  const pagEl = $("archivosPagination");
+  if (pagEl) pagEl.innerHTML = "";
+}
+
+async function renderArchivosView(opciones = {}) {
+  const forzar = !!(opciones && opciones.force);
+  const categoria = CURRENT_EVIDENCE_CATEGORY;
+  const seq = ++ARCHIVOS_CARGA_SEQ;
+  try {
+    const cache = ARCHIVOS_CACHE[categoria];
+    const hayCatalogo = Array.isArray(UNIT_CATALOG) && UNIT_CATALOG.length > 0;
+
+    if (cache && hayCatalogo) {
+      // Pinta ya, con lo que se tiene.
+      populateArchivosFilterOptions();
+      ARCHIVOS_DATA = cache.data;
+      filterArchivosGrid();
+      if (!forzar && (Date.now() - cache.ts) < ARCHIVOS_FRESCO_MS) return;
+    } else {
+      pintarArchivosCargando_("Cargando evidencias…");
     }
 
-    populateArchivosFilterOptions();
+    // 🛡️ El catálogo de unidades es crítico para el filtro MUNICIPAL: se pide junto con los archivos (no uno tras otro).
+    const [res] = await Promise.all([
+      apiCall({ action: "listfiles", category: categoria }),
+      hayCatalogo ? null : loadUnitCatalog()
+    ]);
 
-    const res = await apiCall({ action: "listfiles", category: CURRENT_EVIDENCE_CATEGORY });
     if (res && res.ok) {
+      ARCHIVOS_CACHE[categoria] = { data: res.data, ts: Date.now() };
+      // Si mientras tanto se cambió de pestaña, lo recién llegado se guarda pero no se pinta encima.
+      if (seq !== ARCHIVOS_CARGA_SEQ || categoria !== CURRENT_EVIDENCE_CATEGORY) return;
+      populateArchivosFilterOptions();
       ARCHIVOS_DATA = res.data;
       filterArchivosGrid();
-    } else {
+    } else if (!cache) {
+      pintarArchivosCargando_("No se pudieron cargar los archivos. Toca actualizar para reintentar.");
       showToast("Error al cargar archivos", false);
     }
   } catch (e) {
     console.error(e);
-    showToast("Error", false);
-  } finally {
-    hideOverlay();
+    if (!ARCHIVOS_CACHE[categoria]) pintarArchivosCargando_("No se pudieron cargar los archivos. Toca actualizar para reintentar.");
+    showToast("No se pudieron actualizar los archivos", false);
   }
 }
 
@@ -26088,6 +26121,8 @@ function filterArchivosGrid() {
     });
   }
 
+  const muniPorClues = new Map((Array.isArray(UNIT_CATALOG) ? UNIT_CATALOG : []).map(u => [u.clues, u.municipio]));
+
   // Helper para extraer datos enriquecidos del path
   const enrichFile = (f) => {
     const url = f.public_url || `${SUPABASE_URL}/storage/v1/object/public/evidencias/${encodeURIComponent(f.name)}`;
@@ -26121,11 +26156,7 @@ function filterArchivosGrid() {
     const dateStr = dObj.toLocaleDateString();
 
     // Buscar municipio de la CLUES (usando UNIT_CATALOG si está disponible)
-    let municipio = "DESCONOCIDO";
-    if (typeof UNIT_CATALOG !== 'undefined' && Array.isArray(UNIT_CATALOG)) {
-      const uInfo = UNIT_CATALOG.find(u => u.clues === cluesId);
-      if (uInfo && uInfo.municipio) municipio = uInfo.municipio;
-    }
+    const municipio = muniPorClues.get(cluesId) || "DESCONOCIDO";
 
     let grupo = "";
     if (isCapacitaciones) grupo = (capacitacion || "Sin_Capacitacion").replace(/_/g, " ");
