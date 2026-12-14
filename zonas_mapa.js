@@ -12,6 +12,12 @@ const IC_GO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" strok
 const IC_X = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg>';
 const st = {clues:null, w:'edad', sel:null, pend:null, edit:null, f:'todas', q:''};
 // Ícono de centro de salud: punto pequeño de lejos, cruz médica al acercar (clase z-cerca en el mapa); 'yo' = tu unidad, 'vec' = vecinos
+// zona libre del mapa: el panel flotante (escritorio) o la hoja inferior (teléfono) tapan una parte; lo que se enfoque debe quedar en el resto
+window.ZPAD = (extraAbajo = 0) => {
+  const w = window.innerWidth, ph = (document.querySelector('.side') || {}).offsetWidth || 0, sinPanel = document.body.classList.contains('sin-panel');
+  if (w > 980) return { paddingTopLeft: [(sinPanel ? 0 : ph + 24) + 24, 150], paddingBottomRight: [84, 84 + extraAbajo] };
+  return { paddingTopLeft: [16, 118], paddingBottomRight: [60, 168 + extraAbajo] };
+};
 const CRUZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3.5h4V10h6.5v4H14v6.5h-4V14H3.5v-4H10z"/></svg>';
 const icoCentro = (clase='') => L.divIcon({ className:'cs-ico '+clase, html:'<i>'+CRUZ+'</i>', iconSize:[0,0] });
 let store = {}, map, drawn, drawnMulti, draftLayer, pinLayer, comLayer, unitMk, uniLayer, agebLayer, mzLayer, layerDe = {}, trazo = null;
@@ -70,7 +76,8 @@ function zonas(){
 
 // ---------- mapa
 function initMap(){
-  map = L.map('map',{preferCanvas:true}).setView([20.6,-100.4],11);
+  map = L.map('map',{preferCanvas:true,zoomControl:false,zoomSnap:.25,zoomDelta:.5,wheelPxPerZoomLevel:90}).setView([20.6,-100.4],11);
+  L.control.zoom({position:'bottomright',zoomInTitle:'Acercar',zoomOutTitle:'Alejar'}).addTo(map);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© colaboradores de OpenStreetMap · INEGI · Servicios de Salud del Estado de Querétaro'}).addTo(map);
   agebLayer = L.geoJSON(D.agebs,{style:{color:DARK?'#94a3b8':'#64748b',weight:1,fill:false,dashArray:'3 3'},
     onEachFeature:(f,l)=>l.bindTooltip(`AGEB ${f.properties.a} · ${nf(f.properties.v)} viv`,{sticky:true})});
@@ -167,7 +174,16 @@ function resaltar(){
 function enfocar(){ const l=layerDe[st.sel]; if(!l){ fitUnit(); return; }
   const m=$('#modo'), abajo=(m.hidden||getComputedStyle(m).position!=='absolute')?0:m.offsetHeight+24;
   const b=l.getBounds?l.getBounds().pad(.35):l.getLatLng().toBounds(500);
-  map.fitBounds(b,{maxZoom:17,paddingBottomRight:[0,Math.min(abajo,map.getSize().y*.45)]}); }
+  const pz=ZPAD(Math.min(abajo,map.getSize().y*.4));
+  map.flyToBounds(b,Object.assign({maxZoom:17,duration:.75,easeLinearity:.2},pz)); pulso(); }
+let pulsoId=0;
+function pulso(){
+  const l=layerDe[st.sel]; if(!l||!l.setStyle||!l.getLatLngs||window.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const id=++pulsoId, w0=5, t0=performance.now();
+  (function paso(t){ if(id!==pulsoId||layerDe[st.sel]!==l) return; const k=(t-t0)/1100;
+    if(k>=1){ l.setStyle({weight:w0,fillOpacity:.42}); return; }
+    const o=Math.sin(k*Math.PI*2*2)*.5+.5; l.setStyle({weight:w0+o*3.5,fillOpacity:.42+o*.14}); requestAnimationFrame(paso); })(t0);
+}
 function elegir(key){
   cancelarTrazo(); const habiaAjuste=!!st.edit; st.edit=null; st.sel=key;
   if(key) $('#queEs').open=false;
@@ -182,7 +198,7 @@ function fitUnit(){ const u=U(), e=EU(); let b=L.latLngBounds([[u.lat,u.lon],[u.
   // los puntos de referencia lejanos no deben alejar el mapa: solo entran los que caen cerca de lo ya dibujado
   const cerca=b.pad(.6); pinLayer.getLayers().forEach(x=>{ if(cerca.contains(x.getLatLng())) b.extend(x.getLatLng()); });
   if(!e.colonias.length && comLayer.getLayers().length) b.extend(comLayer.getBounds());
-  if(b.getSouthWest().equals(b.getNorthEast())) map.setView([u.lat,u.lon],14,{animate:false}); else map.fitBounds(b.pad(.12),{animate:false}); }
+  if(b.getSouthWest().equals(b.getNorthEast())) map.setView([u.lat,u.lon],14,{animate:false}); else map.fitBounds(b.pad(.12),Object.assign({animate:false},ZPAD())); }
 
 function pintarGuia(I){
   const n=I.delEro.length, ok=I.delEro.filter(x=>x.k==='ok').length, conf=I.delEro.filter(x=>x.k==='bor'||x.k==='rev').length, dib=n-ok-conf;
@@ -296,7 +312,7 @@ document.addEventListener('click',async e=>{
   else if(act==='terminar'&&trazo){ if((trazo._markers||[]).length<3){ estado('Marca al menos tres puntos antes de terminar.', true); return; } estado(''); trazo.completeShape(); }
   else if(act==='deshacer'&&trazo) trazo.deleteLastVertex();
   else if(act==='cancelar'){ cancelarTrazo(); pintarAccion(); pintarHint(); }
-  else if(act==='ajustar'&&it&&it.m&&it.m.ring){ const l=layerDe[st.sel]; if(!l) return; st.edit=it.m.id; l.setStyle({dashArray:null,fillOpacity:.2,weight:3}); l.editing.enable(); pintarAccion(); pintarHint(); map.fitBounds(l.getBounds().pad(.08),{maxZoom:18,paddingBottomRight:[0,getComputedStyle($('#modo')).position==='absolute'?$('#modo').offsetHeight+24:0]}); }
+  else if(act==='ajustar'&&it&&it.m&&it.m.ring){ const l=layerDe[st.sel]; if(!l) return; st.edit=it.m.id; l.setStyle({dashArray:null,fillOpacity:.2,weight:3}); l.editing.enable(); pintarAccion(); pintarHint(); map.fitBounds(l.getBounds().pad(.08),Object.assign({maxZoom:18},ZPAD($('#modo').offsetHeight))); }
   else if(act==='guardarAjuste'&&it&&it.m&&st.edit){ const l=layerDe[st.sel]; it.m.ring=ringOf(l); l.editing.disable(); st.edit=null; saveStore(); paint(true); enfocar(); }
   else if(act==='descartarAjuste'){ const l=layerDe[st.sel]; if(l&&l.editing) l.editing.disable(); st.edit=null; paint(true); enfocar(); }
   else if(act==='quitar'&&it&&it.m){ if(await preguntar({titulo:`¿Quitar el contorno de «${it.nombre}»?`,texto:'Podrás volver a marcarla después.',ok:'Quitar contorno',peligro:true})){ quitarM(it.m); paint(true); enfocar(); } }

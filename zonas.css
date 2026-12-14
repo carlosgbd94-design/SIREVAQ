@@ -448,3 +448,162 @@ html.dark .clave .ci{border-color:#000}html.dark .clave .ci.yo{background:#f8faf
 .mapwrap.hay-popup .leyenda-esc{opacity:1;pointer-events:auto}
 .leaflet-tooltip.et-vec{display:none}
 .z-cerca .leaflet-tooltip.et-vec{display:block}
+
+/* =====================================================================================================
+   REDISEÑO «MAPA PRIMERO»: el mapa ocupa toda la pantalla; barra, panel, capas y leyenda flotan encima.
+   (Escritorio >980 px: panel a la izquierda plegable. Teléfono: hoja inferior arrastrable.)
+   ===================================================================================================== */
+:root{--pw:396px;--top:76px;--spring:linear(0,.45 9%,.9 20%,1.06 31%,1.02 42%,.995 58%,1);--glass:color-mix(in srgb,var(--surface) 88%,transparent)}
+html,body{height:100%;overflow:hidden}
+body::before{display:none}
+.wrap{position:fixed;inset:0;max-width:none;margin:0;padding:0}
+.titulo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
+.main{position:absolute;inset:0;display:block}
+.mapcard{position:absolute;inset:0;top:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.mapwrap{position:absolute;inset:0;border-radius:0}
+#map{height:100%;min-height:0;border-radius:0}
+.mapcard.editando .mapwrap{box-shadow:none}
+.maphint{display:none}
+
+/* barra superior flotante */
+.topbar{position:absolute;z-index:1300;top:12px;left:12px;right:12px;margin:0;flex-wrap:nowrap;gap:10px 12px;background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 8px 30px rgba(15,23,42,.14);animation:entra-arriba .6s var(--spring) both}
+html.dark .topbar{box-shadow:0 0 0 1px var(--line)}
+.topbar .ayuda-btn{box-shadow:none;background:var(--soft);min-height:42px}
+.topbar .ayuda-btn[aria-expanded=true]{background:var(--primary)}
+#uni{min-width:0;max-width:300px}
+
+/* panel flotante */
+.side{position:absolute;z-index:1100;top:var(--top);left:12px;bottom:12px;width:var(--pw);overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 14px 2px;gap:12px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink2) 35%,transparent) transparent;transition:transform .5s var(--spring),opacity .3s var(--ease)}
+body.sin-panel .side{transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none;visibility:hidden;transition:transform .4s var(--ease),opacity .25s var(--ease),visibility 0s .4s}
+.side>.card,.side>.resumen{padding:16px 18px;box-shadow:0 10px 30px rgba(15,23,42,.16)}
+html.dark .side>.card,html.dark .side>.resumen{box-shadow:none}
+body:not(.entra) .side>*{opacity:0}
+body.entra .side>*{animation:entra-izq .55s var(--spring) both}
+body.entra .side>*:nth-child(2){animation-delay:.06s}body.entra .side>*:nth-child(3){animation-delay:.12s}body.entra .side>*:nth-child(4){animation-delay:.18s}body.entra .side>*:nth-child(5){animation-delay:.24s}body.entra .side>*:nth-child(n+6){animation-delay:.3s}
+@keyframes entra-izq{from{opacity:0;transform:translateX(-26px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes entra-arriba{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
+@keyframes entra-abajo{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
+.lst{max-height:min(44vh,380px)}
+
+/* botón que pliega el panel */
+.panel-tog{position:absolute;z-index:1150;top:var(--top);left:calc(var(--pw) + 22px);display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 16px 0 11px;border:1px solid var(--line);border-radius:999px;background:var(--glass);backdrop-filter:blur(12px);color:var(--ink);font:600 13px 'Inter',sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(15,23,42,.14);transition:left .5s var(--spring),transform .2s var(--ease),background .2s}
+body.sin-panel .panel-tog{left:12px}
+@media(hover:hover) and (pointer:fine){.panel-tog:hover{transform:translateY(-2px)}}
+.panel-tog:active{transform:scale(.96)}
+
+/* capas: una sola barra flotante */
+.barra-capas{position:absolute;z-index:1000;top:var(--top);left:calc(var(--pw) + 22px + 150px);right:76px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none;transition:left .5s var(--spring)}
+body.sin-panel .barra-capas{left:calc(12px + 150px)}
+.barra-capas>*{pointer-events:auto;padding:0;margin:0;display:contents}
+.barra-capas .cr,.barra-capas .leg label{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 5px 16px rgba(15,23,42,.13);transition:transform .2s var(--spring),background .2s,color .2s,box-shadow .2s}
+.barra-capas .cr:active,.barra-capas .leg label:active{transform:scale(.94)}
+@media(hover:hover) and (pointer:fine){.barra-capas .cr:hover,.barra-capas .leg label:hover{transform:translateY(-2px);box-shadow:0 9px 22px rgba(15,23,42,.18)}}
+.barra-capas .cr[aria-pressed=true],.barra-capas .leg label:has(input:checked){background:var(--primary)}
+.barra-capas .leg{display:contents}
+.barra-capas .sep{width:1px;height:22px;background:var(--line);align-self:center}
+
+/* herramientas del mapa (derecha) debajo de la barra */
+.herr{top:var(--top);right:12px}
+.busca{top:var(--top);left:calc(var(--pw) + 22px + 150px)}
+.pop-capas{top:var(--top)}
+.medida{top:var(--top);left:calc(var(--pw) + 22px + 150px)}
+body.sin-panel .busca,body.sin-panel .medida{left:calc(12px + 150px)}
+.leaflet-bottom.leaflet-right{margin-bottom:6px}
+.leaflet-touch .leaflet-bar{border:0;border-radius:22px;box-shadow:0 6px 20px rgba(15,23,42,.18);overflow:hidden}
+.leaflet-touch .leaflet-bar a{width:42px;height:42px;line-height:42px;font-size:20px;background:var(--glass);backdrop-filter:blur(12px);color:var(--ink);border-bottom-color:var(--line);transition:background .15s}
+.leaflet-touch .leaflet-bar a:hover{background:var(--soft)}
+.leaflet-control-attribution{border-radius:999px 0 0 999px;padding:2px 10px;background:color-mix(in srgb,var(--surface) 75%,transparent)!important;color:var(--ink2)!important}
+.leaflet-control-attribution a{color:var(--info)!important}
+
+/* barra de acciones sobre el mapa (colonia elegida / dibujo / ajuste) */
+.modo{left:calc(var(--pw) + 22px);right:76px;bottom:20px;max-width:840px;border-radius:28px;padding:14px 16px 14px 20px;transition:left .5s var(--spring);animation:entra-abajo .5s var(--spring) both}
+body.sin-panel .modo{left:12px}
+.modo .btn{transition:transform .2s var(--spring),background .2s}
+.modo .btn:active{transform:scale(.95)}
+.modo .btn.pri{box-shadow:0 0 0 0 rgba(255,255,255,.5);animation:latido 2.4s ease-out 1.2s 2}
+@keyframes latido{0%{box-shadow:0 0 0 0 rgba(125,211,252,.7)}70%,100%{box-shadow:0 0 0 14px rgba(125,211,252,0)}}
+
+/* leyendas flotantes en la parte baja */
+.clave{position:absolute;z-index:1000;left:calc(var(--pw) + 22px);bottom:20px;margin:0;padding:6px;gap:4px;max-width:calc(100% - var(--pw) - 110px);background:var(--glass);backdrop-filter:blur(12px);border-radius:999px;box-shadow:0 6px 20px rgba(15,23,42,.14);transition:left .5s var(--spring),opacity .25s,transform .35s var(--spring)}
+body.sin-panel .clave{left:12px}
+.clave li{background:transparent;padding:4px 10px 4px 6px}
+.leyenda-esc{position:absolute;left:calc(var(--pw) + 22px);bottom:72px;margin:0;max-width:min(660px,calc(100% - var(--pw) - 110px));background:var(--glass);backdrop-filter:blur(12px);border:0;box-shadow:0 6px 20px rgba(15,23,42,.14);transition:left .5s var(--spring),opacity .25s,transform .35s var(--spring);animation:entra-abajo .45s var(--spring) both}
+body.sin-panel .leyenda-esc{left:12px}
+.mapcard.editando .clave,.mapcard.editando .leyenda-esc{opacity:0;pointer-events:none;transform:translateY(12px)}
+.leyenda-esc .le-t{transition:background .15s,opacity .2s,transform .2s var(--spring)}
+.leyenda-esc .le-t:active{transform:scale(.92)}
+
+/* lista y filas con vida */
+.fila{transition:background .15s,box-shadow .2s,transform .2s var(--spring);border-radius:14px;border-bottom-color:transparent;margin-bottom:2px}
+@media(hover:hover) and (pointer:fine){.fila:not(.on):hover{transform:translateX(3px)}}
+.fila.on{box-shadow:inset 4px 0 0 var(--accent);border-radius:14px}
+.fila:active{transform:scale(.985)}
+.filtro{transition:background .2s,color .2s,box-shadow .2s}
+.card{transition:box-shadow .25s}
+/* el anillo de avance se llena con animación */
+@property --p{syntax:'<number>';inherits:true;initial-value:0}
+.anillo{transition:--p .9s var(--ease)}
+.bar i{transition:width .8s var(--ease)}
+/* marcadores y popups: aparecen con rebote */
+.leaflet-popup-content-wrapper{animation:aparece-pop .35s var(--spring) both}   /* el contenedor .leaflet-popup se posiciona con transform: no se anima */
+@keyframes aparece-pop{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
+.leaflet-popup-content-wrapper{border-radius:22px;box-shadow:0 12px 36px rgba(15,23,42,.28)}
+.cs-ico i{transition:width .25s var(--spring),height .25s var(--spring),transform .2s var(--spring)}
+.cs-ico:hover i{transform:translate(-50%,-50%) scale(1.15)}
+.leaflet-fade-anim .leaflet-tile{transition:opacity .3s linear}
+.leaflet-zoom-anim .leaflet-zoom-animated{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.sync{animation:entra-abajo .4s var(--spring) both}
+
+/* pantalla completa: sigue funcionando, ahora oculta también el panel */
+.mapcard.pant{background:none}
+.mapcard.pant .barra-capas,.mapcard.pant .panel-tog{display:none}
+
+/* ============================ TELÉFONO / TABLETA ============================ */
+@media(max-width:980px){
+  :root{--top:118px}
+  .wrap{padding:0}
+  .main{display:block}
+  .topbar{top:8px;left:8px;right:8px;gap:8px;padding:6px 8px 6px 6px;flex-wrap:nowrap}
+  .topbar .marca,.topbar .tag{display:none}
+  .topbar .ayuda-btn{padding:0 12px 0 10px}
+  .topbar .ayuda-btn{font-size:0;gap:0}.topbar .ayuda-btn .material-symbols-rounded{font-size:22px}
+  #uni{flex:1;min-width:0;max-width:none}
+  .sp{display:none}
+  .panel-tog{display:none}
+  .barra-capas{top:64px;left:8px;right:8px;flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;padding:4px 2px 8px;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+  .barra-capas .cr,.barra-capas .leg label{flex:none}
+  .herr{top:112px;right:8px}
+  .busca{left:8px;right:64px;top:112px}
+  .medida{left:8px;top:112px}
+  .pop-capas{right:64px;top:112px;width:calc(100% - 80px)}
+  /* hoja inferior */
+  .side{--hoja-y:100%;position:fixed;z-index:1200;top:auto;left:0;right:0;bottom:0;width:auto;height:88dvh;max-height:88dvh;padding:0 10px max(16px,env(safe-area-inset-bottom));border-radius:30px 30px 0 0;background:var(--bg);box-shadow:0 -10px 40px rgba(15,23,42,.28);transform:translateY(var(--hoja-y));transition:transform .5s var(--spring);overflow:hidden;gap:10px;display:flex}
+  .side.arrastrando{transition:none}
+  html.dark .side{box-shadow:0 -1px 0 var(--line)}
+  body.sin-panel .side{transform:translateY(var(--hoja-y));opacity:1;pointer-events:auto;visibility:visible}
+  .asa{position:sticky;top:0;z-index:2;flex:none;width:100%;height:30px;border:0;background:var(--bg);border-radius:30px 30px 0 0;display:grid;place-items:center;cursor:grab;touch-action:none;margin-bottom:-4px}
+  .asa i{width:44px;height:5px;border-radius:999px;background:var(--line)}
+  .side>.card,.side>.resumen{box-shadow:none;border:1px solid var(--line)}
+  .side>#guia{order:0}
+  #queEs,#accion,#listaCard,#pobCard,.capas{order:unset}
+  .clave{position:static;max-width:none;box-shadow:none;border:1px solid var(--line);border-radius:22px;background:var(--surface);padding:8px;margin:0;flex-wrap:wrap}
+  /* acciones: barra inferior fija, ocupa el lugar de la hoja mientras se trabaja una colonia */
+  .modo{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));max-width:none;z-index:1250;border-radius:24px;padding:12px 14px}
+  body.editando .side{pointer-events:none}
+  .leyenda-esc{position:fixed;left:8px;right:8px;bottom:calc(158px + env(safe-area-inset-bottom));max-width:none;z-index:1000}
+  .mapcard.editando .leyenda-esc{opacity:0}
+  .mapcard.editando #map{height:100%}
+  .lst{max-height:none}
+  .leaflet-bottom.leaflet-right{margin-bottom:164px}
+  body.editando .leaflet-bottom.leaflet-right{margin-bottom:var(--modo-h,150px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .side,.modo,.topbar,.clave,.leyenda-esc,.panel-tog,.barra-capas{transition:none!important;animation:none!important}
+  body:not(.entra) .side>*{opacity:1}
+  body.entra .side>*{animation:none!important}
+}
+.barra-capas>i.sep{display:block}
+.asa{display:none}
+@media(max-width:980px){.asa{display:grid}}
+.side>.capas{order:9}
+@media(max-width:980px){.topbar .volver{order:0}#uni{order:1}.topbar .ayuda-btn{order:2}.topbar .mas{order:3}#theme{order:4;margin-left:0}}

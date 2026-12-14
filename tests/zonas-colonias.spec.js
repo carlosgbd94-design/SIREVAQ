@@ -191,8 +191,11 @@ test.describe('página zonas.html', () => {
   const fila = (page, nombre) => page.locator('.fila', { has: page.locator('.nom', { hasText: new RegExp('^' + nombre) }) }).first();
   const clicsMapa = async (page, puntos) => {
     await page.waitForTimeout(900);   // termina el desplazamiento y el zoom
+    // el panel flota sobre el mapa: los puntos se reparten en la parte libre (a la derecha del panel, bajo la barra y sobre la de acciones)
     const c = await page.locator('#map').boundingBox();
-    for (const [fx, fy] of puntos) { await page.mouse.click(c.x + c.width * fx, c.y + c.height * fy); await page.waitForTimeout(250); }
+    const x0 = await page.evaluate(() => { const l = document.querySelector('.side').getBoundingClientRect(); return innerWidth > 980 ? l.right + 30 : 0; });
+    const ax = x0 + 20, aw = c.width - ax - 100, ay = c.y + 150, ah = c.height - 150 - 150;
+    for (const [fx, fy] of puntos) { await page.mouse.click(ax + aw * fx, ay + ah * fy); await page.waitForTimeout(250); }
   };
 
   test('nombres parecidos son colonias distintas y se avisa cuando comparten borrador', async ({ page }) => {
@@ -240,7 +243,7 @@ test.describe('página zonas.html', () => {
     await page.locator('[data-act=ajustar]').click();
     await expect(page.locator('#modo .kick')).toHaveText('Modo ajuste');
     await expect(page.locator('.leaflet-editing-icon').first()).toBeVisible();
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(1400);   // termina el vuelo del mapa hacia la colonia
     const p = await page.locator('.leaflet-editing-icon').first().boundingBox();
     await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
     await page.mouse.down();
@@ -278,9 +281,34 @@ test.describe('página zonas.html', () => {
     expect(new Set(subidas).size).toBe(2);
   });
 
+  test('diseño «mapa primero»: el mapa ocupa toda la pantalla, el panel flota y se pliega; en teléfono es una hoja que sube y baja', async ({ page }) => {
+    await abrirUnidad(page, []);
+    const vp = page.viewportSize();
+    const mapa = await page.locator('#map').boundingBox();
+    expect(Math.round(mapa.width)).toBe(vp.width);
+    expect(Math.round(mapa.height)).toBe(vp.height);
+    const panel = page.locator('.side');
+    await expect(panel).toBeVisible();
+    expect((await panel.boundingBox()).width).toBeLessThan(vp.width / 2);
+    await page.locator('.panel-tog').click();
+    await expect(panel).toBeHidden();
+    await expect(page.locator('.panel-tog')).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('.panel-tog').click();
+    await expect(panel).toBeVisible();
+    // teléfono: la hoja asoma abajo y el asa la sube
+    await page.setViewportSize({ width: 390, height: 780 });
+    await page.waitForTimeout(600);
+    await expect(page.locator('.side')).toHaveAttribute('data-hoja', 'asoma');
+    const y0 = (await page.locator('.side').boundingBox()).y;
+    await page.locator('.asa').click();
+    await expect(page.locator('.side')).toHaveAttribute('data-hoja', 'media');
+    await expect.poll(async () => (await page.locator('.side').boundingBox()).y).toBeLessThan(y0 - 100);
+  });
+
   test('en teléfono, al elegir una colonia se ven el mapa y sus botones, sin desborde', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 780 });
     await abrirUnidad(page, []);
+    await page.locator('.asa').click();   // la hoja asoma abajo: se sube para ver la lista
     await page.locator('.filtro[data-f=conf]').click();
     await page.locator('.fila >> nth=0').click();
     await expect(page.locator('#modo [data-act=conf]')).toBeInViewport();

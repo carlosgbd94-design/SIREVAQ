@@ -116,7 +116,7 @@
         <button type="button" class="hb chico" data-h="medirUndo" aria-label="Quitar el último punto">${ICO('undo')}</button>
         <button type="button" class="hb chico" data-h="medirX" aria-label="Terminar de medir">${ICO('close')}</button>
       </div>`);
-    L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
+    L.control.scale({ metric: true, imperial: false, position: 'bottomright' }).addTo(map);
     H.lyMedir = L.featureGroup().addTo(map); H.lyBusca = L.layerGroup().addTo(map); H.lyYo = L.layerGroup().addTo(map);
     H.lyAnillos = L.layerGroup(); H.lyVor = L.layerGroup(); H.lyEsc = L.layerGroup(); H.lyVec = L.layerGroup();
     // Las escuelas van en su propio plano, encima de las colonias, y en SVG: un canvas encima taparía los clics de las colonias,
@@ -222,7 +222,7 @@
         .bindPopup(`<b>${esc(o.unidad)}</b><br>${esc(o.mun || '')} · ${esc(o.clues)}<br>A ${fmtDist(m)} de tu unidad<br><small>Los límites entre unidades son una referencia, no el límite oficial.</small>`).addTo(H.lyVec);
     });
     if (!map.hasLayer(H.lyVec)) H.lyVec.addTo(map);
-    if (cerca.length) { const b = L.latLngBounds([[u.lat, u.lon]]); cerca.slice(0, 6).forEach((a) => b.extend([a.o.lat, a.o.lon])); map.fitBounds(b.pad(.25), { maxZoom: 15 }); }
+    if (cerca.length) { const b = L.latLngBounds([[u.lat, u.lon]]); cerca.slice(0, 6).forEach((a) => b.extend([a.o.lat, a.o.lon])); map.fitBounds(b.pad(.25), Object.assign({ maxZoom: 15 }, window.ZPAD ? window.ZPAD() : {})); }
   }
   // Botones rápidos sobre el mapa: la misma opción que el panel de capas, siempre a la vista
   function chips() {
@@ -272,7 +272,7 @@
     lista.forEach(({ x, m }) => {
       L.circleMarker([x[0], x[1]], { radius: 6, color: '#fff', weight: 1.5, fillColor: COLOR_ESC[x[2]], fillOpacity: .95, renderer: H.rendEsc, pane: 'paneEsc' })
         .bindTooltip(`<b>${esc(x[4] || H.esc.tipos[x[2]])}</b><br>${H.esc.tipos[x[2]]} · ${x[3] ? 'pública' : 'privada'}`, { direction: 'top' })
-        .bindPopup(fichaEscuela(x, m), { maxWidth: 300, maxHeight: Math.max(200, map.getSize().y - 70), autoPanPaddingTopLeft: [64, 16], autoPanPaddingBottomRight: [76, 16] }).addTo(H.lyEsc);
+        .bindPopup(fichaEscuela(x, m), { maxWidth: 300, maxHeight: Math.max(180, map.getSize().y - (window.ZPAD ? window.ZPAD().paddingTopLeft[1] + window.ZPAD().paddingBottomRight[1] : 70) - 60), autoPanPaddingTopLeft: window.ZPAD ? window.ZPAD().paddingTopLeft : [64, 16], autoPanPaddingBottomRight: window.ZPAD ? window.ZPAD().paddingBottomRight : [76, 16] }).addTo(H.lyEsc);
     });
     if (!map.hasLayer(H.lyEsc)) H.lyEsc.addTo(map);
     const alum = lista.reduce((n, { x }) => n + (x[10] || 0), 0), conDato = lista.filter(({ x }) => x[10] != null).length;
