@@ -443,7 +443,8 @@ test.describe('página zonas.html', () => {
     expect(esc).not.toBeNull();
     await page.mouse.click(esc.x, esc.y);
     await expect(page.locator('.leaflet-popup .pe h4')).toBeVisible();
-    await expect(page.locator('.leaflet-popup .pe')).toContainText('Personal ocupado');
+    await expect(page.locator('.leaflet-popup .pe')).toContainText('Dirección');
+    await expect(page.locator('.leaflet-popup .pe')).not.toContainText('Personal ocupado');   // solo importan los alumnos
     // la leyenda es un interruptor por tipo: ocultar uno quita sus puntos y «Mostrar todas» los regresa
     const puntos = () => page.locator('#map .leaflet-paneEsc-pane path.leaflet-interactive').count();
     const todos = await puntos();
@@ -561,4 +562,19 @@ test.describe('página zonas.html', () => {
     await page.goto('/zonas.html');
     await expect(page).toHaveURL(/index\.html/);
   });
+  test('escuelas.json: niñas y niños suman el total de alumnos y preescolar/primaria traen desglose', async ({ page }) => {
+    const r = await page.request.get('/assets/zonas/escuelas.json');
+    const j = await r.json();
+    const con = j.d.filter((x) => x[12] != null);
+    expect(con.length).toBeGreaterThan(500);
+    expect(con.every((x) => x[12] + x[13] === x[10])).toBe(true);
+    const porGrado = j.d.filter((x) => x[14]);
+    expect(porGrado.length).toBeGreaterThan(500);
+    expect(porGrado.every((x) => x[14].length === [3, 6, 3][x[2]] && x[14].reduce((t, g) => t + g[0], 0) === x[12] && x[14].reduce((t, g) => t + g[1], 0) === x[13])).toBe(true);   // cada grado cuadra con el total
+    for (const t of [0, 1]) {   // Preescolar y Primaria
+      const n = j.d.filter((x) => x[2] === t && x[10] != null), c = n.filter((x) => x[12] != null);
+      expect(c.length / n.length).toBeGreaterThan(0.95);
+    }
+  });
+
 });

@@ -255,8 +255,8 @@
     const alta = /^\d{4}-\d{2}$/.test(x[9] || '') ? x[9].slice(5) + '/' + x[9].slice(0, 4) : '';
     return `<div class="pe"><span class="pe-tipo" style="--c:${COLOR_ESC[x[2]]}">${H.esc.tipos[x[2]]} · ${x[3] ? 'pública' : 'privada'}</span>
       <h4>${esc(x[4] || H.esc.tipos[x[2]])}</h4>
-      ${fila('Dirección', [x[6], x[5]].filter(Boolean).join(', '))}${fila('Distancia a tu unidad', fmtDist(m))}${fila('Alumnos (ciclo ' + H.esc.alumnos_ciclo + ')', x[10] != null ? nf(x[10]) : '')+fila('Personal ocupado', x[7])}${fila('Teléfono', x[8])}${fila('En el DENUE desde', alta)}
-      <p class="pe-nota">${x[10] != null ? ({ clave: 'Alumnos de la SEP (Formato 911), unidos por la clave de la escuela.', nombre: 'Alumnos de la SEP (Formato 911), unidos por nombre y ubicación.', cercania: 'Alumnos de la SEP (Formato 911), unidos solo por cercanía: verifícalo.' })[x[11]] : (x[2] === 6 ? 'Las guarderías no están en el Formato 911 de la SEP, por eso no hay número de alumnos.' : 'No se pudo unir con seguridad a la matrícula de la SEP.')} «Personal ocupado» es el tamaño de la plantilla.</p></div>`;
+      ${fila('Dirección', [x[6], x[5]].filter(Boolean).join(', '))}${fila('Distancia a tu unidad', fmtDist(m))}${fila('Alumnos (ciclo ' + H.esc.alumnos_ciclo + ')', x[10] != null ? nf(x[10]) : '')+(x[12] != null ? `<div class="pe-grados" role="table" aria-label="Alumnos por sexo y grado"><div class="pg-r pg-h" role="row"><span></span><span>Niñas</span><span>Niños</span></div>${(x[14] || []).map((g, k) => `<div class="pg-r" role="row"><span>${k + 1}.º</span><span>${nf(g[1])}</span><span>${nf(g[0])}</span></div>`).join('')}<div class="pg-r pg-t" role="row"><span>Total</span><span>${nf(x[13])}</span><span>${nf(x[12])}</span></div></div>` : '')}${fila('Teléfono', x[8])}${fila('En el DENUE desde', alta)}
+      <p class="pe-nota">${x[10] != null ? ({ clave: 'Alumnos de la SEP (Formato 911), unidos por la clave de la escuela.', nombre: 'Alumnos de la SEP (Formato 911), unidos por nombre y ubicación.', cercania: 'Alumnos de la SEP (Formato 911), unidos solo por cercanía: verifícalo.' })[x[11]] : (x[2] === 6 ? 'Las guarderías no están en el Formato 911 de la SEP, por eso no hay número de alumnos.' : 'No se pudo unir con seguridad a la matrícula de la SEP.')}</p></div>`;
   }
   async function pintarEscuelas() {
     H.lyEsc.clearLayers();
@@ -267,16 +267,17 @@
     if (!H.escuelas || U() !== u) return;
     H.escOff = H.escOff || new Set();
     const todas = escuelasCerca(u, 5000), cuenta = H.esc.tipos.map(() => 0);
-    todas.forEach(({ x }) => { cuenta[x[2]]++; });
+    const alT = H.esc.tipos.map(() => 0), niñosT = H.esc.tipos.map(() => 0), niñasT = H.esc.tipos.map(() => 0);
+    todas.forEach(({ x }) => { cuenta[x[2]]++; alT[x[2]] += x[10] || 0; if (x[12] != null) { niñosT[x[2]] += x[12]; niñasT[x[2]] += x[13]; } });
     const lista = todas.filter(({ x }) => !H.escOff.has(x[2]));
     lista.forEach(({ x, m }) => {
       L.circleMarker([x[0], x[1]], { radius: 6, color: '#fff', weight: 1.5, fillColor: COLOR_ESC[x[2]], fillOpacity: .95, renderer: H.rendEsc, pane: 'paneEsc' })
-        .bindTooltip(`<b>${esc(x[4] || H.esc.tipos[x[2]])}</b><br>${H.esc.tipos[x[2]]} · ${x[3] ? 'pública' : 'privada'}`, { direction: 'top' })
+        .bindTooltip(`<b>${esc(x[4] || H.esc.tipos[x[2]])}</b><br>${H.esc.tipos[x[2]]} · ${x[3] ? 'pública' : 'privada'}${x[10] != null ? `<br><b>${nf(x[10])}</b> alumnos${x[12] != null ? ` · ${nf(x[13])} niñas · ${nf(x[12])} niños` : ''}` : ''}`, { direction: 'top' })
         .bindPopup(fichaEscuela(x, m), { maxWidth: 300, maxHeight: Math.max(180, map.getSize().y - (window.ZPAD ? window.ZPAD().paddingTopLeft[1] + window.ZPAD().paddingBottomRight[1] : 70) - 60), autoPanPaddingTopLeft: window.ZPAD ? window.ZPAD().paddingTopLeft : [64, 16], autoPanPaddingBottomRight: window.ZPAD ? window.ZPAD().paddingBottomRight : [76, 16] }).addTo(H.lyEsc);
     });
     if (!map.hasLayer(H.lyEsc)) H.lyEsc.addTo(map);
     const alum = lista.reduce((n, { x }) => n + (x[10] || 0), 0), conDato = lista.filter(({ x }) => x[10] != null).length;
-    ley.innerHTML = `<b>${lista.length} a 5 km</b>${conDato ? ` · ${nf(alum)} alumnos en ${conDato} con dato` : ''} · ` + H.esc.tipos.map((t, i) => (cuenta[i] ? `<button type="button" class="le-t${H.escOff.has(i) ? ' off' : ''}" data-t="${i}" aria-pressed="${!H.escOff.has(i)}" title="${H.escOff.has(i) ? 'Mostrar' : 'Ocultar'} ${t.toLowerCase()}"><i style="background:${COLOR_ESC[i]}"></i>${t} ${cuenta[i]}</button>` : '')).join('') + (H.escOff.size ? '<button type="button" class="le-todas" data-t="todas">Mostrar todas</button>' : '') + '<small>DENUE-INEGI, ' + esc(H.esc.generado) + '</small>';
+    ley.innerHTML = `<b>${lista.length} a 5 km</b>${conDato ? ` · ${nf(alum)} alumnos en ${conDato} con dato` : ''} · ` + H.esc.tipos.map((t, i) => (cuenta[i] ? `<button type="button" class="le-t${H.escOff.has(i) ? ' off' : ''}" data-t="${i}" aria-pressed="${!H.escOff.has(i)}" title="${H.escOff.has(i) ? 'Mostrar' : 'Ocultar'} ${t.toLowerCase()}"><i style="background:${COLOR_ESC[i]}"></i>${t} ${cuenta[i]}${alT[i] ? ` <em>${nf(alT[i])} alumnos${niñasT[i] + niñosT[i] ? ` · ${nf(niñasT[i])} niñas · ${nf(niñosT[i])} niños` : ''}</em>` : ''}</button>` : '')).join('') + (H.escOff.size ? '<button type="button" class="le-todas" data-t="todas">Mostrar todas</button>' : '') + '<small>DENUE-INEGI, ' + esc(H.esc.generado) + '</small>';
   }
   
   document.addEventListener('click', (e) => {

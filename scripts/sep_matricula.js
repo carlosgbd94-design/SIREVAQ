@@ -43,11 +43,13 @@ function leerCsv(f, enc, filtro) {
 // ---- matrícula por CCT (suma de turnos)
 const sep = new Map();
 leerCsv(fEB, 'latin1', (r) => r.ENTIDAD === '22').forEach((r) => {
-  const k = r.CLAVECCT, o = sep.get(k) || { cct: k, nom: r.N_CCT, nivel: r.NIVEL, pub: /BLICO/.test(r.CONTROL) ? 1 : 0, alumnos: 0 };
-  o.alumnos += Number(r.INSC_T) || 0; sep.set(k, o);
+  const k = r.CLAVECCT, o = sep.get(k) || { cct: k, nom: r.N_CCT, nivel: r.NIVEL, pub: /BLICO/.test(r.CONTROL) ? 1 : 0, alumnos: 0, h: 0, m: 0 };
+  o.alumnos += Number(r.INSC_T) || 0; o.h += Number(r.HOM_T) || 0; o.m += Number(r.MUJ_T) || 0;
+  o.g = o.g || [0, 1, 2, 3, 4, 5].map(() => [0, 0]);   // por grado: [niños, niñas]
+  for (let k = 1; k <= 6; k++) { o.g[k - 1][0] += Number(r['HOM_' + k]) || 0; o.g[k - 1][1] += Number(r['MUJ_' + k]) || 0; } sep.set(k, o);
 });
 leerCsv(fEMS, 'utf8', (r) => String(Number(r.ENTIDAD)) === '22').forEach((r) => {
-  const k = String(r.ESCUELA).slice(0, 10), o = sep.get(k) || { cct: k, nom: r.NOMESCUELA, nivel: 'MEDIA SUPERIOR', pub: /BLICO/.test(r.CONTROL) ? 1 : 0, alumnos: 0 };
+  const k = String(r.ESCUELA).slice(0, 10), o = sep.get(k) || { cct: k, nom: r.NOMESCUELA, nivel: 'MEDIA SUPERIOR', pub: /BLICO/.test(r.CONTROL) ? 1 : 0, alumnos: 0, h: null, m: null };
   o.alumnos += Number(r.ALUMNOS) || 0; sep.set(k, o);
 });
 // ---- coordenadas del catálogo
@@ -93,12 +95,18 @@ J.d.forEach((x, i) => {
 // 'cercania' solo si esa escuela no tiene ya otra unión por clave/nombre y la unión es la única de su nivel
 const porEscuela = new Map();
 mejorPorCct.forEach((m, cct) => { const a = porEscuela.get(m.i) || []; a.push({ cct, via: m.via }); porEscuela.set(m.i, a); });
-J.d.forEach((x) => { x.length = 10; });
+J.d.forEach((x) => { x.length = 10; });   // [10] alumnos, [11] método, [12] niños (hombres), [13] niñas (mujeres), [14] por grado [[niños,niñas],…]; media superior sin desglose
 const cuenta = { clave: 0, nombre: 0, cercania: 0 };
 porEscuela.forEach((lista, i) => {
   const fuertes = lista.filter((l) => l.via !== 'cercania'), usar = fuertes.length ? fuertes : (lista.length === 1 ? lista : []);
   if (!usar.length) return;
   J.d[i][10] = usar.reduce((s, l) => s + sep.get(l.cct).alumnos, 0);
+  if (usar.every((l) => sep.get(l.cct).h != null)) { J.d[i][12] = usar.reduce((s, l) => s + sep.get(l.cct).h, 0); J.d[i][13] = usar.reduce((s, l) => s + sep.get(l.cct).m, 0); }
+  if ([0, 1, 2].includes(J.d[i][2]) && usar.every((l) => sep.get(l.cct).g)) {   // por grado solo en preescolar (1.º-3.º), primaria (1.º-6.º) y secundaria (1.º-3.º)
+    const n = [3, 6, 3][J.d[i][2]];
+    J.d[i][14] = Array.from({ length: n }, (_, k) => [usar.reduce((t, l) => t + sep.get(l.cct).g[k][0], 0), usar.reduce((t, l) => t + sep.get(l.cct).g[k][1], 0)]);
+    if (J.d[i][14].reduce((t, g) => t + g[0], 0) !== J.d[i][12] || J.d[i][14].reduce((t, g) => t + g[1], 0) !== J.d[i][13]) J.d[i].length = 14;   // si no cuadra con el total, sin desglose por grado
+  }
   J.d[i][11] = usar.some((l) => l.via === 'clave') ? 'clave' : usar[0].via;
   cuenta[J.d[i][11]]++;
 });

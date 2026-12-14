@@ -445,7 +445,7 @@ html.dark .clave .ci{border-color:#000}html.dark .clave .ci.yo{background:#f8faf
 
 /* nada encima del mapa salvo sus botones: la leyenda de escuelas baja a su propio renglón y los nombres de centros vecinos esperan al acercar */
 .leyenda-esc{position:static;max-width:none;margin:10px 4px 0;box-shadow:none;border:1px solid var(--line);border-radius:18px;background:var(--soft)}
-.mapwrap.hay-popup .leyenda-esc{opacity:1;pointer-events:auto}
+
 .leaflet-tooltip.et-vec{display:none}
 .z-cerca .leaflet-tooltip.et-vec{display:block}
 
@@ -635,3 +635,24 @@ body.sin-panel .barra-capas{left:calc(12px + 52px)}
 }
 .leyenda-esc{max-width:min(940px,calc(100% - var(--pw) - 110px))}
 .leyenda-esc small{width:auto;margin-left:auto}
+
+.leyenda-esc .le-t em{font-style:normal;font-weight:500;opacity:.7;margin-left:2px}
+
+/* con la barra de acciones abierta la leyenda de escuelas sigue visible, justo encima de ella */
+@media(min-width:981px){
+  .mapcard.editando .leyenda-esc{opacity:1;pointer-events:auto;transform:none;bottom:calc(var(--modo-h,70px) + 32px)}
+  .mapcard.editando .leyenda-esc:not([hidden]){animation:none}
+}
+
+
+/* la animación de entrada no debe dejar la leyenda fija en opacidad 1: con un popup abierto se aparta */
+.leyenda-esc{animation-fill-mode:backwards!important}
+.leyenda-esc{transition:opacity .2s var(--ease),transform .3s var(--spring)}
+.mapcard:has(.hay-popup) .leyenda-esc{opacity:0!important;pointer-events:none!important;transform:translateY(10px)}
+
+.pe-grados{margin:8px 0 2px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.pe-grados .pg-r{display:grid;grid-template-columns:1fr 64px 64px;gap:0 6px;padding:3px 10px;border-radius:999px}
+.pe-grados .pg-r span:nth-child(n+2){text-align:right}
+.pe-grados .pg-r:nth-child(even):not(.pg-h){background:var(--soft)}
+.pe-grados .pg-h{font-size:11px;font-weight:600;opacity:.7}
+.pe-grados .pg-t{font-weight:700;margin-top:3px;background:var(--soft)}

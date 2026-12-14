@@ -151,10 +151,17 @@
     });
   }
 
+  /* ---------- la leyenda de escuelas sube sobre la barra de acciones (nunca se encima) ---------- */
+  function alturaModo() {
+    const m = $('#modo'); if (!m || !window.ResizeObserver) return;
+    const poner = () => document.documentElement.style.setProperty('--modo-h', (m.hidden ? 0 : m.offsetHeight) + 'px');
+    new ResizeObserver(poner).observe(m); new MutationObserver(poner).observe(m, { attributes: true, attributeFilter: ['hidden'] }); poner();
+  }
+
   function iniciar() {
     if (listo || !$('.mapcard') || !$('.side')) return; listo = true;
     $('.side').id = 'zonasPanel';
-    botonPanel(); barraCapas(); asaHoja(); aplicarModo(); vigilarEdicion();
+    botonPanel(); barraCapas(); alturaModo(); asaHoja(); aplicarModo(); vigilarEdicion();
     if (!atarDibujo()) { const t = setInterval(() => { if (atarDibujo()) clearInterval(t); }, 200); setTimeout(() => clearInterval(t), 10000); }
     mq.addEventListener('change', aplicarModo);
     window.addEventListener('resize', () => { if (mq.matches) ponerHoja(hoja, false); refrescarMapa(60); });
