@@ -979,7 +979,7 @@
 
     if (filas.length === 0) {
       cont.style.cssText = 'display:block; margin-bottom:14px; padding:10px 14px; border-radius:12px; font-size:12px; font-weight:700; background:#f1f5f9; color:#64748b;';
-      cont.innerHTML = '<span class="material-symbols-rounded" style="font-size:14px; vertical-align:middle;">compare_arrows</span> Conciliación con Movimiento de Biológico: todavía no hay dosis aplicadas ni en el paloteo ni en el Movimiento de este mes.' + htmlAjustes(soloLectura, currentReport);
+      cont.innerHTML = '<span class="material-symbols-rounded" style="font-size:18px; vertical-align:middle; margin-right:4px;">compare_arrows</span> Conciliación con Movimiento de Biológico: todavía no hay dosis aplicadas ni en el paloteo ni en el Movimiento de este mes.' + htmlAjustes(soloLectura, currentReport);
       return;
     }
 
@@ -1003,7 +1003,7 @@
 
     if (ok) {
       cont.style.cssText = 'display:block; margin-bottom:14px; padding:10px 14px; border-radius:12px; font-size:12px; font-weight:700; background:var(--success-bg); color:var(--success);';
-      cont.innerHTML = `<span class="material-symbols-rounded" style="font-size:14px; vertical-align:middle;">check_circle</span> Conciliación con Movimiento de Biológico: las dosis aplicadas coinciden en ${filas.length === 1 ? 'el único biológico con captura' : 'los ' + filas.length + ' biológicos con captura'}.` + htmlAjustes(soloLectura, currentReport);
+      cont.innerHTML = `<span class="material-symbols-rounded" style="font-size:18px; vertical-align:middle; margin-right:4px;">check_circle</span> Conciliación con Movimiento de Biológico: las dosis aplicadas coinciden en ${filas.length === 1 ? 'el único biológico con captura' : 'los ' + filas.length + ' biológicos con captura'}.` + htmlAjustes(soloLectura, currentReport);
       return;
     }
     const esUnidad = estado.perfil && estado.perfil.rol === 'UNIDAD';
@@ -3813,7 +3813,7 @@
     const { est, filas, difs, v } = estadoRuta();
     const esU = esUnidadSesion();
     let detalle = '';
-    if (est === 'VALIDADO') detalle = esU ? (captura && captura.liberado_en ? 'Ya puedes exportar el Excel oficial' : 'Validado por tu municipal: podrás exportar cuando el municipio cierre el mes') : `Validado${captura && captura.validado_por ? ' por ' + captura.validado_por : ''}${captura && captura.validado_en ? ' el ' + fechaMesCorta(captura.validado_en) : ''} — la unidad ya fue avisada`;
+    if (est === 'VALIDADO') detalle = esU ? (captura && captura.liberado_en ? 'Ya puedes exportar el Excel oficial' : 'Validado: exportas al cerrar el mes') : `Validado${captura && captura.validado_por ? ' por ' + captura.validado_por : ''}${captura && captura.validado_en ? ' el ' + fechaMesCorta(captura.validado_en) : ''} — la unidad ya fue avisada`;
     else if (est === 'ENVIADO') detalle = esU ? 'Esperando al municipal' : (hayDifRevisor() ? 'No se puede validar: paloteo y Movimiento no coinciden' : 'Cuadra con el Movimiento — pulsa Validar para aprobarlo');
     else if (!esU) detalle = 'La unidad aún no lo envía: no hay nada que validar';
     else if (estaProgramada(captura)) detalle = programacionAutorizada(captura) ? `Cerrado y autorizado: se enviará solo el ${fechaMesCorta(captura.envio_programado_para)}` : `Cerrado: tu municipal debe autorizar el envío del ${fechaMesCorta(captura.envio_programado_para)}`;

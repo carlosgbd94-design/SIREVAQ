@@ -55,7 +55,7 @@ test('Unidad: validado pero el municipio aún no cierra el mes: «Exportar» sig
   await expect(page.locator('#btnExportarSISCompleto')).toBeDisabled();
   await expect(page.locator('#btnExportarSISCompleto')).toHaveAttribute('title', /cierre el mes/);
   await expect(page.locator('#btnImprimirSIS06P')).toHaveCount(0);   // no hay «Imprimir» de pantalla: se imprime el Excel oficial
-  await expect(page.locator('#dockEstadoDetalle')).toContainText('cuando el municipio cierre el mes');
+  await expect(page.locator('#dockEstadoDetalle')).toContainText('exportas al cerrar el mes');
   // al cerrar el municipio el mes (liberado_en) se habilita
   await prepararUnidad(page, 'VALIDADO', false);
   await expect(page.locator('#btnExportarSISCompleto')).toBeEnabled();
