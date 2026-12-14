@@ -1,5 +1,6 @@
 
 let D = null, E = null;
+const PALSAT = ['#fde047','#c4b5fd','#fca5a5','#7dd3fc','#f9a8d4','#e2e8f0','#6ee7b7','#fdba74','#93c5fd','#5eead4'];   // sobre la imagen satelital los tonos fuertes se pierden
 const PAL = ['#d99a0b','#7c5ce6','#d9463e','#0ea5e9','#db2777','#64748b','#10b981','#b45309','#2563eb','#0f9d8a'];
 const DARK = document.documentElement.classList.contains('dark');
 const $ = s => document.querySelector(s);
@@ -138,12 +139,12 @@ function paint(redraw=true, fit=false){
       lay.bindTooltip(`${esc(z.nombre)} (comunidad con límite de INEGI)`,{sticky:true}); comLayer.addLayer(lay); });
     drawn.clearLayers(); drawnMulti.clearLayers(); draftLayer.clearLayers(); pinLayer.clearLayers(); layerDe={};
     I.todos.forEach((it,n)=>{
-      const col=PAL[n%PAL.length], pick=()=>{ if(!st.pend && !st.edit) elegir(it.key); };
+      const SAT=!!window.__zSat, col=SAT?PALSAT[n%PALSAT.length]:PAL[n%PAL.length], pick=()=>{ if(!st.pend && !st.edit) elegir(it.key); };
       if(it.m){ const rs=ringsOf(it.m), multi=rs.length>1, borr=it.k==='rev';
-        const l=L.polygon(multi?rs.map(r=>[r]):rs[0],{color:col,weight:borr?2:2.5,dashArray:borr?'6 4':null,fillColor:col,fillOpacity:.26}); l._cid=it.m.id;
+        const l=L.polygon(multi?rs.map(r=>[r]):rs[0],{color:col,weight:(borr?2:2.5)+(SAT?1.5:0),dashArray:borr?'6 4':null,fillColor:col,fillOpacity:SAT?.4:.26}); l._cid=it.m.id;
         l.bindTooltip(esc(it.nombre),{sticky:true}); l.on('click',pick); (multi?drawnMulti:drawn).addLayer(l); layerDe[it.key]=l; }
       else if(it.k==='bor'){ const rs=it.c.d?it.c.d.r:[it.c.o.slice(0,-1)];
-        const l=L.polygon(rs.length>1?rs.map(r=>[r]):rs[0],{color:'#0284c7',weight:2,dashArray:'6 4',fillColor:'#0ea5e9',fillOpacity:.14});
+        const l=L.polygon(rs.length>1?rs.map(r=>[r]):rs[0],{color:SAT?'#7dd3fc':'#0284c7',weight:SAT?3.5:2,dashArray:'6 4',fillColor:'#0ea5e9',fillOpacity:SAT?.3:.14});
         l.bindTooltip(esc(it.nombre)+' · borrador',{sticky:true}); l.on('click',pick); draftLayer.addLayer(l); layerDe[it.key]=l; }
       else if(it.k==='pin'){ const l=L.circleMarker(it.c.pt,{radius:7,color:'#fff',weight:2,fillColor:'#d99a0b',fillOpacity:1});
         l.bindTooltip(esc(it.nombre)+(it.c.cp?' · CP '+it.c.cp+' (aproximado)':''),{sticky:true}); l.on('click',pick); pinLayer.addLayer(l); layerDe[it.key]=l; } });

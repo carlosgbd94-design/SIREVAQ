@@ -419,3 +419,32 @@ html.dark .cs-ico.yo svg{fill:#0f172a}
 
 /* los puntos de manzanas son solo dibujo: nunca reciben el clic */
 #map .leaflet-paneMz-pane,#map .leaflet-paneMz-pane canvas{pointer-events:none}
+
+/* claves con los mismos iconos del mapa */
+.clave .ci{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;border:2px solid #fff;box-shadow:0 0 0 1px rgba(100,116,139,.35)}
+.clave .ci svg{width:11px;height:11px;fill:#fff}
+.clave .ci.yo{background:#0f172a}.clave .ci.otra{background:#64748b}.clave .ci.vec{background:#0f766e}
+html.dark .clave .ci{border-color:#000}html.dark .clave .ci.yo{background:#f8fafc}html.dark .clave .ci.yo svg{fill:#0f172a}
+.clave li[hidden]{display:none}
+/* capas extra a la vista: botones de dos estados */
+.leg#capasExtra{gap:8px;margin:0;padding:0 4px 10px}
+.leg#capasExtra label{min-height:38px;padding:0 14px 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:600 13px 'Inter',sans-serif;gap:8px;transition:background .2s,border-color .2s}
+.leg#capasExtra label:has(input:checked){background:var(--soft);border-color:var(--primary)}
+.leg#capasExtra label:hover{border-color:var(--primary)}
+.leg#capasExtra input{width:16px;height:16px;margin:0}
+.leg#capasExtra label:has(input:focus-visible){outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:700px){.leg#capasExtra{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.leg#capasExtra label{flex:none}}
+
+/* capas extra como los demás botones: sin casilla visible, activo = relleno */
+.leg#capasExtra label{position:relative;padding:0 15px 0 11px;gap:7px}
+.leg#capasExtra input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.leg#capasExtra .material-symbols-rounded{font-size:19px}
+.leg#capasExtra small{font:500 11.5px 'Inter',sans-serif;opacity:.75}
+.leg#capasExtra label:has(input:checked){background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.leg#capasExtra label:has(input:checked) .material-symbols-rounded{font-variation-settings:'FILL' 1,'wght' 500}
+
+/* nada encima del mapa salvo sus botones: la leyenda de escuelas baja a su propio renglón y los nombres de centros vecinos esperan al acercar */
+.leyenda-esc{position:static;max-width:none;margin:10px 4px 0;box-shadow:none;border:1px solid var(--line);border-radius:18px;background:var(--soft)}
+.mapwrap.hay-popup .leyenda-esc{opacity:1;pointer-events:auto}
+.leaflet-tooltip.et-vec{display:none}
+.z-cerca .leaflet-tooltip.et-vec{display:block}

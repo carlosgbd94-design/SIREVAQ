@@ -138,6 +138,7 @@
     $q('#busca').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) accion(b.dataset.h); });
     $q('#medida').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) accion(b.dataset.h); });
     $q('#busca').addEventListener('submit', (e) => { e.preventDefault(); lanzarBusqueda(); });
+    $q('.mapwrap').insertAdjacentElement('afterend', $q('#leyEsc'));   // la leyenda de escuelas va debajo del mapa, no encima
     $q('#segFondo').addEventListener('click', (e) => { const b = e.target.closest('[data-fondo]'); if (b) fondo(b.dataset.fondo === 'sat'); });
     $q('#hAnillos').addEventListener('change', (e) => { H.anillos = e.target.checked; pintarAnillos(); chips(); });
     $q('#hVor').addEventListener('change', (e) => { H.vor = e.target.checked; pintarVor(); });
@@ -173,6 +174,7 @@
     H.sat = sat;
     if (sat) { if (!map.hasLayer(H.satLy)) H.satLy.addTo(map); } else if (map.hasLayer(H.satLy)) map.removeLayer(H.satLy);
     $q('.mapwrap').classList.toggle('sat', sat); chips();
+    window.__zSat = sat; if (typeof paint === 'function') paint(true);   // redibuja los contornos con colores que se vean sobre la imagen
     $q('#segFondo').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.fondo === 'sat') === sat)));
   }
   const unidadActual = () => { const u = U(); return u ? [u.lat, u.lon] : null; };
@@ -225,6 +227,7 @@
   // Botones rápidos sobre el mapa: la misma opción que el panel de capas, siempre a la vista
   function chips() {
     const est = { esc: H.escuelas, vec: H.vec, ani: H.anillos, sat: H.sat };
+    const cv = document.querySelector('.clave-vec'); if (cv) cv.hidden = !H.vec;
     document.querySelectorAll('#capasRapidas [data-cr]').forEach((b) => b.setAttribute('aria-pressed', String(!!est[b.dataset.cr])));
     const marca = { hEsc: H.escuelas, hVec: H.vec, hAnillos: H.anillos };
     Object.keys(marca).forEach((id) => { const c = $q('#' + id); if (c) c.checked = !!marca[id]; });
