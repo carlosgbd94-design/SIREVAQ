@@ -148,6 +148,7 @@ function paint(redraw=true, fit=false){
   }
   resaltar();
   pintarGuia(I); pintarChips(I); pintarLista(I); pintarAccion(I,Z); pintarHint(); pintarPoblacion(Z,e,u);
+  if(window.ZonasHerr) ZonasHerr.alPintar(I);   // herramientas extra del mapa (zonas_herramientas.js)
   if(fit) fitUnit();
 }
 function resaltar(){
@@ -441,6 +442,7 @@ async function arrancar() {
     if (!ROLES_LEEN.includes(ME.rol)) { fin('Tu perfil no tiene acceso a esta sección.'); return; }
     RO = !ROLES_ESCRIBEN.includes(ME.rol);
     document.body.classList.toggle('ro', RO);
+    if (RO) $('#clr').hidden = true;   // solo consulta: ni siquiera se ofrece «Quitar todo lo dibujado»
     const rt = $('#rolTag'); rt.hidden = false; rt.textContent = (ROL_TXT[ME.rol] || ME.rol) + (RO ? ' · solo consulta' : '');
     const base = 'assets/zonas/'; const pedir = async f => { const r = await fetch(base + f); if (!r.ok) throw new Error(f); return r.json(); };
     [D, E] = await Promise.all([pedir('dibujo.json'), pedir('ero.json')]);

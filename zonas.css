@@ -237,3 +237,72 @@ th{position:sticky;top:0;background:var(--soft);font-weight:700;font-size:11px;t
   .est{font-size:11.5px;gap:5px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.btn:hover,.volver:hover,.iconbtn:hover{transform:none!important}}
+
+/* ---- herramientas del mapa (zonas_herramientas.js) ---- */
+.material-symbols-rounded{font-size:22px;line-height:1;user-select:none;font-variation-settings:'FILL' 0,'wght' 500}
+.herr{position:absolute;z-index:1000;top:12px;right:12px;display:flex;flex-direction:column;gap:8px}
+.hb{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;transition:transform .15s var(--ease),background .15s,color .15s}
+.hb.chico{width:36px;height:36px;border-color:transparent;background:transparent}
+.hb.on,.hb[aria-pressed="true"],.hb[aria-expanded="true"]{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.hb.chico.on{background:transparent}
+@media(hover:hover) and (pointer:fine){.hb:hover{transform:translateY(-2px)}}
+.hb:focus-visible,.busca input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.busca{position:absolute;z-index:1001;top:12px;left:60px;right:68px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:8px 8px 6px 14px}
+.busca[hidden],.pop-capas[hidden],.medida[hidden]{display:none}
+.busca .fila-b{display:flex;align-items:center;gap:8px}
+.busca input[type=search]{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:500 14px 'Inter',sans-serif;min-height:40px;outline:0}
+.busca .res{display:flex;flex-direction:column;margin-top:6px;max-height:220px;overflow:auto;border-top:1px solid var(--line);padding-top:6px}
+.busca .res button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 10px;border:0;border-radius:14px;background:transparent;color:var(--ink);cursor:pointer;font:600 13.5px 'Inter',sans-serif}
+.busca .res button:hover,.busca .res button:focus-visible{background:var(--soft)}
+.busca .res small{font-weight:500;color:var(--ink2);font-size:12px}
+.busca .vac{margin:6px 8px;font-size:13px;color:var(--ink2)}
+.busca .nota-b{margin:4px 2px 2px;font-size:11.5px;color:var(--ink2)}
+.pop-capas{position:absolute;z-index:1001;top:12px;right:68px;width:min(300px,calc(100% - 84px));background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;color:var(--ink)}
+.pop-capas .et{margin:2px 0 0;font:800 10.5px 'Poppins',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+.pop-capas label{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.35;cursor:pointer;min-height:32px}
+.pop-capas label small{display:block;color:var(--ink2);font-size:11.5px}
+.pop-capas input{accent-color:var(--primary);width:17px;height:17px;margin-top:1px;flex:none}
+.seg2{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--soft)}
+.seg2 button{flex:1;min-height:36px;border:0;border-radius:999px;background:transparent;color:var(--ink2);font:700 13px 'Poppins',sans-serif;cursor:pointer;text-align:center}
+.seg2 button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
+.escala{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--ink2)}
+.escala[hidden]{display:none}
+.escala i{width:22px;height:10px;border-radius:3px;border:1px solid rgba(0,0,0,.12)}
+.medida{position:absolute;z-index:1001;top:12px;left:60px;display:flex;align-items:center;gap:4px;padding:4px 6px 4px 16px;background:var(--hero);color:#fff;border-radius:999px;border:1px solid rgba(255,255,255,.14);font-size:13.5px}
+.medida b{font:700 13.5px 'Poppins',sans-serif;margin-right:4px}
+.medida .hb.chico{color:#fff}
+.midiendo .leaflet-interactive{pointer-events:none!important}
+.anillo-et span{display:inline-block;transform:translate(-50%,-115%);padding:1px 7px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font:700 11px 'Inter',sans-serif;white-space:nowrap}
+.mapwrap.sat .leaflet-tile-pane,html.dark .mapwrap.sat .leaflet-tile-pane{filter:none}
+.leaflet-control-scale-line{border-radius:999px;border-color:var(--ink2);background:rgba(255,255,255,.8);color:#1a1c20;padding:1px 8px}
+/* pantalla completa */
+.mapcard.pant{position:fixed;inset:0;z-index:2500;margin:0;border-radius:0;padding:10px;background:var(--bg);display:flex;flex-direction:column}
+.mapcard.pant .maphint,.mapcard.pant .clave,.mapcard.pant .capas{display:none}
+.mapcard.pant .mapwrap{flex:1;min-height:0}
+.mapcard.pant #map{height:100%;min-height:0}
+body.sin-scroll{overflow:hidden}
+.sync{z-index:3000}
+/* ficha y revisión */
+.ficha{margin-top:12px;padding:12px 14px;border-radius:var(--r2);background:var(--soft)}
+.ficha h4{margin:0 0 8px;font:800 12px 'Poppins',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.ficha dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.ficha dt{font-size:11.5px;color:var(--ink2)}
+.ficha dd{margin:1px 0 0;font:800 15px 'Poppins',sans-serif;letter-spacing:-.01em;color:var(--ink)}
+.herr-col{margin-top:10px}
+.herr-col .nota{margin-top:6px}
+.herr-col .btn .material-symbols-rounded{font-size:20px}
+.rev{padding:16px 18px}
+.rev-cab{display:flex;gap:12px;align-items:flex-start}
+.rev-cab .material-symbols-rounded{color:var(--warn);font-size:26px}
+.rev-cab.bien .material-symbols-rounded{color:var(--ok)}
+.rev h3{margin:0;font:800 1.02rem 'Poppins',sans-serif;letter-spacing:-.01em}
+.rev p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+.rev ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rev li{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 8px 8px 14px;border-radius:18px;background:var(--warn-s);font-size:13px;line-height:1.35}
+.rev li .btn{flex:none;min-height:36px;padding:4px 16px}
+@media(max-width:640px){
+  .busca{left:12px;right:68px;top:64px}
+  .medida{left:12px;top:64px}
+  .pop-capas{right:68px;top:64px;width:calc(100% - 84px)}
+  .ficha dl{grid-template-columns:1fr 1fr}
+}

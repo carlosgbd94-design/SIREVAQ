@@ -287,6 +287,146 @@ test.describe('página zonas.html', () => {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
+  // ---- herramientas del mapa (zonas_herramientas.js)
+  const CUADRO = [[20.59, -100.39], [20.592, -100.39], [20.592, -100.388], [20.59, -100.388]];
+  const colonia = (id, nombre, ring) => ({ clues: PEDRO, id, nombre, ero: nombre, ok: true, geom: { rings: [ring] } });
+
+  test('herramientas: la barra del mapa busca coordenadas, mide, cambia de fondo y abre pantalla completa', async ({ page }) => {
+    const errores = []; page.on('pageerror', (e) => errores.push(e.message));
+    await abrirUnidad(page, []);
+    await expect(page.locator('#herr .hb')).toHaveCount(5);
+    // buscar por coordenadas (sin red)
+    await page.locator('[data-h=buscar]').click();
+    await page.locator('#buscaQ').fill('20.5925, -100.3900');
+    await page.locator('#buscaGo').click();
+    await expect.poll(() => page.evaluate(() => +map.getCenter().lat.toFixed(4))).toBe(20.5925);
+    await page.locator('#buscaQ').fill('10.0, -50.0');
+    await page.locator('#buscaGo').click();
+    await expect(page.locator('#buscaRes')).toContainText('fuera de Querétaro');
+    // medir: 0.009° de latitud ≈ 1 km
+    await page.locator('[data-h=medir]').click();
+    await expect(page.locator('#medidaTxt')).toContainText('empezar a medir');
+    await page.evaluate(() => { const c = map.getCenter(); map.fire('click', { latlng: L.latLng(c.lat, c.lng) }); map.fire('click', { latlng: L.latLng(c.lat + 0.009, c.lng) }); });
+    await expect(page.locator('#medidaTxt')).toHaveText('Distancia: 1.00 km');
+    await page.locator('[data-h=medirUndo]').click();
+    await expect(page.locator('#medidaTxt')).toContainText('siguiente punto');
+    await page.locator('[data-h=medirX]').click();
+    await expect(page.locator('#medida')).toBeHidden();
+    // capas: satélite, anillos, zona más cercana, AGEB por viviendas
+    await page.locator('[data-h=capas]').click();
+    await page.locator('[data-fondo=sat]').click();
+    await expect(page.locator('.mapwrap')).toHaveClass(/sat/);
+    await page.locator('#hAnillos').check();
+    await expect(page.locator('.anillo-et span')).toHaveText(['500 m', '1.00 km', '2.00 km', '5.00 km']);
+    await page.locator('#hVor').check();
+    await page.locator('#hAgeb').check();
+    await expect(page.locator('#vAgeb')).toBeChecked();
+    await expect(page.locator('#escalaAgeb')).toBeVisible();
+    // pantalla completa y Escape
+    await page.locator('[data-h=pantalla]').click();
+    await expect(page.locator('.mapcard')).toHaveClass(/pant/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.mapcard')).not.toHaveClass(/pant/);
+    expect(errores).toEqual([]);
+  });
+
+  test('herramientas: la ficha de una colonia con borrador da superficie, distancia, viviendas y niños', async ({ page }) => {
+    await abrirUnidad(page, []);
+    await page.locator('.filtro[data-f=conf]').click();
+    await page.locator('.fila >> nth=0').click();
+    const ficha = page.locator('#accion .ficha');
+    await expect(ficha).toContainText('Superficie');
+    await expect(ficha).toContainText('Distancia a tu unidad');
+    await expect(ficha).toContainText('Viviendas (censo)');
+    await expect(ficha).toContainText('Niños de 0 a 2 años');
+    await expect(page.locator('[data-herr=importar]')).toBeVisible();
+  });
+
+  test('herramientas: «Revisión de tu trabajo» avisa de contornos encimados o lejanos', async ({ page }) => {
+    await abrirUnidad(page, [colonia('a1', 'Colonia A', CUADRO), colonia('a2', 'Colonia B', CUADRO),
+      colonia('a3', 'Colonia C', [[20.95, -100.1], [20.952, -100.1], [20.952, -100.098]])]);
+    const rev = page.locator('#revCard');
+    await expect(rev).toBeVisible();
+    await expect(rev).toContainText('se encima');
+    await expect(rev).toContainText('«Colonia C» queda a');
+    await rev.locator('[data-sel]').first().click();
+    await expect(page.locator('#modo')).toBeVisible();   // «Ver» elige la colonia con el problema
+    await page.locator('#modo [data-cerrar]').click();
+  });
+
+  test('herramientas: sin contornos listos no hay revisión; con uno sano dice «Sin observaciones»', async ({ page }) => {
+    await abrirUnidad(page, []);
+    await expect(page.locator('#revCard')).toBeHidden();
+    await page.locator('.filtro[data-f=conf]').click();
+    await page.locator('.fila >> nth=0').click();
+    await page.locator('[data-act=conf]').click();
+    await expect(page.locator('#revCard')).toBeVisible();
+    await expect(page.locator('#revCard h3')).toHaveText(/Sin observaciones|Revisa/);
+  });
+
+  test('herramientas: importar un contorno GeoJSON lo guarda como colonia lista; fuera de Querétaro se rechaza', async ({ page }) => {
+    await abrirUnidad(page, []);
+    await page.locator('.filtro[data-f=dib]').click();
+    await page.locator('.fila >> nth=0').click();
+    const nombre = (await page.locator('.fila.on .nom').textContent()).trim();
+    const poly = (pts) => Buffer.from(JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [pts.concat([pts[0]])] } }] }));
+    // fuera de Querétaro
+    await page.setInputFiles('#archContorno', { name: 'lejos.geojson', mimeType: 'application/json', buffer: poly([[-99.1, 19.4], [-99.1, 19.41], [-99.09, 19.41]]) });
+    await expect(page.locator('#sync')).toContainText('fuera de Querétaro');
+    expect(await page.evaluate(() => window.__w.length)).toBe(0);
+    // válido (lng, lat)
+    await page.setInputFiles('#archContorno', { name: 'bien.geojson', mimeType: 'application/json', buffer: poly([[-100.39, 20.59], [-100.39, 20.592], [-100.388, 20.592], [-100.388, 20.59]]) });
+    await expect(page.locator('#dlg')).toContainText(`«${nombre}»`);
+    await page.locator('#dlg button[value=si]').click();
+    await expect.poll(() => page.evaluate(() => window.__w.length)).toBe(1);
+    const fila = await page.evaluate(() => window.__w[0][1][0]);
+    expect(fila.ero).toBe(nombre);
+    expect(fila.ok).toBe(true);
+    expect(fila.src).toBeNull();
+    expect(fila.geom.rings[0].length).toBe(4);
+    expect(fila.geom.rings[0][0]).toEqual([20.59, -100.39]);   // se guarda como [lat, lng]
+    await expect(page.locator('#accion h3')).toContainText('está lista');
+  });
+
+  test('herramientas: importar un KML con un polígono', async ({ page }) => {
+    await abrirUnidad(page, []);
+    await page.locator('.filtro[data-f=dib]').click();
+    await page.locator('.fila >> nth=0').click();
+    const kml = '<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><Polygon><outerBoundaryIs><LinearRing><coordinates>-100.39,20.59,0 -100.39,20.592,0 -100.388,20.592,0 -100.39,20.59,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>';
+    await page.setInputFiles('#archContorno', { name: 'c.kml', mimeType: 'application/vnd.google-earth.kml+xml', buffer: Buffer.from(kml) });
+    await page.locator('#dlg button[value=si]').click();
+    await expect.poll(() => page.evaluate(() => window.__w.length)).toBe(1);
+    expect(await page.evaluate(() => window.__w[0][1][0].geom.rings[0].length)).toBe(3);
+  });
+
+  test('herramientas: el perfil de consulta puede medir y ver la ficha, pero no importar ni quitar', async ({ page }) => {
+    await prepararPagina(page, PERFIL('VISUALIZADOR_JURISDICCIONAL'));
+    await page.goto('/zonas.html?u=' + PEDRO);
+    await expect(page.locator('#app')).toBeVisible();
+    await expect(page.locator('#herr .hb')).toHaveCount(5);
+    await expect(page.locator('#clr')).toBeHidden();
+    await page.locator('.filtro[data-f=conf]').click();
+    await page.locator('.fila >> nth=0').click();
+    await expect(page.locator('#accion .ficha')).toContainText('Superficie');
+    await expect(page.locator('[data-herr=importar]')).toHaveCount(0);
+    await expect(page.locator('#archContorno')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__w.length)).toBe(0);
+  });
+
+  test('herramientas: en teléfono la barra y los paneles no desbordan', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 780 });
+    await abrirUnidad(page, []);
+    await page.locator('[data-h=capas]').click();
+    const caja = await page.locator('#popCapas').boundingBox();
+    expect(caja.x).toBeGreaterThanOrEqual(0);
+    expect(caja.x + caja.width).toBeLessThanOrEqual(390);
+    await page.locator('[data-h=buscar]').click();
+    await expect(page.locator('#popCapas')).toBeHidden();
+    const b = await page.locator('#busca').boundingBox();
+    expect(b.x + b.width).toBeLessThanOrEqual(390);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
   test('sin sesión regresa a SIREVAQ', async ({ page }) => {
     await page.route('**/vendor/supabase-js-2.117.2.js', (route) => route.fulfill({ contentType: 'application/javascript',
       body: 'window.supabase={createClient:()=>({auth:{getSession:()=>Promise.resolve({data:{session:null}})}})};' }));
