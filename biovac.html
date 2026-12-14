@@ -54,7 +54,7 @@ window.onunhandledrejection = function (event) {
 <script defer src="diagnostico_sis.js?v=12"></script>
 <script defer src="biovac_ui.js?v=2027.152"></script>
 <script defer src="sis_mov_guia.js?v=4"></script>
-<script defer src="sis06p_biovac_module.js?v=2026.121"></script>
+<script defer src="sis06p_biovac_module.js?v=2026.123"></script>
 <script defer src="sis_csv.js?v=7"></script>
 <script defer src="sis06p_dashboard_module.js?v=2026.42"></script>
 <script defer src="sis06p_concentrado_municipal_module.js?v=2026.12"></script>
@@ -471,6 +471,8 @@ window.onunhandledrejection = function (event) {
   .sis-dif-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .sis-dif-chip { background: #fff; border: 1px solid #fca5a5; color: #991b1b; border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600; }
   .sis-dif-chip em { font-style: normal; font-weight: 800; color: #dc2626; }
+  .sis-dif-chip .sis-dif-ico { display: none; }
+  .sis-dif-chip .sis-dif-nom { margin-right: 4px; }
   .sis-dif-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   /* El botón Enviar no se apaga con diferencias: se queda a la vista, en rojo, y al pulsarlo explica en qué */
   .dock-btn.dock-enviar.con-diferencias { background: #dc2626; color: #fff; }
@@ -1200,7 +1202,7 @@ window.onunhandledrejection = function (event) {
 </style>
 <link rel="stylesheet" href="sis_claridad.css?v=6">
 <!-- Muestra de pulido: no hace nada salvo con la bandera ?dock=1 -->
-<script src="biovac_muestra.js?v=5" defer></script>
+<script src="biovac_muestra.js?v=6" defer></script>
 <script src="pildoras_muestra.js?v=15" defer></script>
 <style>
 /* «Qué te toca»: el siguiente paso dicho en una frase, con su botón */
@@ -1223,7 +1225,7 @@ window.onunhandledrejection = function (event) {
 .que-sigue .qs-btn:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
 </style>
 <script>try{if(localStorage.getItem('sirevaq-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
-<link rel="stylesheet" href="oscuro_paginas.css?v=16"><link rel="stylesheet" href="vidrio_paginas.css?v=3">
+<link rel="stylesheet" href="oscuro_paginas.css?v=17"><link rel="stylesheet" href="vidrio_paginas.css?v=3">
   <script src="carga_sirevaq.js?v=2026.1"></script>
 </head>
 <body>
@@ -1597,7 +1599,7 @@ window.onunhandledrejection = function (event) {
   <p><b>El Movimiento del municipio ya no se captura.</b> Desde octubre 2026 cada unidad captura su propio SIS (paloteo SIS-06-P + Movimiento de Biológico) y el municipio nunca se queda con vacuna: la requisición ya se reparte por unidad. El concentrado del municipio (seguimiento de biológico, paloteo y recibido vs. requisición) se arma solo -- lo ves en la pestaña <b>Seguimiento</b>.</p>
 </div>
 
-<div id="panelCargandoMov" class="cargando-mov" role="status" aria-live="polite" style="display:none"><carga-sirevaq mini></carga-sirevaq> Cargando el movimiento…</div>
+<div id="panelCargandoMov" class="cargando-mov" role="status" aria-live="polite" style="display:none">Cargando el movimiento…</div>
 <div id="panelSinMovimiento" style="display:none">
   <div class="tarjeta">
     <p>No existe movimiento para esta unidad en el mes seleccionado.</p>

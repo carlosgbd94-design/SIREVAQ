@@ -105,6 +105,12 @@ html.dark #sisAlertaDiferencias:not(.preliminar) { background: rgba(248,113,113,
 html.dark #sisAlertaDiferencias .sis-dif-cab b, html.dark #sisAlertaDiferencias.preliminar .sis-dif-cab b { color: #f1f5f9 !important; }
 html.dark #sisAlertaDiferencias .sis-dif-chip { background: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.16) !important; color: #e2e8f0 !important; }
 html.dark #sisAlertaDiferencias .sis-dif-chip em { color: #7dd3fc !important; }
+html.dark .sis-dif-lista .sis-dif-chip { --t:#fcd34d; --ts:rgba(251,191,36,.18); --tb:rgba(251,191,36,.35); --tf:rgba(251,191,36,.08); color:#e2e8f0 !important; }
+html.dark .sis-dif-lista .sis-dif-chip.is-sobra { --t:#fca5a5; --ts:rgba(248,113,113,.2); --tb:rgba(248,113,113,.4); --tf:rgba(248,113,113,.1); }
+html.dark #sisAlertaDiferencias.preliminar .sis-dif-lista .sis-dif-chip { --t:#7dd3fc; --ts:rgba(56,189,248,.2); --tb:rgba(56,189,248,.35); --tf:rgba(56,189,248,.08); }
+html.dark .sis-dif-chip .sis-dif-nom { color:#f1f5f9!important; }
+html.dark .sis-dif-chip .sis-dif-det { color:#cbd5e1 !important; }
+html.dark .sis-dif-lista .sis-dif-chip em.sis-dif-dif { color: var(--t) !important; }
 
 /* ===== SINBA-SIS unidad: Movimiento de biológico (tabla, avisos, banners) ===== */
 html.dark .banner-mov, html.dark .banner-mov.cerrado, html.dark .banner-mov.info { background: rgba(255,255,255,.05) !important; border-color: rgba(255,255,255,.14) !important; color: #e2e8f0 !important; }

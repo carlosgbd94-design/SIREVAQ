@@ -98,8 +98,8 @@ test('Diferencias paloteo vs Movimiento: aviso rojo permanente con la lista y En
   await expect(aviso).toBeVisible();
   await expect(aviso).toContainText('NO se puede enviar');
   await expect(aviso).toContainText('el municipal no recibe nada');
-  await expect(aviso).toContainText('HEXAVALENTE: paloteo 48 · Movimiento 51 (-3)');
-  await expect(aviso).toContainText('TD: paloteo 5 · Movimiento 0 (+5)');
+  await expect(aviso).toContainText('HEXAVALENTE Paloteo 48 · Movimiento 51 3 de más en Movimiento');
+  await expect(aviso).toContainText('TD Paloteo 5 · Movimiento 0 Faltan 5 por dar de baja');
   await expect(aviso).not.toContainText('SRP');          // lo que sí coincide no se lista
   await expect(aviso.locator('button[data-dif-ir="paloteo"]')).toBeVisible();
   await expect(aviso.locator('button[data-dif-ir="mov"]')).toBeVisible();
@@ -125,7 +125,7 @@ test('Diferencias paloteo vs Movimiento: aviso rojo permanente con la lista y En
   await page.locator('#btnEnviarSIS06P').click();
   await expect(page.locator('#modalOverlay')).toHaveClass(/abierto/);
   await expect(page.locator('#modalTitulo')).toHaveText('Tu SINBA-SIS NO se envió');
-  await expect(page.locator('#modalDetalle')).toContainText('HEXAVALENTE: paloteo 48 · Movimiento 51');
+  await expect(page.locator('#modalDetalle')).toContainText('HEXAVALENTE Paloteo 48 · Movimiento 51');
   expect(await page.evaluate(() => window.__rpcEnviar)).toBe(0);                 // ni siquiera intenta enviar
   await page.locator('#modalBtnAceptar').click();
   await expect(page.locator('#modalOverlay')).not.toHaveClass(/abierto/);
@@ -173,7 +173,7 @@ test('Enviar con frasco abierto o COVID distinto de las semanas: lo explica y no
   });
   await page.locator('#btnEnviarSIS06P').click();
   await expect(page.locator('#modalTitulo')).toHaveText('Tu SINBA-SIS NO se envió');
-  await expect(page.locator('#modalDetalle')).toContainText('Moderna 0.25 mL (niñas y niños): los reportes semanales suman 10 y en el Movimiento se dieron de baja 7 (faltan 3 por dar de baja)');
-  await expect(page.locator('#modalDetalle')).toContainText('lote L-1: frasco abierto, sobran 2 dosis de 0.5 mL');
+  await expect(page.locator('#modalDetalle')).toContainText('Moderna 0.25 mL (niñas y niños) Los reportes semanales suman 10 y en el Movimiento se dieron de baja 7. Faltan 3 por dar de baja');
+  await expect(page.locator('#modalDetalle')).toContainText('lote L-1 Frasco abierto: sobran 2 dosis de 0.5 mL');
   expect(await page.evaluate(() => window.__rpcEnviar)).toBe(0);
 });

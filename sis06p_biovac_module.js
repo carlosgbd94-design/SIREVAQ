@@ -1610,7 +1610,7 @@
       await mostrarModal({
         titulo: 'Tu SINBA-SIS NO se envió',
         mensaje: motivos.join(' '),
-        detalleHtml: `<div class="sis-dif-lista" style="flex-direction:column; align-items:stretch;">${listaDiferenciasHtml(dif)}${abiertos.map((a) => `<span class="sis-dif-chip"><b>${_esc(a.biologico)} · lote ${_esc(a.lote)}</b>: frasco abierto, sobran ${_esc(a.sobran)}</span>`).join('')}</div>`,
+        detalleHtml: `<div class="sis-dif-lista" style="flex-direction:column; align-items:stretch;">${listaDiferenciasHtml(dif)}${abiertos.map((a) => filaDif(`${_esc(a.biologico)} · lote ${_esc(a.lote)}`, `Frasco abierto: sobran ${_esc(a.sobran)}`, '', 'falta')).join('')}</div>`,
         textoAceptar: 'Entendido, voy a corregir', sinCancelar: true
       });
       return;
@@ -1872,7 +1872,7 @@
       subtitulo.textContent = 'Vista previa con todas las CLUES del municipio, una fila por clave SIS: incluye borradores y se va llenando (0 mientras no capturan). El archivo que se descarga solo sale cuando TODAS las unidades están validadas.';
     }
 
-    tbody.innerHTML = '<tr><td colspan="5" style="padding:14px; text-align:center; color:var(--muted);"><carga-sirevaq mini></carga-sirevaq>Cargando…</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="padding:14px; text-align:center; color:var(--muted);">Cargando…</td></tr>';
     let rows;
     try {
       rows = await filasCSVSegunRol();
@@ -3455,18 +3455,27 @@
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.id === 'dockEstado' && ev.target.classList.contains('clicable')) { ev.preventDefault(); explicarEnvio(); }
   });
 
+  // Una fila por biológico que no cuadra: icono, nombre, qué dice cada lado y, a la derecha, cuánto falta o sobra.
+  const _nfDif = (n) => Number(n).toLocaleString('es-MX', { maximumFractionDigits: 2 });
+  const _mayus1 = (t) => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1);
+  function filaDif(nombre, detalle, etiqueta, tono) {
+    const icono = tono === 'sobra' ? 'warning' : 'pending_actions';
+    return `<span class="sis-dif-chip is-${tono}"><span class="material-symbols-rounded sis-dif-ico" aria-hidden="true">${icono}</span><span class="sis-dif-txt"><b class="sis-dif-nom">${nombre}</b> <span class="sis-dif-det">${detalle}</span></span> ${etiqueta ? `<em class="sis-dif-dif">${etiqueta}</em>` : ''}</span>`;
+  }
   const esFilaCovidVacuna = (f) => String(f.grupo || '').indexOf('COVID-VACUNA-') === 0;
   function listaDiferenciasHtml(dif) {
     return dif.map((f) => {
       const d = _num2(Number(f.paloteo) - Number(f.aplicado));
+      const tono = d > 0 ? 'falta' : 'sobra';
+      const etiqueta = d > 0 ? `Faltan ${_nfDif(d)} por dar de baja` : `${_nfDif(-d)} de más en Movimiento`;
       // por vacuna y dosis: se explica contra los reportes semanales, no contra el paloteo
       if (esFilaCovidVacuna(f)) {
         const vacuna = String(f.etiqueta).replace(/: reportes semanales contra Movimiento$/, '');
-        return `<span class="sis-dif-chip"><b>${_esc(vacuna)}</b>: los reportes semanales suman ${Number(f.paloteo)} y en el Movimiento se dieron de baja ${Number(f.aplicado)} <em>(${d > 0 ? `faltan ${d} por dar de baja` : `${-d} de más`})</em></span>`;
+        return filaDif(_esc(vacuna), `Los reportes semanales suman ${_nfDif(f.paloteo)} y en el Movimiento se dieron de baja ${_nfDif(f.aplicado)}.`, etiqueta, tono);
       }
       const covid = (f.claves || []).indexOf('COVID_MODERNA') >= 0 && window.SISMovGuia ? window.SISMovGuia.detalleCovidTexto() : '';
-      if (covid) return `<span class="sis-dif-chip"><b>COVID-19</b>: ${_esc(covid)} <em>(la suma de las dos marcas no coincide)</em></span>`;
-      return `<span class="sis-dif-chip"><b>${_esc(f.etiqueta)}</b>: paloteo ${Number(f.paloteo)} · Movimiento ${Number(f.aplicado)} <em>(${d > 0 ? '+' : ''}${d})</em></span>`;
+      if (covid) return filaDif('COVID-19', `${_esc(_mayus1(covid))}.`, 'La suma de las dos marcas no coincide', 'falta');
+      return filaDif(_esc(f.etiqueta), `Paloteo ${_nfDif(f.paloteo)} · Movimiento ${_nfDif(f.aplicado)}`, etiqueta, tono);
     }).join('');
   }
   function renderAlertaDiferencias() {
