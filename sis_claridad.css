@@ -241,3 +241,18 @@ html.dark body .ayuda-franja > span { color: #cbd5e1; }
 html.dark body .ayuda-franja b { color: #f1f5f9; }
 html body #seguimientoVentana { border-style: solid; border-color: #a7f3d0; }
 html.dark body #seguimientoVentana { border-color: rgba(52,211,153,.35); }
+
+/* ── Hojas Influenza y CSV del SIS ── */
+/* «Detalle por semana»: un botón del mismo tamaño y forma que las tarjetas de cifras, no una píldora gigante */
+html body #infVerSemanas { border-radius: 24px !important; min-height: 76px; background: #ffffff !important; border: 1px solid #e2e8f0 !important; font-size: 13.5px; font-weight: 800; color: #0f172a; }
+html body #infVerSemanas:hover { background: #f8fafc !important; }
+/* CSV: título a la izquierda y acciones a la derecha, alineados arriba (antes las acciones caían debajo del subtítulo largo) */
+#panelCSV > div:first-child { align-items: flex-start !important; }
+#panelCSV > div:first-child > div:first-child { flex: 1 1 360px; min-width: 0; }
+#panelCSV > div:first-child > div:last-child { flex: none; margin-left: auto; align-self: flex-start; flex-wrap: wrap; justify-content: flex-end; }
+#panelCSV tbody td { padding: 9px 14px !important; }
+#panelCSV thead th { padding: 10px 14px !important; }
+#panelCSV tbody tr:hover { background: #f8fafc; }
+html.dark body #infVerSemanas { background: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.14) !important; color: #f1f5f9; }
+html.dark body #infVerSemanas:hover { background: rgba(255,255,255,.1) !important; }
+html.dark #panelCSV tbody tr:hover { background: rgba(255,255,255,.05); }

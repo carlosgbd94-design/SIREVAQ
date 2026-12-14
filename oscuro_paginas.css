@@ -186,3 +186,11 @@ html.dark body #munCtaSiguiente { background: rgba(56,189,248,.18) !important; c
 html.dark body #seguimientoVentana table tbody tr, html.dark body .tabla-wrap table tbody tr { border-bottom-color: rgba(255,255,255,.08) !important; }
 html.dark body .tabla-wrap table tbody td, html.dark body .tabla-wrap table tbody th { border-bottom-color: rgba(255,255,255,.08) !important; border-top-color: transparent !important; }
 html.dark body #sis06pConciliacion tbody td:first-child > div { color: #fca5a5 !important; }
+html.dark body #sisSinMovimiento:has(input:disabled) { background: transparent !important; border-color: transparent !important; }
+html.dark body #sisListoEnviar { background: rgba(255,255,255,.05) !important; border-color: rgba(255,255,255,.14) !important; color: #e2e8f0 !important; box-shadow: none !important; }
+html.dark body #sisListoEnviar > div > b { color: #f1f5f9 !important; }
+html.dark body #sisListoEnviar p { color: #cbd5e1 !important; }
+html.dark body #sisListoEnviar p b { color: #f1f5f9 !important; }
+html.dark body #sisListoEnviar.abierto { background: rgba(251,191,36,.1) !important; border-color: rgba(251,191,36,.4) !important; }
+html.dark body #sisListoEnviar.espera { background: rgba(52,211,153,.1) !important; border-color: rgba(52,211,153,.4) !important; }
+html.dark body #sisListoEnviar .btn-primario, html.dark body #sisListoEnviar .btn-secundario, html.dark body #sisListoEnviar button { color: #f1f5f9 !important; }
