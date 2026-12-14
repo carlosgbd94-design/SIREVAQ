@@ -10,6 +10,9 @@ const sum = a => a.reduce((x,y)=>x+y,0);
 const IC_GO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
 const IC_X = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg>';
 const st = {clues:null, w:'edad', sel:null, pend:null, edit:null, f:'todas', q:''};
+// Ícono de centro de salud: punto pequeño de lejos, cruz médica al acercar (clase z-cerca en el mapa); 'yo' = tu unidad, 'vec' = vecinos
+const CRUZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3.5h4V10h6.5v4H14v6.5h-4V14H3.5v-4H10z"/></svg>';
+const icoCentro = (clase='') => L.divIcon({ className:'cs-ico '+clase, html:'<i>'+CRUZ+'</i>', iconSize:[0,0] });
 let store = {}, map, drawn, drawnMulti, draftLayer, pinLayer, comLayer, unitMk, uniLayer, agebLayer, mzLayer, layerDe = {}, trazo = null;
 
 const U = () => D.unidades.find(u=>u.clues===st.clues);
@@ -70,9 +73,10 @@ function initMap(){
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© colaboradores de OpenStreetMap · INEGI · Servicios de Salud del Estado de Querétaro'}).addTo(map);
   agebLayer = L.geoJSON(D.agebs,{style:{color:DARK?'#94a3b8':'#64748b',weight:1,fill:false,dashArray:'3 3'},
     onEachFeature:(f,l)=>l.bindTooltip(`AGEB ${f.properties.a} · ${nf(f.properties.v)} viv`,{sticky:true})});
-  mzLayer = L.layerGroup(); window.mzCv=L.canvas({padding:.3});
-  uniLayer = L.layerGroup(); D.unidades.filter(u=>!u.mov).forEach(u=>L.circleMarker([u.lat,u.lon],{radius:5,color:DARK?'#000':'#fff',weight:1.5,fillColor:'#64748b',fillOpacity:1}).bindTooltip(u.unidad).addTo(uniLayer));
+  mzLayer = L.layerGroup(); map.createPane('paneMz').style.zIndex=390; window.mzCv=L.canvas({padding:.3,pane:'paneMz'});   // plano propio y bajo el de las colonias: su canvas no debe tapar sus clics
+  uniLayer = L.layerGroup(); D.unidades.filter(u=>!u.mov).forEach(u=>L.marker([u.lat,u.lon],{icon:icoCentro(),bubblingMouseEvents:true,keyboard:false}).bindTooltip(u.unidad,{direction:'top',offset:[0,-8]}).addTo(uniLayer));
   uniLayer.addTo(map);
+  const zc=()=>map.getContainer().classList.toggle('z-cerca',map.getZoom()>=14); map.on('zoomend',zc); zc();
   comLayer = L.featureGroup().addTo(map);
   draftLayer = L.featureGroup().addTo(map);
   pinLayer = L.layerGroup().addTo(map);
@@ -144,7 +148,7 @@ function paint(redraw=true, fit=false){
       else if(it.k==='pin'){ const l=L.circleMarker(it.c.pt,{radius:7,color:'#fff',weight:2,fillColor:'#d99a0b',fillOpacity:1});
         l.bindTooltip(esc(it.nombre)+(it.c.cp?' · CP '+it.c.cp+' (aproximado)':''),{sticky:true}); l.on('click',pick); pinLayer.addLayer(l); layerDe[it.key]=l; } });
     if(unitMk) map.removeLayer(unitMk);
-    unitMk=L.circleMarker([u.lat,u.lon],{radius:9,color:DARK?'#000':'#fff',weight:3,fillColor:DARK?'#f8fafc':'#0f172a',fillOpacity:u.mov?.55:1}).bindTooltip(u.mov?u.unidad+' (centro de su ruta)':u.unidad).addTo(map);
+    unitMk=L.marker([u.lat,u.lon],{icon:icoCentro(u.mov?'yo mov':'yo'),bubblingMouseEvents:true,keyboard:false,zIndexOffset:900}).bindTooltip(u.mov?u.unidad+' (centro de su ruta)':u.unidad,{direction:'top',offset:[0,-12]}).addTo(map);
   }
   resaltar();
   pintarGuia(I); pintarChips(I); pintarLista(I); pintarAccion(I,Z); pintarHint(); pintarPoblacion(Z,e,u);
@@ -183,10 +187,11 @@ function pintarGuia(I){
   const n=I.delEro.length, ok=I.delEro.filter(x=>x.k==='ok').length, conf=I.delEro.filter(x=>x.k==='bor'||x.k==='rev').length, dib=n-ok-conf;
   $('#gT').textContent=U().unidad;
   $('#listaCard').hidden=!n && !I.extras.length;
-  $('#queEs').hidden=!n; $('.cuenta').hidden=!n; $('#guia .bar').hidden=!n;
+  $('#queEs').hidden=!n; $('#ayudaBtn').hidden=!n; $('#anillo').hidden=!n; $('.cuenta').hidden=!n; $('#guia .bar').hidden=!n;
   if(!n){ $('#gP').textContent=EU().filas.length?'Esta unidad solo atiende comunidades que ya tienen su límite oficial de INEGI. No hay colonias que dibujar.':'La microrregionalización 2025 no asigna colonias a esta unidad.'; $('#pobCard').open=true; return; }
   $('#nOk').textContent=ok; $('#nConf').textContent=conf; $('#nDib').textContent=dib;
   $('#bOk').style.width=(100*ok/n)+'%';
+  const pc=Math.round(100*ok/n); $('#anillo').style.setProperty('--p',pc); $('#anilloTxt').textContent=pc+'%'; $('#anillo').setAttribute('aria-label',`${ok} de ${n} colonias listas`);
   $('#gP').innerHTML=ok===n?`<b>Terminaste:</b> las ${n} colonias están listas.`:`<b>${ok} de ${n}</b> colonias listas.`;
 }
 function pintarChips(I){
@@ -303,8 +308,9 @@ document.addEventListener('click',async e=>{
     if(ya){ estado(`«${ya.nombre}» ya está en la lista.`, true); elegir(ya.key); } else { st.sel=null; paint(false); trazar(nombre.slice(0,160)); } }
 });
 $('#buscar').addEventListener('input',e=>{ st.q=e.target.value.trim(); $('#lst').scrollTop=0; pintarLista(window.__I); });
-try{ if(localStorage.getItem('zonas-queEs')==='0') $('#queEs').open=false; }catch(e){}
-$('#queEs').addEventListener('toggle',()=>{ try{ localStorage.setItem('zonas-queEs',$('#queEs').open?'1':'0'); }catch(e){} });
+try{ if(localStorage.getItem('zonas-queEs')==='1') $('#queEs').open=true; }catch(e){}
+$('#queEs').addEventListener('toggle',()=>{ $('#ayudaBtn').setAttribute('aria-expanded',String($('#queEs').open)); try{ localStorage.setItem('zonas-queEs',$('#queEs').open?'1':'0'); }catch(e){} });
+$('#ayudaBtn').addEventListener('click',()=>{ const q=$('#queEs'); q.open=!q.open; if(q.open) q.scrollIntoView({block:'nearest',behavior:'smooth'}); });
 ['vAgeb','vMz','vUni'].forEach(id=>$('#'+id).addEventListener('change',vis));
 $('#uni').addEventListener('change',async e=>{ cancelarTrazo(); st.clues=e.target.value; st.sel=null; st.edit=null; st.q=''; st.f='todas'; $('#buscar').value=''; if(!(await cargarUnidad(st.clues))) return; paint(true,true); });
 $('#theme').addEventListener('click',()=>{ try{ localStorage.setItem('sirevaq-theme', DARK?'light':'dark'); }catch(e){} location.reload(); });

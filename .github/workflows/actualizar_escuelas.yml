@@ -1,0 +1,39 @@
+name: Actualizar escuelas y matrícula (Zonas)
+
+# Cada ciclo escolar: el 15 de septiembre a febrero (la SEP publica el 911 «inicio de cursos» entre octubre y diciembre)
+# se consulta el DENUE de INEGI y los datos abiertos de la SEP. Si hay datos nuevos, se actualiza
+# assets/zonas/escuelas.json y se sube a main. Si no hay cambios, no hace nada. También se puede lanzar a mano
+# desde la pestaña Actions («Run workflow»).
+on:
+  schedule:
+    - cron: '0 14 15 9,10,11,12,1,2 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Actualizar escuelas.json
+        id: act
+        env:
+          DENUE_TOKEN: ${{ secrets.DENUE_TOKEN }}
+        run: node scripts/actualizar_escuelas.js
+      - name: Subir los cambios
+        if: steps.act.outputs.cambio == 'true'
+        run: |
+          # sube la versión de la caché del service worker para que los navegadores tomen el archivo nuevo
+          node -e "const fs=require('fs');let s=fs.readFileSync('sw.js','utf8');s=s.replace(/js1-reportes-v2026-(\d+)/,(m,n)=>'js1-reportes-v2026-'+(Number(n)+1));fs.writeFileSync('sw.js',s)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/zonas/escuelas.json sw.js
+          git commit -m "chore(zonas): escuelas y matrícula actualizadas (ciclo ${{ steps.act.outputs.ciclo }})"
+          git pull --rebase origin main
+          git push origin HEAD:main

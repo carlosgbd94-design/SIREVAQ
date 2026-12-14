@@ -52,8 +52,11 @@ async function todo(ruta) {
     vistos.add(x.Id);
     const calle = [x.Tipo_vialidad, x.Calle, x.Num_Exterior].filter(Boolean).join(' ').trim();
     d.push([+lat.toFixed(6), +lng.toFixed(6), t, /sector público|del sector público/i.test(x.Clase_actividad) || /público/i.test(x.Clase_actividad) ? 1 : 0,
-      String(x.Nombre || x.Razon_social || '').trim(), String(x.Colonia || '').trim(), calle]);
+      String(x.Nombre || x.Razon_social || '').trim(), String(x.Colonia || '').trim(), calle,
+      String(x.Estrato || '').trim(), String(x.Telefono || '').trim(), String(x.Fecha_Alta || '').trim()]);
   }
+  d.sort((p, q) => p[0] - q[0] || p[1] - q[1] || String(p[4]).localeCompare(String(q[4])));   // orden estable entre corridas
+  // d[i] = [lat, lng, tipo, pública(1)/privada(0), nombre, colonia, calle, personal ocupado (estrato), teléfono, fecha de alta]
   const salida = { generado: new Date().toISOString().slice(0, 10), fuente: 'INEGI, DENUE', tipos: TIPOS, d };
   const destino = path.join(__dirname, '..', 'assets', 'zonas', 'escuelas.json');
   fs.writeFileSync(destino, JSON.stringify(salida));

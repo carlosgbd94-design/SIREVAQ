@@ -74,8 +74,8 @@
   }
 
   // ---------- estado de las herramientas
-  const H = { listo: false, capas: null, popCapas: false, busca: false, medir: false, medidas: [], sat: false, anillos: false, vor: false, agebViv: false, escuelas: false, esc: null, escCarga: null,
-    lyEsc: null,
+  const H = { listo: false, capas: null, popCapas: false, busca: false, medir: false, medidas: [], sat: false, anillos: false, vor: false, agebViv: false, escuelas: false, esc: null, escCarga: null, vec: false,
+    lyEsc: null, lyVec: null,
     lyAnillos: null, lyVor: null, lyMedir: null, lyBusca: null, lyYo: null, sat_ly: null, claveRev: '' };
   const $q = (s, r) => (r || document).querySelector(s);
 
@@ -105,6 +105,7 @@
         <p class="et">Para ubicarte</p>
         <label><input type="checkbox" id="hAnillos"><span>Distancias desde tu unidad <small>500 m, 1, 2 y 5 km</small></span></label>
         <label><input type="checkbox" id="hVor"><span>Zona más cercana a tu unidad <small>Solo referencia: no es el límite oficial</small></span></label>
+        <label><input type="checkbox" id="hVec"><span>Centros de salud vecinos <small>Con sus nombres y límites aproximados entre unidades</small></span></label>
         <label><input type="checkbox" id="hEsc"><span>Escuelas y guarderías a 5 km <small>DENUE de INEGI, para planear dónde vacunar o dar pláticas</small></span></label>
         <label><input type="checkbox" id="hAgeb"><span>Colorear AGEB por viviendas <small>Zonas del censo de INEGI</small></span></label>
         <div class="escala" id="escalaAgeb" hidden><span>pocas</span><i></i><i></i><i></i><i></i><i></i><span>muchas viviendas</span></div>
@@ -117,9 +118,14 @@
       </div>`);
     L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
     H.lyMedir = L.featureGroup().addTo(map); H.lyBusca = L.layerGroup().addTo(map); H.lyYo = L.layerGroup().addTo(map);
-    H.lyAnillos = L.layerGroup(); H.lyVor = L.layerGroup(); H.lyEsc = L.layerGroup();
+    H.lyAnillos = L.layerGroup(); H.lyVor = L.layerGroup(); H.lyEsc = L.layerGroup(); H.lyVec = L.layerGroup();
+    // Las escuelas van en su propio plano, encima de las colonias, y en SVG: un canvas encima taparía los clics de las colonias,
+    // en cambio el SVG solo recibe el clic donde hay un punto y deja pasar el resto
+    map.createPane('paneEsc').style.zIndex = 450; H.rendEsc = L.svg({ pane: 'paneEsc', padding: .3 });
     H.satLy = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics' });
     map.on('click', alClickMapa);
+    map.on('popupopen', () => { if (st.pend || st.edit || H.medir) { map.closePopup(); return; } $q('.mapwrap').classList.add('hay-popup'); });
+    map.on('popupclose', () => $q('.mapwrap').classList.remove('hay-popup'));
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if ($q('.mapcard').classList.contains('pant')) pantalla(false);
@@ -133,9 +139,11 @@
     $q('#medida').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) accion(b.dataset.h); });
     $q('#busca').addEventListener('submit', (e) => { e.preventDefault(); lanzarBusqueda(); });
     $q('#segFondo').addEventListener('click', (e) => { const b = e.target.closest('[data-fondo]'); if (b) fondo(b.dataset.fondo === 'sat'); });
-    $q('#hAnillos').addEventListener('change', (e) => { H.anillos = e.target.checked; pintarAnillos(); });
+    $q('#hAnillos').addEventListener('change', (e) => { H.anillos = e.target.checked; pintarAnillos(); chips(); });
     $q('#hVor').addEventListener('change', (e) => { H.vor = e.target.checked; pintarVor(); });
-    $q('#hEsc').addEventListener('change', (e) => { H.escuelas = e.target.checked; pintarEscuelas(); });
+    $q('#hEsc').addEventListener('change', (e) => { H.escuelas = e.target.checked; pintarEscuelas(); chips(); });
+    $q('#hVec').addEventListener('change', (e) => { H.vec = e.target.checked; pintarVecinos(); chips(); });
+    $q('#capasRapidas').addEventListener('click', (e) => { const b = e.target.closest('[data-cr]'); if (b) rapida(b.dataset.cr); });
     $q('#hAgeb').addEventListener('change', (e) => { H.agebViv = e.target.checked; colorearAgeb(); });
     // Pintar sobre el mapa con el modo de medición activo no debe elegir colonias
     document.addEventListener('click', alClickFicha);
@@ -164,7 +172,7 @@
   function fondo(sat) {
     H.sat = sat;
     if (sat) { if (!map.hasLayer(H.satLy)) H.satLy.addTo(map); } else if (map.hasLayer(H.satLy)) map.removeLayer(H.satLy);
-    $q('.mapwrap').classList.toggle('sat', sat);
+    $q('.mapwrap').classList.toggle('sat', sat); chips();
     $q('#segFondo').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.fondo === 'sat') === sat)));
   }
   const unidadActual = () => { const u = U(); return u ? [u.lat, u.lon] : null; };
@@ -177,21 +185,56 @@
     });
     if (!map.hasLayer(H.lyAnillos)) H.lyAnillos.addTo(map);
   }
-  function pintarVor() {
-    H.lyVor.clearLayers();
-    const u = U(); if (!H.vor || !u) { if (map.hasLayer(H.lyVor)) map.removeLayer(H.lyVor); return; }
+  // Celda de «lo más cercano a esta unidad»: la caja de ~33 km recortada con la mediatriz de cada unidad próxima
+  function celdaDe(u) {
     const k = Math.cos(u.lat * Math.PI / 180), P = (lat, lng) => [lng * k, lat], B = 0.3;   // plano en grados con la longitud escalada
     const U0 = P(u.lat, u.lon);
     let poly = [[U0[0] - B * k, U0[1] - B], [U0[0] + B * k, U0[1] - B], [U0[0] + B * k, U0[1] + B], [U0[0] - B * k, U0[1] + B]];
     D.unidades.filter((o) => !o.mov && o.clues !== u.clues && Math.abs(o.lat - u.lat) < 2 * B && Math.abs(o.lon - u.lon) < 2 * B)
-      .sort((a, b) => distM([u.lat, u.lon], [a.lat, a.lon]) - distM([u.lat, u.lon], [b.lat, b.lon]))
+      .sort((x, y) => distM([u.lat, u.lon], [x.lat, x.lon]) - distM([u.lat, u.lon], [y.lat, y.lon]))
       .forEach((o) => { if (poly.length > 2) poly = recortar(poly, U0, P(o.lat, o.lon)); });
-    if (poly.length < 3) return;
-    const ring = poly.map((p) => [p[1], p[0] / k]);
+    return poly.length < 3 ? null : poly.map((p) => [p[1], p[0] / k]);
+  }
+  function pintarVor() {
+    H.lyVor.clearLayers();
+    const u = U(); if (!H.vor || !u) { if (map.hasLayer(H.lyVor)) map.removeLayer(H.lyVor); return; }
+    const ring = celdaDe(u); if (!ring) return;
     L.polygon(ring, { color: DARK ? '#cbd5e1' : '#475569', weight: 2, dashArray: '10 6', fillColor: '#64748b', fillOpacity: .07, interactive: true })
       .bindTooltip('Referencia: puntos que quedan más cerca de esta unidad que de otra. No es el límite oficial.', { sticky: true }).addTo(H.lyVor);
     if (!map.hasLayer(H.lyVor)) H.lyVor.addTo(map);
     H.lyVor.eachLayer((l) => l.bringToBack && l.bringToBack());
+  }
+  // Centros de salud vecinos (hasta 12 a ≤ 7 km) con su nombre y el límite aproximado entre unidades
+  function pintarVecinos() {
+    H.lyVec.clearLayers();
+    const u = U(); if (!H.vec || !u) { if (map.hasLayer(H.lyVec)) map.removeLayer(H.lyVec); return; }
+    const cerca = D.unidades.filter((o) => !o.mov && o.clues !== u.clues).map((o) => ({ o, m: distM([u.lat, u.lon], [o.lat, o.lon]) }))
+      .filter((a) => a.m <= 7000).sort((a, b) => a.m - b.m).slice(0, 12);
+    [u, ...cerca.map((a) => a.o)].forEach((o) => {
+      const ring = celdaDe(o); if (!ring) return;
+      L.polygon(ring, { color: o === u ? (DARK ? '#7dd3fc' : '#0369a1') : (DARK ? '#5eead4' : '#0f766e'), weight: o === u ? 2.5 : 1.5, dashArray: o === u ? null : '6 5', fill: false, interactive: false }).addTo(H.lyVec);
+    });
+    cerca.forEach(({ o, m }) => {
+      L.marker([o.lat, o.lon], { icon: icoCentro('vec'), bubblingMouseEvents: true, keyboard: false })
+        .bindTooltip(`<b>${esc(o.unidad)}</b>`, { permanent: true, direction: 'right', offset: [14, 0], className: 'et-vec' })
+        .bindPopup(`<b>${esc(o.unidad)}</b><br>${esc(o.mun || '')} · ${esc(o.clues)}<br>A ${fmtDist(m)} de tu unidad<br><small>Los límites entre unidades son una referencia, no el límite oficial.</small>`).addTo(H.lyVec);
+    });
+    if (!map.hasLayer(H.lyVec)) H.lyVec.addTo(map);
+    if (cerca.length) { const b = L.latLngBounds([[u.lat, u.lon]]); cerca.slice(0, 6).forEach((a) => b.extend([a.o.lat, a.o.lon])); map.fitBounds(b.pad(.25), { maxZoom: 15 }); }
+  }
+  // Botones rápidos sobre el mapa: la misma opción que el panel de capas, siempre a la vista
+  function chips() {
+    const est = { esc: H.escuelas, vec: H.vec, ani: H.anillos, sat: H.sat };
+    document.querySelectorAll('#capasRapidas [data-cr]').forEach((b) => b.setAttribute('aria-pressed', String(!!est[b.dataset.cr])));
+    const marca = { hEsc: H.escuelas, hVec: H.vec, hAnillos: H.anillos };
+    Object.keys(marca).forEach((id) => { const c = $q('#' + id); if (c) c.checked = !!marca[id]; });
+  }
+  function rapida(k) {
+    if (k === 'sat') { fondo(!H.sat); return; }
+    if (k === 'esc') { H.escuelas = !H.escuelas; pintarEscuelas(); }
+    else if (k === 'vec') { H.vec = !H.vec; pintarVecinos(); }
+    else if (k === 'ani') { H.anillos = !H.anillos; pintarAnillos(); }
+    chips();
   }
   // ---------- escuelas y guarderías (DENUE, archivo assets/zonas/escuelas.json generado por scripts/denue_escuelas.js)
   const COLOR_ESC = ['#f59e0b', '#16a34a', '#2563eb', '#7c3aed', '#db2777', '#0891b2', '#ef4444'];
@@ -204,24 +247,42 @@
     if (!H.esc || !u) return [];
     return H.esc.d.map((x) => ({ x, m: distM([u.lat, u.lon], [x[0], x[1]]) })).filter((o) => o.m <= r).sort((a, b) => a.m - b.m);
   }
+  function fichaEscuela(x, m) {
+    const fila = (t, v) => (v ? `<div class="pe-f"><span>${t}</span><b>${esc(v)}</b></div>` : '');
+    const alta = /^\d{4}-\d{2}$/.test(x[9] || '') ? x[9].slice(5) + '/' + x[9].slice(0, 4) : '';
+    return `<div class="pe"><span class="pe-tipo" style="--c:${COLOR_ESC[x[2]]}">${H.esc.tipos[x[2]]} · ${x[3] ? 'pública' : 'privada'}</span>
+      <h4>${esc(x[4] || H.esc.tipos[x[2]])}</h4>
+      ${fila('Dirección', [x[6], x[5]].filter(Boolean).join(', '))}${fila('Distancia a tu unidad', fmtDist(m))}${fila('Alumnos (ciclo ' + H.esc.alumnos_ciclo + ')', x[10] != null ? nf(x[10]) : '')+fila('Personal ocupado', x[7])}${fila('Teléfono', x[8])}${fila('En el DENUE desde', alta)}
+      <p class="pe-nota">${x[10] != null ? ({ clave: 'Alumnos de la SEP (Formato 911), unidos por la clave de la escuela.', nombre: 'Alumnos de la SEP (Formato 911), unidos por nombre y ubicación.', cercania: 'Alumnos de la SEP (Formato 911), unidos solo por cercanía: verifícalo.' })[x[11]] : (x[2] === 6 ? 'Las guarderías no están en el Formato 911 de la SEP, por eso no hay número de alumnos.' : 'No se pudo unir con seguridad a la matrícula de la SEP.')} «Personal ocupado» es el tamaño de la plantilla.</p></div>`;
+  }
   async function pintarEscuelas() {
     H.lyEsc.clearLayers();
     const ley = $q('#leyEsc'), u = U();
     if (!H.escuelas || !u) { if (map.hasLayer(H.lyEsc)) map.removeLayer(H.lyEsc); ley.hidden = true; return; }
-    ley.hidden = false; ley.textContent = 'Cargando escuelas…';
+    ley.hidden = false; if (!H.esc) ley.textContent = 'Cargando escuelas…';
     try { await cargarEscuelas(); } catch (e) { ley.textContent = 'No se pudieron cargar las escuelas. Revisa tu conexión.'; return; }
     if (!H.escuelas || U() !== u) return;
-    const lista = escuelasCerca(u, 5000), cuenta = H.esc.tipos.map(() => 0);
+    H.escOff = H.escOff || new Set();
+    const todas = escuelasCerca(u, 5000), cuenta = H.esc.tipos.map(() => 0);
+    todas.forEach(({ x }) => { cuenta[x[2]]++; });
+    const lista = todas.filter(({ x }) => !H.escOff.has(x[2]));
     lista.forEach(({ x, m }) => {
-      cuenta[x[2]]++;
-      L.circleMarker([x[0], x[1]], { radius: 5, color: '#fff', weight: 1, fillColor: COLOR_ESC[x[2]], fillOpacity: .95 })
-        .bindTooltip(`<b>${esc(x[4] || H.esc.tipos[x[2]])}</b><br>${H.esc.tipos[x[2]]} · ${x[3] ? 'pública' : 'privada'}<br>${esc([x[6], x[5]].filter(Boolean).join(', '))}<br>A ${fmtDist(m)} de tu unidad`, { direction: 'top' }).addTo(H.lyEsc);
+      L.circleMarker([x[0], x[1]], { radius: 6, color: '#fff', weight: 1.5, fillColor: COLOR_ESC[x[2]], fillOpacity: .95, renderer: H.rendEsc, pane: 'paneEsc' })
+        .bindTooltip(`<b>${esc(x[4] || H.esc.tipos[x[2]])}</b><br>${H.esc.tipos[x[2]]} · ${x[3] ? 'pública' : 'privada'}`, { direction: 'top' })
+        .bindPopup(fichaEscuela(x, m), { maxWidth: 300, maxHeight: Math.max(200, map.getSize().y - 70), autoPanPaddingTopLeft: [64, 16], autoPanPaddingBottomRight: [76, 16] }).addTo(H.lyEsc);
     });
     if (!map.hasLayer(H.lyEsc)) H.lyEsc.addTo(map);
-    ley.innerHTML = `<b>${lista.length} a 5 km</b> · ` + H.esc.tipos.map((t, i) => (cuenta[i] ? `<span><i style="background:${COLOR_ESC[i]}"></i>${t} ${cuenta[i]}</span>` : '')).join('') + '<small>DENUE-INEGI, ' + esc(H.esc.generado) + '</small>';
+    const alum = lista.reduce((n, { x }) => n + (x[10] || 0), 0), conDato = lista.filter(({ x }) => x[10] != null).length;
+    ley.innerHTML = `<b>${lista.length} a 5 km</b>${conDato ? ` · ${nf(alum)} alumnos en ${conDato} con dato` : ''} · ` + H.esc.tipos.map((t, i) => (cuenta[i] ? `<button type="button" class="le-t${H.escOff.has(i) ? ' off' : ''}" data-t="${i}" aria-pressed="${!H.escOff.has(i)}" title="${H.escOff.has(i) ? 'Mostrar' : 'Ocultar'} ${t.toLowerCase()}"><i style="background:${COLOR_ESC[i]}"></i>${t} ${cuenta[i]}</button>` : '')).join('') + (H.escOff.size ? '<button type="button" class="le-todas" data-t="todas">Mostrar todas</button>' : '') + '<small>DENUE-INEGI, ' + esc(H.esc.generado) + '</small>';
   }
   
-  function anillosYVor() { pintarAnillos(); pintarVor(); if (H.escuelas) pintarEscuelas(); }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('#leyEsc [data-t]'); if (!b) return;
+    H.escOff = H.escOff || new Set();
+    if (b.dataset.t === 'todas') H.escOff.clear(); else { const i = +b.dataset.t; if (H.escOff.has(i)) H.escOff.delete(i); else H.escOff.add(i); }
+    map.closePopup(); pintarEscuelas();
+  });
+  function anillosYVor() { pintarAnillos(); pintarVor(); if (H.escuelas) pintarEscuelas(); if (H.vec) pintarVecinos(); }
   function colorearAgeb() {
     $q('#escalaAgeb').hidden = !H.agebViv;
     if (H.agebViv && !$q('#vAgeb').checked) { $q('#vAgeb').checked = true; $q('#vAgeb').dispatchEvent(new Event('change')); }

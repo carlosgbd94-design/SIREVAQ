@@ -344,6 +344,92 @@ test.describe('página zonas.html', () => {
     expect(errores).toEqual([]);
   });
 
+  test('panel: botones de capas a la vista (escuelas, centros vecinos) y guía plegada con su botón', async ({ page }) => {
+    const errores = []; page.on('pageerror', (e) => errores.push(e.message));
+    await abrirUnidad(page, []);
+    await expect(page.locator('#queEs')).toBeHidden();
+    await page.locator('#ayudaBtn').click();
+    await expect(page.locator('#queEs')).toBeVisible();
+    await page.locator('[data-cr=vec]').click();
+    await expect(page.locator('[data-cr=vec]')).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.locator('.et-vec').count()).toBeGreaterThan(3);
+    await page.locator('[data-cr=esc]').click();
+    await expect(page.locator('#leyEsc')).toContainText('a 5 km');
+    await page.locator('[data-cr=sat]').click();
+    await expect(page.locator('.mapwrap')).toHaveClass(/sat/);
+    await page.locator('[data-cr=vec]').click();
+    await expect(page.locator('.et-vec')).toHaveCount(0);
+    await expect(page.locator('#anilloTxt')).toHaveText(/%$/);
+    expect(errores).toEqual([]);
+  });
+
+  test('con la capa de escuelas encendida, un clic real sobre una colonia la sigue eligiendo y un clic sobre una escuela abre su ficha', async ({ page }) => {
+    const errores = []; page.on('pageerror', (e) => errores.push(e.message));
+    await abrirUnidad(page, []);
+    // punto de pantalla DENTRO de un contorno de borrador, lejos de cualquier botón del mapa
+    const punto = await page.evaluate(() => {
+      const r = document.querySelector('#map').getBoundingClientRect();
+      const lays = Object.values(layerDe).filter((l) => l.getBounds && l._parts && l._containsPoint);
+      for (const l of lays) {
+        const b = l.getBounds(), a = map.latLngToContainerPoint(b.getNorthWest()), c = map.latLngToContainerPoint(b.getSouthEast());
+        for (let x = Math.max(a.x, 90); x < Math.min(c.x, r.width - 110); x += 3) for (let y = Math.max(a.y, 70); y < Math.min(c.y, r.height - 70); y += 3) if (l._containsPoint(map.containerPointToLayerPoint(L.point(x, y)))) return { x: r.left + x, y: r.top + y };
+      }
+      return null;
+    });
+    expect(punto).not.toBeNull();
+    await page.mouse.click(punto.x, punto.y);
+    await expect(page.locator('#accion h3')).not.toHaveText('Elige una colonia');   // línea base: sin la capa
+    await page.evaluate(() => { elegir(null); fitUnit(); });
+    await page.waitForTimeout(1200);
+    await expect(page.locator('#accion h3')).toHaveText('Elige una colonia');
+    await page.locator('[data-cr=esc]').click();
+    await expect(page.locator('#leyEsc')).toContainText('a 5 km');
+    await page.waitForTimeout(1800);   // deja terminar el ajuste de vista al encender la capa
+    const p2 = await page.evaluate(() => {
+      const r = document.querySelector('#map').getBoundingClientRect();
+      const lays = Object.values(layerDe).filter((l) => l.getBounds && l._parts && l._containsPoint);
+      const puntos = [...document.querySelectorAll('#map path.leaflet-interactive')].map((e) => e.getBoundingClientRect());
+      for (const l of lays) {
+        const b = l.getBounds(), a = map.latLngToContainerPoint(b.getNorthWest()), c = map.latLngToContainerPoint(b.getSouthEast());
+        for (let x = Math.max(a.x, 90); x < Math.min(c.x, r.width - 110); x += 3) for (let y = Math.max(a.y, 70); y < Math.min(c.y, r.height - 70); y += 3) {
+          if (![[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].every(([dx, dy]) => l._containsPoint(map.containerPointToLayerPoint(L.point(x + dx, y + dy))))) continue;   // bien adentro, no en el borde
+          const px = r.left + x, py = r.top + y;
+          if (puntos.some((q) => px > q.left - 6 && px < q.right + 6 && py > q.top - 6 && py < q.bottom + 6)) continue;   // sin escuela encima
+          const el = document.elementFromPoint(px, py);
+          if (!el || el.tagName !== 'CANVAS' || !el.parentElement.className.includes('overlay')) continue;   // debe quedar a la vista, no bajo la leyenda ni los botones
+          return { x: px, y: py };
+        }
+      }
+      return null;
+    });
+    expect(p2).not.toBeNull();
+    await page.mouse.click(p2.x, p2.y);
+    await expect(page.locator('#accion h3')).not.toHaveText('Elige una colonia');   // con la capa encendida también
+    // clic real sobre el punto de una escuela
+    await page.evaluate(() => elegir(null));
+    const esc = await page.evaluate(() => {
+      const r = document.querySelector('#map').getBoundingClientRect();
+      const e = [...document.querySelectorAll('#map path.leaflet-interactive')].filter((p) => { const b = p.getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === p; }).map((p) => p.getBoundingClientRect()).find((b) => b.left > r.left + 90 && b.right < r.right - 110 && b.top > r.top + 80 && b.bottom < r.bottom - 80 && b.width < 20);
+      return e ? { x: e.left + e.width / 2, y: e.top + e.height / 2 } : null;
+    });
+    expect(esc).not.toBeNull();
+    await page.mouse.click(esc.x, esc.y);
+    await expect(page.locator('.leaflet-popup .pe h4')).toBeVisible();
+    await expect(page.locator('.leaflet-popup .pe')).toContainText('Personal ocupado');
+    // la leyenda es un interruptor por tipo: ocultar uno quita sus puntos y «Mostrar todas» los regresa
+    const puntos = () => page.locator('#map .leaflet-paneEsc-pane path.leaflet-interactive').count();
+    const todos = await puntos();
+    await page.locator('.leaflet-popup-close-button').click();
+    const tipo = page.locator('#leyEsc .le-t').first();
+    await tipo.click();
+    await expect(page.locator('#leyEsc .le-t.off')).toHaveCount(1);
+    expect(await puntos()).toBeLessThan(todos);
+    await page.locator('#leyEsc .le-todas').click();
+    await expect(page.locator('#leyEsc .le-t.off')).toHaveCount(0);
+    expect(await puntos()).toBe(todos);
+    expect(errores).toEqual([]);
+  });
+
   test('herramientas: la ficha de una colonia con borrador da superficie, distancia, viviendas y niños', async ({ page }) => {
     await abrirUnidad(page, []);
     await page.locator('.filtro[data-f=conf]').click();
