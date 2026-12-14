@@ -691,6 +691,7 @@ test.describe('Paso a CeNSIA', () => {
       if (n < 8) await page.keyboard.press('ArrowRight');
     }
     await expect(page.locator('#cgSig')).toHaveText('Listo');
+    await page.waitForTimeout(1200);   // la réplica de la tarjeta aparece con un fundido: axe mide el color ya asentado
     expect(await axeGuia()).toEqual([]);
     await page.keyboard.press('ArrowLeft');
     await expect(page.locator('#cgCuenta')).toHaveText('Paso 7 de 8');

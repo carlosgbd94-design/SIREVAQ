@@ -860,13 +860,11 @@ function actualizarControlMetaInfluenza() {
     msg = `<div class="inf-ctl-msg is-over" role="alert"><span class="material-symbols-rounded" aria-hidden="true">error</span><div><b>${excedidos.length === 1 ? "1 grupo rebasa" : excedidos.length + " grupos rebasan"} su meta:</b> ${lista}. Corrige la cifra: no se puede guardar un reporte que supere la meta.</div></div>`;
   } else if (_infGrid.cerrada) {
     msg = "";
-  } else if (sinMov) {
-    msg = `<div class="inf-ctl-msg is-info"><span class="material-symbols-rounded" aria-hidden="true">pause_circle</span><div>Esta semana se guarda <b>sin movimiento</b>: todo en ceros.</div></div>`;
-  } else if (semana === 0) {
-    msg = `<div class="inf-ctl-msg is-info"><span class="material-symbols-rounded" aria-hidden="true">edit_note</span><div>Anota las dosis aplicadas esta semana. Cada grupo muestra cuántas te quedan; los que no tienen meta están bloqueados.</div></div>`;
+  } else if (sinMov || semana === 0) {
+    msg = "";   // lo informativo («sin movimiento», «anota las dosis») vive en la ayuda: aquí solo van avisos que piden atención
   } else {
-    const ritmo = diff >= -5 ? "Vas al ritmo esperado" : `Vas ${f1(-diff)} puntos por debajo del ritmo esperado a hoy`;
-    msg = `<div class="inf-ctl-msg is-ok"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span><div><b>Dentro de tu meta.</b> Con esta captura llevas ${f1(avance)}% de tu meta (esperado a hoy: ${f1(esperado)}%). ${ritmo}.</div></div>`;
+    const ritmo = diff >= -5 ? "ritmo esperado" : `${f1(-diff)} puntos abajo del ritmo`;
+    msg = `<div class="inf-ctl-msg is-ok"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span><div><b>${f1(avance)}% de tu meta</b> · esperado a hoy ${f1(esperado)}% · ${ritmo}</div></div>`;
   }
 
   // Semanas anteriores sin reporte (el panel abre toda la semana, pero cada semana se reporta una sola vez)
@@ -961,7 +959,7 @@ const CENSIA_GUIA_PASOS = [
   { fase: "Para empezar", img: "01-temporada.webp", w: 995, h: 110, t: [483, 30, 232, 51],
     alt: "Pestañas de la captura de reportes con «Temporada invernal» resaltada",
     titulo: "Abre «Temporada invernal»",
-    texto: "En Captura de reportes entra a la pestaña <b>Temporada invernal</b> y guarda tu reporte de la semana. Al guardarlo aparece la tarjeta «Siguiente paso: captura en CeNSIA»." },
+    texto: "En Captura de reportes entra a la pestaña <b>Temporada invernal</b> y guarda tu reporte de la semana. Al guardarlo aparece la tarjeta «Siguiente paso: pasa tu reporte a CeNSIA»." },
   { fase: "Instalación · solo una vez", img: "02-instalar.webp", w: 759, h: 205, t: [31, 129, 168, 40],
     alt: "Tarjeta «Siguiente paso» con el botón Instalar complemento",
     titulo: "Pulsa «Instalar complemento»",
@@ -1260,7 +1258,7 @@ function renderPasoCensia(container, fechaSemana, reporte) {
   box.className = "inf-censia";
   box.setAttribute("aria-label", "Pasar este reporte a CeNSIA");
   box.innerHTML = `
-    <div class="inf-censia__tit"><span class="material-symbols-rounded" aria-hidden="true">cloud_upload</span><b>Siguiente paso: captura en CeNSIA</b></div>
+    <div class="inf-censia__tit"><span class="material-symbols-rounded" aria-hidden="true">cloud_upload</span><b>Siguiente paso: pasa tu reporte a CeNSIA</b></div>
     <p>Este reporte (${total.toLocaleString("es-MX")} dosis${totalCov > 0 ? `: Influenza ${totalInf.toLocaleString("es-MX")} · COVID-19 ${totalCov.toLocaleString("es-MX")}` : ""}) también se captura en la plataforma federal. SIREVAQ rellena las casillas con fecha <b>${fmtF(fecha)}</b>; tú revisas y pulsas <b>Guardar</b> allá.</p>
     <div id="infCensiaGuia"></div>
     ${previo ? `<p class="inf-censia__aviso"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Ya abriste CeNSIA con este reporte el ${previo}. En CeNSIA las capturas <b>se suman</b> (a diferencia de SIREVAQ, que reemplaza): si ya lo guardaste allá, no lo vuelvas a guardar; si cambió algo, captura en CeNSIA solo la diferencia.</span></p>` : ""}
@@ -1274,6 +1272,7 @@ function renderPasoCensia(container, fechaSemana, reporte) {
       <li>Pulsa el marcador «Rellenar CeNSIA» (si Chrome pregunta por el portapapeles, permítelo). Revisa las cifras y pulsa GUARDAR.</li>
     </ol>`;
   box.querySelector("#infCensiaGuia").replaceWith(censiaGuiaExtension());
+  if (box.querySelector(".inf-censia__instala, [data-ext-apagada]")) box.classList.add("inf-censia--sin-ext");   // «Abrir» pasa a segundo plano hasta que el complemento esté listo
   container.appendChild(box);
 
   const marc = box.querySelector("#infCensiaMarcador");
@@ -1381,13 +1380,6 @@ function renderCaptureGrid() {
   });
   _infGrid = { acum: acumuladosPrevios, fecha: selectedFecha, cerrada: capturaCerrada };
 
-  // Control de meta: panel que resume en vivo lo que se va a reportar contra lo disponible
-  const control = document.createElement("section");
-  control.id = "infControlMeta";
-  control.className = "inf-ctl";
-  control.setAttribute("aria-label", "Control de tu meta");
-  container.appendChild(control);
-
   // Regla de reemplazo: cada semana lleva un solo reporte y el último guardado sustituye al anterior
   if (!capturaCerrada || currentReport) {
     const reemplazo = document.createElement("section");
@@ -1395,8 +1387,8 @@ function renderCaptureGrid() {
     reemplazo.setAttribute("aria-label", "Cómo funciona el guardado de la semana");
     const folio = currentReport ? influenzaFolio(currentReport) : "";
     reemplazo.innerHTML = currentReport
-      ? `<span class="material-symbols-rounded" aria-hidden="true">swap_horiz</span><div><b>Esta semana ya tiene un reporte guardado${folio ? ` (folio ${folio})` : ""}.</b> Si lo vuelves a guardar, <b>el nuevo reemplaza por completo al anterior</b>: no se suma. Captura siempre el <b>total de la semana</b>, no solo lo que falta.</div>`
-      : `<span class="material-symbols-rounded" aria-hidden="true">info</span><div><b>Un solo reporte por semana.</b> Si hoy guardas y mañana vuelves a guardar esta misma semana, <b>el reporte de mañana reemplaza al de hoy</b>. Por eso captura siempre el <b>total de la semana</b>, no solo lo nuevo.</div>`;
+      ? `<span class="material-symbols-rounded" aria-hidden="true">check_circle</span><div><b>Esta semana ya tiene un reporte guardado${folio ? ` (folio ${folio})` : ""}.</b> Si lo vuelves a guardar, <b>el nuevo reemplaza por completo al anterior</b>: captura siempre el <b>total de la semana</b>.</div>`
+      : `<span class="material-symbols-rounded" aria-hidden="true">info</span><div><b>Un solo reporte por semana.</b> Si guardas de nuevo, <b>el nuevo reemplaza al anterior</b>: captura el <b>total de la semana</b>.</div>`;
     // Si la semana aún tiene días por delante (p. ej. se guarda el viernes y falta el sábado), recordar que el plazo es
     // el domingo (o el último día del mes en un corte) y que hay que volver a guardar el total para incluirlos.
     const hoyInf = influenzaHoy(), finSem = infFinPeriodo(selectedFecha);
@@ -1411,6 +1403,13 @@ function renderCaptureGrid() {
 
   // Reporte ya guardado: ofrecer el paso a CeNSIA (plataforma federal)
   if (currentReport) renderPasoCensia(container, selectedFecha, currentReport);
+
+  // Control de meta: solo avisos que piden atención (rebasa la meta, se pasa de lo repartido, semanas sin reporte)
+  const control = document.createElement("section");
+  control.id = "infControlMeta";
+  control.className = "inf-ctl";
+  control.setAttribute("aria-label", "Control de tu meta");
+  container.appendChild(control);
   if (typeof renderCovidCaptura === "function") renderCovidCaptura();
 
 

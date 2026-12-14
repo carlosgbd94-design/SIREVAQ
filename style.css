@@ -18241,3 +18241,51 @@ html.dark .ulp-num--ped b { color: #c4b5fd; }
 .notifIconPureBtn.isBusy .material-symbols-rounded { animation: notifBusyGira .8s linear infinite; }
 @keyframes notifBusyGira { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .notifIconPureBtn.isBusy .material-symbols-rounded { animation: none; opacity: .5; } }
+
+/* ── Panel de influenza (UNIDAD): un solo carril — estado, siguiente paso (CeNSIA) y avisos solo si hacen falta ── */
+#formINFLUENZA #influenzaPasosGuia { display: none; }
+#formINFLUENZA .vx-lead { font-size: 13px; font-weight: 600; color: #64748b; padding: 0 6px; }
+#formINFLUENZA .inf-reemplazo { align-items: center; border-radius: 999px; padding: 10px 22px; gap: 12px; background: #ffffff; border: 1px solid #e2e8f0; font-size: 14px; line-height: 1.4; }
+#formINFLUENZA .inf-reemplazo > .material-symbols-rounded { color: #047857; }
+#formINFLUENZA .inf-reemplazo-dias { border-top: 0; margin-top: 2px; padding-top: 0; font-size: 13px; color: #92400e; }
+#formINFLUENZA .inf-ctl { display: flex; flex-direction: column; gap: 8px; }
+#formINFLUENZA .inf-ctl-msg { border-radius: 999px; padding: 9px 20px; align-items: center; font-size: 14px; }
+#formINFLUENZA .inf-ctl-msg.is-over { border-radius: 24px; }
+/* Siguiente paso: CeNSIA es lo principal una vez guardado el reporte */
+#formINFLUENZA .inf-censia { border: 2px solid #38bdf8; background: linear-gradient(135deg, #f0f9ff, #ffffff 70%); border-radius: 28px; padding: 22px 24px; font-size: 14.5px; }
+#formINFLUENZA .inf-censia__tit { font-family: Poppins, Inter, sans-serif; font-size: 18px; font-weight: 700; gap: 10px; }
+#formINFLUENZA .inf-censia__tit .material-symbols-rounded { color: #0284c7; font-size: 26px; width: 26px; height: 26px; }
+#formINFLUENZA .inf-censia > p { margin: 6px 0 14px; color: #475569; }
+#formINFLUENZA .inf-censia__instala { background: transparent; border: 0; padding: 0; color: inherit; }
+#formINFLUENZA .inf-censia__instala-tit { font-size: 15px; color: #0f172a; margin-bottom: 4px !important; }
+#formINFLUENZA .inf-censia__pasos--grandes { list-style: none; counter-reset: cpaso; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+#formINFLUENZA .inf-censia__pasos--grandes li { counter-increment: cpaso; position: relative; margin: 0; padding: 48px 16px 16px; border: 1px solid #e2e8f0; border-radius: 24px; background: #ffffff; font-size: 14px; line-height: 1.5; color: #334155; }
+#formINFLUENZA .inf-censia__pasos--grandes li::before { content: counter(cpaso); position: absolute; left: 16px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: #0f172a; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+#formINFLUENZA .inf-censia__pasos--grandes li::marker { content: ""; }
+#formINFLUENZA .inf-censia__acciones { margin-top: 14px; gap: 10px; }
+#formINFLUENZA .inf-censia__btn { min-height: 46px; padding: 0 22px; border-radius: 999px; font-size: 14.5px; font-weight: 800; background: #0284c7; border-color: #0284c7; color: #fff; }
+#formINFLUENZA .inf-censia__btn.is-sec { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+#formINFLUENZA .inf-censia__nota { margin-top: 10px; }
+html.dark #formINFLUENZA .inf-reemplazo { background: #131315 !important; border-color: rgba(255,255,255,.1) !important; }
+html.dark #formINFLUENZA .inf-censia { background: linear-gradient(135deg, rgba(14,165,233,.12), #131315 70%); border-color: rgba(56,189,248,.55); }
+html.dark #formINFLUENZA .inf-censia > p, html.dark #formINFLUENZA .inf-censia__pasos--grandes li { color: #cbd5e1; }
+html.dark #formINFLUENZA .inf-censia__pasos--grandes li { background: #1a1a1d; border-color: rgba(255,255,255,.1); }
+html.dark #formINFLUENZA .inf-censia__pasos--grandes li::before { background: #e2e8f0; color: #0f172a; }
+html.dark #formINFLUENZA .inf-censia__instala-tit { color: #f1f5f9; }
+html.dark #formINFLUENZA .inf-censia__btn.is-sec { background: #1a1a1d; color: #f1f5f9; border-color: rgba(255,255,255,.18); }
+/* Historial: el reporte mensual primero y grande; «Bajar esta lista» chico */
+#secUnitHistorico .ip-rep.ip-rep--hero { border: 2px solid #8b5cf6; background: linear-gradient(135deg, #faf5ff, #ffffff 70%); padding: 20px 22px 20px 26px; margin-bottom: 22px; gap: 14px; }
+#secUnitHistorico .ip-rep--hero .ip-rep-txt b { font-family: Poppins, Inter, sans-serif; font-size: 18px; }
+#secUnitHistorico .ip-rep--hero .ip-rep-txt span { font-size: 14px; }
+#secUnitHistorico .ip-rep--hero .ip-btn { min-height: 48px !important; background: #7c3aed !important; }
+#secUnitHistorico .ip-btn.ip-btn--chico { min-height: 38px !important; padding: 0 16px !important; font-size: 13px !important; background: #ffffff !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; border-radius: 999px !important; }
+html.dark #secUnitHistorico .ip-rep.ip-rep--hero { background: linear-gradient(135deg, rgba(139,92,246,.14), #131315 70%); border-color: rgba(167,139,250,.55); }
+html.dark #secUnitHistorico .ip-btn.ip-btn--chico { background: #1a1a1d !important; color: #e2e8f0 !important; border-color: rgba(255,255,255,.18) !important; }
+
+#formINFLUENZA .inf-censia--sin-ext > .inf-censia__acciones::before { content: "Cuando ya lo tengas instalado (o si prefieres el método manual):"; flex: 0 0 100%; font-size: 13px; font-weight: 700; color: #64748b; }
+#formINFLUENZA .inf-censia--sin-ext > .inf-censia__acciones .inf-censia__btn { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+html.dark #formINFLUENZA .inf-censia--sin-ext > .inf-censia__acciones .inf-censia__btn { background: #1a1a1d; color: #f1f5f9; border-color: rgba(255,255,255,.18); }
+
+html:not(.dark) #formINFLUENZA #secUnitHistorico .ip-btn.ip-btn--chico { color: #334155 !important; background: #ffffff !important; border: 1px solid #cbd5e1 !important; }
+html.dark #formINFLUENZA #secUnitHistorico .ip-btn.ip-btn--chico { color: #e2e8f0 !important; background: #1a1a1d !important; }
+#secUnitHistorico .ip-rep--hero select.ip-rep-mes { flex: 0 1 260px; min-width: 230px; }
