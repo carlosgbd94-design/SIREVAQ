@@ -73,7 +73,7 @@
       ] },
       { titulo: 'COVID-19 y pendientes', bloques: [
         P(1, 'Captura tus semanas', 'En el editor de semanas, el recuadro gris da las tres cifras que van al Movimiento.'),
-        P(2, 'Anota por columna', 'Moderna 0.25 mL: niñas y niños de 6 a 59 meses. Moderna 0.5 mL: 5 años y más. Pfizer: solo adultos. Repártelas entre los lotes que usaste.'),
+        P(2, 'Anota por columna', 'Moderna 0.25 mL: niñas y niños de 6 a 59 meses. Moderna 0.5 mL: 5 años y más. Pfizer: solo adultos. Deben coincidir con tu paloteo.'),
         P(3, 'Revisa «Pendientes»', 'Azul es lo que falta por anotar; rojo es un error (de más o lote en negativo). «Ir» te lleva a la casilla.'),
         I('compare_arrows', '#6d28d9', 'Cada vacuna por separado', 'La suma de Moderna y Pfizer solo se menciona si no cuadra. Escribe en las casillas blancas; A.R.F. y Canje no se aplican.')
       ] },
@@ -182,7 +182,7 @@
     version: '2026-10-b',
     pasos: [
       { titulo: 'SINBA-SIS e Influenza', bloques: [
-        I('assignment', '#0284c7', 'SINBA-SIS en un solo archivo', 'Tu mes completo en un lugar: SIS-06-P, Movimiento de Biológico, hoja de claves e Influenza. Una barra abajo te lleva entre hojas y muestra el estatus: captura, concilia, envía y validación.', 'Botonera de abajo → SINBA-SIS'),
+        I('assignment', '#0284c7', 'SINBA-SIS en un solo archivo', 'Tu mes completo en un lugar: SIS-06-P, Movimiento de Biológico, hoja de claves e Influenza. Una barra abajo te lleva entre hojas y tiene Enviar y Exportar; el estatus (Borrador, Enviado…) está junto al título y la ruta de arriba marca el paso: captura, concilia, envía y validación.', 'Botonera de abajo → SINBA-SIS'),
         I('play_circle', '#16a34a', 'Tutoriales cortos', 'Pequeñas películas que muestran, con un cursor que se mueve solo, cómo resolver lo que más dudas da: anotar lo que ya tenías de un lote, cuadrar tu paloteo con el Movimiento, mover un lote a A.R.F. o Canje y enviar.', 'Movimiento de Biológico → «Tutoriales cortos»'),
         I('checklist', '#d97706', '¿Qué falta para enviar?', 'Si el botón «Enviar» está apagado, tócalo: una lista con palomitas te dice qué falta y cómo resolverlo.', 'Barra de abajo del SINBA-SIS'),
         I('vaccines', '#7c3aed', 'Influenza: un reporte por semana', 'La semana (de lunes a domingo) se abre el lunes y la capturas cualquier día. El panel te muestra cuántas dosis llevas contra tu meta y no deja pasarte de ella.', 'Botonera de abajo → Influenza')

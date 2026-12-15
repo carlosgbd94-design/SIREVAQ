@@ -85,7 +85,10 @@
     #sis06pConciliacion tbody td:first-child > div { margin-top:2px !important; color:var(--tono); font-size:12px !important; font-weight:600 !important; opacity:1 !important; }
     #sis06pConciliacion tbody td:nth-child(2), #sis06pConciliacion tbody td:nth-child(3) { font-size:17px; color:#0f172a; }
     #sis06pConciliacion tbody td:nth-child(4) { color:var(--tono); font-size:15px; }
-    #sis06pConciliacion tbody .tut-enlace { margin-top:6px; min-height:30px; padding:4px 12px; border-radius:999px; background:#f1f5f9; color:#0f172a; font-size:11.5px; text-decoration:none; }
+    #sis06pConciliacion tbody .tut-enlace { margin-top:6px; min-height:32px; padding:4px 14px; border-radius:999px; background:#fff; border:1px solid #cbd5e1; color:#0f172a; font:600 12.5px/1 'Poppins','Inter',sans-serif; letter-spacing:0; text-decoration:none; -webkit-font-smoothing:antialiased; }
+
+    /* Influenza: «Detalle por semana» es un botón, no una tarjeta: no se estira a la altura de las cifras */
+    .detalle-kpis > #infVerSemanas { align-self:center; justify-self:stretch; min-height:46px; }
 
     /* Comodín: ayuda, no alarma */
     #sisbComodin { background:#f8fafc !important; border:1px solid #e2e8f0 !important; border-radius:16px !important; }

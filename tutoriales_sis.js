@@ -18,6 +18,7 @@
   const mov = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ESPERA = (ms) => new Promise((r) => setTimeout(r, ms));
   const ico = (n) => `<span class="material-symbols-rounded" aria-hidden="true">${n}</span>`;
+  const FRASCO = '<svg class="icono-frasco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path stroke-width="1.1" d="M9.2 3.2v-.6a.6.6 0 0 1 .6-.6h4.4a.6.6 0 0 1 .6.6v.6"/><path d="M7.8 3.2h8.4v3.2l-.6.7H8.4l-.6-.7z"/><path d="M9.4 7.1v1c0 1.3-2.6 1.5-2.6 3.5v7.5a2.4 2.4 0 0 0 2.4 2.4h5.6a2.4 2.4 0 0 0 2.4-2.4v-7.5c0-2-2.6-2.2-2.6-3.5v-1"/><g stroke-width="0.9"><path d="M7.6 12.3c1 .7 2.1.7 3.2 0s2.2-.7 3.2 0 1.6.5 2.4.2"/><path d="M6.8 14.2h10.4M6.8 19h10.4"/><path d="M9.6 16h4.8M9.6 17.6h3"/></g></svg>';
 
   // ------------------------------------------------------------------ piezas de la réplica
   const THEAD = `<thead><tr>
@@ -55,7 +56,7 @@
 
   function bloqueBCG(cuerpo, pie, extra) {
     return `<div class="bloque tut-bloque">
-      <div class="bloque-titulo"><div class="bio-icon" style="background:rgba(14,165,233,.13);color:#0284c7;"><span class="material-symbols-rounded">medication_liquid</span></div>
+      <div class="bloque-titulo"><div class="bio-icon" style="background:rgba(14,165,233,.13);color:#0284c7;">${FRASCO}</div>
         <div class="bio-meta"><h2>B.C.G. frasco multidosis</h2></div></div>
       <div class="tabla-wrap"><table class="renglones">${COLGROUP}${THEAD}<tbody data-t="cuerpo">${cuerpo}</tbody>${pie}</table></div>
       ${extra || ''}</div>`;
@@ -79,14 +80,14 @@
   }
 
   function dock(estado) {
-    return `<nav class="dock-sis tut-dock"><div class="dock-hojas" role="tablist">
-        <button type="button" class="hoja-tab" tabindex="-1">${ico('description')}<span class="hoja-nombre">SIS-06-P</span></button>
+    return `<div class="tut-cabecera"><b>SINBA-SIS</b><span class="estado-badge" data-t="est-titulo">Borrador</span><small data-t="est-detalle">${esc(estado)}</small><span class="dock-punto" data-t="punto" hidden></span></div>
+      <nav class="dock-sis tut-dock"><div class="dock-hojas" role="tablist">
+        <button type="button" class="hoja-tab" tabindex="-1">${ico('summarize')}<span class="hoja-nombre">SIS-06-P</span></button>
         <button type="button" class="hoja-tab activo" style="--hoja:#d97706" tabindex="-1">${ico('inventory_2')}<span class="hoja-nombre">Movimiento de Biológico</span></button>
         <button type="button" class="hoja-tab" tabindex="-1">${ico('table_view')}<span class="hoja-nombre">SIS-SS-CE-H</span></button>
         <button type="button" class="hoja-tab" tabindex="-1">${ico('vaccines')}<span class="hoja-nombre">Influenza</span></button></div>
-      <div class="dock-estado" style="display:flex"><b><span class="dock-punto" data-t="punto"></span><span data-t="est-titulo">Borrador</span></b><small data-t="est-detalle">${esc(estado)}</small></div>
       <div class="dock-acciones"><button type="button" class="dock-btn dock-enviar" data-t="btn-enviar" disabled>${ico('send')}<span class="dock-etiqueta">Enviar</span></button>
-        <button type="button" class="dock-btn en-reposo dock-guardar">${ico('check')}<span class="dock-etiqueta">Guardado</span></button></div></nav>`;
+        <button type="button" class="dock-btn" disabled>${ico('download')}<span class="dock-etiqueta">Exportar</span></button></div></nav>`;
   }
 
   const item = (id, ok, titulo, falta) => `<div class="tut-chk" data-t="${id}"><span class="material-symbols-rounded" aria-hidden="true">${ok ? 'check_circle' : 'pending'}</span>
@@ -130,10 +131,10 @@
     escena: () => `<div class="tut-vista" data-t="v-conc">
         <div class="tut-conc" data-t="tarjeta"><div class="tut-conc-cab">${ico('assignment_late')}<div><b data-t="conc-titulo">1 biológico por cuadrar con el Movimiento</b>
           <span data-t="conc-sub">Antes de enviar, deja las dosis aplicadas iguales: corrige el paloteo o las «aplicadas» por lote en el Movimiento.</span></div>
-          <button type="button" class="btn-secundario btn-mini" data-t="btn-ir" tabindex="-1">${ico('medication_liquid')} Ir al Movimiento</button></div>
+          <button type="button" class="btn-secundario btn-mini" data-t="btn-ir" tabindex="-1">${ico('inventory_2')} Ir al Movimiento</button></div>
           <table class="tut-conc-tabla"><thead><tr><th>Biológico</th><th>Paloteo SIS-06-P</th><th>Aplicado (Movimiento)</th><th>Diferencia</th></tr></thead>
           <tbody><tr data-t="conc-fila"><td>BCG</td><td>40</td><td data-t="conc-apl">32</td><td data-t="conc-dif" class="tut-dif">+8</td></tr></tbody></table></div></div>
-      <div class="tut-vista" data-t="v-mov" hidden><div class="tut-pend" data-t="pend">${ico('edit')}<div><b>B.C.G.: faltan 8 dosis por anotar</b><span>Llevas 32 de 40.</span></div><span class="tut-pend-ir" data-t="pend-ir">Ir ${ico('arrow_downward')}</span></div>${bloqueBCG(
+      <div class="tut-vista" data-t="v-mov" hidden><div class="tut-pend" data-t="pend">${ico('edit')}<div><b>B.C.G.: faltan 8 dosis por anotar</b><span>En el Movimiento llevas 32 de las 40 que dice tu paloteo.</span></div><span class="tut-pend-ir" data-t="pend-ir">Ir ${ico('arrow_downward')}</span></div>${bloqueBCG(
         fila({ id: 'a', lote: '0374MA108', cad: 'MAR-27', ant: 15, rec: 30, apl: 32, des: 0, fin: 13, candado: true, obs: 'Cargado desde Requisiciones (30 fras' }),
         totales('tot', 15, 30, 32, 0, 13))}</div>`,
     pasos: [
@@ -212,7 +213,7 @@
         <div class="tut-modal-acc"><span class="btn-fantasma">Cancelar</span><span class="btn-primario" data-t="btn-si">Sí, enviar</span></div></div></div>
       <div class="tut-toast" data-t="toast" hidden>✅ SIS enviado para validación</div></div>`,
     pasos: [
-      { texto: 'Abajo está la barra de tu SINBA-SIS. Ahí ves el estatus y el botón «Enviar».', detalle: 'Mientras captures, el estatus dice «Borrador».', resalta: '.tut-dock', espera: 3200 },
+      { texto: 'Arriba, junto al título, ves el estatus de tu SINBA-SIS (mientras capturas dice «Borrador»). Abajo, en la barra, está el botón «Enviar».', detalle: 'Las cuatro hojas (SIS-06-P, Movimiento, SIS-SS-CE-H e Influenza) se envían juntas, en un solo archivo.', resalta: '.tut-cabecera, .tut-dock', espera: 3600 },
       { texto: 'Si «Enviar» está apagado, tócalo: te dice exactamente qué falta.', cursor: '[data-t="btn-enviar"]', clic: true,
         despues: (r) => { r.querySelector('[data-t="modal-chk"]').hidden = false; }, espera: 3600 },
       { texto: 'Una lista con palomitas: que no haya lotes en negativo, guardado, tu nombre, que no queden lotes caducados con frascos, que el paloteo cuadre con el Movimiento y la fecha de envío.', resalta: '[data-t="c6"], [data-t="c2"], [data-t="c5"], [data-t="c3"], [data-t="c4"]', espera: 4200 },
@@ -235,7 +236,7 @@
   };
 
   const filaCovid = (col, titulo, van) => '<tr><td>' + titulo + '</td><td><b>' + van + '</b></td><td data-t="cv-' + col + '-ll">0</td><td data-t="cv-' + col + '-est" class="tut-dif">Faltan ' + van + '</td></tr>';
-  const listoCovid = (r, col, n) => { r.querySelector('[data-t="cv-' + col + '-ll"]').textContent = n; const e = r.querySelector('[data-t="cv-' + col + '-est"]'); e.textContent = 'Listo'; e.classList.remove('tut-dif'); };
+  const listoCovid = (r, col, n) => { r.querySelector('[data-t="cv-' + col + '-ll"]').textContent = n; const e = r.querySelector('[data-t="cv-' + col + '-est"]'); e.textContent = 'Listo'; e.classList.remove('tut-dif'); e.closest('tr').classList.add('listo'); };
   const casillaCovid = (id, etiqueta) => '<div class="tut-campo"><label>' + etiqueta + '</label><div class="tut-entrada" data-t="' + id + '"><span>0</span></div></div>';
 
   T.covid = {
@@ -243,14 +244,14 @@
     resumen: 'Cuántas dosis van en 0.25 mL, en 0.5 mL y en Pfizer.',
     icono: 'vaccines', color: '#6d28d9', alto: 380,
     escena: () => '<div class="tut-semanas" data-t="semanas"><b>Esto va al Movimiento de Biológico</b><span>Moderna, columna 0.25 mL <i>62</i></span><span>Moderna, columna 0.5 mL <i>48</i></span><span>Pfizer <i>20</i></span></div>'
-      + '<div class="tut-conc" data-t="mov" hidden><div class="tut-conc-cab">' + ico('vaccines') + '<div><b>Según tus semanas de COVID-19, aquí van</b><span>Repártelas tú entre los lotes que usaste.</span></div></div>'
-      + '<table class="tut-conc-tabla"><thead><tr><th>Dónde</th><th>Van</th><th>Llevas</th><th>Estado</th></tr></thead><tbody>'
+      + '<div class="tut-conc" data-t="mov" hidden><div class="tut-conc-cab">' + ico('vaccines') + '<div><b>Según tus reportes de COVID-19, aquí van</b><span>Compara lo que reportaste cada semana (el paloteo) con lo que anotaste en las dosis aplicadas de los lotes (el Movimiento). Deben ser iguales.</span></div></div>'
+      + '<table class="tut-conc-tabla tut-covid-tabla"><thead><tr><th>Columna</th><th>Paloteo<small>según tus reportes</small></th><th>Movimiento<small>lo que anotaste en lotes</small></th><th>Qué falta</th></tr></thead><tbody>'
       + filaCovid('a', 'Moderna, columna 0.25 mL', 62) + filaCovid('b', 'Moderna, columna 0.5 mL', 48) + filaCovid('p', 'Pfizer', 20) + '</tbody></table>'
       + '<div class="tut-campos">' + casillaCovid('in-a', 'Moderna · 0.25 mL') + casillaCovid('in-b', 'Moderna · 0.5 mL') + casillaCovid('in-p', 'Pfizer · aplicadas') + '</div>'
       + '<div class="tut-veredicto" data-t="ver" hidden>' + ico('check_circle') + '<div><b>Moderna coincide con tus reportes semanales: 62 dosis de 0.25 mL y 48 dosis de 0.5 mL.</b><b>Pfizer coincide con tus reportes semanales: 20 dosis.</b></div></div></div>',
     pasos: [
       { texto: 'Primero captura tus semanas de COVID-19. El recuadro gris te dice las tres cifras que van al Movimiento.', resalta: '[data-t="semanas"]', espera: 4200 },
-      { texto: 'En el Movimiento, arriba de cada vacuna, ves cuántas van y cuántas llevas.', antes: (r) => { r.querySelector('[data-t="semanas"]').hidden = true; r.querySelector('[data-t="mov"]').hidden = false; }, resalta: '.tut-conc-tabla', espera: 3600 },
+      { texto: 'En el Movimiento, arriba de cada vacuna, comparas el Paloteo (lo que reportaste en tus semanas) con el Movimiento (lo que ya anotaste en los lotes).', antes: (r) => { r.querySelector('[data-t="semanas"]').hidden = true; r.querySelector('[data-t="mov"]').hidden = false; }, resalta: '.tut-conc-tabla', espera: 3600 },
       { texto: 'Niñas y niños de 6 a 59 meses: columna 0.25 mL de Moderna.', cursor: '[data-t="in-a"]', clic: true, tipear: { sel: '[data-t="in-a"] span', valor: '62', borrar: true }, despues: (r) => listoCovid(r, 'a', 62) },
       { texto: 'Personas de 5 años y más con Moderna: columna 0.5 mL.', cursor: '[data-t="in-b"]', clic: true, tipear: { sel: '[data-t="in-b"] span', valor: '48', borrar: true }, despues: (r) => listoCovid(r, 'b', 48) },
       { texto: 'Pfizer va en su propio biológico (solo adultos).', cursor: '[data-t="in-p"]', clic: true, tipear: { sel: '[data-t="in-p"] span', valor: '20', borrar: true }, despues: (r) => listoCovid(r, 'p', 20) },
@@ -304,9 +305,15 @@
       .tut-conc.ok .tut-conc-cab > .material-symbols-rounded { color: #16a34a; }
       .tut-conc-cab b { display: block; font-size: 15px; color: #0f172a; } .tut-conc-cab span { font-size: 12.5px; color: #475569; } .tut-conc-cab .btn-secundario { margin-left: auto; flex: none; }
       .tut-conc-tabla { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px; } .tut-conc-tabla th { text-align: left; font-size: 10.5px; color: #64748b; text-transform: uppercase; padding: 6px 8px; }
+      .tut-conc-tabla th small { display: block; font-size: 10px; font-weight: 600; text-transform: none; color: #64748b; }
+      .tut-covid-tabla { border-collapse: separate; border-spacing: 0 6px; margin-top: 4px; } .tut-covid-tabla th:not(:first-child), .tut-covid-tabla td:not(:first-child) { text-align: right; }
+      .tut-covid-tabla td { border-top: 0; background: #f0f9ff; color: #075985; } .tut-covid-tabla td:first-child { padding-left: 16px; border-radius: 18px 0 0 18px; } .tut-covid-tabla td:last-child { padding-right: 14px; border-radius: 0 18px 18px 0; }
+      .tut-covid-tabla .tut-dif { color: #075985 !important; } .tut-covid-tabla tr.listo td, .tut-covid-tabla tr.listo .tut-dif { background: #f0fdf4; color: #047857 !important; }
+      .tut-cabecera { align-self: flex-start; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; } .tut-cabecera b { font: 800 16px 'Poppins', sans-serif; color: #0f172a; } .tut-cabecera small { font-size: 12px; color: #475569; }
+      .tut-escena .bio-icon .icono-frasco, .tut-bloque .bio-icon .icono-frasco { width: 25px; height: 25px; }
       .tut-conc-tabla td { padding: 8px; border-top: 1px solid #eef2f7; font-weight: 700; color: #0f172a; } .tut-dif { color: #dc2626 !important; } .tut-conc.ok .tut-dif { color: #16a34a !important; }
-      .tut-lienzo { position: relative; min-height: 560px; display: flex; align-items: flex-end; justify-content: center; padding: 20px 0 6px; }
-      .tut-dock.dock-sis { position: static; transform: none; max-width: 100%; z-index: 1; }
+      .tut-lienzo { position: relative; min-height: 560px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 0 6px; }
+      .tut-dock.dock-sis { position: static; transform: none; max-width: 100%; z-index: 1; zoom: .8; }
       .tut-modal { position: absolute; inset: 0 0 78px 0; background: rgba(15,23,42,.4); display: flex; align-items: center; justify-content: center; padding: 12px; border-radius: 12px; }
       .tut-modal-caja { background: #fff; border-radius: 18px; padding: 14px 20px; width: min(520px, 100%); box-shadow: 0 16px 40px rgba(15,23,42,.3); }
       .tut-modal-caja h3 { margin: 0 0 6px; font: 800 15px 'Poppins', sans-serif; color: #0f172a; } .tut-modal-caja p { margin: 0 0 8px; font-size: 12.5px; color: #475569; line-height: 1.45; }

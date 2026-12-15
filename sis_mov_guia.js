@@ -113,8 +113,8 @@
     const d = filasCovid(bio);
     if (!d) return '';
     if (!d.semanas) return `<p class="mg-covid-vacio">${ico('info')}<span>Aún no hay reportes semanales de COVID-19 en este mes: captúralos primero y aquí verás cuántas dosis van en cada columna.</span></p>`;
-    return `<table class="mg-covid"><caption>Según tus ${d.semanas === 1 ? 'reportes de 1 semana' : 'reportes de ' + d.semanas + ' semanas'} de COVID-19, aquí van <span>(repártelas tú entre los lotes que usaste)</span></caption>
-      <thead><tr><th scope="col">Dónde</th><th scope="col">Van</th><th scope="col">Llevas</th><th scope="col"><span class="sr-solo">Estado</span></th></tr></thead>
+    return `<table class="mg-covid"><caption>Según tus ${d.semanas === 1 ? 'reportes de 1 semana' : 'reportes de ' + d.semanas + ' semanas'} de COVID-19, aquí van <span>Compara lo que reportaste cada semana (el paloteo) con lo que ya anotaste en las dosis aplicadas de los lotes de abajo (el Movimiento). Deben ser iguales; repártelas tú entre los lotes que usaste.</span></caption>
+      <thead><tr><th scope="col">Columna</th><th scope="col">Paloteo<small>según tus reportes semanales</small></th><th scope="col">Movimiento<small>lo que anotaste en lotes</small></th><th scope="col">Qué falta</th></tr></thead>
       <tbody>${d.filas.map((f) => { const e = estadoFalta(f.falta); return `<tr class="${e.cls}"><th scope="row">${f.t}<small>${f.s}</small></th><td class="mg-van">${f.van}</td><td>${f.llevas}</td><td class="mg-est">${ico(e.icono)}${e.texto}</td></tr>`; }).join('')}</tbody></table>`;
   }
 
@@ -183,13 +183,13 @@
     const conColumnas = Boolean(columnas && columnas[0].llevas !== null);
     const conc = todos.filter((c) => !(conColumnas && esCovid(c)));
     const mas = conc.filter((c) => c.falta < 0).map((c) => ({ tipo: 'sobra', bioId: c.bioId, titulo: `${c.nombre}: anotaste ${-c.falta} dosis de más`, texto: `Paloteo ${c.paloteo} · Movimiento ${c.mov}.` }));
-    const faltan = conc.filter((c) => c.falta > 0).map((c) => ({ tipo: 'falta', bioId: c.bioId, titulo: `${c.nombre}: faltan ${c.falta} dosis por anotar`, texto: `Llevas ${c.mov} de ${c.paloteo}.` }));
+    const faltan = conc.filter((c) => c.falta > 0).map((c) => ({ tipo: 'falta', bioId: c.bioId, titulo: `${c.nombre}: faltan ${c.falta} dosis por anotar`, texto: `En el Movimiento llevas ${c.mov} de las ${c.paloteo} que dice tu paloteo.` }));
     // COVID-19: un pendiente por vacuna y columna; la suma de las dos marcas solo se menciona si lo demás ya está bien
     const covid = [];
     if (conColumnas) {
       columnas.filter((f) => f.falta !== 0).forEach((f) => {
         const bio = (estado.biologicos || []).find((b) => b.clave === f.clave);
-        covid.push({ tipo: f.falta < 0 ? 'sobra' : 'falta', bioId: bio && bio.id, titulo: f.falta > 0 ? `COVID-19 ${f.t}: faltan ${f.falta} dosis` : `COVID-19 ${f.t}: ${-f.falta} dosis de más`, texto: `Tus semanas dicen ${f.van} y llevas ${f.llevas}.` });
+        covid.push({ tipo: f.falta < 0 ? 'sobra' : 'falta', bioId: bio && bio.id, titulo: f.falta > 0 ? `COVID-19 ${f.t}: faltan ${f.falta} dosis` : `COVID-19 ${f.t}: ${-f.falta} dosis de más`, texto: `Tus reportes semanales (paloteo) dicen ${f.van}; en el Movimiento llevas ${f.llevas}.` });
       });
       const suma = todos.find((c) => esCovid(c) && c.falta !== 0);
       if (suma && !covid.length) covid.push({ tipo: 'sobra', bioId: suma.bioId, titulo: 'La suma de Moderna y Pfizer no coincide con el SIS-06-P', texto: 'Cada marca cuadra con tus semanas: guarda otra vez el SIS-06-P.' });

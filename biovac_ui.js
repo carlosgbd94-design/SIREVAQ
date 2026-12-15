@@ -1178,8 +1178,16 @@ function inicializarToggleSIS06P() {
 
   // SIS-06-P es la sección base para UNIDAD (entra directo a capturar);
   // los roles revisores entran directo a Seguimiento (para qué vinieron).
+  // Al refrescar la página se regresa a la hoja que se estaba trabajando (por pestaña del navegador).
+  const CLAVE_HOJA = 'sis_hoja_activa';
+  botones.forEach((b) => b && b.addEventListener('click', () => { try { sessionStorage.setItem(CLAVE_HOJA, b.id); } catch (e) { /* sin storage */ } }));
+  let hojaGuardada = null;
+  try { hojaGuardada = sessionStorage.getItem(CLAVE_HOJA); } catch (e) { /* sin storage */ }
+  const btnRecordado = botones.find((b) => b && b.id === hojaGuardada && b.style.display !== 'none');
   if (rolActual === 'UNIDAD') {
-    btnSis.click();
+    (btnRecordado && btnRecordado !== btnCsv ? btnRecordado : btnSis).click();
+  } else if (btnRecordado === btnSeg && btnSeg) {
+    btnSeg.click();
   } else if ((rolActual === 'MUNICIPAL' || rolActual === 'JURISDICCIONAL') && window.MunicipalGuiado) {
     // El municipal (y la jurisdicción, con sus hospitales) entra al cierre guiado en 4 pasos (ver municipal_guiado.js).
     window.MunicipalGuiado.init();
@@ -1924,6 +1932,29 @@ async function fechasRecepcionDelMovimiento(renglones) {
   return fechas;
 }
 
+// Al tocar el número de un lote se muestra cuándo llegó (misma fecha con la que se ordenan los lotes).
+function textoFechaRecepcion(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  if (!m) return '';
+  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const mes = meses[Number(m[2]) - 1];
+  return m[3] === '01' ? `${mes} de ${m[1]}` : `${Number(m[3])} de ${mes} de ${m[1]}`;
+}
+function alternarFechaRecepcion(el) {
+  const previo = el.parentElement.querySelector(':scope > .lote-recep');
+  if (previo) { previo.remove(); el.setAttribute('aria-expanded', 'false'); return; }
+  const fecha = estado.recepcionLotes && estado.recepcionLotes.fechas && estado.recepcionLotes.fechas.get(el.dataset.loteRecep);
+  const texto = textoFechaRecepcion(fecha);
+  const tip = document.createElement('span');
+  tip.className = 'lote-recep';
+  tip.setAttribute('role', 'status');
+  tip.textContent = texto ? `Recibido: ${texto}` : 'Sin fecha de recepción registrada';
+  el.after(tip);
+  el.setAttribute('aria-expanded', 'true');
+}
+document.addEventListener('click', (e) => { const el = e.target.closest && e.target.closest('.lote-num[data-lote-recep]'); if (el) alternarFechaRecepcion(el); });
+document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.lote-num[data-lote-recep]')) { e.preventDefault(); alternarFechaRecepcion(e.target); } });
+
 async function cargarRenglones() {
   const [{ data, error }, { data: ediciones }] = await Promise.all([
     estado.db.from('biovac_renglones')
@@ -2374,7 +2405,7 @@ function renderBiologico(bio, editable) {
   const cols = numColumnas(split);
   let html = `<div class="bloque" data-bio-bloque="${bio.id}">
     <div class="bloque-titulo">
-      <div class="bio-icon" style="background: rgba(${hexToRgb(color)}, .13); color: ${color};"><span class="material-symbols-rounded">medication_liquid</span></div>
+      <div class="bio-icon" style="background: rgba(${hexToRgb(color)}, .13); color: ${color};"><svg class="icono-frasco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path stroke-width="1.1" d="M9.2 3.2v-.6a.6.6 0 0 1 .6-.6h4.4a.6.6 0 0 1 .6.6v.6"/><path d="M7.8 3.2h8.4v3.2l-.6.7H8.4l-.6-.7z"/><path d="M9.4 7.1v1c0 1.3-2.6 1.5-2.6 3.5v7.5a2.4 2.4 0 0 0 2.4 2.4h5.6a2.4 2.4 0 0 0 2.4-2.4v-7.5c0-2-2.6-2.2-2.6-3.5v-1"/><g stroke-width="0.9"><path d="M7.6 12.3c1 .7 2.1.7 3.2 0s2.2-.7 3.2 0 1.6.5 2.4.2"/><path d="M6.8 14.2h10.4M6.8 19h10.4"/><path d="M9.6 16h4.8M9.6 17.6h3"/></g></svg></div>
       <div class="bio-meta"><h2>${bio.nombre_excel.replace(/\n/g, ' ')}</h2>${resumenHtml}</div>
     </div>
     <div class="tabla-wrap">
@@ -2524,7 +2555,7 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
 
   return `<tr class="${subcategoria ? 'categoria-' + subcategoria : ''}">
     <td>
-      <div class="lote-texto">${lote.numero_lote}${tagEditado}<span data-etiqueta-corr="${lote.id}|${r.categoria}"></span>${botonResolver}${botonMover}${porUnidades ? `<button type="button" class="btn-resolver unidades" data-action="ver-por-unidad" data-renglon="${r.id}" aria-expanded="${estado.unidadesAbiertas && estado.unidadesAbiertas.has(r.id) ? 'true' : 'false'}" title="Qué aportó cada unidad a este lote; ahí se corrige"><span class="material-symbols-rounded" aria-hidden="true">groups</span> Por unidad</button>` : ''}</div>
+      <div class="lote-texto"><span class="lote-num" role="button" tabindex="0" data-lote-recep="${BiovacEngine.claveLote(lote.biologico_id, lote.numero_lote)}" aria-expanded="false" title="Toca para ver cuándo se recibió este lote">${lote.numero_lote}</span>${tagEditado}<span data-etiqueta-corr="${lote.id}|${r.categoria}"></span>${botonResolver}${botonMover}${porUnidades ? `<button type="button" class="btn-resolver unidades" data-action="ver-por-unidad" data-renglon="${r.id}" aria-expanded="${estado.unidadesAbiertas && estado.unidadesAbiertas.has(r.id) ? 'true' : 'false'}" title="Qué aportó cada unidad a este lote; ahí se corrige"><span class="material-symbols-rounded" aria-hidden="true">groups</span> Por unidad</button>` : ''}</div>
     </td>
     <td>
       <div class="caducidad-chip ${semaforo}"><span class="semaforo"></span>${formatMmmAa(lote.caducidad)}</div>

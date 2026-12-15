@@ -180,7 +180,7 @@
         I('edit_note', '#0284c7', 'Qué capturas por lote', 'Solo las casillas blancas: dosis aplicadas y dosis desechadas. Lo gris (existencia anterior y recibido) ya viene puesto. Cada casilla se guarda al salir de ella.'),
         I('checklist', '#0369a1', 'Pendientes', 'Arriba de las tablas está lo que falta por anotar y lo que está mal. «Ir» te lleva a la casilla.'),
         I('error', '#b91c1c', 'Lote en negativo', 'Anotaste más dosis de las que había en ese lote. Baja las cifras o anótalas en el otro lote que usaste.'),
-        I('vaccines', '#6d28d9', 'COVID-19', 'Arriba de Moderna y Pfizer ves cuántas dosis van en cada columna según tus semanas (Moderna: niñas y niños en 0.25 mL, 5 años y más en 0.5 mL). Cada vacuna se compara por separado; la suma de las dos solo se menciona si no cuadra.'),
+        I('vaccines', '#6d28d9', 'COVID-19', 'Arriba de Moderna y Pfizer comparas el Paloteo (lo que reportaste en tus semanas) con el Movimiento (lo que ya anotaste en las dosis aplicadas de los lotes), por columna (Moderna: niñas y niños en 0.25 mL, 5 años y más en 0.5 mL). La columna dice «Faltan», «Listo» o «de más». Cada vacuna se compara por separado; la suma de las dos solo se menciona si no cuadra.'),
         I('block', '#475569', 'A.R.F. y Canje', 'Están apartados: no se aplican.'),
         I('add_circle', '#16a34a', 'Agregar un lote que ya tenías', 'Solo en tu primer mes: anota lo que te quedó del mes pasado. Si el lote ya llegó por Requisiciones, elígelo (dirá «lo recibiste este mes») y la cantidad se anota como su existencia anterior, sin duplicarlo.'),
         I('swap_horiz', '#7c3aed', 'Mover', 'Pasa parte o todo un lote a A.R.F. (en dictamen) o a Canje, con su motivo.'),

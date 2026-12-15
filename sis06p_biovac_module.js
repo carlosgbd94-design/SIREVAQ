@@ -1021,7 +1021,7 @@
           ${preliminar ? (dif.length === 1 ? '1 biológico por cuadrar con el Movimiento' : dif.length + ' biológicos por cuadrar con el Movimiento') : (dif.length === 1 ? '1 biológico NO coincide con el Movimiento.' : dif.length + ' biológicos NO coinciden con el Movimiento.')}
           <div style="font-size:12px; font-weight:600; margin-top:3px;">${preliminar ? 'Es normal mientras capturas. Antes de enviar, deja las dosis aplicadas iguales: corrige el paloteo aquí o las «aplicadas» por lote en el Movimiento.' : esUnidad ? 'No podrás enviar hasta que las dosis aplicadas sean iguales: corrige el paloteo aquí o las «aplicadas» por lote en el Movimiento.' : 'No se puede validar hasta que coincidan: corrige el lado que esté mal (modo revisión).'}</div>
         </div>
-        <button type="button" class="btn-secundario btn-mini" data-dif-ir="mov"><span class="material-symbols-rounded" aria-hidden="true">medication_liquid</span> Ir al Movimiento</button>
+        <button type="button" class="btn-secundario btn-mini" data-dif-ir="mov"><span class="material-symbols-rounded" aria-hidden="true">inventory_2</span> Ir al Movimiento</button>
       </div>
       ${tabla(dif)}
       ${esUnidad ? '<div style="margin-top:8px;"><button type="button" class="tut-enlace" data-tutorial="cuadrar"><span class="material-symbols-rounded" aria-hidden="true">play_circle</span><span class="tut-txt">Ver cómo se corrige (tutorial corto)</span></button></div>' : ''}
@@ -1230,7 +1230,7 @@
         <div class="sis-card-row">
           <span style="display:flex; align-items:center; gap:12px; min-width:0;">
             <span class="sis-icon-chip" style="background-image:linear-gradient(135deg, ${accent.light}, ${accent.hex}); box-shadow:0 3px 10px -3px ${accent.glow};">
-              <span class="material-symbols-rounded">vaccines</span>
+              <svg class="icono-frasco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path stroke-width="1.1" d="M9.2 3.2v-.6a.6.6 0 0 1 .6-.6h4.4a.6.6 0 0 1 .6.6v.6"/><path d="M7.8 3.2h8.4v3.2l-.6.7H8.4l-.6-.7z"/><path d="M9.4 7.1v1c0 1.3-2.6 1.5-2.6 3.5v7.5a2.4 2.4 0 0 0 2.4 2.4h5.6a2.4 2.4 0 0 0 2.4-2.4v-7.5c0-2-2.6-2.2-2.6-3.5v-1"/><g stroke-width="0.9"><path d="M7.6 12.3c1 .7 2.1.7 3.2 0s2.2-.7 3.2 0 1.6.5 2.4.2"/><path d="M6.8 14.2h10.4M6.8 19h10.4"/><path d="M9.6 16h4.8M9.6 17.6h3"/></g></svg>
             </span>
             <span class="sis-card-title">${biologico}</span>
           </span>
@@ -3532,7 +3532,7 @@
       <div class="sis-dif-lista">${listaDiferenciasHtml(dif)}</div>
       <div class="sis-dif-acciones">
         <button type="button" class="btn-primario btn-mini" data-dif-ir="paloteo"><span class="material-symbols-rounded">fact_check</span> Ver y corregir el paloteo</button>
-        <button type="button" class="btn-secundario btn-mini" data-dif-ir="mov"><span class="material-symbols-rounded">medication_liquid</span> Ir al Movimiento</button>
+        <button type="button" class="btn-secundario btn-mini" data-dif-ir="mov"><span class="material-symbols-rounded">inventory_2</span> Ir al Movimiento</button>
       </div>`;
     el.style.display = 'block';
   }

@@ -192,10 +192,12 @@
   const SUAVE = 'background:#e0f2fe !important; background-image:none !important; color:#075985 !important; border-color:#bae6fd !important; box-shadow:none !important';
   const POR_PAGINA = {
     biovac: `
-      html.pd-on body :is(.volver, .btn-primario, .btn-secundario, .btn-peligro, .btn-fantasma, .btn-mini, .btn-agregar-lote, .btn-resolver, .inf-cta-btn, .inf-chip, .ceh-acc, .estado-badge, .grupo-acciones):not(#_pd1):not(#_pd2) { border-radius:999px !important; }
+      html.pd-on body :is(.volver, .btn-primario, .btn-secundario, .btn-peligro, .btn-fantasma, .btn-mini, .btn-agregar-lote, .btn-resolver, .inf-cta-btn, .inf-chip, .estado-badge, .grupo-acciones):not(#_pd1):not(#_pd2) { border-radius:999px !important; }
       html.pd-on :is(.tarjeta, .alerta-correcciones, #avisoUsuario, #sis06pBannerVentana, #sis06pConciliacion, .mun-avance) { border-radius:28px !important; }
       html.pd-on :is(.mun-unidad, #sisSinMovimiento, #sisbComodin, #sis06pPanelCambiosPendientes, #cehAviso, .inf-cta, .tabla-wrap, #seguimientoVentana, .mun-aviso, .ayuda-franja, .detalle-kpi, .loading-caja) { border-radius:24px !important; }
       html.pd-on :is(.campo-periodo-icono) { border-radius:50% !important; }
+      html.pd-on .ceh-acc { border-radius:999px !important; }
+      html.pd-on .ceh-acc[open] { border-radius:28px !important; }
       html.pd-on body :is(.btn-primario, .dock-sis .dock-btn.dock-guardar):not(#_pd1) { ${SUAVE}; }
       html.pd-on body :is(.btn-primario, .dock-sis .dock-btn.dock-guardar):not(#_pd1) * { color:#075985 !important; }
       html.pd-on .ruta-paso.actual .ruta-num { background:#bae6fd !important; border-color:#38bdf8 !important; color:#075985 !important; box-shadow:0 0 0 4px rgba(14,165,233,.14) !important; }`,

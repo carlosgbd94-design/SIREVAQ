@@ -36,12 +36,12 @@ window.onunhandledrejection = function (event) {
 <link rel="stylesheet" href="dock_glass.css?v=10">
 <link rel="stylesheet" href="ayuda.css?v=8">
 <link rel="stylesheet" href="municipal_guiado.css?v=23">
-<script defer src="guias_contenido.js?v=11"></script>
-<script defer src="ayuda.js?v=30"></script>
+<script defer src="guias_contenido.js?v=12"></script>
+<script defer src="ayuda.js?v=31"></script>
 <script defer src="a11y_global.js?v=7"></script>
 <script defer src="dock_glass.js?v=6"></script>
 <script defer src="hints.js?v=4"></script>
-<script defer src="dist/biovac/tutoriales_sis.js?v=18"></script>
+<script defer src="dist/biovac/tutoriales_sis.js?v=21"></script>
 <script defer src="biovac_engine.js?v=2026.2"></script>
 <script defer src="excel_libs.js?v=1"></script>
 <script defer src="dist/biovac/biovac_export_excel.js?v=2026.16"></script>
@@ -51,9 +51,9 @@ window.onunhandledrejection = function (event) {
 <script defer src="feedback_soporte.js?v=5"></script>
 <script defer src="covid_captura.js?v=2"></script>
 <script defer src="dist/biovac/diagnostico_sis.js?v=13"></script>
-<script defer src="dist/biovac/biovac_ui.js?v=2027.155"></script>
-<script defer src="sis_mov_guia.js?v=4"></script>
-<script defer src="dist/biovac/sis06p_biovac_module.js?v=2026.125"></script>
+<script defer src="dist/biovac/biovac_ui.js?v=2027.158"></script>
+<script defer src="sis_mov_guia.js?v=6"></script>
+<script defer src="dist/biovac/sis06p_biovac_module.js?v=2026.127"></script>
 <script defer src="sis_csv.js?v=7"></script>
 <script defer src="dist/biovac/sis06p_dashboard_module.js?v=2026.43"></script>
 <script defer src="dist/biovac/sis06p_concentrado_municipal_module.js?v=2026.13"></script>
@@ -247,6 +247,7 @@ window.onunhandledrejection = function (event) {
     align-items: center; justify-content: center; color: #fff;
   }
   .sis-icon-chip .material-symbols-rounded { font-size: 17px; }
+  .sis-icon-chip .icono-frasco { width: 20px; height: 20px; }
   .sis-card-title {
     font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; color: var(--text);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -583,6 +584,7 @@ window.onunhandledrejection = function (event) {
     box-shadow: inset 0 -3px 5px rgba(0,0,0,.10), 0 1px 2px rgba(15,23,42,.08);
   }
   .bloque-titulo .bio-icon .material-symbols-rounded { font-size: 21px; }
+  .bloque-titulo .bio-icon .icono-frasco { width: 25px; height: 25px; }
   .bloque-titulo h2 { font-size: 17px; }
   .bloque-titulo .bio-meta { display: flex; flex-direction: column; gap: 1px; }
   .bloque-titulo .bio-resumen { font-size: 11px; font-weight: 700; color: var(--muted); }
@@ -670,6 +672,9 @@ window.onunhandledrejection = function (event) {
   table.renglones .btn-fantasma .material-symbols-rounded { font-size: 17px; }
   table.renglones .btn-fantasma[data-action="eliminar-renglon"]:hover { background: var(--error-bg); color: var(--error); }
 
+  .lote-num { cursor: pointer; border-radius: 999px; padding: 0 4px; margin: 0 -4px; text-decoration: underline dotted; text-underline-offset: 4px; text-decoration-color: rgba(100,116,139,.55); }
+  .lote-num:hover, .lote-num:focus-visible { background: rgba(14,165,233,.12); }
+  .lote-recep { display: inline-flex; align-items: center; padding: 3px 12px; border-radius: 999px; background: #e0f2fe; color: #075985; font: 700 12px 'Poppins', sans-serif; letter-spacing: 0; white-space: nowrap; }
   .lote-texto { font-weight: 800; font-size: 14px; color: var(--primary); letter-spacing: -.01em; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
   .ayuda-franja, .ayuda-franja > span { color: #4b5b70; }
   .sr-solo { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -1199,10 +1204,10 @@ window.onunhandledrejection = function (event) {
   .enlace-cruzado { color: #0369a1; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; border-radius: 4px; }
   .enlace-cruzado:hover { color: #0c4a6e; }
 </style>
-<link rel="stylesheet" href="sis_claridad.css?v=9">
+<link rel="stylesheet" href="sis_claridad.css?v=11">
 <!-- Muestra de pulido: no hace nada salvo con la bandera ?dock=1 -->
-<script src="biovac_muestra.js?v=7" defer></script>
-<script src="pildoras_muestra.js?v=15" defer></script>
+<script src="biovac_muestra.js?v=9" defer></script>
+<script src="pildoras_muestra.js?v=18" defer></script>
 <style>
 /* «Qué te toca»: el siguiente paso dicho en una frase, con su botón */
 .que-sigue { margin: 14px 0 0; padding: 16px 18px; border-radius: 18px; background: #f0f9ff; border: 1px solid #bae6fd; }
