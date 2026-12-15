@@ -406,6 +406,7 @@ window.addEventListener('online', () => {
 window.addEventListener('offline', () => { pendActualizarBanner(); });
 
 function toast(msg, tipo) {
+  if (tipo !== 'error' && tipo !== 'warn' && typeof window.exitoSiGuardado === 'function') window.exitoSiGuardado(msg);
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.className = 'toast' + (tipo ? ' ' + tipo : '');

@@ -1470,6 +1470,7 @@ function showToast(msg, ok = true, type = null, options = {}) {
 
   const finalType = type ? type : (ok ? "good" : "bad");
   const cleanMsg = String(msg || "").trim();
+  if (finalType === "good" && typeof window.exitoSiGuardado === "function") window.exitoSiGuardado(cleanMsg);   // confirma con la palomita animada cuando el aviso es de «guardado»
   const toastKey = `${cleanMsg}|${finalType}`;
   const now = Date.now();
 
@@ -13110,38 +13111,33 @@ function renderBioRows(rows) {
     ].includes(bioNameNorm);
     return `
     <div class="bio-card" id="bioCard_${i}">
-      <div class="bio-name">
-        💉 ${escapeHtml(r.biologico || "")}
-      </div>
-      <!-- 🛡️ WRAPPER GRID HORIZONTAL DE INPUTS (Optimizado para Mobile y Desktop) -->
+      <div class="bio-name"><span class="bio-dot" aria-hidden="true"></span><span class="bio-name-txt">${escapeHtml(r.biologico || "")}</span></div>
       <div class="bio-card-inputs-row">
-        <div class="text-center flex flex-col items-center justify-center gap-1">
+        <div class="bio-cell" data-lbl="Existencia (frascos)">
           <input
             class="bioInput"
-            style="width: 80px; height: 48px; text-align: center; font-size: 18px; font-weight: 900; border: 2px solid #cbd5e1; border-radius: 12px; background: #ffffff; outline: none; box-shadow: 0 2px 4px rgba(0,0,0,0.02);"
             type="number" min="0" step="any" inputmode="decimal"
+            aria-label="Existencia en frascos de ${escapeHtml(r.biologico || "")}"
             data-i="${i}" data-kind="existencia"
             value="${r.existencia_actual_frascos ?? ""}" placeholder="0">
-          <span class="bio-unit">frascos</span>
         </div>
-        <div class="text-center flex flex-col items-center justify-center gap-1">
+        <div class="bio-cell" data-lbl="Pedido (frascos)">
           <input
             class="bioInput"
-            style="width: 80px; height: 48px; text-align: center; font-size: 18px; font-weight: 900; border: 2px solid #cbd5e1; border-radius: 12px; background: #ffffff; outline: none; color: #0f172a; box-shadow: 0 2px 4px rgba(0,0,0,0.02);"
             type="number" min="0" step="1" inputmode="numeric"
+            aria-label="Pedido en frascos de ${escapeHtml(r.biologico || "")}"
             data-i="${i}" data-kind="pedido"
             value="${r.pedido_frascos ?? ""}" placeholder="0">
-          <span class="bio-unit">frascos</span>
         </div>
       </div>
-      <div class="text-center">
+      <div class="bio-cell" data-lbl="Promedio">
         <span class="bio-metric-pill">${isCamp ? "N/A" : (r.promedio_frascos ?? "") + " fr."}</span>
       </div>
-      <div class="text-center">
+      <div class="bio-cell" data-lbl="Mín / Máx (dosis)">
         <span class="bio-metric-pill">${isCamp ? "N/A" : (r.min_dosis ?? "") + " / " + (r.max_dosis ?? "")}</span>
       </div>
-      <div class="text-center" style="display: flex; justify-content: center; align-items: center; width: 100%;">
-        <div id="bioAlert_${i}" class="bioAlertWrap" style="display: flex; justify-content: center; align-items: center; width: 100%; border: none; background: transparent; box-shadow: none; padding: 0;"></div>
+      <div class="bio-cell bio-cell-estado">
+        <div id="bioAlert_${i}" class="bioAlertWrap"></div>
       </div>
     </div>
   `}).join("");
@@ -14254,14 +14250,20 @@ function pintarUltimoPedidoBio(filas) {
         <span class="ulp-num ulp-num--ped"><small>Pediste</small><b>${num(f.pedido_frascos)}</b></span>
       </li>`).join("");
   const otros = soloExist ? 0 : mias.length - pedidos.length;
+  const abierto = !!box.querySelector("details.ulp-det[open]");
   box.innerHTML = `
-    <div class="ulp-cab">
-      <div><span class="ulp-eyebrow">Tu último pedido</span><h3 class="ulp-tit" id="ulpTit">${escapeHtml(fechaTxt)}</h3></div>
-      <div class="ulp-chips">${chips}</div>
-    </div>
-    ${quien ? `<p class="ulp-nota">Capturado por <b>${quien}</b>. Cantidades en frascos.</p>` : '<p class="ulp-nota">Cantidades en frascos.</p>'}
-    <ul class="ulp-lista" aria-label="Biológicos de tu último pedido">${lista}</ul>
-    ${otros > 0 ? `<p class="ulp-nota">Los otros ${otros} ${otros === 1 ? "biológico" : "biológicos"} del pedido no tuvieron pedido (solo se registró su existencia).</p>` : ""}`;
+    <details class="ulp-det"${abierto ? " open" : ""}>
+      <summary class="ulp-cab">
+        <div class="ulp-cab-txt"><span class="ulp-eyebrow">Tu último pedido</span><h3 class="ulp-tit" id="ulpTit">${escapeHtml(fechaTxt)}</h3></div>
+        <div class="ulp-chips">${chips}</div>
+        <span class="ulp-chev material-symbols-rounded" aria-hidden="true">expand_more</span>
+      </summary>
+      <div class="ulp-cuerpo">
+        ${quien ? `<p class="ulp-nota">Capturado por <b>${quien}</b>. Cantidades en frascos.</p>` : '<p class="ulp-nota">Cantidades en frascos.</p>'}
+        <ul class="ulp-lista" aria-label="Biológicos de tu último pedido">${lista}</ul>
+        ${otros > 0 ? `<p class="ulp-nota">Los otros ${otros} ${otros === 1 ? "biológico" : "biológicos"} del pedido no tuvieron pedido (solo se registró su existencia).</p>` : ""}
+      </div>
+    </details>`;
   box.classList.remove("hidden");
 }
 
@@ -28039,6 +28041,7 @@ let _successCheckHideTimer = null;
  * claro de "completado", en vez de dejar el confetti solo.
  */
 function showSuccessCheckBadge() {
+  if (typeof window.exitoSirevaq === "function") { window.exitoSirevaq(); return; }   // misma insignia en todas las pantallas (exito_sirevaq.js)
   try {
     let badge = document.getElementById("successCheckBadge");
     if (!badge) {

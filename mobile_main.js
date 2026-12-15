@@ -247,6 +247,7 @@
         // Triggers for Haptics, vibration & sound
         if (type === 'success') {
             playNotificationSound('success');
+            if (typeof window.exitoSiGuardado === 'function') window.exitoSiGuardado(message);
             if (navigator.vibrate) navigator.vibrate(120);
             triggerConfettiCelebration();
         } else if (type === 'error') {

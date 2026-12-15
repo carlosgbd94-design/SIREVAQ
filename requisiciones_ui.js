@@ -111,6 +111,7 @@ function $(id) { return document.getElementById(id); }
 
 function toast(msg, esError) {
   toast.ultimo = { error: !!esError, cuando: Date.now() };
+  if (!esError && typeof window.exitoSiGuardado === 'function') window.exitoSiGuardado(msg);
   const t = $('toast');
   t.textContent = msg;
   t.classList.toggle('err', !!esError);
