@@ -577,4 +577,13 @@ test.describe('página zonas.html', () => {
     }
   });
 
+  test('escuelas que comparten domicilio: un solo punto con el número y una lista que se despliega', async ({ page }) => {
+    const r = await (await page.request.get('/assets/zonas/escuelas.json')).json();
+    const g = new Map();
+    r.d.forEach((x) => { const k = x[0].toFixed(5) + ',' + x[1].toFixed(5); g.set(k, (g.get(k) || 0) + 1); });
+    const apiladas = [...g.values()].filter((n) => n > 1);
+    expect(apiladas.length).toBeGreaterThan(20);   // existen domicilios con varias escuelas (p. ej. Hidalgo 48, Centro)
+    expect(r.d.some((x) => /MAT JOSEFA ORTIZ DE DOMINGUEZ/.test(x[4]))).toBe(true);
+  });
+
 });

@@ -270,16 +270,35 @@
     const alT = H.esc.tipos.map(() => 0), niñosT = H.esc.tipos.map(() => 0), niñasT = H.esc.tipos.map(() => 0);
     todas.forEach(({ x }) => { cuenta[x[2]]++; alT[x[2]] += x[10] || 0; if (x[12] != null) { niñosT[x[2]] += x[12]; niñasT[x[2]] += x[13]; } });
     const lista = todas.filter(({ x }) => !H.escOff.has(x[2]));
-    lista.forEach(({ x, m }) => {
-      L.circleMarker([x[0], x[1]], { radius: 6, color: '#fff', weight: 1.5, fillColor: COLOR_ESC[x[2]], fillOpacity: .95, renderer: H.rendEsc, pane: 'paneEsc' })
-        .bindTooltip(`<b>${esc(x[4] || H.esc.tipos[x[2]])}</b><br>${H.esc.tipos[x[2]]} · ${x[3] ? 'pública' : 'privada'}${x[10] != null ? `<br><b>${nf(x[10])}</b> alumnos${x[12] != null ? ` · ${nf(x[13])} niñas · ${nf(x[12])} niños` : ''}` : ''}`, { direction: 'top' })
-        .bindPopup(fichaEscuela(x, m), { maxWidth: 300, maxHeight: Math.max(180, map.getSize().y - (window.ZPAD ? window.ZPAD().paddingTopLeft[1] + window.ZPAD().paddingBottomRight[1] : 70) - 60), autoPanPaddingTopLeft: window.ZPAD ? window.ZPAD().paddingTopLeft : [64, 16], autoPanPaddingBottomRight: window.ZPAD ? window.ZPAD().paddingBottomRight : [76, 16] }).addTo(H.lyEsc);
+    // un solo punto por domicilio: si varias escuelas comparten el lugar (turnos, preescolar + primaria…), el punto lleva el número y la ventana las lista
+    const grupos = new Map();
+    lista.forEach((o) => { const k = o.x[0].toFixed(5) + ',' + o.x[1].toFixed(5); (grupos.get(k) || grupos.set(k, []).get(k)).push(o); });
+    const popOpt = { maxWidth: 300, maxHeight: Math.max(180, map.getSize().y - (window.ZPAD ? window.ZPAD().paddingTopLeft[1] + window.ZPAD().paddingBottomRight[1] : 70) - 60), autoPanPaddingTopLeft: window.ZPAD ? window.ZPAD().paddingTopLeft : [64, 16], autoPanPaddingBottomRight: window.ZPAD ? window.ZPAD().paddingBottomRight : [76, 16] };
+    const textoTip = (x) => `<b>${esc(x[4] || H.esc.tipos[x[2]])}</b><br>${H.esc.tipos[x[2]]} · ${x[3] ? 'pública' : 'privada'}${x[10] != null ? `<br><b>${nf(x[10])}</b> alumnos${x[12] != null ? ` · ${nf(x[13])} niñas · ${nf(x[12])} niños` : ''}` : ''}`;
+    grupos.forEach((g) => {
+      if (g.length === 1) {
+        const { x, m } = g[0];
+        L.circleMarker([x[0], x[1]], { radius: 6, color: '#fff', weight: 1.5, fillColor: COLOR_ESC[x[2]], fillOpacity: .95, renderer: H.rendEsc, pane: 'paneEsc' })
+          .bindTooltip(textoTip(x), { direction: 'top' }).bindPopup(fichaEscuela(x, m), popOpt).addTo(H.lyEsc);
+        return;
+      }
+      g.sort((p, q) => p.x[2] - q.x[2] || String(p.x[4]).localeCompare(String(q.x[4])));
+      const x0 = g[0].x, unaClase = g.every((o) => o.x[2] === x0[2]);
+      const alG = g.reduce((n, o) => n + (o.x[10] || 0), 0);
+      const lis = g.map((o, k) => `<details class="pe-item"${k === 0 && 0 ? ' open' : ''}><summary><i style="background:${COLOR_ESC[o.x[2]]}"></i><span><b>${esc(o.x[4] || H.esc.tipos[o.x[2]])}</b><small>${H.esc.tipos[o.x[2]]} · ${o.x[3] ? 'pública' : 'privada'}${o.x[10] != null ? ' · ' + nf(o.x[10]) + ' alumnos' : ''}</small></span></summary>${fichaEscuela(o.x, o.m)}</details>`).join('');
+      const html = `<div class="pe-grupo"><span class="pe-tipo" style="--c:${unaClase ? COLOR_ESC[x0[2]] : '#334155'}">${g.length} escuelas en este domicilio</span><p class="pe-gdir">${esc([x0[6], x0[5]].filter(Boolean).join(', '))}</p>${alG ? `<p class="pe-gal"><b>${nf(alG)}</b> alumnos en total</p>` : ''}<div class="pe-lista">${lis}</div></div>`;
+      L.marker([x0[0], x0[1]], { pane: 'paneEsc', icon: L.divIcon({ className: 'esc-grupo' + (unaClase ? ' misma' : ''), html: `<span style="--c:${unaClase ? COLOR_ESC[x0[2]] : ''}">${g.length}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }), keyboard: false })
+        .bindTooltip(`<b>${g.length} escuelas</b><br>${g.map((o) => esc(o.x[4] || H.esc.tipos[o.x[2]])).slice(0, 4).join('<br>')}${g.length > 4 ? '<br>…' : ''}`, { direction: 'top' })
+        .bindPopup(html, popOpt).addTo(H.lyEsc);
     });
+
     if (!map.hasLayer(H.lyEsc)) H.lyEsc.addTo(map);
     const alum = lista.reduce((n, { x }) => n + (x[10] || 0), 0), conDato = lista.filter(({ x }) => x[10] != null).length;
     ley.innerHTML = `<b>${lista.length} a 5 km</b>${conDato ? ` · ${nf(alum)} alumnos en ${conDato} con dato` : ''} · ` + H.esc.tipos.map((t, i) => (cuenta[i] ? `<button type="button" class="le-t${H.escOff.has(i) ? ' off' : ''}" data-t="${i}" aria-pressed="${!H.escOff.has(i)}" title="${H.escOff.has(i) ? 'Mostrar' : 'Ocultar'} ${t.toLowerCase()}"><i style="background:${COLOR_ESC[i]}"></i>${t} ${cuenta[i]}${alT[i] ? ` <em>${nf(alT[i])} alumnos${niñasT[i] + niñosT[i] ? ` · ${nf(niñasT[i])} niñas · ${nf(niñosT[i])} niños` : ''}</em>` : ''}</button>` : '')).join('') + (H.escOff.size ? '<button type="button" class="le-todas" data-t="todas">Mostrar todas</button>' : '') + '<small>DENUE-INEGI, ' + esc(H.esc.generado) + '</small>';
   }
   
+  // al desplegar una escuela de la lista, la ventana se reacomoda para no quedar bajo la barra
+  document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('pe-item') && map._popup) map._popup.update(); }, true);
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('#leyEsc [data-t]'); if (!b) return;
     H.escOff = H.escOff || new Set();
