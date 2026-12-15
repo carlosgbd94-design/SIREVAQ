@@ -349,12 +349,7 @@ html.dark .dock-item.active .material-symbols-rounded { color: color-mix(in srgb
   .dock-item { padding-left: 0; padding-right: 0; }
 }
 
-/* Con el teclado abierto (se edita un campo) la barra se retira: no tapa el campo ni salta. */
-body.teclado-abierto .dock-wrapper-v5 {
-  transform: translateY(150%);
-  opacity: 0;
-}
-body.teclado-abierto .dock-wrapper-v5 .dock-container { pointer-events: none; }
+/* Con el teclado abierto la barra de paneles se queda visible, pegada al borde del teclado (sigue al viewport visible por --vv-bottom). */
 body.teclado-abierto .command-hub { bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px)) !important; }
 
 /* Los avisos deben quedar por encima de los diálogos (z-index 50000), no detrás. */
@@ -1881,3 +1876,153 @@ html:not(.dark) .dock-item:not(.active) .dock-label { color: #334155; }
 /* La sacudida de error desplaza el contenido unos píxeles: sin este recorte el móvil ensancha la página y se mueve la barra.
    (clip no crea contenedor para los elementos fijos, así que la barra y el botón flotante no cambian.) */
 #mainApp { overflow-x: clip; }
+
+/* ===== Panel Pedido (móvil): rediseño plano en píldora (2026-12) =====
+   Mismo lenguaje que el pedido de escritorio: filas redondeadas, estado como etiqueta centrada, fecha en ficha,
+   «Tu último pedido» desplegable. Todo va con #panelBIO para no tocar Consumibles ni Biológicos. */
+#panelBIO { --pb-acento: #0369a1; --pb-sup: #eef1f5; --pb-borde: rgba(15, 23, 42, .09); }
+html.dark #panelBIO { --pb-acento: #7dd3fc; --pb-sup: #18181b; --pb-borde: rgba(255, 255, 255, .1); }
+
+#panelBIO .pb-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+#panelBIO .pb-hero-tit { display: flex; align-items: center; font-size: 20px; font-weight: 800; color: var(--text-primary); }
+#panelBIO .pb-solo {
+  display: inline-flex; align-items: center; gap: 10px; padding: 4px 6px 4px 14px; border-radius: 999px;
+  background: var(--pb-sup); border: 1px solid var(--pb-borde);
+}
+#panelBIO .pb-solo-txt { font-size: 12px; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+#panelBIO .mp-note { border-radius: 24px; padding: 12px 16px; }
+#panelBIO .pb-nombre { margin-bottom: 12px; }
+#panelBIO .pb-nombre input {
+  width: 100%; height: 52px; padding: 0 20px; border-radius: 999px; background: var(--card-bg);
+  border: 1px solid var(--pb-borde); font-size: 15px; font-weight: 600; color: var(--text-primary); outline: none;
+}
+#panelBIO .pb-nombre input:focus { border-color: var(--pb-acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pb-acento) 18%, transparent); }
+
+/* Ficha de fecha + estatus de la ventana */
+#panelBIO .pb-ficha {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 12px; padding: 12px 20px 12px 12px; border-radius: 999px;
+  background: var(--pb-sup); border: 1px solid var(--pb-borde); text-align: left; --pb-tono: var(--pb-acento);
+}
+#panelBIO .pb-ficha-ico {
+  flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--pb-tono); color: #fff; font-size: 25px; line-height: 1;
+}
+html.dark #panelBIO .pb-ficha-ico { color: #000; }
+#panelBIO .pb-ficha-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+#panelBIO .pb-ficha-etq { font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--pb-tono); }
+#panelBIO .pb-ficha-fecha { font-size: 20px; font-weight: 800; line-height: 1.2; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+#panelBIO .pb-ficha-det { font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--text-secondary); }
+#panelBIO .pb-ficha--abierta { --pb-tono: #15803d; background: #f1faf4; border-color: #bbe5c6; }
+#panelBIO .pb-ficha--proxima { --pb-tono: #1d4ed8; background: #f1f6ff; border-color: #c7d9fb; }
+#panelBIO .pb-ficha--cerrada { --pb-tono: #b91c1c; background: #fef4f4; border-color: #f5c2c2; }
+#panelBIO .pb-ficha--extra   { --pb-tono: #b45309; background: #fff8eb; border-color: #f3d9a4; }
+html.dark #panelBIO .pb-ficha--abierta { --pb-tono: #4ade80; background: #04140a; border-color: #14532d; }
+html.dark #panelBIO .pb-ficha--proxima { --pb-tono: #93c5fd; background: #060d1f; border-color: #1e3a8a; }
+html.dark #panelBIO .pb-ficha--cerrada { --pb-tono: #fca5a5; background: #1a0606; border-color: #7f1d1d; }
+html.dark #panelBIO .pb-ficha--extra   { --pb-tono: #fbbf24; background: #181102; border-color: #713f12; }
+@media (max-width: 360px) { #panelBIO .pb-ficha { border-radius: 28px; } }
+
+/* Selector ordinario / extraordinario */
+#panelBIO .pb-modos { border: 0; padding: 0; margin: 0 0 12px; }
+#panelBIO .pb-modos-leg { font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; padding: 0 6px; }
+#panelBIO .pb-modo {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 12px 18px; border-radius: 999px;
+  background: var(--card-bg); border: 1px solid var(--pb-borde); font-size: 14px; font-weight: 800; color: var(--text-primary);
+}
+#panelBIO .pb-modo small, #panelBIO .pb-modo .block { color: var(--text-secondary); }
+#panelBIO .pb-modo--sel { background: var(--pb-sup); border-color: var(--pb-acento); }
+
+/* Tu último pedido (desplegable, cerrado por omisión) */
+#panelBIO .pb-ulp { margin-bottom: 12px; }
+#panelBIO .pb-ulp-det { border-radius: 28px; background: var(--card-bg); border: 1px solid var(--pb-borde); }
+#panelBIO .pb-ulp-cab { list-style: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 20px; cursor: pointer; border-radius: 28px; }
+#panelBIO .pb-ulp-cab::-webkit-details-marker { display: none; }
+#panelBIO .pb-ulp-txt { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
+#panelBIO .pb-ulp-eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--text-secondary); }
+#panelBIO .pb-ulp-tit { font-size: 17px; font-weight: 800; color: var(--text-primary); }
+#panelBIO .pb-ulp-sub { font-size: 12.5px; font-weight: 600; color: var(--pb-acento); }
+#panelBIO .pb-ulp-chev {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--pb-sup); color: var(--pb-acento); font-size: 22px; transform: rotate(90deg); transition: transform .2s ease;
+}
+#panelBIO .pb-ulp-det[open] .pb-ulp-chev { transform: rotate(-90deg); }
+#panelBIO .pb-ulp-cab:focus-visible { outline: 2px solid var(--pb-acento); outline-offset: -2px; }
+#panelBIO .pb-ulp-cuerpo { padding: 0 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+#panelBIO .pb-ulp-nota { margin: 0; padding: 0 6px; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); }
+#panelBIO .pb-ulp-nota b { color: var(--text-primary); font-weight: 700; }
+#panelBIO .pb-ulp-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#panelBIO .pb-ulp-fila { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 16px; min-height: 46px; border-radius: 999px; background: var(--pb-sup); }
+#panelBIO .pb-ulp-nom { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+#panelBIO .pb-ulp-num { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+#panelBIO .pb-ulp-num small { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+#panelBIO .pb-ulp-num b { font-size: 14px; font-weight: 800; color: var(--text-primary); }
+#panelBIO .pb-ulp-num--ped { padding: 5px 14px; border-radius: 999px; background: var(--card-bg); }
+#panelBIO .pb-ulp-num--ped small, #panelBIO .pb-ulp-num--ped b { color: var(--pb-acento); }
+@media (prefers-reduced-motion: reduce) { #panelBIO .pb-ulp-chev { transition: none; } }
+
+/* Lista de biológicos: una tarjeta redondeada por biológico */
+#panelBIO .pb-lista { display: flex; flex-direction: column; gap: 10px; }
+#panelBIO .pb-card {
+  margin: 0; padding: 14px 14px 14px; border-radius: 28px; box-shadow: none; background: var(--card-bg);
+  border: 1px solid var(--pb-borde); transition: background-color .15s ease, border-color .15s ease;
+}
+#panelBIO .pb-card .pb-cab {
+  display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px;
+  margin: 0 0 12px !important; padding: 0 0 0 6px !important; border: 0 !important; min-height: 32px !important;
+}
+#panelBIO .pb-nom { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; min-width: 0; position: relative; padding-left: 16px; }
+#panelBIO .pb-punto { position: absolute; left: 0; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #cbd5e1; }
+#panelBIO .pb-card[data-estado="ok"] .pb-punto { background: #16a34a; }
+#panelBIO .pb-card[data-estado="warn"] .pb-punto { background: #ca8a04; }
+#panelBIO .pb-card[data-estado="err"] .pb-punto { background: #dc2626; }
+#panelBIO .pb-card .card-title { font-size: 15px; font-weight: 800; overflow-wrap: anywhere; line-height: 1.25; }
+#panelBIO .pb-tipo { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); }
+
+/* Etiqueta de estado: una sola línea, texto centrado */
+#panelBIO .pb-chip {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; max-width: 52%; text-align: center;
+  padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .03em; line-height: 1.2; text-transform: uppercase;
+}
+#panelBIO .pb-chip--idle { background: var(--pb-sup); color: var(--text-secondary); }
+#panelBIO .pb-chip--ok   { background: #dcfce7; color: #166534; }
+#panelBIO .pb-chip--warn { background: #fef3c7; color: #92400e; }
+#panelBIO .pb-chip--err  { background: #fee2e2; color: #991b1b; }
+#panelBIO .pb-card[data-estado="ok"]   { background: #f6fbf8; border-color: #c4e8cf; }
+#panelBIO .pb-card[data-estado="warn"] { background: #fffcf0; border-color: #f3e2a0; }
+#panelBIO .pb-card[data-estado="err"]  { background: #fef6f6; border-color: #f2b8b8; }
+html.dark #panelBIO .pb-chip--ok   { background: #052e16; color: #86efac; }
+html.dark #panelBIO .pb-chip--warn { background: #2b1d03; color: #fcd34d; }
+html.dark #panelBIO .pb-chip--err  { background: #2a0a0a; color: #fca5a5; }
+html.dark #panelBIO .pb-card[data-estado="ok"]   { background: #04140a; border-color: #14532d; }
+html.dark #panelBIO .pb-card[data-estado="warn"] { background: #181102; border-color: #713f12; }
+html.dark #panelBIO .pb-card[data-estado="err"]  { background: #1a0606; border-color: #7f1d1d; }
+
+/* Captura: existencia y pedido lado a lado, etiqueta arriba */
+#panelBIO .pb-cuerpo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+#panelBIO .pb-campo { grid-template-columns: minmax(0, 1fr) !important; gap: 6px !important; }
+#panelBIO .pb-campo label { text-align: center; font-size: 12px; letter-spacing: .05em; }
+#panelBIO .pb-campo .fr-unit { display: block; margin-top: 1px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: .8; }
+#panelBIO .pb-campo .touch-stepper-wrap { gap: 4px !important; }
+#panelBIO .pb-campo .stepper-btn {
+  width: 34px; min-width: 34px; max-width: 34px; height: 48px; border-radius: 999px; border: 0; background: var(--pb-sup); font-size: 20px;
+}
+#panelBIO .pb-campo input {
+  height: 48px; min-width: 0; padding: 0 !important; border-radius: 999px; border: 1.5px solid var(--pb-borde);
+  background: var(--card-bg); font-size: 19px; -moz-appearance: textfield; appearance: textfield;
+}
+#panelBIO .pb-campo input::-webkit-outer-spin-button, #panelBIO .pb-campo input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+#panelBIO .pb-campo input:focus { background: var(--card-bg); border-color: var(--pb-acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pb-acento) 18%, transparent); }
+@media (max-width: 340px) { #panelBIO .pb-cuerpo { grid-template-columns: 1fr; } }
+
+/* Promedio y mín/máx: dos datos en píldora, centrados */
+#panelBIO .pb-datos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#panelBIO .pb-dato {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px; border-radius: 999px;
+  background: var(--pb-sup); font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--text-secondary);
+}
+#panelBIO .pb-dato b { font-weight: 800; color: var(--text-primary); }
+
+/* Al tocar una caja de número, el 0 de referencia (placeholder) desaparece */
+input[type="number"]:focus::placeholder,
+#captureContentArea input[type="number"]:focus::placeholder,
+html.dark #captureContentArea input[type="number"]:focus::placeholder { color: transparent !important; opacity: 0 !important; }

@@ -188,10 +188,11 @@ test.describe('Barra de paneles (móvil, One UI)', () => {
     }
   });
 
-  test('con el teclado abierto (campo enfocado) la barra se retira y vuelve al salir', async ({ page }) => {
+  test('con el teclado abierto (campo enfocado) la barra de paneles sigue visible', async ({ page }) => {
     await abrirMovil(page, estadoMovil(), '2026-10-22T12:00:00');
     await page.focus('#nombreBIO');
     await expect(page.locator('body')).toHaveClass(/teclado-abierto/);
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.dock-wrapper-v5')).opacity)).toBe('1');
     await page.evaluate(() => document.activeElement.blur());
     await expect(page.locator('body')).not.toHaveClass(/teclado-abierto/);
   });

@@ -61,7 +61,7 @@
   </script>
 
   <link rel="stylesheet" href="tailwind_compiled.css">
-  <link rel="stylesheet" href="mobile_style.css?v=2026.80">
+  <link rel="stylesheet" href="mobile_style.css?v=2026.86">
   <link rel="stylesheet" href="ayuda.css?v=1">
   <link rel="stylesheet" href="mobile_supervision.css?v=17">
   <script src="carga_sirevaq.js?v=2026.1"></script>
@@ -106,13 +106,13 @@
     </div>
     
     <div class="w-full max-w-sm rounded-[32px] border border-slate-200 bg-white/70 backdrop-blur-2xl p-8 shadow-xl relative text-center">
-      <!-- Logo Oficial JS1 -->
+      <!-- Logo oficial -->
       <div class="w-20 h-20 mx-auto mb-6 bg-white rounded-3xl flex items-center justify-center shadow-md border border-slate-200/80 backdrop-blur-md">
-        <img src="assets/logo_nuevo.png" class="h-12 w-auto" alt="Logo JS1">
+        <img src="assets/logo_nuevo.png" class="h-12 w-auto" alt="" aria-hidden="true">
       </div>
       
       <h1 class="text-2xl font-black tracking-tight text-slate-900">
-        JS1 <span class="font-medium text-slate-500">SIREVAQ</span>
+        <span aria-label="SIREVAQ">SIREVA<img src="assets/logo_nuevo.png" alt="Q" style="height: 0.95em; width: auto; display: inline-block; vertical-align: -0.1em; margin-left: 1px;"></span>
       </h1>
       <p class="text-[9px] font-black uppercase tracking-[0.15em] mt-2 mb-8 text-slate-400">
         Sistema de Reportes y Evaluación de Vacunación
@@ -171,9 +171,9 @@
     <header class="w-full px-6 pt-6 flex items-center justify-between z-[100] gap-3">
       <!-- Title Badge (independent) -->
       <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl liquid-glass flex-1 max-w-[220px]">
-        <img src="assets/logo_nuevo.png" class="h-8 w-auto" alt="Logo JS1">
+        <img src="assets/logo_nuevo.png" class="h-8 w-auto" alt="" aria-hidden="true">
         <div class="min-w-0">
-          <h1 class="text-xs font-black tracking-tight text-slate-900 block leading-tight truncate">JS1 SIREVAQ</h1>
+          <h1 class="text-xs font-black tracking-tight text-slate-900 block leading-tight truncate" aria-label="SIREVAQ">SIREVA<img src="assets/logo_nuevo.png" alt="Q" style="height: 0.95em; width: auto; display: inline-block; vertical-align: -0.1em; margin-left: 1px;"></h1>
           <span class="text-[8px] font-bold text-slate-500 uppercase tracking-widest leading-none block">Móvil</span>
         </div>
       </div>
@@ -334,10 +334,10 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="text-xl font-black text-slate-900">Pedido Mensual<button type="button" class="ayuda-btn" data-ayuda="cap_bio" title="¿Cómo funciona?" aria-label="Cómo funciona el panel de pedido de biológico" style="padding:6px;margin-left:6px"><span class="material-symbols-rounded" style="font-size:22px">help</span></button></h2>
-          <div class="flex items-center gap-3">
-            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Solo Existencias</span>
+        <div class="pb-hero">
+          <h2 class="pb-hero-tit">Pedido Mensual<button type="button" class="ayuda-btn" data-ayuda="cap_bio" title="¿Cómo funciona?" aria-label="Cómo funciona el panel de pedido de biológico" style="padding:6px;margin-left:6px"><span class="material-symbols-rounded" style="font-size:22px">help</span></button></h2>
+          <div class="pb-solo">
+            <span class="pb-solo-txt">Solo existencias</span>
             <label class="premium-switch">
               <input type="checkbox" id="chkNoPedido" aria-label="Solo existencias: no hacer pedido este mes" aria-describedby="bioSinPedidoNote">
               <span class="premium-switch-track">
@@ -352,15 +352,15 @@
           <span class="material-symbols-rounded" aria-hidden="true">rule</span>
           <div><b>«Solo existencias»:</b> solo se permite si la existencia de cada biológico es <b>mayor o igual a su promedio</b>. Si alguno queda por debajo, no se puede enviar el pedido en ceros.</div>
         </div>
-        <div class="mb-4">
-          <input type="text" id="nombreBIO" placeholder="Nombre de quien captura" aria-label="Nombre de quien captura el pedido" autocomplete="name"
-            class="w-full h-14 bg-white border border-slate-200 rounded-2xl px-4 text-sm font-semibold text-slate-900 outline-none focus:border-slate-900/40">
+        <div class="pb-nombre">
+          <input type="text" id="nombreBIO" placeholder="Nombre de quien captura" aria-label="Nombre de quien captura el pedido" autocomplete="name">
         </div>
-        <div id="fechaPedidoBIOBox" class="bg-white border border-slate-200 p-4 rounded-2xl mb-6 text-center">
-          <span class="text-xs font-bold text-slate-600 block mb-1">Fecha Objetivo</span>
-          <span class="text-lg font-black text-slate-900" id="lblFechaPedido">—</span>
+        <div id="fechaPedidoBIOBox" class="pb-ficha">
+          <span class="pb-ficha-etq">Fecha objetivo</span>
+          <span class="pb-ficha-fecha" id="lblFechaPedido">—</span>
         </div>
-        <div id="bioCardsContainer" class="space-y-4">
+        <section id="bioUltimoPedido" class="pb-ulp hidden" aria-live="polite"></section>
+        <div id="bioCardsContainer" class="pb-lista">
           <div class="p-8 text-center text-slate-500 font-bold">Cargando pedidos...</div>
         </div>
       </section>
@@ -870,7 +870,7 @@
   <script src="mobile_supervision_rda.js?v=5" defer></script>
   <script src="caducidad_lotes.js?v=1" defer></script>
   <script src="clima_fuente.js?v=1"></script>
-  <script src="mobile_main.js?v=2026.79" defer></script>
+  <script src="mobile_main.js?v=2026.83" defer></script>
   <!-- Rediseño móvil. ?dock=0 lo apaga en un equipo. -->
   <script src="movil_muestra.js?v=16" defer></script>
   <script src="recorrido.js?v=2" defer></script>

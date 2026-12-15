@@ -750,6 +750,61 @@
         }
     };
 
+    // «Tu último pedido»: lo más reciente que registró la unidad (aunque la ventana esté cerrada). Desplegable, cerrado por omisión.
+    const cargarUltimoPedidoMovil = async () => {
+        const box = document.getElementById('bioUltimoPedido');
+        if (!box || !currentProfile || String(currentProfile.rol || '').toUpperCase() !== 'UNIDAD') return;
+        const clues = String(currentProfile.clues || '').trim();
+        if (!clues) return;
+        let filas = [];
+        try {
+            const { data, error } = await supabaseClient.from('biologicos_pedido')
+                .select('biologico, existencia_actual_frascos, pedido_frascos, fecha_pedido_programada, fecha_captura, tipo_pedido, capturado_por, timestamp')
+                .eq('clues', clues)
+                .order('fecha_pedido_programada', { ascending: false, nullsFirst: false })
+                .order('timestamp', { ascending: false })
+                .limit(150);
+            if (error) throw error;
+            filas = data || [];
+        } catch (e) { console.warn('[Último pedido] no se pudo consultar:', e); return; }
+        if (!filas.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const clave = (f) => f.fecha_pedido_programada || f.fecha_captura || '';
+        const k0 = clave(filas[0]);
+        const vistos = new Set();
+        const mias = filas.filter(f => clave(f) === k0).filter(f => { const b = String(f.biologico || ''); if (vistos.has(b)) return false; vistos.add(b); return true; });
+        const orden = new Map((biologicosCatalogo || []).map((b, i) => [b.biologico, i]));
+        mias.sort((a, b) => (orden.has(a.biologico) ? orden.get(a.biologico) : 999) - (orden.has(b.biologico) ? orden.get(b.biologico) : 999) || String(a.biologico).localeCompare(String(b.biologico), 'es'));
+        const f0 = mias[0];
+        const num = (v) => Number(v || 0).toLocaleString('es-MX', { maximumFractionDigits: 1 });
+        const pedidos = mias.filter(f => Number(f.pedido_frascos || 0) > 0);
+        const total = pedidos.reduce((t, f) => t + Number(f.pedido_frascos || 0), 0);
+        const soloExist = !pedidos.length;
+        const tipo = String(f0.tipo_pedido || '').toUpperCase();
+        const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(k0);
+        const fechaTxt = m ? `${+m[3]} ${meses[+m[2] - 1]} ${m[1]}` : '—';
+        const resumen = soloExist ? 'Solo existencias' : `${num(total)} ${total === 1 ? 'frasco pedido' : 'frascos pedidos'}`;
+        const etiqueta = tipo === 'EXTRAORDINARIO' ? 'Extraordinario' : (tipo === 'MUNICIPAL' ? 'Capturado por tu municipio' : 'Ordinario');
+        const lista = (soloExist ? mias : pedidos).map(f => `
+            <li class="pb-ulp-fila"><span class="pb-ulp-nom">${esc(f.biologico)}</span>
+                <span class="pb-ulp-num"><small>Existencia</small><b>${num(f.existencia_actual_frascos)}</b></span>
+                <span class="pb-ulp-num pb-ulp-num--ped"><small>Pediste</small><b>${num(f.pedido_frascos)}</b></span></li>`).join('');
+        const otros = soloExist ? 0 : mias.length - pedidos.length;
+        const abierto = !!box.querySelector('details[open]');
+        box.innerHTML = `<details class="pb-ulp-det"${abierto ? ' open' : ''}>
+            <summary class="pb-ulp-cab">
+                <span class="pb-ulp-txt"><span class="pb-ulp-eyebrow">Tu último pedido</span><span class="pb-ulp-tit">${esc(fechaTxt)}</span><span class="pb-ulp-sub">${esc(etiqueta)} · ${esc(resumen)}</span></span>
+                <span class="pb-ulp-chev material-symbols-rounded" aria-hidden="true">chevron_right</span>
+            </summary>
+            <div class="pb-ulp-cuerpo">
+                <p class="pb-ulp-nota">${f0.capturado_por ? `Capturado por <b>${esc(f0.capturado_por)}</b>. ` : ''}Cantidades en frascos.</p>
+                <ul class="pb-ulp-lista" aria-label="Biológicos de tu último pedido">${lista}</ul>
+                ${otros > 0 ? `<p class="pb-ulp-nota">Los otros ${otros} ${otros === 1 ? 'biológico' : 'biológicos'} no tuvieron pedido (solo se registró su existencia).</p>` : ''}
+            </div></details>`;
+        box.classList.remove('hidden');
+    };
+
     const prefillBIOReport = async () => {
         if (!currentProfile || !targetPedidoDate) return;
         const isAdmin = currentProfile.rol === 'ADMIN' || currentProfile.rol === 'JURISDICCIONAL';
@@ -918,6 +973,7 @@
             if (container) container.innerHTML = '';
             
             renderPedidosCards();
+            cargarUltimoPedidoMovil();
             await prefillPreviousReport();
             await prefillCONSReport();
             await prefillBIOReport();
@@ -982,48 +1038,26 @@
 
         const bioBox = document.getElementById('fechaPedidoBIOBox');
         if (bioBox) {
-            bioBox.className = "p-5 rounded-2xl mb-6 text-center border-none transition-all";
-            
             const startLabel = window.dayjs ? window.dayjs(start).format('DD/MM') : windowStartYmd.substring(5);
             const endLabel = window.dayjs ? window.dayjs(end).format('DD/MM') : windowEndYmd.substring(5);
             const targetLabelStr = window.dayjs ? window.dayjs(target).format('DD/MM/YYYY') : windowTargetYmd;
-
+            // Ficha plana: círculo con ícono + etiqueta de estatus + fecha + detalle (los colores salen de pb-ficha--*)
+            const ficha = (clase, icono, etiqueta, fecha, detalle) => {
+                bioBox.removeAttribute('style');
+                bioBox.className = 'pb-ficha pb-ficha--' + clase;
+                bioBox.innerHTML = `<span class="pb-ficha-ico material-symbols-rounded" aria-hidden="true">${icono}</span>
+                    <div class="pb-ficha-txt"><span class="pb-ficha-etq">${etiqueta}</span><span class="pb-ficha-fecha">${fecha}</span><span class="pb-ficha-det">${detalle}</span></div>`;
+            };
             if (modo && modo.tipo === "EXTRAORDINARIO") {
                 const f = window.dayjs ? window.dayjs(modo.fecha).format('DD/MM/YYYY') : modo.fecha;
                 const h = window.dayjs ? window.dayjs(modo.hasta).format('DD/MM') : String(modo.hasta).substring(5);
-                bioBox.style.background = "linear-gradient(135deg, #b45309 0%, #92400e 100%)";
-                bioBox.style.color = "#ffffff";
-                bioBox.innerHTML = `
-                    <span class="text-xs font-black uppercase tracking-widest block opacity-100 mb-1">🟠 Pedido Extraordinario</span>
-                    <span class="text-lg font-black block mb-1">${f}</span>
-                    <span class="text-xs font-bold opacity-100 block">Es un pedido aparte del mensual. Captura hasta el ${h}${modo.motivo ? " · " + String(modo.motivo).replace(/[<>&]/g, "") : ""}</span>
-                `;
+                ficha('extra', 'event_available', 'Pedido Extraordinario', f, `Es un pedido aparte del mensual. Captura hasta el ${h}${modo.motivo ? " · " + String(modo.motivo).replace(/[<>&]/g, "") : ""}`);
             } else if (canCaptureBioGlobal) {
-                bioBox.style.background = "linear-gradient(135deg, #047857 0%, #065f46 100%)";
-                bioBox.style.color = "#ffffff";
-                bioBox.innerHTML = `
-                    <span class="text-xs font-black uppercase tracking-widest block opacity-100 mb-1">🟢 Ventana de Captura Activa</span>
-                    <span class="text-lg font-black block mb-1">${targetLabelStr}</span>
-                    <span class="text-xs font-bold opacity-100 block">Disponible del ${startLabel} al ${endLabel}</span>
-                `;
+                ficha('abierta', 'check_circle', 'Ventana de captura activa', targetLabelStr, `Disponible del ${startLabel} al ${endLabel}`);
             } else if (hoyYmd < windowStartYmd) {
-                // Future capture window
-                bioBox.style.background = "linear-gradient(135deg, #2563eb 0%, #1e40af 100%)";
-                bioBox.style.color = "#ffffff";
-                bioBox.innerHTML = `
-                    <span class="text-xs font-black uppercase tracking-widest block opacity-100 mb-1">🔵 Ventana de Captura Próxima</span>
-                    <span class="text-lg font-black block mb-1">${targetLabelStr}</span>
-                    <span class="text-xs font-bold opacity-100 block">Estará disponible del ${startLabel} al ${endLabel}</span>
-                `;
+                ficha('proxima', 'schedule', 'Ventana de captura próxima', targetLabelStr, `Estará disponible del ${startLabel} al ${endLabel}`);
             } else {
-                // Past capture window
-                bioBox.style.background = "linear-gradient(135deg, #b91c1c 0%, #991b1b 100%)";
-                bioBox.style.color = "#ffffff";
-                bioBox.innerHTML = `
-                    <span class="text-xs font-black uppercase tracking-widest block opacity-100 mb-1">🔴 Ventana de Captura Cerrada</span>
-                    <span class="text-lg font-black block mb-1">${targetLabelStr}</span>
-                    <span class="text-xs font-bold opacity-100 block">Estuvo disponible del ${startLabel} al ${endLabel}</span>
-                `;
+                ficha('cerrada', 'lock', 'Ventana de captura cerrada', targetLabelStr, `Estuvo disponible del ${startLabel} al ${endLabel}`);
             }
         }
     };
@@ -1037,12 +1071,12 @@
         if (!cont) {
             cont = document.createElement('fieldset');
             cont.id = 'bioModoMobile';
-            cont.className = 'mb-6 border-0 p-0 m-0';
+            cont.className = 'pb-modos';
             bioBox.insertAdjacentElement('afterend', cont);
         }
         const fmt = (ymd) => String(ymd).split('-').reverse().join('/');
-        cont.innerHTML = `<legend class="text-xs font-black uppercase tracking-widest text-slate-600 mb-2">¿Qué pedido vas a capturar?</legend>` + modos.map(m => `
-            <label class="flex items-center gap-3 p-4 mb-2 rounded-2xl border-2 ${modoActual && m.clave === modoActual.clave ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white'}">
+        cont.innerHTML = `<legend class="pb-modos-leg">¿Qué pedido vas a capturar?</legend>` + modos.map(m => `
+            <label class="pb-modo${modoActual && m.clave === modoActual.clave ? ' pb-modo--sel' : ''}">
                 <input type="radio" name="bioModoMobile" value="${m.clave}" ${modoActual && m.clave === modoActual.clave ? 'checked' : ''} style="width:20px;height:20px;accent-color:#0f172a">
                 <span class="text-sm font-black text-slate-900">${m.tipo === 'MENSUAL' ? 'Pedido ordinario' : 'Pedido extraordinario'}<span class="block text-xs font-semibold text-slate-500">${fmt(m.fecha)}${m.motivo ? ' · ' + String(m.motivo).replace(/[<>&]/g, '') : ''}</span></span>
             </label>`).join('');
@@ -1904,7 +1938,7 @@
 
         filtered.forEach(bio => {
             const card = document.createElement('div');
-            card.className = 'biologic-card';
+            card.className = 'biologic-card pb-card';
             
             const promedio = bio.promedio_frascos || 0;
             const minDosis = bio.min_dosis || 0;
@@ -1913,36 +1947,26 @@
             const multiple = bioMultiploPedido(bio.biologico);
 
             const bioDomId = 'bio_' + String(bio.id).replace(/[^a-zA-Z0-9_-]/g, '');
+            const stepper = (campo, etiqueta, clase, nombreAccion) => `
+                    <div class="cascade-field pb-campo">
+                        <label for="${bioDomId}_${campo}">${etiqueta} <span class="fr-unit">frascos</span></label>
+                        <div class="touch-stepper-wrap flex items-center gap-2">
+                            <button type="button" class="stepper-btn" aria-label="Disminuir ${nombreAccion} de ${bio.biologico}" onclick="const inp=this.nextElementSibling; inp.value=Math.max(0, (parseInt(inp.value)||0)-1); inp.dispatchEvent(new Event('input'));">-</button>
+                            <input id="${bioDomId}_${campo}" type="number" inputmode="numeric" aria-describedby="${bioDomId}_st" data-bio-id="${bio.id}" data-bio-name="${bio.biologico}" data-field="${nombreAccion}" value="0" min="0" class="w-full text-center font-black ${clase}">
+                            <button type="button" class="stepper-btn" aria-label="Aumentar ${nombreAccion} de ${bio.biologico}" onclick="const inp=this.previousElementSibling; inp.value=(parseInt(inp.value)||0)+1; inp.dispatchEvent(new Event('input'));">+</button>
+                        </div>
+                    </div>`;
             card.innerHTML = `
-                <div class="card-header">
-                    <span class="card-title">${bio.biologico}</span>
-                    <span class="text-xs font-black text-slate-600 uppercase tracking-widest">${bio.tipo_esquema || 'Dosis'}</span>
+                <div class="card-header pb-cab">
+                    <div class="pb-nom"><span class="pb-punto" aria-hidden="true"></span><span class="card-title">${bio.biologico}</span><span class="pb-tipo">${bio.tipo_esquema || 'Dosis'}</span></div>
+                    <span id="${bioDomId}_st" class="pb-chip pb-chip--idle stock-val-badge">Sin captura</span>
                 </div>
-                <div class="cascade-inputs">
-                    <div class="flex justify-between text-xs font-black text-slate-600 pb-2 border-b border-slate-100">
-                        <span>Promedio: <strong class="text-slate-700 dark:text-slate-200">${promedio} fr.</strong></span>
-                        <span>Mín/Máx: <strong class="text-slate-700 dark:text-slate-200">${minDosis}/${maxDosis} d.</strong></span>
-                    </div>
-                    <div class="cascade-field">
-                        <label for="${bioDomId}_ex">Existencia <span class="fr-unit">frascos</span></label>
-                        <div class="touch-stepper-wrap flex items-center gap-2">
-                            <button type="button" class="stepper-btn" aria-label="Disminuir existencia de ${bio.biologico}" onclick="const inp=this.nextElementSibling; inp.value=Math.max(0, (parseInt(inp.value)||0)-1); inp.dispatchEvent(new Event('input'));">-</button>
-                            <input id="${bioDomId}_ex" type="number" inputmode="numeric" aria-describedby="${bioDomId}_st" data-bio-id="${bio.id}" data-bio-name="${bio.biologico}" data-field="existencia" value="0" min="0" class="w-full text-center font-black bio-exist-input">
-                            <button type="button" class="stepper-btn" aria-label="Aumentar existencia de ${bio.biologico}" onclick="const inp=this.previousElementSibling; inp.value=(parseInt(inp.value)||0)+1; inp.dispatchEvent(new Event('input'));">+</button>
-                        </div>
-                    </div>
-                    <div class="cascade-field">
-                        <label for="${bioDomId}_pe">Pedido <span class="fr-unit">frascos</span></label>
-                        <div class="touch-stepper-wrap flex items-center gap-2">
-                            <button type="button" class="stepper-btn" aria-label="Disminuir pedido de ${bio.biologico}" onclick="const inp=this.nextElementSibling; inp.value=Math.max(0, (parseInt(inp.value)||0)-1); inp.dispatchEvent(new Event('input'));">-</button>
-                            <input id="${bioDomId}_pe" type="number" inputmode="numeric" aria-describedby="${bioDomId}_st" data-bio-id="${bio.id}" data-bio-name="${bio.biologico}" data-field="pedido" value="0" min="0" class="w-full text-center font-black bio-ped-input">
-                            <button type="button" class="stepper-btn" aria-label="Aumentar pedido de ${bio.biologico}" onclick="const inp=this.previousElementSibling; inp.value=(parseInt(inp.value)||0)+1; inp.dispatchEvent(new Event('input'));">+</button>
-                        </div>
-                    </div>
-                    <div class="text-center pt-2">
-                        <span id="${bioDomId}_st" class="text-xs font-black px-3 py-1.5 rounded-full uppercase tracking-wider stock-val-badge bg-slate-100 text-slate-600">
-                            Sin Captura
-                        </span>
+                <div class="cascade-inputs pb-cuerpo">
+                    ${stepper('ex', 'Existencia', 'bio-exist-input', 'existencia')}
+                    ${stepper('pe', 'Pedido', 'bio-ped-input', 'pedido')}
+                    <div class="pb-datos">
+                        <span class="pb-dato">Promedio <b>${promedio} fr.</b></span>
+                        <span class="pb-dato">Mín/Máx <b>${minDosis}/${maxDosis} d.</b></span>
                     </div>
                 </div>
             `;
@@ -1967,27 +1991,28 @@
 
                 let isError = false;
                 let message = "";
-                let badgeClass = "";
+                let estado = "ok";
 
                 if (multiple > 1 && ped > 0 && (ped % multiple !== 0)) {
                     isError = true;
-                    message = `⚠️ Múltiplo de ${multiple}`;
-                    badgeClass = "bg-red-100 text-red-700 border border-red-200";
+                    message = `Múltiplo de ${multiple}`;
+                    estado = "err";
                 }
                 else if (promedio > 0 && total < promedio && !bioExentoPromedio(bio.biologico)) {
                     const sinPed = !!document.getElementById('chkNoPedido')?.checked;
-                    message = sinPed ? `⚠️ Sin pedido: faltan ${promedio - total} fr. de existencia` : `⚠️ Faltan ${promedio - total} fr.`;
-                    badgeClass = "bg-amber-100 text-amber-700 border border-amber-200";
+                    message = sinPed ? `Sin pedido: faltan ${promedio - total} fr. de existencia` : `Faltan ${promedio - total} fr.`;
+                    estado = "warn";
                 } else if (promedio > 0) {
-                    message = "✓ Correcto";
-                    badgeClass = "bg-emerald-100 text-emerald-700 border border-emerald-200";
+                    message = "Correcto";
+                    estado = "ok";
                 } else {
-                    message = "✓ Correcto";
-                    badgeClass = "bg-slate-100 text-slate-500";
+                    message = "Correcto";
+                    estado = "idle";
                 }
 
-                valBadge.className = `text-xs font-black px-3 py-1.5 rounded-full uppercase tracking-wider stock-val-badge ${badgeClass}`;
+                valBadge.className = `pb-chip pb-chip--${estado} stock-val-badge`;
                 valBadge.textContent = message;
+                card.dataset.estado = estado;
                 
                 if (isError) {
                     card.classList.add('border-red-500');
@@ -4021,6 +4046,19 @@
             showToast("Consumibles marcados Sin Movimiento: se replicó tu última captura.");
         });
 
+        // Cajas de número (todas las pantallas): al tocarlas el 0 desaparece para teclear directo, sin cursor encima del 0.
+        // Si se dejan vacías, vuelven a 0 al salir (solo las que lo tenían).
+        document.addEventListener('focusin', (e) => {
+            const el = e.target;
+            if (el && el.matches && el.matches('input[type="number"]') && el.value === '0') { el.value = ''; el.dataset.eraCero = '1'; }
+        });
+        document.addEventListener('focusout', (e) => {
+            const el = e.target;
+            if (el && el.dataset && el.dataset.eraCero) {
+                delete el.dataset.eraCero;
+                if (el.value === '') { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); }
+            }
+        });
         document.getElementById('chkNoPedido')?.addEventListener('change', (e) => {
             const disabled = e.target.checked;
             document.querySelectorAll('.bio-ped-input').forEach(el => {
