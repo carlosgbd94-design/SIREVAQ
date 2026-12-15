@@ -74,6 +74,33 @@ const GROUP_BODY = [
   'concentrado_ui.js',
 ];
 
+// Scripts grandes de BIOVAC y Jurisdicción: cada uno se minifica POR SEPARADO (no se concatenan, así el orden y los
+// nombres globales quedan igual) y biovac.html / biovac_jurisdiccion.html cargan la copia de dist/biovac/.
+// Si editas uno de estos, corre `node build-bundle.js` (tests/dist-al-dia.spec.js falla si dist/ quedó atrasado).
+const SUELTOS_BIOVAC = [
+  'biovac_ui.js',
+  'sis06p_biovac_module.js',
+  'municipal_guiado.js',
+  'sis06p_dashboard_module.js',
+  'sis06p_concentrado_municipal_module.js',
+  'biovac_export_excel.js',
+  'conciliacion_biologico.js',
+  'tutoriales_sis.js',
+  'diagnostico_sis.js',
+  'biovac_jurisdiccion_ui.js',
+];
+
+async function minificarSuelto(file) {
+  const source = fs.readFileSync(path.join(__dirname, file), 'utf8');
+  const { code } = await esbuild.transform(source, {
+    minify: true,
+    charset: 'utf8',
+    legalComments: 'none',
+    pure: ['console.log', 'console.debug', 'console.info'],
+  });
+  return code;
+}
+
 function concatGroup(files) {
   return files
     .map((file) => {
@@ -85,6 +112,30 @@ function concatGroup(files) {
     .join('\n');
 }
 
+// Escritura atomica (archivo temporal + rename): un servidor local (Live Server) que sirva el bundle mientras
+// se reconstruye ya no entrega un archivo a medias («Unexpected end of input»).
+// En Windows el rename falla con EPERM si un servidor local (Live Server, npx serve) o el antivirus tiene el destino
+// abierto: se reintenta, luego se copia encima y, si tampoco se puede, el build FALLA (antes quedaba el bundle viejo en
+// dist/ y el cambio no llegaba al navegador sin ningun aviso).
+const escribirAtomico = (destino, contenido) => {
+  const tmp = `${destino}.tmp`;
+  fs.writeFileSync(tmp, contenido);
+  let ultimo = null;
+  for (let i = 0; i < 4; i++) {
+    try { fs.renameSync(tmp, destino); return; } catch (e) {
+      ultimo = e;
+      if (e.code !== 'EPERM' && e.code !== 'EBUSY') throw e;
+      const hasta = Date.now() + 250 * (i + 1);
+      while (Date.now() < hasta) { /* espera corta antes de reintentar */ }
+    }
+  }
+  try {
+    fs.copyFileSync(tmp, destino);
+    fs.unlinkSync(tmp);
+  } catch (e) {
+    throw new Error(`No se pudo actualizar ${destino} (${ultimo && ultimo.code}). Cierra el servidor local que lo tiene abierto y vuelve a correr el build: SIN esto el navegador sigue con el bundle anterior.`);
+  }
+};
 async function buildGroup(name, files) {
   const source = concatGroup(files);
   const result = await esbuild.transform(source, {
@@ -99,30 +150,6 @@ async function buildGroup(name, files) {
     pure: ['console.log', 'console.debug', 'console.info'],
   });
 
-  // Escritura atomica (archivo temporal + rename): un servidor local (Live Server) que sirva el bundle mientras
-  // se reconstruye ya no entrega un archivo a medias («Unexpected end of input»).
-  // En Windows el rename falla con EPERM si un servidor local (Live Server, npx serve) o el antivirus tiene el destino
-  // abierto: se reintenta, luego se copia encima y, si tampoco se puede, el build FALLA (antes quedaba el bundle viejo en
-  // dist/ y el cambio no llegaba al navegador sin ningun aviso).
-  const escribirAtomico = (destino, contenido) => {
-    const tmp = `${destino}.tmp`;
-    fs.writeFileSync(tmp, contenido);
-    let ultimo = null;
-    for (let i = 0; i < 4; i++) {
-      try { fs.renameSync(tmp, destino); return; } catch (e) {
-        ultimo = e;
-        if (e.code !== 'EPERM' && e.code !== 'EBUSY') throw e;
-        const hasta = Date.now() + 250 * (i + 1);
-        while (Date.now() < hasta) { /* espera corta antes de reintentar */ }
-      }
-    }
-    try {
-      fs.copyFileSync(tmp, destino);
-      fs.unlinkSync(tmp);
-    } catch (e) {
-      throw new Error(`No se pudo actualizar ${destino} (${ultimo && ultimo.code}). Cierra el servidor local que lo tiene abierto y vuelve a correr el build: SIN esto el navegador sigue con el bundle anterior.`);
-    }
-  };
   escribirAtomico(path.join(DIST_DIR, `${name}.js.map`), result.map);
   escribirAtomico(path.join(DIST_DIR, `${name}.js`), `${result.code}
 //# sourceMappingURL=${name}.js.map`);
@@ -138,10 +165,20 @@ async function main() {
   fs.mkdirSync(DIST_DIR, { recursive: true });
   await buildGroup('bundle-head', GROUP_HEAD);
   await buildGroup('bundle-body', GROUP_BODY);
+  fs.mkdirSync(path.join(DIST_DIR, 'biovac'), { recursive: true });
+  for (const file of SUELTOS_BIOVAC) {
+    const code = await minificarSuelto(file);
+    escribirAtomico(path.join(DIST_DIR, 'biovac', file), code);
+    console.log(`[build-bundle] biovac/${file}: ${(fs.statSync(path.join(__dirname, file)).size / 1024).toFixed(0)} KB -> ${(Buffer.byteLength(code) / 1024).toFixed(0)} KB`);
+  }
   console.log('[build-bundle] Listo. Revisa dist/. index.html de produccion NO fue tocado.');
 }
 
-main().catch((err) => {
-  console.error('[build-bundle] Error:', err);
-  process.exit(1);
-});
+module.exports = { SUELTOS_BIOVAC, minificarSuelto };
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('[build-bundle] Error:', err);
+    process.exit(1);
+  });
+}

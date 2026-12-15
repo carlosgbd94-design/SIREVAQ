@@ -558,6 +558,7 @@
   async function descargarExcel(d) {
     const resp = await fetch(PLANTILLA_URL);
     if (!resp.ok) throw new Error('No se pudo cargar la plantilla del concentrado (Formatos/concentrado_municipal_plantilla.xlsx).');
+    await window.ensureLibsLoaded('exceljs');
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(await resp.arrayBuffer());
     const wp = wb.getWorksheet(PAL.hoja); const ws = wb.getWorksheet(SEG.hoja);

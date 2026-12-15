@@ -2206,6 +2206,7 @@
   // Arma el libro oficial de UNA unidad a partir de datos ya leídos (no toca
   // la pantalla): lo usan tanto la descarga individual como el ZIP municipal.
   async function construirWorkbookSISOficial({ plantillaBuffer, activa, captura, unidadBiovac, movimiento, mes, anio, capturasInfluenza }) {
+    await window.ensureLibsLoaded('exceljs');
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(plantillaBuffer);
 
@@ -2413,7 +2414,8 @@
   // ---------------------------------------------------------------------------
 
   async function exportarZipMunicipio(filas, municipio, mes, anio) {
-    if (typeof JSZip === 'undefined') { toast('No se cargó la librería de ZIP. Recarga la página e intenta de nuevo.', 'error'); return; }
+    try { await window.ensureLibsLoaded('jszip'); }
+    catch (e) { toast('No se cargó la librería de ZIP. Revisa tu conexión e intenta de nuevo.', 'error'); return; }
     const unidades = (filas || []).slice().sort((a, b) => String(a.clues).localeCompare(String(b.clues)));
     if (unidades.length === 0) { toast('Este municipio no tiene unidades para exportar.', 'error'); return; }
     if (!unidades.every((f) => f.estado === 'VALIDADO')) {

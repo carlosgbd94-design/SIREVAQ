@@ -23,6 +23,15 @@
     root.BiovacExportExcel = factory(root.ExcelJS);
   }
 })(typeof self !== 'undefined' ? self : this, function (ExcelJS) {
+
+  // En el navegador ExcelJS llega a petición (excel_libs.js): se resuelve al usarlo, no al cargar este archivo.
+  async function libroNuevo() {
+    const global = typeof self !== 'undefined' ? self : null;
+    if (!ExcelJS && global && !global.ExcelJS && global.ensureLibsLoaded) await global.ensureLibsLoaded('exceljs');
+    const Lib = ExcelJS || (global && global.ExcelJS);
+    if (!Lib) throw new Error('No cargó la librería de Excel. Revisa tu conexión e inténtalo de nuevo.');
+    return new Lib.Workbook();
+  }
   'use strict';
 
   const MESES_ABREV = { 1: 'ENE', 2: 'FEB', 3: 'MAR', 4: 'ABR', 5: 'MAY', 6: 'JUN', 7: 'JUL', 8: 'AGO', 9: 'SEP', 10: 'OCT', 11: 'NOV', 12: 'DIC' };
@@ -756,7 +765,7 @@
   }
 
   async function construirWorkbook({ db, unidad, movimiento, plantillaBuffer }) {
-    const wb = new ExcelJS.Workbook();
+    const wb = await libroNuevo();
     await wb.xlsx.load(plantillaBuffer);
     const hojaOrigen = MESES_ABREV[movimiento.mes];
     const ws = wb.getWorksheet(hojaOrigen);
@@ -798,7 +807,7 @@
   // se envuelven en la misma forma { biovac_lotes: {...} } que espera
   // mapRenglon, para reusar exactamente la misma lógica de escritura.
   async function construirWorkbookJurisdiccional({ db, jurisdiccion, anio, mes, responsable, plantillaBuffer }) {
-    const wb = new ExcelJS.Workbook();
+    const wb = await libroNuevo();
     await wb.xlsx.load(plantillaBuffer);
     const hojaOrigen = MESES_ABREV[mes];
     const ws = wb.getWorksheet(hojaOrigen);

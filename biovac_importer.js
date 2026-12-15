@@ -23,6 +23,15 @@
     root.BiovacImporter = factory(root.ExcelJS);
   }
 })(typeof self !== 'undefined' ? self : this, function (ExcelJS) {
+
+  // En el navegador ExcelJS llega a petición (excel_libs.js): se resuelve al usarlo, no al cargar este archivo.
+  async function libroNuevo() {
+    const global = typeof self !== 'undefined' ? self : null;
+    if (!ExcelJS && global && !global.ExcelJS && global.ensureLibsLoaded) await global.ensureLibsLoaded('exceljs');
+    const Lib = ExcelJS || (global && global.ExcelJS);
+    if (!Lib) throw new Error('No cargó la librería de Excel. Revisa tu conexión e inténtalo de nuevo.');
+    return new Lib.Workbook();
+  }
   'use strict';
 
   const MESES = { ENE: 1, FEB: 2, MAR: 3, ABR: 4, MAY: 5, JUN: 6, JUL: 7, AGO: 8, SEP: 9, OCT: 10, NOV: 11, DIC: 12 };
@@ -345,7 +354,7 @@
   }
 
   async function parseWorkbook(arrayBufferOrBuffer) {
-    const wb = new ExcelJS.Workbook();
+    const wb = await libroNuevo();
     await wb.xlsx.load(arrayBufferOrBuffer);
 
     const meses = [];

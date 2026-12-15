@@ -15506,7 +15506,7 @@ function setLoggedInUI(user, status) {
 
   if (user.rol === "ADMIN") {
     if ($("munTxt")) $("munTxt").textContent = "Todos";
-    refreshUsers().catch(console.error);
+    refreshUsers({ reusar: true }).catch(console.error);
     refreshBulkBioSetup?.();
   } else if (user.rol === "JURISDICCIONAL" || user.rol === "VISUALIZADOR_JURISDICCIONAL") {
     if ($("munTxt")) $("munTxt").textContent = "Todos";
@@ -18723,7 +18723,7 @@ window.activateAdminSubPanel = function (panelId) {
 
   if (panelId === 'dashboard') {
     const activeSub = document.querySelector(".admin-tab.border-primary")?.id;
-    if (activeSub === 'tabAdminUsers') refreshUsers();
+    if (activeSub === 'tabAdminUsers') refreshUsers({ reusar: true });
     else if (activeSub === 'tabAdminAperturas') {
       loadConsumiblesOverrideAdmin();
       loadExistenciaOverrideAdmin();
@@ -18745,7 +18745,7 @@ window.activateAdminSubPanel = function (panelId) {
   });
 
   // 3. Carga Automática según el Panel
-  if (panelId === 'seguridad') refreshUsers();
+  if (panelId === 'seguridad') refreshUsers({ reusar: true });
   if (panelId === 'unidades' && typeof window.unidadesAdminAbrir === 'function') window.unidadesAdminAbrir();
   if (panelId === 'aperturas') loadConsumiblesOverrideAdmin();
   if (panelId === 'catalogo') {
@@ -20014,8 +20014,21 @@ function rerenderUsersFiltered() {
   renderUsersRows(filterUsersCache(USERS_CACHE, getUsersFilterState()));
 }
 
-async function refreshUsers() {
+// Al entrar se pide la lista y, segundos después, la activación del panel la volvía a pedir. Con { reusar: true } esa
+// segunda vez usa lo recién leído; el botón de actualizar y los altas/bajas siguen pidiendo siempre.
+let USERS_LEIDOS_EN = 0;
+let USERS_EN_CURSO = null;
+async function refreshUsers({ reusar = false } = {}) {
   if (!USER || USER.rol !== "ADMIN") return;
+  if (reusar) {
+    if (USERS_EN_CURSO) return USERS_EN_CURSO;   // la de la entrada aún no termina: no se pide otra igual
+    if (Date.now() - USERS_LEIDOS_EN < 60000) return;
+  }
+  const p = refreshUsersCarga();
+  USERS_EN_CURSO = p;
+  try { await p; } finally { if (USERS_EN_CURSO === p) USERS_EN_CURSO = null; }
+}
+async function refreshUsersCarga() {
 
   // Asegurar que catálogos de apoyo estén cargados
   loadNotifUnitCatalog().catch(console.error);
@@ -20036,6 +20049,7 @@ async function refreshUsers() {
     }
 
     USERS_CACHE = r.data || [];
+    USERS_LEIDOS_EN = Date.now();
     if ($("usersCount")) $("usersCount").textContent = `${USERS_CACHE.length} usuario(s)`;
 
     rerenderUsersFiltered();

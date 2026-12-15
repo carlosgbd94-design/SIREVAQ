@@ -21,8 +21,10 @@ Para que el CI sirva de verdad:
 
 - Las pruebas no deben depender de la fecha real: fija el reloj del navegador (`page.clock.setFixedTime(...)`) cuando
   el comportamiento dependa del mes o la semana (ya fallaron así en noviembre).
-- Los archivos que `biovac.html` carga con `?v=` (por ejemplo `sis06p_biovac_module.js`, `municipal_guiado.js`) no están en
-  `dist/`: sube su `?v=` cuando los cambies para que los navegadores no usen la copia vieja.
+- Los scripts grandes de `biovac.html` y `biovac_jurisdiccion.html` se cargan minificados desde `dist/biovac/` (lista
+  `SUELTOS_BIOVAC` en `build-bundle.js`): tras editarlos corre `node build-bundle.js`, sube `dist/` y su `?v=`
+  (`tests/dist-al-dia.spec.js` falla si `dist/` quedó atrasado). Los demás scripts se cargan directo: basta subir su `?v=`.
+- ExcelJS y JSZip no se cargan al abrir esas dos páginas: antes de usarlas, `await window.ensureLibsLoaded('exceljs', 'jszip')`.
 - Después de tocar fuentes que entran al bundle, corre `node build-bundle.js` y sube también `dist/`.
 - Las migraciones de `supabase/` no corren en el CI: las pruebas usan un Supabase simulado. Lo que se cambie en la base
   hay que verificarlo aparte (con SQL o en el navegador) y dejar el `.sql` en `supabase/`.
