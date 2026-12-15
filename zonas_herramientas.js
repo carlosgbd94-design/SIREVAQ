@@ -85,7 +85,7 @@
     wrap.insertAdjacentHTML('beforeend', `
       <div class="herr" id="herr" role="toolbar" aria-label="Herramientas del mapa" aria-orientation="vertical">
         <button type="button" class="hb" data-h="buscar" aria-label="Buscar un lugar o coordenadas" aria-expanded="false" title="Buscar un lugar">${ICO('search')}</button>
-        <button type="button" class="hb" data-h="capas" aria-label="Capas del mapa" aria-expanded="false" title="Capas del mapa">${ICO('layers')}</button>
+        <button type="button" class="hb" data-h="capas" aria-label="Más capas: zona más cercana y AGEB por viviendas" aria-expanded="false" title="Más capas">${ICO('layers')}</button>
         <button type="button" class="hb" data-h="medir" aria-label="Medir distancia" aria-pressed="false" title="Medir distancia">${ICO('straighten')}</button>
         <button type="button" class="hb" data-h="yo" aria-label="Ir a mi ubicación" title="Mi ubicación">${ICO('my_location')}</button>
         <button type="button" class="hb" data-h="pantalla" aria-label="Mapa en pantalla completa" aria-pressed="false" title="Pantalla completa">${ICO('fullscreen')}</button>
@@ -99,14 +99,9 @@
         <div class="res" id="buscaRes" role="listbox" aria-label="Resultados" hidden></div>
         <p class="nota-b" id="buscaNota">Busca en OpenStreetMap. Si no encuentras la colonia, busca una calle de ella.</p>
       </form>
-      <div class="pop-capas" id="popCapas" hidden role="group" aria-label="Capas del mapa">
-        <p class="et">Fondo</p>
-        <div class="seg2" id="segFondo"><button type="button" data-fondo="calle" aria-pressed="true">Calles</button><button type="button" data-fondo="sat" aria-pressed="false">Satélite</button></div>
-        <p class="et">Para ubicarte</p>
-        <label><input type="checkbox" id="hAnillos"><span>Distancias desde tu unidad <small>500 m, 1, 2 y 5 km</small></span></label>
+      <div class="pop-capas" id="popCapas" hidden role="group" aria-label="Más capas del mapa">
+        <p class="et">Más capas</p>
         <label><input type="checkbox" id="hVor"><span>Zona más cercana a tu unidad <small>Solo referencia: no es el límite oficial</small></span></label>
-        <label><input type="checkbox" id="hVec"><span>Centros de salud vecinos <small>Con sus nombres y límites aproximados entre unidades</small></span></label>
-        <label><input type="checkbox" id="hEsc"><span>Escuelas y guarderías a 5 km <small>DENUE de INEGI, para planear dónde vacunar o dar pláticas</small></span></label>
         <label><input type="checkbox" id="hAgeb"><span>Colorear AGEB por viviendas <small>Zonas del censo de INEGI</small></span></label>
         <div class="escala" id="escalaAgeb" hidden><span>pocas</span><i></i><i></i><i></i><i></i><i></i><span>muchas viviendas</span></div>
       </div>
@@ -124,7 +119,7 @@
     map.createPane('paneEsc').style.zIndex = 450; H.rendEsc = L.svg({ pane: 'paneEsc', padding: .3 });
     H.satLy = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics' });
     map.on('click', alClickMapa);
-    map.on('popupopen', () => { if (st.pend || st.edit || H.medir) { map.closePopup(); return; } $q('.mapwrap').classList.add('hay-popup'); });
+    map.on('popupopen', (ev) => { ligarAjuste(ev.popup.getElement()); if (st.pend || st.edit || H.medir) { map.closePopup(); return; } $q('.mapwrap').classList.add('hay-popup'); });
     map.on('popupclose', () => $q('.mapwrap').classList.remove('hay-popup'));
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
@@ -139,11 +134,7 @@
     $q('#medida').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) accion(b.dataset.h); });
     $q('#busca').addEventListener('submit', (e) => { e.preventDefault(); lanzarBusqueda(); });
     $q('.mapwrap').insertAdjacentElement('afterend', $q('#leyEsc'));   // la leyenda de escuelas va debajo del mapa, no encima
-    $q('#segFondo').addEventListener('click', (e) => { const b = e.target.closest('[data-fondo]'); if (b) fondo(b.dataset.fondo === 'sat'); });
-    $q('#hAnillos').addEventListener('change', (e) => { H.anillos = e.target.checked; pintarAnillos(); chips(); });
     $q('#hVor').addEventListener('change', (e) => { H.vor = e.target.checked; pintarVor(); });
-    $q('#hEsc').addEventListener('change', (e) => { H.escuelas = e.target.checked; pintarEscuelas(); chips(); });
-    $q('#hVec').addEventListener('change', (e) => { H.vec = e.target.checked; pintarVecinos(); chips(); });
     $q('#capasRapidas').addEventListener('click', (e) => { const b = e.target.closest('[data-cr]'); if (b) rapida(b.dataset.cr); });
     $q('#hAgeb').addEventListener('change', (e) => { H.agebViv = e.target.checked; colorearAgeb(); });
     // Pintar sobre el mapa con el modo de medición activo no debe elegir colonias
@@ -175,7 +166,6 @@
     if (sat) { if (!map.hasLayer(H.satLy)) H.satLy.addTo(map); } else if (map.hasLayer(H.satLy)) map.removeLayer(H.satLy);
     $q('.mapwrap').classList.toggle('sat', sat); chips();
     window.__zSat = sat; if (typeof paint === 'function') paint(true);   // redibuja los contornos con colores que se vean sobre la imagen
-    $q('#segFondo').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.fondo === 'sat') === sat)));
   }
   const unidadActual = () => { const u = U(); return u ? [u.lat, u.lon] : null; };
   function pintarAnillos() {
@@ -224,13 +214,11 @@
     if (!map.hasLayer(H.lyVec)) H.lyVec.addTo(map);
     if (cerca.length) { const b = L.latLngBounds([[u.lat, u.lon]]); cerca.slice(0, 6).forEach((a) => b.extend([a.o.lat, a.o.lon])); map.fitBounds(b.pad(.25), Object.assign({ maxZoom: 15 }, window.ZPAD ? window.ZPAD() : {})); }
   }
-  // Botones rápidos sobre el mapa: la misma opción que el panel de capas, siempre a la vista
+  // Botones sobre el mapa: escuelas, centros vecinos, distancias y satélite (ya no se repiten en el menú de capas)
   function chips() {
     const est = { esc: H.escuelas, vec: H.vec, ani: H.anillos, sat: H.sat };
     const cv = document.querySelector('.clave-vec'); if (cv) cv.hidden = !H.vec;
     document.querySelectorAll('#capasRapidas [data-cr]').forEach((b) => b.setAttribute('aria-pressed', String(!!est[b.dataset.cr])));
-    const marca = { hEsc: H.escuelas, hVec: H.vec, hAnillos: H.anillos };
-    Object.keys(marca).forEach((id) => { const c = $q('#' + id); if (c) c.checked = !!marca[id]; });
   }
   function rapida(k) {
     if (k === 'sat') { fondo(!H.sat); return; }
@@ -250,13 +238,117 @@
     if (!H.esc || !u) return [];
     return H.esc.d.map((x) => ({ x, m: distM([u.lat, u.lon], [x[0], x[1]]) })).filter((o) => o.m <= r).sort((a, b) => a.m - b.m);
   }
+  // ---------- corrección de niñas y niños por la unidad (tabla escuelas_ajustes; el servidor valida que la escuela caiga en su área)
+  const NGRADOS = (x) => (x[2] === 0 ? 3 : x[2] === 1 ? 6 : x[2] === 2 ? 3 : 1);
+  const normN = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().slice(0, 60);
+  const escKey = (x) => x[0].toFixed(5) + ',' + x[1].toFixed(5) + '|' + x[2] + '|' + normN(x[4]);
+  function enPoligono(lat, lng, rings) {
+    return rings.some((r) => { let d = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [yi, xi] = r[i], [yj, xj] = r[j]; if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) d = !d; } return d; });
+  }
+  function puedeCorregir(x) {
+    if (typeof RO === 'undefined' || RO || !ME || !st.clues || !db) return false;
+    if (ME.rol === 'ADMIN' || ME.rol === 'JURISDICCIONAL') return true;
+    const cols = store[st.clues] || [];
+    return !cols.length || cols.some((c) => enPoligono(x[0], x[1], ringsOf(c)));   // sin colonias delimitadas: las que ve; con colonias: solo las de adentro (igual que el servidor)
+  }
+  function aplicarAjustes() {
+    if (!H.esc) return;
+    H.escPorKey = new Map();
+    H.esc.d.forEach((x) => {
+      if (!x._sep) x._sep = [x[10], x[11], x[12], x[13], x[14]];
+      else { x[10] = x._sep[0]; x[11] = x._sep[1]; x[12] = x._sep[2]; x[13] = x._sep[3]; x[14] = x._sep[4]; }
+      x._aj = null;
+      const k = escKey(x); H.escPorKey.set(k, x);
+      const a = H.ajustes && H.ajustes.get(k);
+      if (!a || a.ciclo !== H.esc.alumnos_ciclo || !Array.isArray(a.grados) || a.grados.length !== NGRADOS(x)) return;
+      const hh = a.grados.reduce((t, g) => t + g[0], 0), mm = a.grados.reduce((t, g) => t + g[1], 0);
+      x[10] = hh + mm; x[11] = 'unidad'; x[12] = hh; x[13] = mm; x[14] = x[2] <= 2 && a.grados.length > 1 ? a.grados : undefined; x._aj = a;
+    });
+  }
+  async function cargarAjustes(clues) {
+    if (!clues || typeof db === 'undefined' || !db) { H.ajustes = new Map(); aplicarAjustes(); return; }
+    if (H.ajClues === clues && H.ajustes) { return; }
+    let filas = [];
+    try {
+      const r = await db.from('escuelas_ajustes').select('clave,ciclo,grados,updated_by,updated_at').eq('clues', clues).limit(5000);
+      if (r.error) throw r.error; filas = r.data || [];
+    } catch (e) { console.warn('zonas: correcciones de escuelas', e); }
+    H.ajClues = clues; H.ajustes = new Map(filas.map((f) => [f.clave, f])); aplicarAjustes();
+  }
+  const fechaCorta = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', ''); };
+  function bloqueAjuste(x) {
+    const sep = x._sep, a = x._aj;
+    let t = '';
+    if (a) {
+      const s = sep && sep[0] != null ? ' El dato de la SEP era ' + nf(sep[0]) + (sep[2] != null ? ' (' + nf(sep[3]) + ' niñas, ' + nf(sep[2]) + ' niños)' : '') + '.' : '';
+      t += '<p class="pe-aj"><b>Corregido por la unidad</b> · ' + esc(a.updated_by || '') + (a.updated_at ? ' · ' + esc(fechaCorta(a.updated_at)) : '') + '.' + esc(s) + '</p>';
+    }
+    if (puedeCorregir(x)) t += '<div class="pe-edit-box"><button type="button" class="btn sec mini" data-esc-edit>' + (a ? 'Volver a corregir niñas y niños' : 'Corregir niñas y niños') + '</button></div>';
+    return t;
+  }
+  function formAjuste(x) {
+    const n = NGRADOS(x), g = x[14] && x[14].length === n ? x[14] : (n === 1 && x[12] != null ? [[x[12], x[13]]] : null);
+    const val = (k, s) => (g && g[k] ? g[k][s] : '');
+    let f = '<form class="pe-form" novalidate><p class="pe-fh">Escribe niñas y niños de cada ' + (n === 1 ? 'escuela' : 'grado') + '; el total se calcula solo.</p><div class="pe-grados"><div class="pg-r pg-h"><span></span><span>Niñas</span><span>Niños</span></div>';
+    for (let k = 0; k < n; k++) f += '<div class="pg-r"><span>' + (n === 1 ? 'Total' : (k + 1) + '.º') + '</span><input inputmode="numeric" maxlength="4" autocomplete="off" data-k="' + k + '" data-s="1" aria-label="Niñas' + (n === 1 ? '' : ' ' + (k + 1) + '.º') + '" value="' + val(k, 1) + '"><input inputmode="numeric" maxlength="4" autocomplete="off" data-k="' + k + '" data-s="0" aria-label="Niños' + (n === 1 ? '' : ' ' + (k + 1) + '.º') + '" value="' + val(k, 0) + '"></div>';
+    f += '<div class="pg-r pg-t"><span>Total</span><span data-tm>0</span><span data-th>0</span></div></div><p class="pe-err" role="alert" hidden></p><div class="pe-bt"><button type="submit" class="btn mini">Guardar</button><button type="button" class="btn sec mini" data-esc-cancel>Cancelar</button>' + (x._aj ? '<button type="button" class="btn ghost mini" data-esc-reset>Volver al dato de la SEP</button>' : '') + '</div></form>';
+    return f;
+  }
+  function sumarForm(form) {
+    let hh = 0, mm = 0; form.querySelectorAll('input').forEach((i) => { const v = parseInt(i.value, 10) || 0; if (i.dataset.s === '0') hh += v; else mm += v; });
+    form.querySelector('[data-tm]').textContent = nf(mm); form.querySelector('[data-th]').textContent = nf(hh);
+  }
+  async function reabrirEscuela(key) {
+    await pintarEscuelas();
+    H.lyEsc.eachLayer((l) => { if (l._claves && l._claves.includes(key)) { l.openPopup(); const el = document.querySelector('.leaflet-popup .pe[data-clave="' + CSS.escape(key) + '"]'); const d = el && el.closest('details'); if (d) d.open = true; } });
+  }
+  async function guardarAjuste(form) {
+    const x = H.escPorKey.get(form.closest('.pe').dataset.clave), err = form.querySelector('.pe-err'), n = NGRADOS(x);
+    const grados = Array.from({ length: n }, () => [0, 0]);
+    for (const i of form.querySelectorAll('input')) {
+      const t = i.value.trim(); if (t !== '' && !/^\d{1,4}$/.test(t)) { err.hidden = false; err.textContent = 'Solo números enteros (0 a 5000).'; i.focus(); return; }
+      grados[+i.dataset.k][+i.dataset.s] = t === '' ? 0 : +t;
+    }
+    if (grados.every((g) => g[0] + g[1] === 0) && !confirm('Todos los valores están en cero. ¿Guardar así?')) return;
+    const key = escKey(x), fila = { clave: key, clues: st.clues, ciclo: H.esc.alumnos_ciclo, nombre: String(x[4] || '').slice(0, 160), tipo: x[2], lat: x[0], lng: x[1], grados, sep: x._sep && x._sep[0] != null ? { t: x._sep[0], h: x._sep[2], m: x._sep[3], g: x._sep[4] || null } : null, updated_by: (ME && ME.usuario) || null };
+    form.querySelector('[type=submit]').disabled = true; estado('Guardando…');
+    const r = await db.from('escuelas_ajustes').upsert(fila);
+    if (r.error) { form.querySelector('[type=submit]').disabled = false; estado(''); err.hidden = false; err.textContent = 'No se pudo guardar: ' + (/row-level|permission|policy/i.test(r.error.message || '') ? 'esta escuela no está dentro de las colonias de tu unidad.' : 'revisa tu conexión.'); return; }
+    H.ajustes.set(key, Object.assign({ updated_at: new Date().toISOString() }, fila)); aplicarAjustes(); estado('Corrección guardada'); await reabrirEscuela(key);
+  }
+  async function quitarAjuste(form) {
+    const x = H.escPorKey.get(form.closest('.pe').dataset.clave), key = escKey(x);
+    if (!confirm('¿Volver al dato de la SEP para esta escuela? Tu corrección se quitará (queda en la bitácora).')) return;
+    estado('Guardando…'); const r = await db.from('escuelas_ajustes').delete().eq('clave', key);
+    if (r.error) { estado(''); const e = form.querySelector('.pe-err'); e.hidden = false; e.textContent = 'No se pudo quitar. Revisa tu conexión.'; return; }
+    H.ajustes.delete(key); aplicarAjustes(); estado('Se volvió al dato de la SEP'); await reabrirEscuela(key);
+  }
+  // update() de Leaflet vuelve a escribir el contenido original (borraría el formulario o lo desplegado): solo se reacomoda tamaño y posición
+  function reacomodarPopup() { const p = map._popup; if (!p) return; p._updateLayout(); p._updatePosition(); p._adjustPan(); }
+  function clicAjuste(e) {
+    const t = e.target.closest && e.target.closest('[data-esc-edit],[data-esc-cancel],[data-esc-reset]'); if (!t) return;
+    const pe = t.closest('.pe'); if (!pe || !H.escPorKey) return; const x = H.escPorKey.get(pe.dataset.clave); if (!x) return;
+    e.stopPropagation(); e.preventDefault();
+    if (t.matches('[data-esc-edit]')) {
+      const box = pe.querySelector('.pe-edit-box'); const gr = pe.querySelector(':scope > .pe-grados'); if (gr) gr.hidden = true;
+      box.innerHTML = formAjuste(x); sumarForm(box.querySelector('form')); const f = box.querySelector('input'); if (f) f.focus();
+    } else if (t.matches('[data-esc-cancel]')) { reabrirEscuela(pe.dataset.clave); }
+    else quitarAjuste(t.closest('form'));
+    if (map._popup) reacomodarPopup();
+  }
+  function entradaAjuste(e) { const i = e.target; if (!i.matches || !i.matches('.pe-form input')) return; i.value = i.value.replace(/\D/g, '').slice(0, 4); sumarForm(i.closest('form')); }
+  function envioAjuste(e) { const f = e.target; if (f.matches && f.matches('.pe-form')) { e.preventDefault(); guardarAjuste(f); } }
+  // Leaflet no deja subir los clics de una ventana hasta el documento: se ligan a cada ventana al abrirse
+  function ligarAjuste(el) { if (!el || el.__aj) return; el.__aj = 1; el.addEventListener('click', clicAjuste, true); /* captura: Leaflet corta la subida de los clics y cerraría la ventana */ el.addEventListener('input', entradaAjuste); el.addEventListener('submit', envioAjuste); }
+
   function fichaEscuela(x, m) {
     const fila = (t, v) => (v ? `<div class="pe-f"><span>${t}</span><b>${esc(v)}</b></div>` : '');
     const alta = /^\d{4}-\d{2}$/.test(x[9] || '') ? x[9].slice(5) + '/' + x[9].slice(0, 4) : '';
-    return `<div class="pe"><span class="pe-tipo" style="--c:${COLOR_ESC[x[2]]}">${H.esc.tipos[x[2]]} · ${x[3] ? 'pública' : 'privada'}</span>
+    return `<div class="pe" data-clave="${esc(escKey(x))}"><span class="pe-tipo" style="--c:${COLOR_ESC[x[2]]}">${H.esc.tipos[x[2]]} · ${x[3] ? 'pública' : 'privada'}</span>
       <h4>${esc(x[4] || H.esc.tipos[x[2]])}</h4>
       ${fila('Dirección', [x[6], x[5]].filter(Boolean).join(', '))}${fila('Distancia a tu unidad', fmtDist(m))}${fila('Alumnos (ciclo ' + H.esc.alumnos_ciclo + ')', x[10] != null ? nf(x[10]) : '')+(x[12] != null ? `<div class="pe-grados" role="table" aria-label="Alumnos por sexo y grado"><div class="pg-r pg-h" role="row"><span></span><span>Niñas</span><span>Niños</span></div>${(x[14] || []).map((g, k) => `<div class="pg-r" role="row"><span>${k + 1}.º</span><span>${nf(g[1])}</span><span>${nf(g[0])}</span></div>`).join('')}<div class="pg-r pg-t" role="row"><span>Total</span><span>${nf(x[13])}</span><span>${nf(x[12])}</span></div></div>` : '')}${fila('Teléfono', x[8])}${fila('En el DENUE desde', alta)}
-      <p class="pe-nota">${x[10] != null ? ({ clave: 'Alumnos de la SEP (Formato 911), unidos por la clave de la escuela.', nombre: 'Alumnos de la SEP (Formato 911), unidos por nombre y ubicación.', cercania: 'Alumnos de la SEP (Formato 911), unidos solo por cercanía: verifícalo.' })[x[11]] : (x[2] === 6 ? 'Las guarderías no están en el Formato 911 de la SEP, por eso no hay número de alumnos.' : 'No se pudo unir con seguridad a la matrícula de la SEP.')}</p></div>`;
+      ${bloqueAjuste(x)}
+      <p class="pe-nota">${x[10] != null ? ({ unidad: 'Alumnos corregidos por la unidad.', clave: 'Alumnos de la SEP (Formato 911), unidos por la clave de la escuela.', nombre: 'Alumnos de la SEP (Formato 911), unidos por nombre y ubicación.', cercania: 'Alumnos de la SEP (Formato 911), unidos solo por cercanía: verifícalo.' })[x[11]] : (x[2] === 6 ? 'Las guarderías no están en el Formato 911 de la SEP, por eso no hay número de alumnos.' : 'No se pudo unir con seguridad a la matrícula de la SEP.')}</p></div>`;
   }
   async function pintarEscuelas() {
     H.lyEsc.clearLayers();
@@ -264,6 +356,7 @@
     if (!H.escuelas || !u) { if (map.hasLayer(H.lyEsc)) map.removeLayer(H.lyEsc); ley.hidden = true; return; }
     ley.hidden = false; if (!H.esc) ley.textContent = 'Cargando escuelas…';
     try { await cargarEscuelas(); } catch (e) { ley.textContent = 'No se pudieron cargar las escuelas. Revisa tu conexión.'; return; }
+    await cargarAjustes(u.clues);
     if (!H.escuelas || U() !== u) return;
     H.escOff = H.escOff || new Set();
     const todas = escuelasCerca(u, 5000), cuenta = H.esc.tipos.map(() => 0);
@@ -279,7 +372,7 @@
       if (g.length === 1) {
         const { x, m } = g[0];
         L.circleMarker([x[0], x[1]], { radius: 6, color: '#fff', weight: 1.5, fillColor: COLOR_ESC[x[2]], fillOpacity: .95, renderer: H.rendEsc, pane: 'paneEsc' })
-          .bindTooltip(textoTip(x), { direction: 'top' }).bindPopup(fichaEscuela(x, m), popOpt).addTo(H.lyEsc);
+          .bindTooltip(textoTip(x), { direction: 'top' }).bindPopup(fichaEscuela(x, m), popOpt).addTo(H.lyEsc)._claves = [escKey(x)];
         return;
       }
       g.sort((p, q) => p.x[2] - q.x[2] || String(p.x[4]).localeCompare(String(q.x[4])));
@@ -289,7 +382,7 @@
       const html = `<div class="pe-grupo"><span class="pe-tipo" style="--c:${unaClase ? COLOR_ESC[x0[2]] : '#334155'}">${g.length} escuelas en este domicilio</span><p class="pe-gdir">${esc([x0[6], x0[5]].filter(Boolean).join(', '))}</p>${alG ? `<p class="pe-gal"><b>${nf(alG)}</b> alumnos en total</p>` : ''}<div class="pe-lista">${lis}</div></div>`;
       L.marker([x0[0], x0[1]], { pane: 'paneEsc', icon: L.divIcon({ className: 'esc-grupo' + (unaClase ? ' misma' : ''), html: `<span style="--c:${unaClase ? COLOR_ESC[x0[2]] : ''}">${g.length}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }), keyboard: false })
         .bindTooltip(`<b>${g.length} escuelas</b><br>${g.map((o) => esc(o.x[4] || H.esc.tipos[o.x[2]])).slice(0, 4).join('<br>')}${g.length > 4 ? '<br>…' : ''}`, { direction: 'top' })
-        .bindPopup(html, popOpt).addTo(H.lyEsc);
+        .bindPopup(html, popOpt).addTo(H.lyEsc)._claves = g.map((o) => escKey(o.x));
     });
 
     if (!map.hasLayer(H.lyEsc)) H.lyEsc.addTo(map);
@@ -298,7 +391,7 @@
   }
   
   // al desplegar una escuela de la lista, la ventana se reacomoda para no quedar bajo la barra
-  document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('pe-item') && map._popup) map._popup.update(); }, true);
+  document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('pe-item') && map._popup) reacomodarPopup(); }, true);
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('#leyEsc [data-t]'); if (!b) return;
     H.escOff = H.escOff || new Set();

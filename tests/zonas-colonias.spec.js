@@ -23,6 +23,14 @@ const FAKE_SUPABASE = `(function(){
       delete(){ st.op = 'delete'; return api; },
       maybeSingle(){ return Promise.resolve({ data: tabla === 'perfiles' ? perfil : null, error: null }); },
       then(res, rej){
+        if (tabla === 'escuelas_ajustes') {
+          window.__aj = window.__aj || [];
+          let o = { data: [], error: null };
+          if (st.op === 'upsert') { window.__w.push(['aj-upsert', [].concat(st.filas)]); [].concat(st.filas).forEach(r => { const i = window.__aj.findIndex(x => x.clave === r.clave); const f = Object.assign({ updated_at: '2026-12-14T10:00:00Z' }, r); if (i >= 0) window.__aj[i] = f; else window.__aj.push(f); }); }
+          else if (st.op === 'delete') { window.__w.push(['aj-delete', st.f.clave]); window.__aj = window.__aj.filter(x => x.clave !== st.f.clave); }
+          else o = { data: window.__aj.filter(r => !st.f.clues || r.clues === st.f.clues), error: null };
+          return Promise.resolve(o).then(res, rej);
+        }
         let out;
         if (st.op === 'upsert') { window.__w.push(['upsert', st.filas]); st.filas.forEach(r => { const i = filas.findIndex(x => x.id === r.id); if (i >= 0) filas[i] = Object.assign(filas[i], r); else filas.push(r); }); out = { data: null, error: null }; }
         else if (st.op === 'delete') { window.__w.push(['delete', st.in && st.in[1]]); (st.in ? st.in[1] : []).forEach(id => { const i = filas.findIndex(x => x.id === id); if (i >= 0) filas.splice(i, 1); }); out = { data: null, error: null }; }
@@ -341,11 +349,11 @@ test.describe('página zonas.html', () => {
     await page.locator('[data-h=medirX]').click();
     await expect(page.locator('#medida')).toBeHidden();
     // capas: satélite, anillos, zona más cercana, AGEB por viviendas
-    await page.locator('[data-h=capas]').click();
-    await page.locator('[data-fondo=sat]').click();
+    await page.locator('[data-cr=sat]').click();
     await expect(page.locator('.mapwrap')).toHaveClass(/sat/);
-    await page.locator('#hAnillos').check();
+    await page.locator('[data-cr=ani]').click();
     await expect(page.locator('.anillo-et span')).toHaveText(['500 m', '1.00 km', '2.00 km', '5.00 km']);
+    await page.locator('[data-h=capas]').click();
     await page.locator('#hVor').check();
     await page.locator('#hAgeb').check();
     await expect(page.locator('#vAgeb')).toBeChecked();
@@ -361,13 +369,12 @@ test.describe('página zonas.html', () => {
   test('herramientas: la capa de escuelas y guarderías del DENUE muestra las que están a 5 km', async ({ page }) => {
     const errores = []; page.on('pageerror', (e) => errores.push(e.message));
     await abrirUnidad(page, []);
-    await page.locator('[data-h=capas]').click();
-    await page.locator('#hEsc').check();
+    await page.locator('[data-cr=esc]').click();
     await expect(page.locator('#leyEsc')).toContainText('a 5 km');
     await expect(page.locator('#leyEsc')).toContainText('DENUE-INEGI');
     const n = await page.locator('#leyEsc b').innerText();
     expect(parseInt(n, 10)).toBeGreaterThan(5);
-    await page.locator('#hEsc').uncheck();
+    await page.locator('[data-cr=esc]').click();
     await expect(page.locator('#leyEsc')).toBeHidden();
     expect(errores).toEqual([]);
   });
@@ -500,6 +507,8 @@ test.describe('página zonas.html', () => {
     const nombre = (await page.locator('.fila.on .nom').textContent()).trim();
     const poly = (pts) => Buffer.from(JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [pts.concat([pts[0]])] } }] }));
     // fuera de Querétaro
+    await expect(page.locator('#archContorno')).toBeAttached();
+    await page.waitForTimeout(600);   // el panel de la colonia termina de dibujarse; si se redibuja justo después de elegir el archivo, el evento se pierde
     await page.setInputFiles('#archContorno', { name: 'lejos.geojson', mimeType: 'application/json', buffer: poly([[-99.1, 19.4], [-99.1, 19.41], [-99.09, 19.41]]) });
     await expect(page.locator('#sync')).toContainText('fuera de Querétaro');
     expect(await page.evaluate(() => window.__w.length)).toBe(0);
@@ -522,6 +531,8 @@ test.describe('página zonas.html', () => {
     await page.locator('.filtro[data-f=dib]').click();
     await page.locator('.fila >> nth=0').click();
     const kml = '<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><Polygon><outerBoundaryIs><LinearRing><coordinates>-100.39,20.59,0 -100.39,20.592,0 -100.388,20.592,0 -100.39,20.59,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>';
+    await expect(page.locator('#archContorno')).toBeAttached();
+    await page.waitForTimeout(600);   // el panel de la colonia termina de dibujarse; si se redibuja justo después de elegir el archivo, el evento se pierde
     await page.setInputFiles('#archContorno', { name: 'c.kml', mimeType: 'application/vnd.google-earth.kml+xml', buffer: Buffer.from(kml) });
     await page.locator('#dlg button[value=si]').click();
     await expect.poll(() => page.evaluate(() => window.__w.length)).toBe(1);
@@ -584,6 +595,57 @@ test.describe('página zonas.html', () => {
     const apiladas = [...g.values()].filter((n) => n > 1);
     expect(apiladas.length).toBeGreaterThan(20);   // existen domicilios con varias escuelas (p. ej. Hidalgo 48, Centro)
     expect(r.d.some((x) => /MAT JOSEFA ORTIZ DE DOMINGUEZ/.test(x[4]))).toBe(true);
+  });
+
+  test('la unidad corrige niñas y niños de una escuela: se guarda, se refleja en la ficha y se puede volver al dato de la SEP', async ({ page }) => {
+    const errores = []; page.on('pageerror', (e) => errores.push(e.message));
+    page.on('dialog', (d) => d.accept());
+    await abrirUnidad(page, []);
+    await page.locator('[data-cr=esc]').click();
+    await expect(page.locator('#leyEsc')).toContainText('a 5 km');
+    await page.waitForTimeout(1500);
+    const clave = await page.evaluate(() => {
+      let f = null;
+      H_ESC: for (const l of Object.values(map._layers)) {
+        if (l._claves && l._claves.length === 1 && l.getPopup && l.getPopup() && map.getBounds().contains(l.getLatLng()) && /6\.º/.test(l.getPopup().getContent())) { f = l; break H_ESC; }
+      }
+      map.setView(f.getLatLng(), 16, { animate: false });
+      f.openPopup();
+      return f._claves[0];
+    });
+    await expect(page.locator('.leaflet-popup .pe-grados')).toBeVisible();
+    await page.locator('.leaflet-popup [data-esc-edit]').click();
+    const campos = page.locator('.leaflet-popup .pe-form input');
+    await expect(campos).toHaveCount(12);
+    await campos.nth(0).fill('7x');           // las letras se descartan
+    await expect(campos.nth(0)).toHaveValue('7');
+    await campos.nth(1).fill('5');
+    await expect(page.locator('.leaflet-popup [data-tm]')).not.toHaveText('0');
+    await page.locator('.leaflet-popup .pe-form [type=submit]').click();
+    await expect.poll(() => page.evaluate(() => (window.__w || []).filter((w) => w[0] === 'aj-upsert').length)).toBe(1);
+    const fila = await page.evaluate(() => window.__w.find((w) => w[0] === 'aj-upsert')[1][0]);
+    expect(fila.clave).toBe(clave);
+    expect(fila.clues).toBe(PEDRO);
+    expect(fila.grados.length).toBe(6);
+    expect(fila.grados[0]).toEqual([5, 7]);   // [niños, niñas]
+    expect(fila.sep && fila.sep.t).toBeGreaterThan(0);   // queda el dato de la SEP original
+    await expect(page.locator('.leaflet-popup .pe-aj')).toContainText('Corregido por la unidad');
+    // «Volver al dato de la SEP»
+    await page.locator('.leaflet-popup [data-esc-edit]').click();
+    await page.locator('.leaflet-popup [data-esc-reset]').click();
+    await expect.poll(() => page.evaluate(() => (window.__w || []).some((w) => w[0] === 'aj-delete'))).toBe(true);
+    await expect(page.locator('.leaflet-popup .pe-aj')).toHaveCount(0);
+    expect(errores).toEqual([]);
+  });
+  test('el perfil de solo consulta no ve el botón para corregir alumnos', async ({ page }) => {
+    await prepararPagina(page, PERFIL('VISUALIZADOR_JURISDICCIONAL'));
+    await page.goto('/zonas.html?u=' + PEDRO);
+    await expect(page.locator('#app')).toBeVisible();
+    await page.locator('[data-cr=esc]').click();
+    await expect(page.locator('#leyEsc')).toContainText('a 5 km');
+    await page.waitForTimeout(1500);
+    const hay = await page.evaluate(() => Object.values(map._layers).some((l) => l._claves && l.getPopup && l.getPopup() && /data-esc-edit/.test(l.getPopup().getContent())));
+    expect(hay).toBe(false);
   });
 
 });
