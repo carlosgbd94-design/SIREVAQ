@@ -1454,6 +1454,13 @@ function openNotificationPanelAndHighlight(notifId) {
   if (btn) btn.click();
 }
 
+// Trazos del ícono del aviso: se dibujan solos al caer la gota (palomita, X o «!»); pathLength=1 deja el CSS independiente del largo.
+const GLIFOS_AVISO = {
+  good: '<path pathLength="1" d="M6.5 12.6l3.9 3.9 7.1-8.4"/>',
+  bad: '<path pathLength="1" d="M8 8l8 8"/><path pathLength="1" d="M16 8l-8 8"/>',
+  warn: '<path pathLength="1" d="M12 6.8v6.4"/><path class="glifo-punto" pathLength="1" d="M12 17.2v.01"/>'
+};
+
 function showToast(msg, ok = true, type = null, options = {}) {
   const container = $("toast-container");
   if (!container) return;
@@ -1470,7 +1477,6 @@ function showToast(msg, ok = true, type = null, options = {}) {
 
   const finalType = type ? type : (ok ? "good" : "bad");
   const cleanMsg = String(msg || "").trim();
-  if (finalType === "good" && typeof window.exitoSiGuardado === "function") window.exitoSiGuardado(cleanMsg);   // confirma con la palomita animada cuando el aviso es de «guardado»
   const toastKey = `${cleanMsg}|${finalType}`;
   const now = Date.now();
 
@@ -1517,7 +1523,9 @@ function showToast(msg, ok = true, type = null, options = {}) {
           <path class="toast-ring-bg" stroke-width="3" stroke="currentColor" fill="none" pathLength="100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
           <path class="toast-ring-circle" stroke-width="3" stroke-linecap="round" stroke="currentColor" fill="none" pathLength="100" style="animation: toastRingProgress ${duration}ms linear forwards !important;" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
         </svg>
-        <span class="material-symbols-rounded toast-ring-symbol">${icon}</span>
+        ${GLIFOS_AVISO[finalType]
+          ? `<span class="toast-ring-symbol toast-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">${GLIFOS_AVISO[finalType]}</svg></span>`
+          : `<span class="material-symbols-rounded toast-ring-symbol">${icon}</span>`}
       </div>
       <div class="toast-content">
         <div class="toast-title">${escapeHtml(displayTitle)}</div>

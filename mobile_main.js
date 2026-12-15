@@ -239,7 +239,7 @@
         toast.className = `toast-msg ${type}`;
         toast.setAttribute('role', type === 'success' ? 'status' : 'alert');
         toast.innerHTML = `
-            <span class="material-symbols-rounded text-lg" aria-hidden="true">${type === 'success' ? 'check_circle' : 'error'}</span>
+            <span class="material-symbols-rounded toast-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">${type === 'success' ? '<path pathLength="1" d="M6.5 12.6l3.9 3.9 7.1-8.4"/>' : '<path pathLength="1" d="M8 8l8 8"/><path pathLength="1" d="M16 8l-8 8"/>'}</svg></span>
             <span>${message}</span>
         `;
         container.appendChild(toast);
@@ -247,7 +247,6 @@
         // Triggers for Haptics, vibration & sound
         if (type === 'success') {
             playNotificationSound('success');
-            if (typeof window.exitoSiGuardado === 'function') window.exitoSiGuardado(message);
             if (navigator.vibrate) navigator.vibrate(120);
             triggerConfettiCelebration();
         } else if (type === 'error') {

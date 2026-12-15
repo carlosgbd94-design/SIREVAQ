@@ -120,11 +120,19 @@
     .toast-stack-container .toast-new.hm-gota .toast-close-btn { background:transparent !important; border:0 !important; box-shadow:none !important; transform:none !important; }
     @media (hover:hover) { .toast-stack-container .toast-new.hm-gota .toast-close-btn:hover { background:#f1f5f9 !important; } }
     .toast-stack-container .toast-new.hm-gota.hm-simple.show { animation:hm-brotar .34s cubic-bezier(.3,1.3,.5,1) backwards; }
+    .toast-stack-container .toast-new.hm-gota.hm-boton.show { animation:none; }
+    /* La salida dibujada (regreso al botón) dura lo mismo que la transición: sin esto la regla de «simple» la cortaba a 220 ms */
+    .toast-stack-container .toast-new.hm-gota.hm-simple.hm-boton.removing { opacity:1 !important; transition:none !important; }
+    /* Aviso que nace de un botón: más grande y con más presencia que el de la cabecera */
+    .toast-stack-container .toast-new.hm-gota.hm-boton { min-width:400px; max-width:min(560px, calc(100vw - 24px)); padding:16px 20px 16px 16px !important; gap:14px !important; z-index:2100000; }
+    .toast-stack-container .toast-new.hm-gota.hm-boton:not(.hm-liquido) { background:linear-gradient(135deg, rgba(255,255,255,.78), rgba(255,255,255,.5)), color-mix(in srgb, var(--toast-accent,#0284c7) 22%, rgba(255,255,255,.55)) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px color-mix(in srgb, var(--toast-accent,#0284c7) 28%, rgba(255,255,255,.4)), 0 22px 46px -14px rgba(15,23,42,.38) !important; }
+    .toast-stack-container .toast-new.hm-gota.hm-boton .toast-title { font-size:15.5px !important; }
+    .toast-stack-container .toast-new.hm-gota.hm-boton .toast-message { font-size:13.5px !important; }
     /* main.js retira el aviso cuando termina esta transición: dura lo mismo que la salida dibujada */
     .toast-stack-container .toast-new.hm-gota.removing { opacity:0 !important; transition:opacity var(--hm-salida,560ms) steps(1,end) !important; }
     .toast-stack-container .toast-new.hm-gota.hm-simple.removing { animation:none !important; transition:opacity .22s ease !important; }
     @keyframes hm-brotar { from { opacity:0; translate:0 -14px; scale:.85; } }
-    .hm-agua { position:fixed; z-index:2099999; pointer-events:none; overflow:visible; fill:var(--hm-tinte); opacity:.72; filter:drop-shadow(0 4px 7px rgba(15,23,42,.14)); }
+    .hm-agua { position:fixed; z-index:2099999; pointer-events:none; overflow:visible; fill:var(--hm-tinte); opacity:.72; will-change:transform; contain:layout style; }
     .toast-stack-container .toast-new.hm-gota, .hm-agua { --hm-tinte:color-mix(in srgb, var(--toast-accent,#0284c7) 20%, #fff); }
     #mainHeader #topNotifBadge:not(:empty) { position:absolute !important; top:-10px !important; right:-13px !important; left:auto !important; bottom:auto !important; min-width:17px !important; width:auto !important; height:17px !important; padding:0 4px !important; border-radius:99px !important; background:#dc2626 !important; color:#fff !important; font:800 10px/17px 'Inter',sans-serif !important; text-align:center; border:2px solid #fff !important; box-sizing:content-box; animation:none !important; box-shadow:none !important; }
 
@@ -338,6 +346,21 @@
     }).observe(aviso, { attributes: true, attributeFilter: ['class'] });
   }
 
+  // Espera a que el navegador lleve unos cuadros seguidos sin trabarse (máx. 700 ms) antes de dibujar la gota.
+  function enCalma(fin) {
+    let seguidos = 0, antes = 0, listo = false;
+    const termina = () => { if (!listo) { listo = true; clearTimeout(seguro); fin(); } };
+    const seguro = setTimeout(termina, 700);
+    const paso = (ahora) => {
+      if (listo) return;
+      seguidos = antes && ahora - antes < 34 ? seguidos + 1 : 0;
+      antes = ahora;
+      if (seguidos >= 3) termina();
+      else requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  }
+
   function gotear() {
     const pila = $('toast-container');
     const cabecera = $('mainHeader');
@@ -349,12 +372,34 @@
       const visible = escritorio.matches && caja.height > 0 && caja.bottom > 0 && getComputedStyle(cabecera).display !== 'none';
       pila.classList.toggle('hm-bajo', visible);
       if (!visible) return;
+      // Si el aviso responde a un botón que se acaba de tocar (guardar, enviar…), nace de ese botón y regresa a él
+      const boton = window.AvisoOrigen && !quieto.matches && !document.hidden ? window.AvisoOrigen.boton(12000) : null;
+      if (boton) {
+        aviso.classList.add('hm-gota', 'hm-simple', 'hm-boton');
+        if (aviso.querySelector('.toast-details-box, .toast-action-btn')) aviso.classList.add('hm-alto');
+        const previos = [...pila.children].filter((a) => a !== aviso && a.classList.contains('hm-boton') && !a.classList.contains('removing')).length;
+        window.AvisoOrigen.crecer(aviso, boton, { previos, color: 'color-mix(in srgb, ' + (getComputedStyle(aviso).getPropertyValue('--toast-accent').trim() || '#0284c7') + ' 45%, transparent)' });
+        new MutationObserver((_, ob) => {
+          if (!aviso.classList.contains('removing')) return;
+          ob.disconnect();
+          window.AvisoOrigen.volver(aviso, 620);
+          setTimeout(() => aviso.remove(), 820);
+        }).observe(aviso, { attributes: true, attributeFilter: ['class'] });
+        return;
+      }
       pila.style.setProperty('--hm-borde', Math.round(caja.bottom + 22) + 'px');
       aviso.classList.add('hm-gota');
       if (aviso.querySelector('.toast-details-box, .toast-action-btn')) aviso.classList.add('hm-alto');
       // La gota completa solo para el aviso pegado a la cabecera; los que se apilan brotan sin ella
       if (pila.firstElementChild !== aviso || quieto.matches || document.hidden) aviso.classList.add('hm-simple');
-      else brotar(aviso);
+      else {
+        // La gota se dibuja cuando la página deja de estar ocupada (al guardar hay mucho trabajo): así no se entrecorta
+        aviso.style.visibility = 'hidden';
+        enCalma(() => {
+          aviso.style.visibility = '';
+          if (aviso.isConnected && !aviso.classList.contains('removing')) brotar(aviso);
+        });
+      }
       // Respaldo: si el navegador no avisa que terminó la transición, el aviso se retira de todos modos
       new MutationObserver((_, ob) => {
         if (!aviso.classList.contains('removing')) return;

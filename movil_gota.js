@@ -14,7 +14,13 @@
     background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,0)), color-mix(in srgb, var(--mm-tinte) 96%, transparent);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.8), inset 0 0 0 1px rgba(255,255,255,.45), 0 10px 28px -8px rgba(15,23,42,.3); }
   /* Solo sin gota. En la regla base se repetía al terminar la gota y el aviso parpadeaba */
-  html.mm .toast-msg.mm-simple:not(.saliendo) { animation:mm-brotar .34s cubic-bezier(.3,1.3,.5,1) backwards; }
+  html.mm .toast-msg.mm-simple:not(.saliendo):not(.mm-boton) { animation:mm-brotar .34s cubic-bezier(.3,1.3,.5,1) backwards; }
+  html.mm .toast-msg.saliendo.mm-boton { opacity:1 !important; transition:none !important; }
+  html.mm .toast-msg.mm-boton { min-height:58px; padding:8px 20px 8px 9px; z-index:100003; box-shadow:inset 0 1px 0 rgba(255,255,255,.85), inset 0 0 0 1px rgba(255,255,255,.5), 0 22px 44px -14px rgba(15,23,42,.4); }
+  html.mm .toast-msg.mm-boton > *:not(.toast-glyph) { animation:mm-ao-txt .34s ease .2s backwards; }
+  html.mm .toast-msg.mm-boton > .toast-glyph path { animation-delay:.34s; }
+  html.mm .toast-msg.mm-boton > .toast-glyph path + path { animation-delay:.5s; }
+  @keyframes mm-ao-txt { from { opacity:0; translate:0 5px; } }
   html.mm .toast-msg.error { --acento:#e11d48; }
   html.mm .toast-msg.mm-alto { border-radius:26px; }
   html.mm .toast-msg > .material-symbols-rounded { flex:none; width:34px; height:34px; display:grid; place-items:center; border-radius:50%; background:var(--acento); color:#fff !important; font-size:20px !important; }
@@ -194,6 +200,18 @@
     }).observe(aviso, { attributes: true, attributeFilter: ['class'] });
   }
 
+  // El aviso responde a un botón que se acaba de tocar: crece desde él y regresa a él
+  function desdeBoton(aviso, boton) {
+    aviso.classList.add('mm-simple', 'mm-boton');
+    aviso.dataset.salida = 700;
+    window.AvisoOrigen.crecer(aviso, boton, { color: 'color-mix(in srgb, ' + (getComputedStyle(aviso).getPropertyValue('--acento').trim() || '#059669') + ' 45%, transparent)' });
+    new MutationObserver((_, ob) => {
+      if (!aviso.classList.contains('saliendo')) return;
+      ob.disconnect();
+      window.AvisoOrigen.volver(aviso, 620);
+    }).observe(aviso, { attributes: true, attributeFilter: ['class'] });
+  }
+
   function iniciar() {
     const pila = document.getElementById('toastContainer');
     if (!pila || !cabecera()) return;
@@ -252,7 +270,9 @@
         if (visible) pila.style.setProperty('--mm-borde', Math.round(caja.bottom + 18) + 'px');
         else pila.style.removeProperty('--mm-borde');
         if (aviso.offsetHeight > 56) aviso.classList.add('mm-alto');
-        if (!visible || quieto.matches || document.hidden) aviso.classList.add('mm-simple');
+        const boton = window.AvisoOrigen && !quieto.matches && !document.hidden ? window.AvisoOrigen.boton(12000) : null;
+        if (boton) desdeBoton(aviso, boton);
+        else if (!visible || quieto.matches || document.hidden) aviso.classList.add('mm-simple');
         else brotar(aviso);
         apurar();
       });

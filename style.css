@@ -18540,3 +18540,44 @@ html.dark #formBIO .cp-date::before { color: #000; }
 @media (hover: hover) and (pointer: fine) { #formBIO .ulp-det > summary:hover .ulp-chev { background: var(--cp-tint); } }
 @media (max-width: 720px) { #formBIO .ulp-det > summary { flex-wrap: wrap; } #formBIO .ulp-chips { justify-content: flex-start; order: 3; flex-basis: 100%; } }
 @media (prefers-reduced-motion: reduce) { #formBIO .ulp-chev { transition: none; } }
+
+/* ===== Ícono de aviso que se dibuja solo (éxito / error / aviso), parte de la gota de notificaciones (2026-12) ===== */
+.toast-glyph { display: grid; place-items: center; }
+.toast-glyph svg { width: 20px; height: 20px; overflow: visible; }
+.toast-glyph path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: glifoTrazo .36s cubic-bezier(.65, 0, .35, 1) .08s forwards; }
+.toast-glyph path + path { animation-delay: .24s; }
+.toast-glyph .glifo-punto { stroke-dasharray: none; stroke-dashoffset: 0; opacity: 0; animation: glifoPunto .2s ease .3s forwards; }
+/* Con la gota del header el trazo espera a que el ícono ya haya caído */
+.toast-new.hm-gota:not(.hm-simple) .toast-glyph path { animation-delay: .66s; }
+.toast-new.hm-gota:not(.hm-simple) .toast-glyph path + path { animation-delay: .82s; }
+.toast-new.hm-gota:not(.hm-simple) .toast-glyph .glifo-punto { animation-delay: .86s; }
+.toast-new.good .toast-ring-icon::after, .toast-msg.success > .toast-glyph::after {
+  content: ""; position: absolute; inset: 2px; border-radius: 50%; border: 2px solid var(--toast-accent, var(--acento, #10b981)); opacity: 0; pointer-events: none;
+  animation: glifoHalo .75s ease-out .5s;
+}
+.toast-new.hm-gota:not(.hm-simple).good .toast-ring-icon::after { animation-delay: 1s; }
+.toast-new.bad .toast-ring-icon { animation: glifoSacude .46s ease-in-out .5s; }
+.toast-new.hm-gota:not(.hm-simple).bad .toast-ring-icon { animation-delay: 1s; }
+.toast-msg.error > .toast-glyph { animation: glifoSacude .46s ease-in-out .35s; }
+.toast-new.warn .toast-ring-icon { animation: glifoRebote .5s cubic-bezier(.34, 1.56, .64, 1) .5s; }
+.toast-new.hm-gota:not(.hm-simple).warn .toast-ring-icon { animation-delay: 1s; }
+@keyframes glifoTrazo { to { stroke-dashoffset: 0; } }
+@keyframes glifoPunto { to { opacity: 1; } }
+@keyframes glifoHalo { 0% { opacity: .6; transform: scale(1); } 100% { opacity: 0; transform: scale(1.75); } }
+@keyframes glifoSacude { 0%, 100% { translate: 0 0; } 20% { translate: -4px 0; } 40% { translate: 4px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
+@keyframes glifoRebote { 0% { scale: 1; } 45% { scale: 1.22; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .toast-glyph path { animation: none !important; stroke-dashoffset: 0; }
+  .toast-glyph .glifo-punto { animation: none !important; opacity: 1; }
+  .toast-new .toast-ring-icon, .toast-new .toast-ring-icon::after, .toast-msg > .toast-glyph, .toast-msg > .toast-glyph::after { animation: none !important; }
+}
+
+/* Aviso que nace de un botón: el ícono se dibuja cuando ya terminó de crecer */
+.toast-new.hm-boton .toast-glyph path { animation-delay: .62s; }
+.toast-new.hm-boton .toast-glyph path + path { animation-delay: .78s; }
+.toast-new.hm-boton .toast-glyph .glifo-punto { animation-delay: .82s; }
+.toast-new.hm-boton.good .toast-ring-icon::after { animation-delay: .9s; }
+.toast-new.hm-boton.bad .toast-ring-icon { animation-delay: .9s; }
+.toast-new.hm-boton.warn .toast-ring-icon { animation-delay: .9s; }
+.toast-new.hm-boton .toast-content, .toast-new.hm-boton .toast-close-btn { animation: aoTexto .4s ease .42s backwards; }
+@keyframes aoTexto { from { opacity: 0; translate: 0 5px; } }

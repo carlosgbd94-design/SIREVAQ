@@ -2026,3 +2026,14 @@ html.dark #panelBIO .pb-card[data-estado="err"]  { background: #1a0606; border-c
 input[type="number"]:focus::placeholder,
 #captureContentArea input[type="number"]:focus::placeholder,
 html.dark #captureContentArea input[type="number"]:focus::placeholder { color: transparent !important; opacity: 0 !important; }
+/* Ícono del aviso que se dibuja solo (palomita / X), igual que en escritorio */
+.toast-glyph { display: grid; place-items: center; position: relative; }
+.toast-msg > .toast-glyph svg { width: 20px; height: 20px; overflow: visible; }
+.toast-glyph path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: glifoTrazo .36s cubic-bezier(.65, 0, .35, 1) .55s forwards; }
+.toast-glyph path + path { animation-delay: .7s; }
+.toast-msg.success > .toast-glyph::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--acento, #059669); opacity: 0; pointer-events: none; animation: glifoHalo .75s ease-out .95s; }
+.toast-msg.error > .toast-glyph { animation: glifoSacude .46s ease-in-out .9s; }
+@keyframes glifoTrazo { to { stroke-dashoffset: 0; } }
+@keyframes glifoHalo { 0% { opacity: .6; transform: scale(1); } 100% { opacity: 0; transform: scale(1.75); } }
+@keyframes glifoSacude { 0%, 100% { translate: 0 0; } 20% { translate: -4px 0; } 40% { translate: 4px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
+@media (prefers-reduced-motion: reduce) { .toast-glyph path { animation: none !important; stroke-dashoffset: 0; } .toast-msg > .toast-glyph, .toast-msg > .toast-glyph::after { animation: none !important; } }

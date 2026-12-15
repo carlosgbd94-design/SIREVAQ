@@ -125,7 +125,9 @@ function usuarioActual() {
 }
 
 function toast(msg, tipo) {
-  if (tipo !== 'error' && tipo !== 'warn' && typeof window.exitoSiGuardado === 'function') window.exitoSiGuardado(msg);
+  if (tipo === 'error') { if (typeof window.falloSirevaq === 'function') window.falloSirevaq('error'); }
+  else if (tipo === 'warn') { if (typeof window.falloSirevaq === 'function') window.falloSirevaq('aviso'); }
+  else if (typeof window.exitoSiGuardado === 'function') window.exitoSiGuardado(msg);
   const el = document.getElementById('toast');
   el.textContent = msg; el.className = 'toast' + (tipo ? ' ' + tipo : '');
   el.style.display = 'block';
