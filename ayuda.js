@@ -48,7 +48,7 @@
       subtitulo: 'Reporte semanal para el control de inventario de jeringas.',
       bloques: [
         T('Cuándo se reporta'),
-        I('event_available', '#0f766e', 'Cada jueves', 'El reporte se habilita los jueves. Si ese día no es laborable, o si administración abre una captura extraordinaria, el aviso superior lo indica.'),
+        I('event_available', '#0f766e', 'Jueves y viernes', 'El reporte se habilita jueves y viernes, y es uno por semana: si lo guardaste el jueves, el viernes lo puedes corregir con «Editar». Si el jueves no es laborable, o si administración abre una captura extraordinaria, el aviso superior lo indica.'),
         T('Cómo se captura'),
         P(1, 'Escribe tu nombre', 'Queda registrado como responsable de la captura.'),
         P(2, 'Captura las cantidades', 'SRP y SR en dosis; jeringa 0.5 y jeringa 5.0 en piezas. Captura 0 donde no tengas.'),

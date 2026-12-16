@@ -2740,25 +2740,6 @@ function panelMoverHtml(r, existencia, caducado) {
   </div>`;
 }
 
-function panelPasarArfHtml(renglonId, existenciaActual) {
-  return `<div class="panel-resolver" data-panel-pasar-arf="${renglonId}">
-    <p>Parte (o toda) la existencia de este lote se manda a dictamen: se resta de aquí y se traslada a un renglón A.R.F. del mismo lote. Existencia actual: ${existenciaActual} frasco(s).</p>
-    <div class="campos">
-      <div class="campo" style="width:160px">
-        <label>Cantidad a pasar (frascos)</label>
-        <input type="number" step="any" min="0" max="${existenciaActual}" data-monto-pasar-arf placeholder="0">
-      </div>
-      <div class="campo" style="width:300px">
-        <label>Motivo</label>
-        <input type="text" data-motivo-pasar-arf placeholder="Ej. Sospecha de falla en cadena de frío, se manda a dictamen">
-      </div>
-    </div>
-    <div class="acciones">
-      <button class="btn-primario btn-mini" data-action="confirmar-pasar-arf" data-renglon="${renglonId}"><span class="material-symbols-rounded">check</span> Pasar a A.R.F.</button>
-      <button class="btn-fantasma btn-mini" data-action="cancelar-resolver" data-renglon="${renglonId}">Cancelar</button>
-    </div>
-  </div>`;
-}
 
 function alertaRepetidoHtml() {
   return `<div class="alerta-lote-repetido" data-alerta-repetido role="status">

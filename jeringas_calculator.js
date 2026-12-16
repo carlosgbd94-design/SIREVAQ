@@ -912,9 +912,6 @@ function jerColLetter(n) {
 }
 
 /** Nombre de hoja válido para Excel: máx. 31 caracteres, sin \ / ? * [ ] : */
-function jerSanitizeSheetName(name) {
-    return String(name || 'Hoja').replace(/[\\/?*[\]:]/g, ' ').trim().slice(0, 31) || 'Hoja';
-}
 
 function jerGroupUnitsByMunicipio(units) {
     const byMuni = {};

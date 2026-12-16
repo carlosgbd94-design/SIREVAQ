@@ -21,7 +21,7 @@
     { d: 'Existencia de biológicos › Sin movimiento', q: ['no se movió nada de vacunas esta semana', 'qué hago si no hubo cambios en la existencia', 'cómo repito el reporte anterior', 'la existencia es la misma que la semana pasada', 'qué es sin movimiento en existencia'] },
 
     // ───────────── Insumos y consumibles ─────────────
-    { d: 'Insumos y consumibles › Cada jueves', q: ['qué día se capturan las jeringas', 'cada cuándo se reportan los insumos', 'cuándo se habilita el reporte de jeringas', 'no puedo capturar jeringas hoy', 'día no laborable reporte de insumos'] },
+    { d: 'Insumos y consumibles › Jueves y viernes', q: ['qué día se capturan las jeringas', 'cada cuándo se reportan los insumos', 'cuándo se habilita el reporte de jeringas', 'no puedo capturar jeringas hoy', 'día no laborable reporte de insumos'] },
     { d: 'Insumos y consumibles › Escribe tu nombre', q: ['dónde pongo mi nombre en insumos'] },
     { d: 'Insumos y consumibles › Captura las cantidades', q: ['cómo capturo las jeringas', 'dónde anoto jeringas 0.5 y 5.0', 'cuánto de srp y sr se captura', 'qué pongo si no tengo jeringas', 'en qué unidades se capturan las jeringas'] },
     { d: 'Insumos y consumibles › Revisa la aguja', q: ['por qué la aguja se llena sola', 'cómo capturo las agujas', 'la aguja no me deja escribir', 'cuántas agujas anoto'] },

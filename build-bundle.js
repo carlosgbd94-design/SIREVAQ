@@ -28,7 +28,6 @@ const GROUP_HEAD = [
   'feedback_autoreply.js',
   'perfil_cuenta.js',
   'calendario_capacitaciones.js',
-  'diagnostico_unidad.js', // diagnóstico explicativo de la unidad (perfil > Diagnóstico); main.js lo usa solo al abrirlo
   'red_frio_campos.js', // Diagnóstico de red de frío: campos y reglas (antes que export y panel)
   'red_frio_export.js',
   'red_frio.js',

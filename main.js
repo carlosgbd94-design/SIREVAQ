@@ -474,7 +474,6 @@ function stepFact() {
   paintFact(factIdx);
 }
 
-function renderFact() { stepFact(); }
 
 function startFactsRotation() {
   stopFactsRotation();
@@ -1580,23 +1579,6 @@ function normalizeTextKey_(v) {
   return s;
 }
 
-function fixUtf8Text_(v) {
-  let s = String(v ?? "");
-  if (!s) return s;
-  s = s.trim();
-  const fixes = {
-    "QUERÃ‰TARO": "QUERÉTARO", "QUERETARO": "QUERÉTARO",
-    "EL MARQUÃ‰S": "EL MARQUÉS", "EL MARQUES": "EL MARQUÉS",
-    "BIOLÃ“GICO": "BIOLÓGICO", "BIOLÃ“GICOS": "BIOLÓGICOS"
-  };
-  if (fixes[s]) return fixes[s];
-  return s
-    .replace(/Ã /g, "Á").replace(/Ã‰/g, "É").replace(/Ã /g, "Í")
-    .replace(/Ã“/g, "Ó").replace(/Ãš/g, "Ú").replace(/Ã‘/g, "Ñ")
-    .replace(/Ã¡/g, "á").replace(/Ã©/g, "é").replace(/Ã­/g, "í")
-    .replace(/Ã³/g, "ó").replace(/Ãº/g, "ú").replace(/Ã±/g, "ñ")
-    .replace(/Â/g, "");
-}
 
 
 function isCaravanaUnit_(u) {
@@ -2613,17 +2595,6 @@ function getNotifTemplatePayload(templateKey) {
   return MAP[String(templateKey || "").trim()] || null;
 }
 
-function applyNotifTemplate(templateKey) {
-  const tpl = getNotifTemplatePayload(templateKey);
-  if (!tpl) return;
-
-  if ($("notifType")) $("notifType").value = tpl.type || "INFO";
-  if ($("notifTitle") && !$("notifTitle").value.trim()) $("notifTitle").value = tpl.title || "";
-  if ($("notifMessage") && !$("notifMessage").value.trim()) $("notifMessage").value = tpl.message || "";
-  if ($("notifTargetScope") && tpl.suggestScope) $("notifTargetScope").value = tpl.suggestScope;
-
-  showToast("Plantilla aplicada");
-}
 
 
 
@@ -5265,32 +5236,6 @@ function applyAdminAutocompleteFromUnidad() {
   }
 }
 
-function bindAdminAutocomplete() {
-  const cluesEl = $("new_clues");
-  const unidadEl = $("new_unidad");
-
-  if (cluesEl && cluesEl.dataset.autoBound !== "1") {
-    cluesEl.dataset.autoBound = "1";
-    cluesEl.addEventListener("change", applyAdminAutocompleteFromClues);
-    cluesEl.addEventListener("blur", applyAdminAutocompleteFromClues);
-    cluesEl.addEventListener("input", () => {
-      if (String(cluesEl.value || "").trim().length >= 4) {
-        applyAdminAutocompleteFromClues();
-      }
-    });
-  }
-
-  if (unidadEl && unidadEl.dataset.autoBound !== "1") {
-    unidadEl.dataset.autoBound = "1";
-    unidadEl.addEventListener("change", applyAdminAutocompleteFromUnidad);
-    unidadEl.addEventListener("blur", applyAdminAutocompleteFromUnidad);
-    unidadEl.addEventListener("input", () => {
-      if (String(unidadEl.value || "").trim().length >= 5) {
-        applyAdminAutocompleteFromUnidad();
-      }
-    });
-  }
-}
 
 function openPasswordModal(force = false) {
   FORCE_PASSWORD_CHANGE = !!force;
@@ -5473,11 +5418,24 @@ window.openDiagnosticoUnidad = function (clues) {
 
 // Aviso en la fila «Mi unidad» del perfil: plan devuelto (unidad) o planes por validar (municipal)
 let _avisoMiUnidadHecho = false;
+// Aquí solo se usa para el aviso de «Mi unidad» (la pantalla vive en mi-unidad.html): se carga cuando hace falta.
+function cargarDiagnosticoUnidad() {
+  if (window.DiagnosticoUnidad) return Promise.resolve();
+  return new Promise((ok, mal) => {
+    const s = document.createElement("script");
+    s.src = "diagnostico_unidad.js?v=2026.7";
+    s.onload = () => ok();
+    s.onerror = () => { s.remove(); mal(new Error("No se pudo cargar diagnostico_unidad.js")); };
+    document.head.appendChild(s);
+  });
+}
+
 function avisarMiUnidad(rol) {
   if (_avisoMiUnidadHecho || !["UNIDAD", "MUNICIPAL"].includes(rol)) return;
   _avisoMiUnidadHecho = true;
   setTimeout(async () => {
     try {
+      await cargarDiagnosticoUnidad();
       const txt = await window.DiagnosticoUnidad.pendiente(window.supabase, rol, USER?.clues);
       const lab = document.getElementById("profileMiUnidadAviso");
       if (!txt || !lab) return;
@@ -5568,16 +5526,6 @@ function closeMagicLinkModal() {
   if (ov) ov.classList.remove("show");
 }
 
-function maskEmailAddress(email) {
-  if (!email || !email.includes("@")) return email;
-  const parts = email.split("@");
-  const local = parts[0];
-  const domain = parts[1];
-  if (local.length <= 3) {
-    return local.charAt(0) + "***" + "@" + domain;
-  }
-  return local.substring(0, 3) + "***" + local.substring(local.length - 2) + "@" + domain;
-}
 
 /**
  * Recuperación de acceso desde el inicio de sesión (sin sesión activa).
@@ -5763,13 +5711,6 @@ async function apiCall(actionOrPayload, payload = {}, options = {}) {
 // --- SEGURIDAD ---
 const JS1_SALT = "JS1_SALT_2026_MX";
 
-async function hashPassword(text) {
-  if (!text) return "";
-  const msgUint8 = new TextEncoder().encode(text + JS1_SALT);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}
 
 async function fetchAllRpc(rpcName, params) {
   let allData = [];
@@ -6161,10 +6102,19 @@ async function supabaseRequest(action = "", payload, options = {}) {
           if (u) finalMuni = u.municipio;
         }
 
+        let fechaCons = payload.fecha || todayYmdLocal();
+        const fechasSemanaCons = fechasCapturaConsumibles(fechaCons);
+        if (fechasSemanaCons.length > 1) {
+          const { data: previa, error: previaErr } = await supabase.from('consumibles').select('fecha')
+            .eq('clues', finalClues).in('fecha', fechasSemanaCons).order('fecha', { ascending: true }).limit(1).maybeSingle();
+          if (previaErr) throw previaErr;
+          if (previa && previa.fecha) fechaCons = previa.fecha;
+        }
+
         const record = {
-          id: btoa(finalClues + ":" + (payload.fecha || todayYmdLocal())),
+          id: btoa(finalClues + ":" + fechaCons),
           timestamp: new Date().toISOString(),
-          fecha: payload.fecha || todayYmdLocal(),
+          fecha: fechaCons,
           municipio: finalMuni,
           clues: finalClues,
           unidad: payload.unidad || USER.unidad,
@@ -6244,12 +6194,13 @@ async function supabaseRequest(action = "", payload, options = {}) {
       case "gettodayreports": {
         const fechaStr = payload.fecha || todayYmdLocal();
         const clues = USER.clues;
+        const fechasCons = fechasCapturaConsumibles(fechaStr);
 
         // Paralelizar consultas (Usamos existencia_detalle para traer los lotes capturados y biologicos_existencia como respaldo si solo existe el resumen)
         const [resSR, resSummary, resCons] = await Promise.all([
           supabase.from('existencia_detalle').select('*').eq('clues', clues).eq('fecha', fechaStr),
           supabase.from('biologicos_existencia').select('*').eq('clues', clues).eq('fecha', fechaStr).maybeSingle(),
-          supabase.from('consumibles').select('*').eq('clues', clues).eq('fecha', fechaStr).maybeSingle()
+          supabase.from('consumibles').select('*').eq('clues', clues).in('fecha', fechasCons).order('fecha', { ascending: true }).limit(1).maybeSingle()
         ]);
 
         const srItems = resSR.data || [];
@@ -6856,7 +6807,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
 
         expectedDatesCons.forEach(targetJueves => {
           const dJue = new Date(`${targetJueves}T12:00:00`);
-          const targetWindow = [targetJueves];
+          const targetWindow = [targetJueves, addDaysYmd(targetJueves, 1)];
           if (isMexicanHoliday(dJue)) {
             const dMie = new Date(dJue);
             dMie.setDate(dJue.getDate() - 1);
@@ -7035,7 +6986,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
 
         // 4. Consolidar Respuestas de Apertura
         let canCons = consIntelligent.canCaptureConsumibles;
-        let consReason = consIntelligent.consumiblesReason || "Disponible solo jueves";
+        let consReason = consIntelligent.consumiblesReason || "Disponible jueves y viernes";
 
         if (consOverride) {
           canCons = true;
@@ -7147,7 +7098,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
 
           expectedDatesCons.forEach(targetJueves => {
             const dJue = new Date(`${targetJueves}T12:00:00`);
-            const targetWindow = [targetJueves];
+            const targetWindow = [targetJueves, addDaysYmd(targetJueves, 1)];
             if (isMexicanHoliday(dJue)) {
               const dMie = new Date(dJue);
               dMie.setDate(dJue.getDate() - 1);
@@ -9228,33 +9179,19 @@ function nthWeekdayOfMonthYmd(year, month, weekday, nth) {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-function getMexicoHolidayMap(year) {
-  const easter = getEasterSundayYmd(year);
-  return {
-    [`${year}-01-01`]: "Año Nuevo",
-    [nthWeekdayOfMonthYmd(year, 2, 1, 1)]: "Constitución",
-    [nthWeekdayOfMonthYmd(year, 3, 1, 3)]: "Natalicio de Benito Juárez",
-    [addDaysYmd(easter, -3)]: "Jueves Santo",
-    [addDaysYmd(easter, -2)]: "Viernes Santo",
-    [`${year}-05-01`]: "Día del Trabajo",
-    [`${year}-05-05`]: "Batalla de Puebla",
-    [`${year}-09-16`]: "Independencia de México",
-    [nthWeekdayOfMonthYmd(year, 11, 1, 3)]: "Revolución Mexicana",
-    [`${year}-12-25`]: "Navidad"
-  };
+
+
+
+
+
+
+
+
+// Fechas en las que puede estar guardada la captura de consumibles de `ymd`: el viernes cuenta también la del jueves,
+// para que sea UNA captura por semana (el viernes se edita la del jueves en vez de crear otra).
+function fechasCapturaConsumibles(ymd) {
+  return new Date(`${ymd}T12:00:00`).getDay() === 5 ? [addDaysYmd(ymd, -1), ymd] : [ymd];
 }
-
-
-
-function isWeekendMx(ymd) {
-  const d = new Date(`${ymd}T12:00:00`);
-  const dow = d.getDay();
-  return dow === 0 || dow === 6;
-}
-
-
-
-
 
 async function getConsumiblesStatus(todayYmd, clues) {
   const d = new Date(`${todayYmd}T12:00:00`);
@@ -9271,6 +9208,11 @@ async function getConsumiblesStatus(todayYmd, clues) {
     }
   }
 
+  // El viernes sigue abierta la captura de la semana
+  if (dow === 5) {
+    return { canCaptureConsumibles: true, consumiblesCaptureDate: todayYmd, consumiblesReason: "Jueves y viernes operativos" };
+  }
+
   // Si hoy es Miércoles
   if (dow === 3) {
     const tomorrow = new Date(d);
@@ -9280,7 +9222,7 @@ async function getConsumiblesStatus(todayYmd, clues) {
     }
   }
 
-  return { canCaptureConsumibles: false, consumiblesCaptureDate: "", consumiblesReason: "Disponible solo jueves" };
+  return { canCaptureConsumibles: false, consumiblesCaptureDate: "", consumiblesReason: "Disponible jueves y viernes" };
 }
 
 
@@ -12259,17 +12201,15 @@ function getConsumiblesOperationalRangeClient(base) {
   }
 
   if (dow === 4) {
-    return {
-      fechaInicio: base,
-      fechaFin: base
-    };
+    return { fechaInicio: base, fechaFin: addDaysYmd(base, 1) };
   }
 
   const lastThu = getLastThursdayLocal(base);
+  const esJueves = new Date(lastThu + "T12:00:00").getDay() === 4;
 
   return {
     fechaInicio: lastThu,
-    fechaFin: lastThu
+    fechaFin: addDaysYmd(lastThu, esJueves ? 1 : 2)
   };
 }
 
@@ -13025,7 +12965,7 @@ function updateCaptureStateBanner() {
 
   if (activeTab === "CONS") {
     if (!(STATUS && STATUS.canCaptureConsumibles)) {
-      setTone("bad", "event_busy", "No Disponible", `<b>CONSUMIBLES NO DISPONIBLE:</b> este reporte solo se captura en jueves.`);
+      setTone("bad", "event_busy", "No Disponible", `<b>CONSUMIBLES NO DISPONIBLE:</b> este reporte se captura jueves y viernes.`);
       return;
     }
 
@@ -14992,15 +14932,6 @@ function hydrateTodayForms(todayData, { conservarSinGuardar = false } = {}) {
   bindFastNumericFocus();
 }
 
-function sanitizeExistenciaFieldValue(value) {
-  const raw = String(value ?? "").trim();
-  if (raw === "") return "0";
-
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n < 0) return raw;
-
-  return String(n);
-}
 
 
 function hasCONSNumericChanges() {
@@ -27034,7 +26965,7 @@ function syncCommandHub() {
   } else if (captureTab === "CONS") {
     if (!(STATUS && STATUS.canCaptureConsumibles)) {
       isValidDate = false;
-      reasonInvalid = "El reporte de consumibles solo se puede capturar en jueves o por apertura extraordinaria.";
+      reasonInvalid = "El reporte de consumibles solo se puede capturar en jueves o viernes, o por apertura extraordinaria.";
     }
     isSaveDisabled = !isValidDate || (HAS_TODAY_CONS && !EDIT_CONS);
   } else if (captureTab === "BIO") {
@@ -27482,9 +27413,6 @@ function updateLiquidGlassMaps(indicatorId, w, h) {
 */
 
 // ===== PREMIUM SKELETON HELPERS =====
-function getTableSkeletonHtml() {
-  return '<tr><td colspan="5" class="px-6 py-8" role="status" aria-label="Cargando"><div class="esq"><span class="esq-barra" style="width:70%"></span><span class="esq-barra" style="width:55%"></span><span class="esq-barra" style="width:80%"></span></div></td></tr>';
-}
 
 function getBioSkeletonHtml() {
   return '<div style="grid-column:1/-1; padding:32px 0;" role="status" aria-label="Cargando"><div class="esq"><span class="esq-barra" style="width:70%"></span><span class="esq-barra" style="width:55%"></span><span class="esq-barra" style="width:80%"></span><span class="esq-barra" style="width:62%"></span></div></div>';

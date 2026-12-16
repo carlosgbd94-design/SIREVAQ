@@ -87,9 +87,6 @@
   }
 
   /** Copia el estilo de la columna H (renglones 10..18) a la columna c. */
-  function clonarColumna(ws, c) {
-    for (let r = FILA_ENCABEZADO; r <= FILA_ULTIMA; r++) ws.getCell(r, c).style = Object.assign({}, ws.getCell(r, COL_PRIMERA).style);
-  }
 
   function llenarHoja(ws, columnas, ctx) {
     const n = columnas.length;

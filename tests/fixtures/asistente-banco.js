@@ -17,7 +17,7 @@
     ['qué significan los colores ámbar y rojo de los lotes', ['Semaforización de permanencia']],
     ['qué es sin movimiento en la existencia', ['Existencia de biológicos › Sin movimiento']],
     // Consumibles
-    ['qué día se capturan las jeringas', ['Insumos y consumibles › Cada jueves']],
+    ['qué día se capturan las jeringas', ['Insumos y consumibles › Jueves y viernes']],
     ['cómo se llena la aguja', ['Revisa la aguja']],
     ['dónde capturo las jeringas 5.0', ['Captura las cantidades']],
     // Pedido
@@ -98,7 +98,7 @@
     ['por qué me sale una ventana que pide la fecha en que abrí el frasco', ['Frascos con decimales']],
     ['qué quiere decir que un lote salga en color rojo', ['Semaforización de permanencia']],
     ['no se movió nada de vacunas esta semana, qué pongo', ['Existencia de biológicos › Sin movimiento']],
-    ['cada cuándo se reportan las jeringas', ['Insumos y consumibles › Cada jueves']],
+    ['cada cuándo se reportan las jeringas', ['Insumos y consumibles › Jueves y viernes']],
     ['por qué la aguja se pone sola', ['Revisa la aguja']],
     ['en qué fechas se hace el pedido de vacunas', ['Pedido de biológico › Pedido mensual']],
     ['necesito más vacuna fuera del pedido normal', ['Pedido extraordinario']],
@@ -188,7 +188,7 @@
     ['las vacunas de campaña también llevan validación en el pedido', ['Biológicos de campaña']],
     ['puedo pedir pinol si todavía no me llega el anterior', ['Una solicitud activa a la vez', 'Puedes pedir de nuevo']],
     ['las agujas se escriben o ya vienen', ['Revisa la aguja']],
-    ['qué día hay que subir lo de las jeringas', ['Insumos y consumibles › Cada jueves']],
+    ['qué día hay que subir lo de las jeringas', ['Insumos y consumibles › Jueves y viernes']],
     // Influenza
     ['si vacuno el domingo ese día va en la semana que termina o en la siguiente', ['Fin de semana incluido', 'La semana completa', 'Vacunamos sábado y domingo']],
     ['qué es lo de acumulado y avance en la tabla', ['Acumulado', 'Avance']],
@@ -228,7 +228,7 @@
     ['abrí un frasco de td hace unos días y puse medio', ['Frascos con decimales']],
     ['un lote lleva muchos meses en mi refri y sale en otro color', ['Semaforización de permanencia']],
     ['esta semana el refri no tuvo cambios', ['Existencia de biológicos › Sin movimiento']],
-    ['qué día reportamos jeringas y agujas', ['Insumos y consumibles › Cada jueves']],
+    ['qué día reportamos jeringas y agujas', ['Insumos y consumibles › Jueves y viernes']],
     ['las jeringas de 0.5 y 5.0 cómo van', ['Captura las cantidades']],
     ['el pedido se queda en pendiente', ['Revisa los avisos']],
     ['por qué el sistema quiere que pida más pentavalente aunque tengo', ['Existencia + pedido']],

@@ -814,7 +814,6 @@ async function irALote(biologico, lote) {
 }
 
 // ------------------------------------------------------------------ paso 4
-function renderInformes(informes) { renderInforme(informes); }
 
 function renderInforme() {
   const r = resumenJur();
@@ -1240,12 +1239,6 @@ async function aplicarCorreccionMovimiento(movimientoId) {
   }
 }
 
-function recalcularFilaDrilldownEnVivo(renglonId) {
-  // Preview simplificado: no conocemos aquí la presentación exacta sin otra
-  // consulta, así que el valor autoritativo sigue viniendo del guardado en
-  // biovac_renglones (autocálculo del trigger); esta función solo evita que
-  // la celda quede desactualizada visualmente hasta el siguiente guardado.
-}
 
 // El batch normalmente ya se conoce en memoria (se guardó al reabrir la
 // corrección en esta misma sesión) -- pero si la página se recargó con el

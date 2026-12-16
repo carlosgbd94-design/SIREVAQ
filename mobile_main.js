@@ -855,7 +855,9 @@
             .from('consumibles')
             .select('*')
             .eq('clues', cluesFilter)
-            .eq('fecha', today)
+            .in('fecha', fechasCapturaConsumibles(today))
+            .order('fecha', { ascending: true })
+            .limit(1)
             .maybeSingle();
 
         if (error) {
@@ -1710,7 +1712,7 @@
         try {
             const [resSR, resCONS, resBIO, resPinol] = await Promise.all([
                 supabaseClient.from('biologicos_existencia').select('id').eq('clues', cluesFilter).in('fecha', srDateFilter).limit(1),
-                supabaseClient.from('consumibles').select('id').eq('clues', cluesFilter).eq('fecha', today).maybeSingle(),
+                supabaseClient.from('consumibles').select('id').eq('clues', cluesFilter).in('fecha', fechasCapturaConsumibles(today)).limit(1).maybeSingle(),
                 supabaseClient.from('biologicos_pedido').select('id').eq('clues', cluesFilter).eq('fecha_pedido_programada', targetPedidoDate).limit(1),
                 supabaseClient.from('pinol_solicitudes').select('id, estatus, solicitud_botellas, timestamp_solicitud, fecha_entrega').eq('clues', cluesFilter).in('estatus', ['PENDIENTE', 'ENTREGADO'])
             ]);
@@ -1808,7 +1810,9 @@
         let cons_semanas_ok = 0;
         expectedDatesCons.forEach(targetJueves => {
             const dJue = new Date(`${targetJueves}T12:00:00`);
-            const targetWindow = [targetJueves];
+            const dVieCons = new Date(dJue);
+            dVieCons.setDate(dJue.getDate() + 1);
+            const targetWindow = [targetJueves, dateToLocalYmd(dVieCons)];
             if (isMexicanHoliday(dJue)) {
                 const dMie = new Date(dJue);
                 dMie.setDate(dJue.getDate() - 1);
@@ -3537,7 +3541,15 @@
                     showToast("Ingresa el nombre del responsable", "error");
                     throw new Error("Nombre requerido");
                 }
-                const today = todayLocalYmd();
+                let today = todayLocalYmd();
+                const fechasSemanaCons = fechasCapturaConsumibles(today);
+                if (fechasSemanaCons.length > 1) {
+                    const { data: previa, error: previaErr } = await supabaseClient.from('consumibles').select('fecha')
+                        .eq('clues', cluesFilter).in('fecha', fechasSemanaCons).order('fecha', { ascending: true }).limit(1).maybeSingle();
+                    if (previaErr) throw previaErr;
+                    if (previa && previa.fecha) today = previa.fecha;
+                }
+                dataObject.fecha = today;
                 dataObject.capturado_por = nombreCONS;
                 dataObject.id = btoa(cluesFilter + ":" + today);
 
@@ -4424,12 +4436,20 @@
         return getBioCaptureWindow(year, month + 1);
     }
 
+    // El viernes cuenta también la captura del jueves: es una sola por semana (paridad con main.js).
+    function fechasCapturaConsumibles(ymd) {
+        const d = new Date(ymd + 'T12:00:00');
+        if (d.getDay() !== 5) return [ymd];
+        d.setDate(d.getDate() - 1);
+        return [dateToLocalYmd(d), ymd];
+    }
+
     function checkConsumiblesCaptureWindow() {
         const d = new Date();
         const dow = d.getDay();
 
-        // 4 = Thursday
-        if (dow === 4) {
+        // 4 = jueves, 5 = viernes
+        if (dow === 4 || dow === 5) {
             return true;
         }
 

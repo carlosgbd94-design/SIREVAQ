@@ -481,20 +481,6 @@
     }
   }
 
-  async function aceptarCambio(correccionIds) {
-    try {
-      for (const id of String(correccionIds).split(',')) {
-        const { error } = await estado.db.rpc('sis06p_reconocer_correccion', { p_correccion_id: id, p_usuario: nombreCompletoDePerfil(estado.perfil) });
-        if (error) throw error;
-      }
-      const activa = datosUnidadActiva();
-      await cargarCorreccionesPendientes(activa.clues);
-      renderPanelCambiosPendientes();
-      toast('Cambio aceptado.', 'ok');
-    } catch (err) {
-      toast('Error al aceptar el cambio: ' + err.message, 'error');
-    }
-  }
 
   async function aceptarTodosCambios() {
     const activa = datosUnidadActiva();
