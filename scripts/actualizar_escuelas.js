@@ -23,6 +23,15 @@ const DESTINO = path.join(RAIZ, 'assets', 'zonas', 'escuelas.json');
 const API = 'https://api.siged.sep.gob.mx/CoreServices/servicios/archivo/buscarArchivos/grupo=';
 const UA = { 'User-Agent': 'Mozilla/5.0' };
 
+// El servidor del SIGED envía su certificado sin el intermedio (Node no lo completa solo, el navegador sí):
+// se añade el intermedio público de Entrust. La verificación TLS sigue activa. Vence el 10-dic-2027.
+// Origen: http://crt.sectigo.com/EntrustOVTLSIssuingRSACA2.crt
+const tls = require('tls');
+tls.setDefaultCACertificates([
+  ...tls.getCACertificates('default'),
+  fs.readFileSync(path.join(__dirname, 'certs', 'entrust-ov-tls-issuing-rsa-ca-2.pem'), 'utf8'),
+]);
+
 // el servidor de la SEP a veces corta la conexión: se reintenta
 async function pedir(url) {
   let ultimo;
