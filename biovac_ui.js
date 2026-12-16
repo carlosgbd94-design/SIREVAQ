@@ -172,6 +172,7 @@ const estado = {
 
 function initDb() {
   estado.db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  window.asistenteDb = () => estado.db; // asistente.js: aquí window.supabase es la librería
 }
 
 async function cargarSesionReal() {

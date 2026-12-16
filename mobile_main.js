@@ -71,6 +71,8 @@
     const SUPABASE_KEY = "sb_publishable_0QwQuFL1ruoURS8zkBl_Uw_bLH1X0ZH"; 
 
     let supabaseClient = null;
+    // Para asistente.js: aquí window.supabase es la librería, el cliente vive en este cierre.
+    window.asistenteDb = () => supabaseClient;
     let currentUser = null;
     let currentProfile = null;
     let activePanel = 'SR';
