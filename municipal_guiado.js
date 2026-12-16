@@ -481,7 +481,7 @@
     const e = f ? estadoDe(f) : 'SIN';
     cont.innerHTML = `
       <div class="mun-rev-fila">
-        <button type="button" class="btn-secundario btn-mini" id="munVolverLista" title="Volver a la lista de unidades" aria-label="Volver a la lista de unidades"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Unidades</button>
+        <button type="button" class="sq-volver" id="munVolverLista"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Volver a unidades</button>
         <button type="button" class="mun-nav" id="munPrev" title="Unidad anterior" aria-label="Unidad anterior"><span class="material-symbols-rounded">chevron_left</span></button>
         <div class="mun-rev-unidad">
           <b>${esc(f ? (f.unidad || f.clues) : '')}</b>
@@ -950,7 +950,7 @@
     })();
     barra.innerHTML = `
       <div class="mun-mov-fila">
-        <button type="button" class="btn-secundario btn-mini" id="munVolverConcentrado"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Volver al concentrado</button>
+        <button type="button" class="sq-volver" id="munVolverConcentrado"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Volver al concentrado</button>
         <h2 class="mun-mov-tit" tabindex="-1">Movimiento de Biológico (BIOVAC) · ${esc(etiquetaMuni(st.muni) || '')}</h2>
         <span id="munMovEstado" aria-live="polite"></span>
         <button type="button" class="btn-secundario btn-mini" id="munMovExcel"><span class="material-symbols-rounded" aria-hidden="true">download</span> Descargar Excel</button>
@@ -1315,7 +1315,7 @@
       const donde = document.querySelector('a.volver') ? 'afterend' : 'beforebegin';
       if (refUbicacion) refUbicacion.insertAdjacentHTML(donde, `
         <nav id="munUbicacion" class="mun-ubicacion" aria-label="Ubicación en el SINBA-SIS">
-          <a id="munVolverJuris" class="mun-volver" href="biovac_jurisdiccion.html" aria-label="Volver al concentrado jurisdiccional, donde están los municipios y los hospitales">
+          <a id="munVolverJuris" class="mun-volver sq-volver" href="biovac_jurisdiccion.html" aria-label="Volver al concentrado jurisdiccional, donde están los municipios y los hospitales">
             <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span><span>Volver al concentrado jurisdiccional</span>
           </a>
           <span class="mun-ubicacion-sep" aria-hidden="true">›</span>

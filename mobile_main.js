@@ -518,7 +518,7 @@
 
         // Los hospitales no entran en la red de frío
         const dockFrio = document.getElementById('dockItemFRIO');
-        if (dockFrio) dockFrio.dataset.disponible = String(dataProfile.rol || '').toUpperCase() === 'UNIDAD' && !['QTSSA001740', 'QTSSA002901'].includes(String(dataProfile.clues || '').trim().toUpperCase()) ? 'si' : 'no';
+        if (dockFrio) dockFrio.dataset.disponible = 'no';   // la unidad la captura en «Mi unidad», en temporada
         document.getElementById('btnRedFrioMobile')?.classList.toggle('hidden', ['QTSSA001740', 'QTSSA002901'].includes(String(dataProfile.clues || '').trim().toUpperCase()));
 
         // BCG button mobile dynamic visibility (Unidad non-UMME/FAM only)
@@ -599,18 +599,9 @@
 
     // Diagnóstico explicativo de la unidad (diagnostico_unidad.js)
     window.openDiagnosticoUnidad = () => {
-        if (!window.DiagnosticoUnidad) { showToast('No se pudo cargar el diagnóstico. Recarga la página.', 'error'); return; }
-        if (!window.__diagnosticoUnidadInit) {
-            window.DiagnosticoUnidad.init({
-                getClient: () => supabaseClient,
-                getUser: () => ({ rol: currentProfile?.rol, usuario: currentProfile?.usuario || currentUser?.email, clues: currentProfile?.clues }),
-                toast: (msg, kind) => showToast(msg, kind === 'bad' ? 'error' : 'success')
-            });
-            window.__diagnosticoUnidadInit = true;
-        }
-        document.getElementById('profileDropdown')?.classList.add('hidden');
-        window.DiagnosticoUnidad.open();
+        window.location.href = 'mi-unidad.html?de=movil';
     };
+
 
     // Diagnóstico de la red de frío (red_frio.js): hoja a pantalla completa con captura, envío de revisión y exportación
     const prepararRedFrio = () => {

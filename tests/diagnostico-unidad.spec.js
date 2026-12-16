@@ -69,6 +69,142 @@ test.describe('Motor (sin navegador)', () => {
   });
 });
 
+test.describe('Plan de trabajo (sin navegador)', () => {
+  const D = DU.prepara(clonar(RAW)), a = DU.analiza(D);
+
+  test('de octubre en adelante se planea el año siguiente', () => {
+    expect(DU.anioPlan(D)).toBe(2027);
+    expect(DU.anioPlan({ M: 6, y: 2026 })).toBe(2026);
+  });
+
+  test('metas: 90% en esquema y 95% en SRP, en dosis por mes', () => {
+    const m = DU.metasPlan(a);
+    expect(m.find((r) => r.k === 'h3').meta).toBe(0.90);
+    expect(m.find((r) => r.k === 's1').meta).toBe(0.95);
+    for (const r of m) {
+      expect(r.porMes).toBe(Math.ceil(a.pob(r.k) * 0.0833 * r.meta - 1e-9));
+      expect(r.faltan).toBe(Math.max(0, r.porMes - r.ritmo));
+    }
+  });
+
+  test('el cronograma sugerido suma los compromisos elegidos sin duplicarlos', () => {
+    const base = DU.armaPlan(null, {});
+    const con = DU.armaPlan(base, { 'm|ref': ['Aviso a la madre a los 12 y 18 meses'], 'c|ref': ['No regresan a la cita'] });
+    expect(con.acts).toHaveLength(base.acts.length + 1);
+    expect(DU.armaPlan(con, { 'm|ref': ['Aviso a la madre a los 12 y 18 meses'] }).acts).toHaveLength(con.acts.length);
+  });
+
+  test('lo guardado se respeta y se descartan meses o estados inválidos', () => {
+    const p = DU.armaPlan({ recursos: 'un termo', acts: [{ id: 'x', t: 'Mía', m: { 3: 'h', 4: 'p', 13: 'p', 5: 'zz' } }] }, {});
+    expect(p.acts).toEqual([{ id: 'x', e: 'Propia', t: 'Mía', r: '', m: { 3: 'h', 4: 'p' } }]);
+    expect(DU.avancePlan(p)).toEqual({ total: 2, hechas: 1, pct: 50 });
+  });
+
+  test('trae los siete pasos del plan de trabajo', () => {
+    const h = DU.planHtml(a, DU.armaPlan(null, {}), true, new Date(2027, 2, 1));
+    for (const t of ['Análisis de situación', 'Mapa epidemiológico', 'Objetivos y metas', 'Estrategias y tácticas', 'Recursos e insumos', 'Cronograma 2027', 'Seguimiento y evaluación']) expect(h).toContain(t);
+    expect(h).not.toMatch(/NaN|undefined|Infinity/);
+  });
+
+  test('indicadores del año pasado: la SRP 2ª de 2025 no se compara (era a los 6 años)', () => {
+    const f = DU.indicadoresPlan(a);
+    expect(f.find((r) => r.k === 's2').cA).toBeNull();
+    expect(f.find((r) => r.k === 'h3').cA).toBeGreaterThan(0);
+  });
+
+  test('capacidad instalada sale del diagnóstico de red de frío', () => {
+    expect(DU.resumenFrio([
+      { tipo: 'REFRIGERADOR', datos: { funciona: 'SI', vol_l: 500 } }, { tipo: 'REFRIGERADOR', datos: { funciona: 'NO', vol_l: 300 } },
+      { tipo: 'CONGELADOR', datos: {} }, { tipo: 'TERMOS', datos: { t9: 9, t45: 4, t9_mal: 3 } }
+    ])).toMatchObject({ refri: 2, refriMal: 1, litros: 500, cong: 1, termos: 13, termosMal: 3 });
+  });
+
+  test('mapa: colonias sin duplicar, sin la ciudad completa, y escuelas solo dentro de sus contornos', () => {
+    const areas = DU.areasDe({
+      colonias: [{ n: 'Camelinas', d: { r: [[[20, -100], [20, -99], [21, -99], [21, -100]]] } }, { n: 'CAMELINAS', pt: [20, -100] }, { n: 'Patria', pt: [20.6, -100.4] }],
+      filas: [{ n: 'Santiago de Querétaro' }, { n: 'El Nabo', g: { type: 'Point', coordinates: [-100.3, 20.7] } }]
+    });
+    expect(areas.map((x) => x.nombre)).toEqual(['Camelinas', 'Patria', 'El Nabo']);
+    expect(areas[2].pt).toEqual([20.7, -100.3]);
+    const e = DU.escuelasDe(areas, { tipos: ['Preescolar'], d: [[20.5, -99.5, 0, 1, 'DENTRO', 'X', '', '', '', '', 80], [25, -99.5, 0, 1, 'FUERA', 'X', '', '', '', '', 90]] });
+    expect(e).toEqual([{ nombre: 'DENTRO', tipo: 'Preescolar', colonia: 'X', alumnos: 80 }]);
+  });
+
+  test('riesgo y campos guardados se conservan; un riesgo inválido se descarta', () => {
+    const p = DU.armaPlan({ campos: { rh_vac: '3', objetivo: '' }, riesgo: { Camelinas: 'a', Patria: 'zz' } }, {});
+    expect(p.campos).toEqual({ rh_vac: '3' });
+    expect(p.riesgo).toEqual({ Camelinas: 'a' });
+  });
+
+  test('el HTML del plan escapa lo escrito por la unidad', () => {
+    const p = DU.armaPlan({ recursos: '</textarea><img src=x>', acts: [{ id: 'x', t: '<b>x</b>', r: '"><img src=y>' }] }, {});
+    const h = DU.planHtml(a, p, true, new Date(2027, 2, 1));
+    expect(h).not.toMatch(/<img src=|NaN|undefined|Infinity/);
+    expect(h).toContain('&lt;b&gt;x');
+  });
+});
+
+test.describe('Visto bueno e impresión (sin navegador)', () => {
+  const D = DU.prepara(clonar(RAW)), a = DU.analiza(D);
+
+  test('la unidad edita en borrador o devuelto, no mientras se revisa, y validado solo marca avance', () => {
+    expect(DU.permisosPlan('UNIDAD', null, false)).toMatchObject({ editar: true, enviar: false });
+    expect(DU.permisosPlan('UNIDAD', 'borrador', true)).toMatchObject({ editar: true, enviar: true, validar: false });
+    expect(DU.permisosPlan('UNIDAD', 'devuelto', true)).toMatchObject({ editar: true, enviar: true });
+    expect(DU.permisosPlan('UNIDAD', 'enviado', true)).toMatchObject({ editar: false, avance: false, enviar: false, validar: false });
+    expect(DU.permisosPlan('UNIDAD', 'validado', true)).toMatchObject({ editar: false, avance: true, devolver: false });
+  });
+
+  test('el municipal valida o devuelve y nunca edita; el visualizador solo consulta', () => {
+    expect(DU.permisosPlan('MUNICIPAL', 'enviado', true)).toMatchObject({ editar: false, enviar: false, validar: true, devolver: true });
+    expect(DU.permisosPlan('MUNICIPAL', 'validado', true)).toMatchObject({ validar: false, devolver: true });
+    expect(DU.permisosPlan('MUNICIPAL', 'borrador', true)).toMatchObject({ validar: false, devolver: false });
+    expect(Object.values(DU.permisosPlan('VISUALIZADOR_JURISDICCIONAL', 'enviado', true)).some(Boolean)).toBe(false);
+  });
+
+  test('la lista de planes agrupa por municipio y dentro va por CLUES', () => {
+    const h = DU.unidadesPlanHtml([
+      { clues: 'QTSSA000009', nombre: 'ALFA', municipio: 'QUERÉTARO', estado: 'enviado' },
+      { clues: 'QTSSA000002', nombre: 'ZETA', municipio: 'QUERÉTARO', estado: null },
+      { clues: 'QTSSA000005', nombre: 'BETA', municipio: 'CORREGIDORA', estado: 'validado' }
+    ], 2027);
+    expect([...h.matchAll(/data-abrir="([^"]+)"/g)].map((m) => m[1])).toEqual(['QTSSA000005', 'QTSSA000002', 'QTSSA000009']);
+    expect(h).toContain('Sin plan');
+  });
+
+  test('las observaciones del municipio se escapan', () => {
+    const h = DU.avisoEstadoHtml({ estado: 'devuelto', observaciones: '<img src=x>' }, 'UNIDAD', false);
+    expect(h).toContain('&lt;img');
+    expect(h).not.toContain('<img');
+  });
+
+  test('el documento impreso trae sus secciones, lo capturado y las firmas, sin valores rotos', () => {
+    const plan = DU.armaPlan({ campos: { t_casa: 'Dos rondas <b>en marzo</b>', elaboro: 'Enf. Ana' }, recursos: 'Un termo' }, {});
+    const h = DU.documentoPlan(a, plan, {}, { estado: 'validado', validado_por: 'Coord. Municipal', validado_at: '2026-12-16' }, {}, new Date(2026, 11, 16));
+    for (const t of ['Programa de Vacunación Universal', 'Introducción', 'Objetivos', 'Análisis de situación', 'Mapa epidemiológico', 'Metas', 'Estrategias y tácticas', 'Recursos e insumos', 'Cronograma de actividades 2027', 'Seguimiento y evaluación', 'Enf. Ana', 'Coord. Municipal', 'Un termo']) expect(h).toContain(t);
+    expect(h).toContain('Dos rondas &lt;b&gt;en marzo');
+    expect(h).not.toMatch(/NaN|undefined|Infinity|\bOPS\b|cuadernillo|dPT/);
+  });
+});
+
+test.describe('Mi unidad', () => {
+  test('Red de frío aparece solo en junio y diciembre', () => {
+    const vistos = Array.from({ length: 12 }, (_, m) => DU.temporadaFrio(new Date(2026, m, 15)));
+    expect(vistos.flatMap((v, m) => (v ? [m + 1] : []))).toEqual([6, 12]);
+  });
+
+  test('aviso de pendientes: plan devuelto para la unidad, planes por validar para el municipal', async () => {
+    const hoy = new Date(2026, 11, 16);
+    const unidad = (estado) => ({ from: () => ({ select: () => ({ eq: () => ({ eq: async () => ({ data: [{ estado }] }) }) }) }) });
+    const muni = (estados) => ({ rpc: async () => ({ data: estados.map((estado) => ({ estado })) }) });
+    expect(await DU.pendiente(unidad('devuelto'), 'UNIDAD', 'X', hoy)).toBe('Te devolvieron tu plan de trabajo');
+    expect(await DU.pendiente(unidad('validado'), 'UNIDAD', 'X', hoy)).toBeNull();
+    expect(await DU.pendiente(muni(['enviado', 'enviado', 'validado']), 'MUNICIPAL', null, hoy)).toBe('2 planes de trabajo por validar');
+    expect(await DU.pendiente(muni([null]), 'MUNICIPAL', null, hoy)).toBeNull();
+    expect(await DU.pendiente({}, 'ADMIN', null, hoy)).toBeNull();
+  });
+});
+
 test.describe('Ventana', () => {
   async function abrir(page, rol = 'UNIDAD') {
     await page.setContent('<!doctype html><html><body><div id="x">app</div></body></html>');
@@ -132,6 +268,51 @@ test.describe('Ventana', () => {
     expect(cie.causas).toEqual([]);
     await page.keyboard.press('Escape');
     expect(await page.evaluate(() => !!document.getElementById('diagnosticoUnidadHost'))).toBe(false);
+  });
+
+  test('plan de trabajo: marcar un mes cumplido, poner responsable y guardar', async ({ page }) => {
+    await abrir(page);
+    await page.evaluate((S) => eval(S).querySelector('[data-tab="plan"]').click(), S);
+    const r = await page.evaluate((S) => {
+      const s = eval(S);
+      s.querySelector('[data-fila="0"][data-mes="1"]').click();
+      const i = s.querySelector('[data-resp="0"]'); i.value = 'Enfermería'; i.dispatchEvent(new Event('input', { bubbles: true }));
+      const out = { av: s.querySelector('[data-avance]').textContent, btn: s.querySelector('[data-guardar]').textContent };
+      s.querySelector('[data-guardar]').click();
+      return out;
+    }, S);
+    expect(r.btn).toBe('Guardar plan de trabajo');
+    expect(r.av).toContain('1 de ');
+    await page.waitForFunction(() => window.__upserts.length === 1);
+    const up = await page.evaluate(() => window.__upserts[0]);
+    expect(up.t).toBe('diagnostico_plan');
+    expect(up.o).toEqual({ onConflict: 'clues,anio' });
+    expect(up.rows[0]).toMatchObject({ clues: 'QTSSA012923', anio: 2027, usuario: 'prueba' });
+    expect(up.rows[0].datos.acts[0]).toMatchObject({ id: 'censo', r: 'Enfermería', m: { 1: 'h' } });
+  });
+
+  test('plan de trabajo: agregar y quitar una actividad propia', async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate((S) => {
+      const s = eval(S);
+      s.querySelector('[data-tab="plan"]').click();
+      const n = () => s.querySelectorAll('.gtr:not(.gth)').length, antes = n();
+      s.querySelector('[data-nueva]').value = 'Feria de la salud'; s.querySelector('[data-agregar]').click();
+      const con = n();
+      s.querySelector(`[data-quitar="${con - 1}"]`).click();
+      return [antes, con, n()];
+    }, S);
+    expect(r).toEqual([13, 14, 13]);
+  });
+
+  test('plan de trabajo: un rol de consulta no puede editar ni guardar', async ({ page }) => {
+    await abrir(page, 'MUNICIPAL');
+    const r = await page.evaluate((S) => {
+      const s = eval(S);
+      s.querySelector('[data-tab="plan"]').click();
+      return { guardar: s.querySelector('[data-guardar]').hidden, celdas: [...s.querySelectorAll('.gtb')].every((b) => b.disabled), agregar: !!s.querySelector('[data-agregar]') };
+    }, S);
+    expect(r).toEqual({ guardar: true, celdas: true, agregar: false });
   });
 
   test('quitar todo lo elegido de una prioridad ya guardada la borra', async ({ page }) => {

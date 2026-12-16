@@ -375,7 +375,7 @@
 
     rootEl.innerHTML = `
       <div class="iv-wrap" id="ivDetalle">
-        <button type="button" class="iv-volver" id="ivVolver"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Volver al listado</button>
+        <button type="button" class="iv-volver sq-volver" id="ivVolver"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Volver al listado</button>
         <div class="iv-titulo">
           <h2 id="ivDetTitulo" tabindex="-1">${esc(d.unidad)}</h2>
           <p>${esc(d.clues)} · ${esc(semanaLabel)}</p>

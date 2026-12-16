@@ -553,9 +553,9 @@ test('CARAVANAS solo ve la ficha de termos y termómetros de las oficinas de la 
 
 test.describe('app móvil', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test('el perfil trae el botón de red de frío y el módulo carga', async ({ page }) => {
+  test('ya no tiene botón propio en el perfil (vive en Mi unidad) y el módulo carga', async ({ page }) => {
     await page.goto('/mobile.html', { waitUntil: 'load' });
-    await expect(page.locator('#btnRedFrioMobile')).toHaveCount(1);
+    await expect(page.locator('#btnRedFrioMobile')).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => typeof (window.RedFrio && window.RedFrio.openModal) + '/' + typeof window.openRedFrio)).toBe('function/function');
   });
 });

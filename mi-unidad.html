@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi unidad · SIREVAQ</title>
+<script>try{if(localStorage.getItem('sirevaq-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=swap">
+<style>
+  html,body{margin:0;height:100%;background:#eef1f6;font-family:Inter,system-ui,sans-serif;color:#0f172a}
+  html.dark,html.dark body{background:#0b1020;color:#eaf0fb}
+  #aviso{display:grid;place-content:center;justify-items:center;gap:14px;min-height:100%;padding:24px;text-align:center}
+  #aviso[hidden]{display:none}
+  #aviso a{color:inherit;font-weight:600}
+</style>
+</head>
+<body>
+<div id="aviso" role="status">Abriendo tu unidad…</div>
+<script defer src="vendor/supabase-js-2.117.2.js"></script>
+<script defer src="excel_libs.js?v=1"></script>
+<script defer src="red_frio_campos.js?v=2026.2"></script>
+<script defer src="red_frio_export.js?v=2026.3"></script>
+<script defer src="red_frio.js?v=2026.12"></script>
+<script defer src="diagnostico_unidad.js?v=2026.7"></script>
+<script defer src="mi_unidad.js?v=1"></script>
+</body>
+</html>

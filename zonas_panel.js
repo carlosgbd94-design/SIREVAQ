@@ -237,7 +237,7 @@
       abierta = clues;
       const e = estadoUnidad(clues, filas), R = e.R;
       caja.innerHTML = '';
-      if (visibles.length > 1) caja.append(el('div', { class: 'back' }, boton('Todas las unidades', IC_ATRAS, 'sec sm', () => { abierta = null; lista(); })));
+      if (visibles.length > 1) caja.append(el('div', { class: 'back' }, boton('Volver a unidades', IC_ATRAS, 'sec sm sq-volver', () => { abierta = null; lista(); })));
       const editar = puedeEditar();
       caja.append(cabecera(R.u, R.mov ? 'Caravana: recorre estas localidades y colonias según la microrregionalización 2025 de la Jurisdicción I.' : 'Estas son las comunidades y colonias que le tocan a la unidad según la microrregionalización 2025.', [
         boton('Descargar lista', IC_DESC, 'sec sm', () => bajar(`lo_que_le_toca_${clues}.csv`, csv(clues, filas))),
@@ -332,6 +332,7 @@
   function mount(host) {
     if (!host) return;
     const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
+    if (!root.querySelector('link[data-volver]')) { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'volver.css?v=2'; lk.dataset.volver = '1'; root.append(lk); }
     host.style.display = '';
     host.classList.remove('hidden');
     crearVista(root);

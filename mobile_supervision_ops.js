@@ -169,7 +169,7 @@
       const root = E.root;
       const u = (E.unidades || []).find((x) => x.clues === E.clues) || { unidad: E.clues, municipio: "", clues: E.clues };
       const ult = [...(E.filas ? E.filas.values() : [])].filter((r) => r.updated_at).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))[0];
-      root.innerHTML = `<div class="sv-sub"><button type="button" class="sv-back" id="svMxLista" aria-label="Volver a la lista de unidades"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span></button><h2>${esc(C.titulo)}</h2></div>
+      root.innerHTML = `<div class="sv-sub"><button type="button" class="sv-back sq-volver sq-solo" id="svMxLista" aria-label="Volver a la lista de unidades"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span></button><h2>${esc(C.titulo)}</h2></div>
         <div class="sv-scope"><span class="material-symbols-rounded" aria-hidden="true">location_on</span><b>${esc(u.unidad)}</b><small>${esc(u.municipio || "")}</small></div>
         <p class="sv-nota sv-nota--sup">${ult ? `Última modificación: ${esc(fechaCorta(ult.updated_at))}${ult.updated_by ? " por " + esc(ult.updated_by) : ""}.` : "Aún no hay valores guardados para esta unidad."}</p>
         <ul class="sv-lista sv-lista--sep" id="svMxItems">${itemsActuales().map((it) => `

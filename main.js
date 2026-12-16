@@ -5467,22 +5467,27 @@ window.openCalendarioCapacitaciones = function () {
 };
 
 // Diagnóstico explicativo de la unidad (diagnostico_unidad.js)
-window.openDiagnosticoUnidad = function () {
-  if (!window.DiagnosticoUnidad) {
-    showToast("No se pudo cargar el diagnóstico. Recarga la página.", false, "bad");
-    return;
-  }
-  if (!window.__diagnosticoUnidadInit) {
-    window.DiagnosticoUnidad.init({
-      getClient: () => window.supabase,
-      getUser: () => USER,
-      toast: (msg, kind) => showToast(msg, kind !== "bad", kind === "bad" ? "bad" : "good")
-    });
-    window.__diagnosticoUnidadInit = true;
-  }
-  $("profileDropdown")?.classList.add("hidden");
-  window.DiagnosticoUnidad.open();
+window.openDiagnosticoUnidad = function (clues) {
+  window.location.href = "mi-unidad.html" + (clues ? "?u=" + encodeURIComponent(clues) : "");
 };
+
+// Aviso en la fila «Mi unidad» del perfil: plan devuelto (unidad) o planes por validar (municipal)
+let _avisoMiUnidadHecho = false;
+function avisarMiUnidad(rol) {
+  if (_avisoMiUnidadHecho || !["UNIDAD", "MUNICIPAL"].includes(rol)) return;
+  _avisoMiUnidadHecho = true;
+  setTimeout(async () => {
+    try {
+      const txt = await window.DiagnosticoUnidad.pendiente(window.supabase, rol, USER?.clues);
+      const lab = document.getElementById("profileMiUnidadAviso");
+      if (!txt || !lab) return;
+      lab.textContent = txt;
+      lab.style.display = "";
+      showToast(txt + ". Lo encuentras en tu perfil, en «Mi unidad».", true, "good");
+    } catch (e) { _avisoMiUnidadHecho = false; console.warn("[MiUnidad] aviso", e); }
+  }, 4000);
+}
+
 
 function ensurePerfilCuenta() {
   if (!window.PerfilCuenta) {
@@ -26329,9 +26334,8 @@ function renderArchivosTable(items, opts) {
   const grupoContext = opts.grupoContext || null;
   const breadcrumbHtml = grupoContext ? `
     <div class="evd-breadcrumb">
-      <button type="button" id="btnArchivosBackToGrupos" class="evd-breadcrumb-back">
-        <span class="material-symbols-rounded">arrow_back</span>
-        <span>Todas</span>
+      <button type="button" id="btnArchivosBackToGrupos" class="evd-breadcrumb-back sq-volver">
+        <span>Volver a todas</span>
       </button>
       <span class="material-symbols-rounded evd-breadcrumb-sep">chevron_right</span>
       <span class="evd-breadcrumb-current">${escapeHtml(grupoContext)}</span>
@@ -26900,6 +26904,8 @@ function applyRolePermissions(role) {
       el.style.setProperty("display", "none", "important");
     }
   });
+
+  avisarMiUnidad(normalizedRole);
 
   // Los hospitales no entran en la red de frío: su perfil no ve la pestaña
   if (["QTSSA001740", "QTSSA002901"].includes(String((typeof USER !== "undefined" && USER?.clues) || window.USER?.clues || "").trim().toUpperCase())) {

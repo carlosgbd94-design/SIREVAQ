@@ -380,7 +380,7 @@ ${listado}`;
   function irA(panelId) {
     if (cfg && typeof cfg.irA === "function") cfg.irA(panelId);
   }
-  const encabezadoSub = (titulo) => `<div class="sv-sub"><button type="button" class="sv-back" data-back aria-label="${rol() === "UNIDAD" ? "Volver a la captura" : "Volver a Más"}"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span></button><h2>${esc(titulo)}</h2></div>`;
+  const encabezadoSub = (titulo) => `<div class="sv-sub"><button type="button" class="sv-back sq-volver sq-solo" data-back aria-label="${rol() === "UNIDAD" ? "Volver a la captura" : "Volver a Más"}"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span></button><h2>${esc(titulo)}</h2></div>`;
   function enlazarVolver(root) { root.querySelectorAll("[data-back]").forEach((b) => { b.onclick = () => irA(rol() === "UNIDAD" && cfg && cfg.volver ? cfg.volver() : "MAS"); }); }
 
   const MESES_LARGO = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];

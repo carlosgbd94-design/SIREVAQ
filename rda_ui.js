@@ -456,8 +456,11 @@ function initRDADashboard() {
 async function loadAndRender() {
     try { 
         showSkeletons(); 
-        await fetchRDAData(); 
-        populateFilters(); 
+        const muniPrevio = document.getElementById('rdaFilterMunicipio')?.value || '';
+        const uniPrevia = document.getElementById('rdaFilterUnidad')?.value || '';
+        await fetchRDAData();
+        populateFilters();
+        restaurarFiltrosRda_(muniPrevio, uniPrevia);
         populateMobileFilters();
         renderDashboard(); 
         renderMobileDashboard();
@@ -465,6 +468,15 @@ async function loadAndRender() {
     catch (e) { 
         console.error('[RDA]', e); 
     }
+}
+
+// populateFilters reconstruye los selects: si lo elegido sigue existiendo en el nuevo corte, se conserva.
+function restaurarFiltrosRda_(muni, unidad) {
+    const m = document.getElementById('rdaFilterMunicipio'), u = document.getElementById('rdaFilterUnidad');
+    const tiene = (sel, v) => !!v && !!sel && [...sel.options].some(o => o.value === v);
+    if (!m || m.disabled && !tiene(m, muni)) return;
+    if (tiene(m, muni) && m.value !== muni) { m.value = muni; populateUnidadFilter(); }
+    if (m.value === muni && u && !u.disabled && tiene(u, unidad)) u.value = unidad;
 }
 
 // Inyección de Skeleton Loader mientras carga los datos de Supabase
@@ -5176,82 +5188,105 @@ window.closeModalAndUnlockBody = function(modalId) {
 // representaría mal el dato.
 const ABANDONO_CHAINS = [
     { label: 'Hexavalente', color: '#2563eb', steps: [
-        { key: 'hexa_1', label: 'Dosis 1' }, { key: 'hexa_2', label: 'Dosis 2' },
-        { key: 'hexa_3', label: 'Dosis 3' }, { key: 'hexa_ref', label: 'Refuerzo' }
+        { keys: ['hexa_1'], label: 'Dosis 1' }, { keys: ['hexa_2'], label: 'Dosis 2' },
+        { keys: ['hexa_3'], label: 'Dosis 3' }, { keys: ['hexa_ref'], label: 'Refuerzo' }
     ]},
-    { label: 'Neumococo 13-valente', color: '#f59e0b', steps: [
-        { key: 'neumo_1', label: 'Dosis 1' }, { key: 'neumo_2', label: 'Dosis 2' }, { key: 'neumo_ref', label: 'Refuerzo' }
-    ]},
-    // Serie separada de la anterior a propósito: son dos formulaciones distintas (13-valente
-    // vs. 20-valente, confirmado contra sis_variables_mapeo: VAC17-19/VNC0x = 13-valente,
-    // VCC0x = 20-valente), no serían comparables si se sumaran juntas.
-    { label: 'Neumococo 20-valente', color: '#d97706', steps: [
-        { key: 'neumo_c1', label: 'Dosis 1' }, { key: 'neumo_c2', label: 'Dosis 2' }, { key: 'neumo_c3', label: 'Dosis 3' }
+    // 13 y 20 valente son la misma serie del niño (desde nov-2026 conviven): separadas, quien recibe
+    // la 1ª con una y la 2ª con la otra contaría como deserción.
+    { label: 'Neumococo', color: '#d97706', nota: '13 y 20 valente', steps: [
+        { keys: ['neumo_1', 'neumo_c1'], label: 'Dosis 1' }, { keys: ['neumo_2', 'neumo_c2'], label: 'Dosis 2' },
+        { keys: ['neumo_ref', 'neumo_c3'], label: 'Refuerzo' }
     ]},
     { label: 'Rotavirus', color: '#16a34a', steps: [
-        { key: 'rota_1', label: 'Dosis 1' }, { key: 'rota_2', label: 'Dosis 2' }
+        { keys: ['rota_1'], label: 'Dosis 1' }, { keys: ['rota_2'], label: 'Dosis 2' }
     ]},
     { label: 'SRP', color: '#7c3aed', steps: [
-        { key: 'srp_1', label: 'Dosis 1' }, { key: 'srp_2', label: 'Dosis 2' }
+        { keys: ['srp_1'], label: 'Dosis 1' }, { keys: ['srp_2'], label: 'Dosis 2' }
     ]}
 ];
 
-// Panel de Continuidad / Deserción de Esquema — análisis AGREGADO (dosis-N ÷ dosis-1 del
+// Panel de Continuidad / Deserción de Esquema — análisis AGREGADO (dosis-N ÷ dosis previa del
 // periodo), no seguimiento del mismo paciente: registros_sis no tiene identificador de
-// paciente, es un conteo mensual por unidad. Se integra como esquema independiente dentro
-// del propio dashboard de Indicadores (mismo patrón que renderComparativaMultianual), sin
-// tocar ni reemplazar el cálculo de ningún otro esquema.
+// paciente, es un conteo mensual por unidad.
 //
-// Lectura del panel (de lo general a lo accionable):
-//   1) "Lectura rápida": 3 frases con lo que hay que saber (mayor fuga, concentración, capturas raras).
-//   2) Escalera por esquema: cuánto de la Dosis 1 llega a cada paso (barra fantasma = Dosis 1).
+// Lectura del panel (de lo general a lo accionable). El filtro de vacuna manda sobre TODO el panel:
+//   1) Cifras clave y "Lectura rápida".
+//   2) Escalera por esquema: cuánto de la Dosis 1 llega a cada paso.
 //   3) Mapa por municipio (solo con la jurisdicción completa).
-//   4) Unidades prioritarias: ordenadas por dosis sin continuar (no por %), con base mínima para
-//      que 1→0 dosis no encabece la lista, y comparadas contra el promedio del alcance.
-const _abState = { cadena: 'todas', orden: 'perdidas', base: 20, limite: 15 };
+//   4) Con varias unidades: cuáles atender primero (su peor paso). Con UNA unidad: todos sus pasos,
+//      comparados contra la jurisdicción (compararla contra sí misma siempre daba «≈ promedio»).
+const _abState = { cadena: 'todas', orden: 'perdidas', base: 20 };
 let _abCtx = null;
+let _abToken = 0;
 
 const _abEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const _abN = n => Number(n).toLocaleString('es-MX');
 // Referencia habitual de supervisión (OPS): <5% aceptable · 5-10% atención · >10% alto · >=20% crítico.
 const _abTono = p => (p >= 20 ? 'crit' : p >= 10 ? 'bad' : p >= 5 ? 'warn' : 'ok');
 const _abTonoTxt = { ok: 'Aceptable', warn: 'Atención', bad: 'Alta', crit: 'Crítica' };
+// Un paso puede sumar varias llaves de la RPC (Neumococo: 13 y 20 valente son la misma serie del niño).
+const _abVal = (r, s) => s.keys.reduce((a, k) => a + (Number(r[k]) || 0), 0);
+
+function _abResumir(rs, ch) {
+    const totals = ch.steps.map(s => rs.reduce((a, r) => a + _abVal(r, s), 0));
+    const base = totals[0], ult = totals[totals.length - 1];
+    const pasos = ch.steps.map((s, i) => {
+        const prev = i ? totals[i - 1] : null;
+        return {
+            label: s.label, total: totals[i], prev,
+            ret: base > 0 ? totals[i] / base * 100 : null,
+            drop: (i && prev > 0) ? Math.max(0, (prev - totals[i]) / prev * 100) : null,
+            perdidas: (i && prev > 0) ? Math.max(0, prev - totals[i]) : 0
+        };
+    });
+    return { ...ch, pasos, base, ult, acum: base > 0 ? Math.max(0, (base - ult) / base * 100) : null, perdidasAcum: Math.max(0, base - ult) };
+}
 
 const _AB_CSS = `
 <style>
-#abDesercion { --ab-ink:#0f172a; --ab-mut:#475569; --ab-line:#e2e8f0; --ab-ok:#0b6b57; --ab-warn:#8a5a00; --ab-bad:#b42318; --ab-crit:#8f1d14;
-  --ab-ok-bg:#e4f4ef; --ab-warn-bg:#fdf0cf; --ab-bad-bg:#fde7e4; font-variant-numeric:tabular-nums; color:var(--ab-ink); }
+#abDesercion { --ab-ink:#0f172a; --ab-mut:#475569; --ab-line:#e2e8f0; --ab-soft:#f4f6fa; --ab-ok:#0b6b57; --ab-warn:#7a4f00; --ab-bad:#a51e14; --ab-crit:#8f1d14;
+  --ab-ok-bg:#e4f4ef; --ab-warn-bg:#fdf0cf; --ab-bad-bg:#fde7e4; font-variant-numeric:tabular-nums; color:var(--ab-ink); padding:24px; }
 #abDesercion * { box-sizing:border-box; }
-#abDesercion .ab-h { margin:0; font-size:16px; font-weight:900; }
-#abDesercion .ab-sub { font-size:12px; font-weight:700; color:var(--ab-mut); }
-#abDesercion .ab-sec { margin-top:26px; }
-#abDesercion .ab-sec > h4 { margin:0 0 3px; font-size:14px; font-weight:900; }
-#abDesercion .ab-sec > p { margin:0 0 12px; font-size:12px; font-weight:600; color:var(--ab-mut); line-height:1.45; }
-#abDesercion .ab-lectura { margin:16px 0 0; padding:0; list-style:none; display:grid; gap:8px; }
-#abDesercion .ab-lectura li { border-left:3px solid var(--ab-ink); padding:2px 0 2px 12px; font-size:13px; font-weight:600; line-height:1.5; color:#1e293b; }
-#abDesercion .ab-lectura li b { font-weight:900; }
-#abDesercion .ab-lectura li.ab-l-warn { border-left-color:#d97706; }
-#abDesercion .ab-lectura li.ab-l-bad { border-left-color:var(--ab-bad); }
-#abDesercion details.ab-nota { margin-top:14px; font-size:12px; color:var(--ab-mut); font-weight:600; line-height:1.5; }
-#abDesercion details.ab-nota summary { cursor:pointer; font-weight:800; color:var(--ab-ink); width:max-content; }
+#abDesercion .ab-h { margin:0; font-size:19px; font-weight:800; letter-spacing:-.01em; }
+#abDesercion .ab-sub { font-size:12.5px; font-weight:600; color:var(--ab-mut); }
+#abDesercion .ab-sec { margin-top:28px; }
+#abDesercion .ab-sec > h4 { margin:0 0 3px; font-size:15px; font-weight:800; }
+#abDesercion .ab-sec > p { margin:0 0 12px; font-size:12.5px; font-weight:500; color:var(--ab-mut); line-height:1.45; }
+#abDesercion .ab-filtro { margin-top:16px; }
+#abDesercion .ab-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:14px; }
+#abDesercion .ab-kpi { background:var(--ab-soft); border-radius:22px; padding:14px 18px; min-width:0; }
+#abDesercion .ab-kpi span { display:block; font-size:11.5px; font-weight:700; color:var(--ab-mut); }
+#abDesercion .ab-kpi strong { display:block; margin-top:3px; font-size:28px; line-height:1.1; font-weight:800; letter-spacing:-.02em; }
+#abDesercion .ab-kpi small { display:block; margin-top:4px; font-size:12px; font-weight:600; color:var(--ab-mut); line-height:1.35; }
+#abDesercion .ab-kpi.abt-ok { background:var(--ab-ok-bg); } #abDesercion .ab-kpi.abt-ok strong { color:var(--ab-ok); }
+#abDesercion .ab-kpi.abt-warn { background:var(--ab-warn-bg); } #abDesercion .ab-kpi.abt-warn strong { color:var(--ab-warn); }
+#abDesercion .ab-kpi.abt-bad, #abDesercion .ab-kpi.abt-crit { background:var(--ab-bad-bg); }
+#abDesercion .ab-kpi.abt-bad strong, #abDesercion .ab-kpi.abt-crit strong { color:var(--ab-bad); }
+#abDesercion .ab-lectura { margin:12px 0 0; padding:0; list-style:none; display:grid; gap:8px; }
+#abDesercion .ab-lectura li { border-radius:18px; background:var(--ab-soft); padding:10px 16px; font-size:13px; font-weight:500; line-height:1.5; color:#1e293b; }
+#abDesercion .ab-lectura li b { font-weight:800; }
+#abDesercion .ab-lectura li.ab-l-warn { background:#fff8e5; }
+#abDesercion .ab-lectura li.ab-l-bad { background:#fdf0ee; }
+#abDesercion details.ab-nota { margin-top:12px; font-size:12px; color:var(--ab-mut); font-weight:500; line-height:1.5; }
+#abDesercion details.ab-nota summary { cursor:pointer; font-weight:700; color:var(--ab-ink); width:max-content; }
 #abDesercion details.ab-nota p { margin:6px 0 0; max-width:880px; }
-#abDesercion .ab-leyenda { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:11.5px; font-weight:700; color:var(--ab-mut); margin-bottom:10px; }
-#abDesercion .ab-leyenda i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
-#abDesercion .ab-esc { border-top:1px solid var(--ab-line); }
-#abDesercion .ab-chain { display:grid; grid-template-columns:150px minmax(0,1fr) 190px; gap:18px; align-items:center; padding:14px 2px; border-bottom:1px solid var(--ab-line); }
-#abDesercion .ab-chain-name b { display:block; font-size:13.5px; font-weight:900; }
-#abDesercion .ab-chain-name span { font-size:11.5px; font-weight:700; color:var(--ab-mut); }
+#abDesercion .ab-leyenda { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:11.5px; font-weight:600; color:var(--ab-mut); margin-bottom:10px; }
+#abDesercion .ab-leyenda i { display:inline-block; width:10px; height:10px; border-radius:99px; margin-right:5px; vertical-align:-1px; }
+#abDesercion .ab-esc { display:grid; gap:10px; }
+#abDesercion .ab-chain { display:grid; grid-template-columns:160px minmax(0,1fr) 190px; gap:18px; align-items:center; padding:14px 18px; border-radius:24px; background:var(--ab-soft); }
+#abDesercion .ab-chain-name b { display:block; font-size:13.5px; font-weight:800; }
+#abDesercion .ab-chain-name span { font-size:11.5px; font-weight:600; color:var(--ab-mut); }
 #abDesercion .ab-steps { display:grid; gap:10px; }
 #abDesercion .ab-step { display:flex; flex-direction:column; align-items:stretch; gap:4px; min-width:0; text-align:center; }
-#abDesercion .ab-drop { align-self:center; font-size:11px; font-weight:800; padding:1px 7px; border-radius:99px; white-space:nowrap; }
-#abDesercion .ab-drop.base { color:var(--ab-mut); background:#f1f5f9; }
-#abDesercion .ab-track { position:relative; height:58px; background:#dfe5ec; border-radius:5px; overflow:hidden; }
-#abDesercion .ab-fill { position:absolute; left:0; right:0; bottom:0; background:#334155; border-radius:5px 5px 0 0; }
-#abDesercion .ab-step b { font-size:14px; font-weight:900; }
-#abDesercion .ab-step small { font-size:11px; font-weight:700; color:var(--ab-mut); line-height:1.25; }
+#abDesercion .ab-drop { align-self:center; font-size:11px; font-weight:800; padding:2px 8px; border-radius:99px; white-space:nowrap; }
+#abDesercion .ab-drop.base { color:var(--ab-mut); background:#fff; }
+#abDesercion .ab-track { position:relative; height:58px; background:#e3e8f0; border-radius:14px; overflow:hidden; }
+#abDesercion .ab-fill { position:absolute; left:0; right:0; bottom:0; background:#334155; }
+#abDesercion .ab-step b { font-size:14px; font-weight:800; }
+#abDesercion .ab-step small { font-size:11px; font-weight:600; color:var(--ab-mut); line-height:1.25; }
 #abDesercion .ab-total { text-align:right; }
-#abDesercion .ab-total strong { display:block; font-size:26px; line-height:1; font-weight:900; letter-spacing:-.5px; }
-#abDesercion .ab-total span { display:block; margin-top:4px; font-size:11.5px; font-weight:700; color:var(--ab-mut); line-height:1.35; }
+#abDesercion .ab-total strong { display:block; font-size:26px; line-height:1; font-weight:800; letter-spacing:-.5px; }
+#abDesercion .ab-total span { display:block; margin-top:4px; font-size:11.5px; font-weight:600; color:var(--ab-mut); line-height:1.35; }
 #abDesercion .ab-t-ok { color:var(--ab-ok); } #abDesercion .ab-t-warn { color:var(--ab-warn); }
 #abDesercion .ab-t-bad { color:var(--ab-bad); } #abDesercion .ab-t-crit { color:var(--ab-crit); }
 #abDesercion .ab-drop.abt-ok, #abDesercion .ab-cell.abt-ok { background:var(--ab-ok-bg); color:var(--ab-ok); }
@@ -5264,106 +5299,317 @@ const _AB_CSS = `
 #abDesercion .ab-scroll table { table-layout:fixed; min-width:760px; }
 #abDesercion .ab-scroll th:nth-child(1) { width:44px; } #abDesercion .ab-scroll th:nth-child(3) { width:27%; }
 #abDesercion .ab-scroll th:nth-child(4) { width:112px; } #abDesercion .ab-scroll th:nth-child(5) { width:112px; }
-#abDesercion .ab-scroll th:nth-child(6) { width:92px; } #abDesercion .ab-scroll th:nth-child(7) { width:104px; } #abDesercion .ab-scroll th:nth-child(8) { width:92px; }
+#abDesercion .ab-scroll th:nth-child(6) { width:92px; } #abDesercion .ab-scroll th:nth-child(7) { width:116px; } #abDesercion .ab-scroll th:nth-child(8) { width:92px; }
 #abDesercion .ab-scroll td { overflow-wrap:anywhere; }
-#abDesercion .ab-scroll th { position:sticky; top:0; z-index:1; box-shadow:0 1px 0 var(--ab-line); }
-#abDesercion .ab-wrap { overflow-x:auto; border:1px solid var(--ab-line); border-radius:12px; background:#fff; }
+#abDesercion .ab-scroll th { position:sticky; top:0; z-index:1; box-shadow:0 1px 0 var(--ab-line); white-space:normal; padding:10px 8px; vertical-align:bottom; letter-spacing:.01em; }
+#abDesercion .ab-wrap { overflow-x:auto; border:1px solid var(--ab-line); border-radius:22px; background:#fff; }
 #abDesercion table { width:100%; border-collapse:collapse; }
-#abDesercion th { text-align:left; padding:9px 12px; font-size:11px; font-weight:800; color:var(--ab-mut); text-transform:uppercase; letter-spacing:.03em; background:#f8fafc; border-bottom:1px solid var(--ab-line); white-space:nowrap; }
-#abDesercion th small { display:block; text-transform:none; letter-spacing:0; font-weight:700; }
+#abDesercion th { text-align:left; padding:10px 12px; font-size:11px; font-weight:700; color:var(--ab-mut); text-transform:uppercase; letter-spacing:.03em; background:#f8fafc; border-bottom:1px solid var(--ab-line); white-space:nowrap; }
+#abDesercion th small { display:block; text-transform:none; letter-spacing:0; font-weight:600; }
 #abDesercion td { padding:9px 12px; font-size:12.5px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
 #abDesercion tr:last-child td { border-bottom:0; }
 #abDesercion .num { text-align:right; } #abDesercion .ctr { text-align:center; }
-#abDesercion .ab-cell { display:inline-block; min-width:62px; padding:4px 8px; border-radius:7px; font-weight:900; font-size:12.5px; text-align:center; line-height:1.2; }
-#abDesercion .ab-cell small { display:block; font-size:10.5px; font-weight:700; opacity:.9; }
-#abDesercion .ab-muni td:first-child { font-weight:800; }
-#abDesercion .ab-muni tr.tot td { background:#f8fafc; font-weight:900; border-top:1px solid var(--ab-line); }
-#abDesercion .ab-ctl { display:flex; flex-wrap:wrap; gap:8px 22px; margin-bottom:12px; align-items:center; }
+#abDesercion .ab-cell { display:inline-block; min-width:62px; padding:5px 10px; border-radius:99px; font-weight:800; font-size:12.5px; text-align:center; line-height:1.2; }
+#abDesercion .ab-muni .ab-cell { border-radius:16px; }
+#abDesercion .ab-cell small { display:block; font-size:10.5px; font-weight:600; }
+#abDesercion .ab-muni td:first-child { font-weight:700; }
+#abDesercion .ab-muni tr.tot td { background:#f8fafc; font-weight:800; border-top:1px solid var(--ab-line); }
+#abDesercion .ab-ctl { display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center; }
+#abDesercion .ab-sec .ab-ctl { margin-bottom:12px; }
 #abDesercion .ab-ctl-g { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
-#abDesercion .ab-ctl-g > span { font-size:11px; font-weight:800; color:var(--ab-mut); margin-right:4px; text-transform:uppercase; letter-spacing:.03em; }
-#abDesercion button.ab-chip { min-height:0 !important; height:auto !important; padding:5px 11px !important; border-radius:99px !important; border:1px solid #cbd5e1 !important; background:#fff !important; color:var(--ab-ink) !important;
-  font:700 12px/1.2 inherit !important; font-family:inherit !important; cursor:pointer; box-shadow:none !important; width:auto !important; transform:none !important; }
+#abDesercion .ab-ctl-g > span { font-size:11px; font-weight:700; color:var(--ab-mut); margin-right:4px; text-transform:uppercase; letter-spacing:.03em; }
+#abDesercion button.ab-chip { min-height:0 !important; height:auto !important; padding:7px 13px !important; border-radius:99px !important; border:1px solid #cbd5e1 !important; background:#fff !important; color:var(--ab-ink) !important;
+  font-size:12px !important; font-weight:600 !important; line-height:1.2 !important; cursor:pointer; box-shadow:none !important; width:auto !important; transform:none !important; text-transform:none !important; letter-spacing:0 !important; }
 #abDesercion button.ab-chip:hover { border-color:#64748b !important; }
 #abDesercion button.ab-chip[aria-pressed="true"] { background:var(--ab-ink) !important; border-color:var(--ab-ink) !important; color:#fff !important; }
-#abDesercion button.ab-chip:focus-visible { outline:2px solid #2563eb !important; outline-offset:2px; }
-#abDesercion .ab-u b { display:block; font-weight:800; }
-#abDesercion .ab-u span { font-size:11.5px; color:var(--ab-mut); font-weight:600; }
+#abDesercion button.ab-chip:focus-visible, #abDesercion button.ab-uni:focus-visible { outline:2px solid #2563eb !important; outline-offset:2px; }
+#abDesercion button.ab-uni { display:block !important; min-height:0 !important; height:auto !important; width:auto !important; padding:0 !important; margin:0 !important; border:0 !important; border-radius:6px !important; background:none !important; box-shadow:none !important; transform:none !important;
+  color:var(--ab-ink) !important; font-size:12.5px !important; font-weight:700 !important; line-height:1.3 !important; text-align:left !important; text-transform:none !important; letter-spacing:0 !important; cursor:pointer; text-decoration:underline; text-decoration-color:#cbd5e1; text-underline-offset:3px; }
+#abDesercion button.ab-uni:hover { text-decoration-color:currentColor; }
+#abDesercion .ab-u b { display:block; font-weight:700; }
+#abDesercion .ab-u span { font-size:11.5px; color:var(--ab-mut); font-weight:500; }
 #abDesercion .ab-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
-#abDesercion .ab-mini { display:block; width:84px; height:5px; border-radius:3px; background:#e2e8f0; margin:4px 0 0 auto; overflow:hidden; }
+#abDesercion .ab-mini { display:block; width:84px; height:5px; border-radius:99px; background:#e2e8f0; margin:4px 0 0 auto; overflow:hidden; }
 #abDesercion .ab-mini i { display:block; height:100%; background:#334155; }
-#abDesercion .ab-vs.mas { color:var(--ab-bad); font-weight:800; } #abDesercion .ab-vs.menos { color:var(--ab-ok); font-weight:800; }
-#abDesercion .ab-pie { margin-top:10px; font-size:12px; color:var(--ab-mut); font-weight:600; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-#abDesercion .ab-vacio { padding:22px; text-align:center; color:var(--ab-mut); font-weight:700; font-size:13px; }
+#abDesercion .ab-vs.mas { color:var(--ab-bad); font-weight:700; } #abDesercion .ab-vs.menos { color:var(--ab-ok); font-weight:700; }
+#abDesercion .ab-pie { margin-top:10px; font-size:12px; color:var(--ab-mut); font-weight:500; line-height:1.5; }
+#abDesercion .ab-vacio { padding:22px; text-align:center; color:var(--ab-mut); font-weight:600; font-size:13px; }
 @media (max-width: 860px) {
+  #abDesercion { padding:16px; }
+  #abDesercion .ab-kpis { grid-template-columns:1fr; }
   #abDesercion .ab-chain { grid-template-columns:1fr; gap:10px; }
   #abDesercion .ab-total { text-align:left; display:flex; align-items:baseline; gap:10px; }
   #abDesercion .ab-total span { margin:0; }
 }
 </style>`;
 
+const _abChip = (grupo, v, txt, on) => `<button type="button" class="ab-chip" data-ab="${grupo}" data-v="${_abEsc(v)}" aria-pressed="${on ? 'true' : 'false'}">${_abEsc(txt)}</button>`;
+
+/** Caídas por unidad y paso dentro de las vacunas visibles, y capturas donde un paso supera al anterior. */
+function _abEntradas(rows, chains, refs) {
+    const entradas = [], incons = [];
+    rows.forEach(r => {
+        chains.forEach(ch => {
+            const ref = refs.find(x => x.label === ch.label);
+            for (let i = 1; i < ch.steps.length; i++) {
+                const prev = _abVal(r, ch.steps[i - 1]), cur = _abVal(r, ch.steps[i]);
+                if (prev <= 0) continue;
+                const e = { clues: r.clues, unidad: r.nombre, municipio: r.municipio, chain: ch.label, color: ch.color,
+                    from: ch.steps[i - 1].label, to: ch.steps[i].label, prev, cur, perdidas: Math.max(0, prev - cur),
+                    pct: Math.max(0, (prev - cur) / prev * 100), ref: ref && ref.pasos[i].drop != null ? ref.pasos[i].drop : null };
+                if (cur > prev && prev >= 20 && cur - prev >= 10 && cur > prev * 1.25) incons.push(e);
+                entradas.push(e);
+            }
+        });
+    });
+    return { entradas, incons };
+}
+
 function _abPrioridadHtml() {
     const c = _abCtx; if (!c) return '';
-    const S = _abState;
+    const S = _abState, una = !!c.uniFilter;
     const cmp = S.orden === 'pct'
         ? (a, b) => b.pct - a.pct || b.perdidas - a.perdidas
         : (a, b) => b.perdidas - a.perdidas || b.pct - a.pct;
-    const lista = c.entradas.filter(e => e.prev >= S.base && (S.cadena === 'todas' || e.chain === S.cadena)).sort(cmp);
-    const mejores = new Map();
-    lista.forEach(e => { if (!mejores.has(e.clues)) mejores.set(e.clues, e); });
-    const unicas = [...mejores.values()];
-    const totPerd = unicas.reduce((a, e) => a + e.perdidas, 0);
-    const vis = unicas;
+    let lista, ocultas = 0;
+    if (una) {
+        // Una sola unidad: todos sus pasos, también los que van bien. La base mínima no aplica.
+        lista = c.entradas.slice().sort(cmp);
+    } else {
+        const caidas = c.entradas.filter(e => e.perdidas > 0);
+        const conBase = caidas.filter(e => e.prev >= S.base).sort(cmp);
+        const mejores = new Map();
+        conBase.forEach(e => { if (!mejores.has(e.clues)) mejores.set(e.clues, e); });
+        lista = [...mejores.values()];
+        ocultas = new Set(caidas.map(e => e.clues)).size - lista.length;
+    }
+    const totPerd = lista.reduce((a, e) => a + e.perdidas, 0);
     let acum = 0;
-    const filas = vis.map((e, i) => {
+    const filas = lista.map((e, i) => {
         acum += e.perdidas;
         const tono = _abTono(e.pct);
-        const dif = e.pct - e.ref;
-        const vs = Math.abs(dif) < 0.5 ? '<span class="ab-vs">≈ promedio</span>'
-            : `<span class="ab-vs ${dif > 0 ? 'mas' : 'menos'}">${dif > 0 ? '+' : '−'}${Math.abs(dif).toFixed(1)} pp</span>`;
+        let vs = '<span class="ab-vs">—</span>';
+        if (e.ref != null) {
+            const dif = e.pct - e.ref;
+            vs = Math.abs(dif) < 0.5 ? '<span class="ab-vs">igual</span>'
+                : `<span class="ab-vs ${dif > 0 ? 'mas' : 'menos'}">${dif > 0 ? '+' : '−'}${Math.abs(dif).toFixed(1)} pts</span>`;
+        }
+        const nombre = una ? `<b>${_abEsc(e.chain)}</b>`
+            : (window.openDiagnosticoUnidad
+                ? `<button type="button" class="ab-uni" data-ab-diag="${_abEsc(e.clues)}" title="Abrir el diagnóstico y plan de trabajo de la unidad">${_abEsc(e.unidad || e.clues)}</button>`
+                : `<b>${_abEsc(e.unidad || e.clues)}</b>`);
+        const sub = una ? '' : `<span>${_abEsc(e.municipio || '')}</span>`;
+        const paso = una ? `<span class="ab-dot" style="background:${e.color}"></span>${_abEsc(e.from)} → ${_abEsc(e.to)}`
+            : `<span class="ab-dot" style="background:${e.color}"></span><b style="font-weight:700;">${_abEsc(e.chain)}</b> <span style="color:#475569;">${_abEsc(e.from)} → ${_abEsc(e.to)}</span>`;
+        const celda = e.cur > e.prev
+            ? `<span class="ab-cell abt-ok" title="Se aplicaron más dosis que en el paso previo">sin caída</span>`
+            : `<span class="ab-cell abt-${tono}" title="${_abTonoTxt[tono]}">${e.pct.toFixed(1)}%</span>`;
         return `<tr>
-            <td class="num" style="color:#64748b; font-weight:700;">${i + 1}</td>
-            <td class="ab-u"><b>${_abEsc(e.unidad || e.clues)}</b><span>${_abEsc(e.municipio || '')}</span></td>
-            <td><span class="ab-dot" style="background:${e.color}"></span><b style="font-weight:800;">${_abEsc(e.chain)}</b> <span style="color:#475569; font-weight:600;">${_abEsc(e.from)} → ${_abEsc(e.to)}</span></td>
-            <td class="num">${_abN(e.prev)} → <b>${_abN(e.cur)}</b><span class="ab-mini" aria-hidden="true"><i style="width:${(e.cur / e.prev * 100).toFixed(1)}%"></i></span></td>
-            <td class="num"><b style="font-size:14px; font-weight:900;">${_abN(e.perdidas)}</b></td>
-            <td class="ctr"><span class="ab-cell abt-${tono}" title="${_abTonoTxt[tono]}">${e.pct.toFixed(1)}%</span></td>
+            <td class="num" style="color:#64748b; font-weight:600;">${i + 1}</td>
+            <td class="ab-u">${nombre}${sub}</td>
+            <td>${paso}</td>
+            <td class="num">${_abN(e.prev)} → <b>${_abN(e.cur)}</b><span class="ab-mini" aria-hidden="true"><i style="width:${Math.min(100, e.cur / e.prev * 100).toFixed(1)}%"></i></span></td>
+            <td class="num"><b style="font-size:14px; font-weight:800;">${_abN(e.perdidas)}</b></td>
+            <td class="ctr">${celda}</td>
             <td class="num">${vs}</td>
-            <td class="num" style="color:#475569; font-weight:700;">${totPerd ? Math.round(acum / totPerd * 100) : 0}%</td>
+            ${una ? '' : `<td class="num" style="color:#475569; font-weight:600;">${totPerd ? Math.round(acum / totPerd * 100) : 0}%</td>`}
         </tr>`;
     }).join('');
 
-    const chip = (grupo, v, txt, on) => `<button type="button" class="ab-chip" data-ab="${grupo}" data-v="${_abEsc(v)}" aria-pressed="${on ? 'true' : 'false'}">${_abEsc(txt)}</button>`;
-    const cadenas = c.cadenasActivas.map(ch => chip('cadena', ch.label, ch.label, S.cadena === ch.label)).join('');
     const controles = `
-        <div class="ab-ctl" role="group" aria-label="Filtros de la lista de unidades">
-            <div class="ab-ctl-g"><span>Esquema</span>${chip('cadena', 'todas', 'Todos', S.cadena === 'todas')}${cadenas}</div>
-            <div class="ab-ctl-g"><span>Ordenar por</span>${chip('orden', 'perdidas', 'Dosis sin continuar', S.orden === 'perdidas')}${chip('orden', 'pct', '% de deserción', S.orden === 'pct')}</div>
-            <div class="ab-ctl-g"><span>Base mínima</span>${chip('base', '1', 'Cualquiera', S.base === 1)}${chip('base', '20', '≥ 20 dosis', S.base === 20)}${chip('base', '50', '≥ 50 dosis', S.base === 50)}</div>
+        <div class="ab-ctl" role="group" aria-label="Orden de la lista">
+            <div class="ab-ctl-g"><span>Ordenar por</span>${_abChip('orden', 'perdidas', 'Dosis sin continuar', S.orden === 'perdidas')}${_abChip('orden', 'pct', '% de deserción', S.orden === 'pct')}</div>
+            ${una ? '' : `<div class="ab-ctl-g"><span>Base mínima</span>${_abChip('base', '1', 'Cualquiera', S.base === 1)}${_abChip('base', '20', '≥ 20 dosis', S.base === 20)}${_abChip('base', '50', '≥ 50 dosis', S.base === 50)}</div>`}
         </div>`;
 
-    const tabla = vis.length ? `
-        <div class="ab-wrap ab-scroll" tabindex="0" role="region" aria-label="Lista de unidades con desplazamiento"><table aria-label="Unidades con mayor número de dosis sin continuar entre pasos del esquema">
+    const tabla = lista.length ? `
+        <div class="ab-wrap ab-scroll" tabindex="0" role="region" aria-label="Lista con desplazamiento"><table aria-label="${una ? 'Deserción de la unidad paso por paso' : 'Unidades con mayor número de dosis sin continuar'}">
             <thead><tr>
-                <th scope="col" class="num">#</th><th scope="col">Unidad</th><th scope="col">Paso donde más se pierde</th>
+                <th scope="col" class="num">#</th><th scope="col">${una ? 'Vacuna' : 'Unidad'}</th><th scope="col">${una ? 'Paso' : 'Paso donde más se pierde'}</th>
                 <th scope="col" class="num">Dosis<small>previa → aplicada</small></th>
                 <th scope="col" class="num">Sin continuar</th>
                 <th scope="col" class="ctr">Deserción</th>
-                <th scope="col" class="num">vs. promedio<small>del alcance</small></th>
-                <th scope="col" class="num">Acumulado<small>del total</small></th>
+                <th scope="col" class="num">vs. ${_abEsc(c.refNombre)}<small>mismo paso</small></th>
+                ${una ? '' : '<th scope="col" class="num">Acumulado<small>del total</small></th>'}
             </tr></thead>
             <tbody>${filas}</tbody>
         </table></div>`
-        : `<div class="ab-wrap"><div class="ab-vacio">Ninguna unidad cumple el filtro. Prueba con «Cualquiera» en base mínima o con otro esquema.</div></div>`;
+        : `<div class="ab-wrap"><div class="ab-vacio">${ocultas ? 'Ninguna unidad alcanza la base mínima elegida. Prueba con «Cualquiera».' : 'No hay dosis sin continuar con estos filtros.'}</div></div>`;
 
-    const pie = `<div class="ab-pie">
-        <span>${unicas.length} ${unicas.length === 1 ? 'unidad' : 'unidades'} con dosis sin continuar · <b>${_abN(totPerd)}</b> dosis en total. Desplázate dentro de la lista; el encabezado queda fijo.</span>
-    </div>`;
-    return controles + tabla + pie;
+    let pie;
+    if (una) pie = 'Todos los pasos de la unidad con dosis en el periodo, incluidos los que van bien.';
+    else {
+        pie = `${lista.length} ${lista.length === 1 ? 'unidad' : 'unidades'} en la lista · <b>${_abN(totPerd)}</b> dosis sin continuar sumando el peor paso de cada una.`;
+        if (ocultas > 0) pie += ` ${ocultas} ${ocultas === 1 ? 'unidad queda oculta' : 'unidades quedan ocultas'} por la base mínima.`;
+    }
+    return controles + tabla + `<div class="ab-pie">${pie}</div>`;
+}
+
+/** Pinta todo el panel con lo ya consultado: cambiar de vacuna no vuelve a pedir datos. */
+function _abPintar() {
+    const c = _abCtx, container = document.getElementById('rdaDashboardContent');
+    if (!c || !container) return;
+    const conDatos = ABANDONO_CHAINS.filter(ch => _abResumir(c.rows, ch).base > 0);
+    if (_abState.cadena !== 'todas' && !conDatos.some(ch => ch.label === _abState.cadena)) _abState.cadena = 'todas';
+    const visibles = conDatos.filter(ch => _abState.cadena === 'todas' || ch.label === _abState.cadena);
+    const activas = visibles.map(ch => _abResumir(c.rows, ch));
+    const refs = visibles.map(ch => _abResumir(c.refRows, ch));
+    const sinRegistros = ABANDONO_CHAINS.filter(ch => !conDatos.includes(ch)).map(ch => ch.label);
+    const { entradas, incons } = _abEntradas(c.rows, visibles, refs);
+    c.entradas = entradas;
+
+    // ---------- Cifras clave ----------
+    let fuga = null, totalPerdidas = 0;
+    activas.forEach(ch => ch.pasos.forEach((p, i) => {
+        if (!i || p.drop == null) return;
+        totalPerdidas += p.perdidas;
+        if (!fuga || p.drop > fuga.p.drop) fuga = { ch, p, de: ch.pasos[i - 1].label };
+    }));
+    const perdidaPorUnidad = new Map();
+    entradas.forEach(e => { if (e.perdidas > 0) perdidaPorUnidad.set(e.clues, (perdidaPorUnidad.get(e.clues) || 0) + e.perdidas); });
+    const criticas = new Set(entradas.filter(e => e.pct >= 20 && e.prev >= 20).map(e => e.clues)).size;
+    const pasosCriticos = activas.reduce((a, ch) => a + ch.pasos.filter(p => p.drop != null && p.drop >= 20).length, 0);
+    const kpis = fuga ? `<div class="ab-kpis">
+        <div class="ab-kpi abt-${_abTono(fuga.p.drop)}"><span>Peor paso</span><strong>${fuga.p.drop.toFixed(1)}%</strong><small>${_abEsc(fuga.ch.label)}: ${_abEsc(fuga.de)} → ${_abEsc(fuga.p.label)} · ${_abTonoTxt[_abTono(fuga.p.drop)].toLowerCase()}</small></div>
+        <div class="ab-kpi"><span>Dosis sin continuar</span><strong>${_abN(totalPerdidas)}</strong><small>sumando todos los pasos ${_abState.cadena === 'todas' ? 'de todas las vacunas' : 'de ' + _abEsc(_abState.cadena)}</small></div>
+        ${c.uniFilter
+            ? `<div class="ab-kpi"><span>Pasos en nivel crítico</span><strong>${pasosCriticos}</strong><small>con 20% o más de deserción</small></div>`
+            : `<div class="ab-kpi"><span>Unidades en nivel crítico</span><strong>${criticas}</strong><small>con algún paso ≥ 20% y al menos 20 dosis previas</small></div>`}
+    </div>` : '';
+
+    // ---------- Lectura rápida ----------
+    const lecturas = [];
+    if (fuga) {
+        const t = _abTono(fuga.p.drop);
+        lecturas.push(`<li class="${t === 'ok' ? '' : t === 'warn' ? 'ab-l-warn' : 'ab-l-bad'}">El punto donde más se pierde es <b>${_abEsc(fuga.ch.label)}: ${_abEsc(fuga.de)} → ${_abEsc(fuga.p.label)}</b>. Se aplicaron ${_abN(fuga.p.prev)} dosis en el paso previo y ${_abN(fuga.p.total)} en este: <b>${_abN(fuga.p.perdidas)} dosis sin continuar</b>.</li>`);
+    }
+    const perdidas = [...perdidaPorUnidad.values()].sort((a, b) => b - a);
+    if (!c.uniFilter && perdidas.length >= 4) {
+        const tot = perdidas.reduce((a, b) => a + b, 0);
+        let a = 0, k = 0;
+        while (k < perdidas.length && a < tot / 2) { a += perdidas[k++]; }
+        lecturas.push(`<li><b>${k} de ${perdidas.length} unidades</b> con pérdida concentran la mitad de las dosis sin continuar. Empezar por ellas rinde más que repartir el esfuerzo parejo.</li>`);
+    }
+    if (incons.length) {
+        const ej = incons.slice(0, 3).map(x => `${_abEsc(x.unidad)} (${_abEsc(x.chain)} ${_abEsc(x.to)}: ${x.cur} vs ${x.prev})`).join('; ');
+        lecturas.push(`<li class="ab-l-warn"><b>${incons.length} ${incons.length === 1 ? 'captura tiene' : 'capturas tienen'} más dosis que en el paso previo</b>: ${ej}${incons.length > 3 ? '…' : ''}. Revisa si se capturó en otro paso o si atienden población de fuera. No se cuentan como deserción.</li>`);
+    }
+    if (!lecturas.length) lecturas.push('<li>No hay dosis suficientes en este filtro para calcular deserción.</li>');
+
+    // ---------- Escalera por esquema ----------
+    const escalera = activas.map(ch => {
+        const n = ch.pasos.length;
+        const pasosHtml = ch.pasos.map((p, i) => {
+            const t = p.drop == null ? null : _abTono(p.drop);
+            const chip = i === 0 ? '<span class="ab-drop base">Base</span>'
+                : p.drop == null ? '<span class="ab-drop base">Sin previas</span>'
+                : `<span class="ab-drop abt-${t}" title="${_abTonoTxt[t]}">${p.drop > 0 ? '−' : ''}${p.drop.toFixed(1)}%</span>`;
+            const h = p.ret == null ? 0 : Math.min(100, p.ret);
+            return `<div class="ab-step">${chip}
+                <div class="ab-track" aria-hidden="true"><div class="ab-fill ${t ? 'abt-' + t : ''}" style="height:${h.toFixed(1)}%"></div></div>
+                <b>${_abN(p.total)}</b>
+                <small>${_abEsc(p.label)}${i ? ` · ${p.ret == null ? '—' : p.ret.toFixed(0) + '% de D1'}` : ''}</small>
+            </div>`;
+        }).join('');
+        const tA = ch.acum == null ? 'ok' : _abTono(ch.acum);
+        const resumen = ch.pasos.map(p => `${p.label} ${_abN(p.total)}${p.drop != null ? ` (deserción ${p.drop.toFixed(1)}%)` : ''}`).join(', ');
+        return `<div class="ab-chain" role="group" aria-label="${_abEsc(ch.label)}: ${_abEsc(resumen)}">
+            <div class="ab-chain-name"><b><span class="ab-dot" style="background:${ch.color}"></span>${_abEsc(ch.label)}</b><span>${_abEsc(ch.pasos[0].label)} → ${_abEsc(ch.pasos[n - 1].label)}${ch.nota ? '<br>' + _abEsc(ch.nota) : ''}</span></div>
+            <div class="ab-steps" style="grid-template-columns:repeat(${n}, minmax(0,1fr));">${pasosHtml}</div>
+            <div class="ab-total"><strong class="ab-t-${tA}">${ch.acum == null ? '—' : ch.acum.toFixed(1) + '%'}</strong>
+                <span>deserción acumulada · ${_abN(ch.perdidasAcum)} dosis sin continuar de ${_abN(ch.base)}</span></div>
+        </div>`;
+    }).join('');
+
+    // ---------- Mapa por municipio ----------
+    let municipiosHtml = '';
+    if (!c.muniFilter && !c.uniFilter && activas.length) {
+        const munis = [...new Set(c.rows.map(r => (r.municipio || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+        const celda = (rs, ch) => {
+            const x = _abResumir(rs, ch);
+            if (x.base <= 0) return '<td class="ctr" style="color:#64748b;">—</td>';
+            const t = _abTono(x.acum);
+            return `<td class="ctr"><span class="ab-cell abt-${t}">${x.acum.toFixed(1)}%<small>${_abN(x.perdidasAcum)} de ${_abN(x.base)}</small></span></td>`;
+        };
+        const cab = visibles.map(ch => `<th scope="col" class="ctr">${_abEsc(ch.label)}<small>${_abEsc(ch.steps[0].label)} → ${_abEsc(ch.steps[ch.steps.length - 1].label)}</small></th>`).join('');
+        const filasM = munis.map(m => {
+            const rs = c.rows.filter(r => (r.municipio || '').trim() === m);
+            return `<tr><td>${_abEsc(m)}</td>${visibles.map(ch => celda(rs, ch)).join('')}</tr>`;
+        }).join('');
+        municipiosHtml = `
+        <section class="ab-sec">
+            <h4>¿Dónde se concentra? Deserción acumulada por municipio</h4>
+            <p>Porcentaje de la Dosis 1 que no llegó al último paso, con las dosis que representa. Los hospitales van aparte.</p>
+            <div class="ab-wrap ab-muni"><table aria-label="Deserción acumulada por municipio y esquema">
+                <thead><tr><th scope="col">Municipio</th>${cab}</tr></thead>
+                <tbody>${filasM}<tr class="tot"><td>Jurisdicción</td>${visibles.map(ch => celda(c.rows, ch)).join('')}</tr></tbody>
+            </table></div>
+        </section>`;
+    }
+
+    const filtro = conDatos.length ? `
+        <div class="ab-filtro ab-ctl" role="group" aria-label="Vacuna que se muestra en todo el panel">
+            <div class="ab-ctl-g"><span>Vacuna</span>${_abChip('cadena', 'todas', 'Todas', _abState.cadena === 'todas')}${conDatos.map(ch => _abChip('cadena', ch.label, ch.label, _abState.cadena === ch.label)).join('')}</div>
+        </div>` : '';
+
+    container.innerHTML = `${_AB_CSS}
+        <div id="abDesercion">
+            <h3 class="ab-h">Índice de Deserción de Esquema</h3>
+            <span class="ab-sub">${_abEsc(c.scopeLabel)} · ${c.anio}, enero a ${_abEsc(String(c.mesNombre).toLowerCase())}</span>
+            ${filtro}
+            ${kpis}
+            <ul class="ab-lectura" aria-label="Lectura rápida">${lecturas.join('')}</ul>
+            ${sinRegistros.length ? `<p class="ab-sub" style="margin:10px 0 0;">Sin registros en el periodo (no se muestran): ${_abEsc(sinRegistros.join(', '))}.</p>` : ''}
+            <details class="ab-nota"><summary>Cómo se calcula y cómo leerlo</summary>
+                <p>Deserción de un paso = (dosis del paso previo − dosis del paso) ÷ dosis del paso previo. La deserción acumulada compara la Dosis 1 contra el último paso.
+                Se calcula con las dosis que las unidades capturaron en el SIS de enero al mes de corte. Es una <b>razón del periodo, no seguimiento de cada niño</b>: sirve para ubicar en qué paso y en qué unidades se pierde la continuidad, no para contar cuántos niños abandonaron.
+                El refuerzo y la SRP 2ª se aplican meses después, a niños que iniciaron antes: su porcentaje es orientativo (en el diagnóstico de cada unidad se comparan contra la generación que les toca).
+                Neumococo suma 13 y 20 valente, porque un mismo niño puede recibir una dosis de cada una.
+                Colores: menos de 5% aceptable · 5 a 10% atención · 10 a 20% alta · 20% o más crítica.</p>
+            </details>
+
+            <section class="ab-sec">
+                <h4>Cuánto de la Dosis 1 llega a cada paso</h4>
+                <p>La barra completa es la Dosis 1 (100%). La etiqueta de arriba es la caída frente al paso anterior.</p>
+                <div class="ab-leyenda" aria-hidden="true">
+                    <span><i style="background:#2f8f7a"></i>&lt; 5%</span><span><i style="background:#d9a21b"></i>5 a 10%</span><span><i style="background:#d9534a"></i>10 a 20%</span><span><i style="background:#8f1d14"></i>≥ 20%</span>
+                </div>
+                <div class="ab-esc">${escalera || '<div class="ab-vacio">Sin dosis registradas en este filtro.</div>'}</div>
+            </section>
+
+            ${municipiosHtml}
+
+            <section class="ab-sec">
+                <h4>${c.uniFilter ? 'La unidad, paso por paso' : 'Unidades donde conviene intervenir primero'}</h4>
+                <p>${c.uniFilter
+                    ? 'Cada paso de la unidad comparado con el mismo paso en toda la jurisdicción.'
+                    : 'Cada unidad aparece con su peor paso. Se ordenan por dosis sin continuar: perder 64 dosis pesa más que perder 3 de 3. Toca el nombre para abrir su diagnóstico y plan de trabajo.'}</p>
+                <div id="abPrioridad">${_abPrioridadHtml()}</div>
+            </section>
+        </div>`;
+
+    const raiz = document.getElementById('abDesercion');
+    raiz.addEventListener('click', ev => {
+        const d = ev.target.closest('button[data-ab-diag]');
+        if (d) { window.openDiagnosticoUnidad(d.dataset.abDiag); return; }
+        const b = ev.target.closest('button[data-ab]');
+        if (!b) return;
+        const g = b.dataset.ab, v = b.dataset.v;
+        if (g === 'cadena') { _abState.cadena = v; _abPintar(); }
+        else {
+            if (g === 'orden') _abState.orden = v;
+            else if (g === 'base') _abState.base = Number(v) || 1;
+            document.getElementById('abPrioridad').innerHTML = _abPrioridadHtml();
+        }
+        const nuevo = [...document.querySelectorAll(`#abDesercion button[data-ab="${g}"]`)].find(x => x.dataset.v === v);
+        if (nuevo) nuevo.focus({ preventScroll: true });
+    });
 }
 
 async function renderAbandonoEsquema(muniFilter, uniFilter) {
     const container = document.getElementById('rdaDashboardContent');
     if (!container) return;
+    const token = ++_abToken;
 
     if (!window._isBatchExporting && typeof showOverlay === 'function') {
         showOverlay("Calculando continuidad de esquema...", "Análisis de Continuidad");
@@ -5375,184 +5621,31 @@ async function renderAbandonoEsquema(muniFilter, uniFilter) {
 
         const { data, error } = await window.supabase.rpc('get_rda_abandono_esquema', { p_anio: anio, p_max_mes: maxMes });
         if (error) throw error;
+        // Otro filtro se eligió mientras llegaba la respuesta: esta ya no se pinta.
+        if (token !== _abToken || (_rdaState.esquema || 'basico') !== 'abandono_esquema') return;
 
-        let rows = data || [];
+        // Igual que en el resto de Indicadores: los hospitales son su propio grupo, no parte de Querétaro.
+        let todas = rdaAparteHospitales_(data || []);
+        if (typeof USER !== 'undefined' && USER?.rol === 'CARAVANAS') {
+            todas = todas.filter(r => /^(FAM|UMME)/.test((r.nombre || '').toUpperCase().trim()));
+        }
+        let rows = todas;
         if (muniFilter) rows = rows.filter(r => (r.municipio || '').toUpperCase().trim() === muniFilter.toUpperCase().trim());
         if (uniFilter) rows = rows.filter(r => r.clues === uniFilter);
 
-        const suma = (rs, key) => rs.reduce((a, r) => a + (Number(r[key]) || 0), 0);
-        const resumir = (rs, ch) => {
-            const totals = ch.steps.map(s => suma(rs, s.key));
-            const base = totals[0];
-            const ult = totals[totals.length - 1];
-            const pasos = ch.steps.map((s, i) => {
-                const prev = i ? totals[i - 1] : null;
-                return {
-                    label: s.label, total: totals[i],
-                    ret: base > 0 ? totals[i] / base * 100 : null,
-                    drop: (i && prev > 0) ? Math.max(0, (prev - totals[i]) / prev * 100) : null,
-                    perdidas: (i && prev > 0) ? Math.max(0, prev - totals[i]) : 0,
-                    sobra: !!(i && prev > 0 && totals[i] > prev)
-                };
-            });
-            return { ...ch, totals, pasos, base, ult, acum: base > 0 ? Math.max(0, (base - ult) / base * 100) : null, perdidasAcum: Math.max(0, base - ult) };
+        _abCtx = {
+            rows, muniFilter, uniFilter, anio, entradas: [],
+            // Con una unidad elegida la referencia es la jurisdicción; con municipio o todo, el promedio de lo que se ve.
+            refRows: uniFilter ? todas : rows,
+            refNombre: uniFilter ? 'jurisdicción' : (muniFilter ? 'municipio' : 'jurisdicción'),
+            mesNombre: MONTH_NAMES[maxMes - 1] || maxMes,
+            scopeLabel: uniFilter ? (rows[0]?.nombre || uniFilter) : (muniFilter ? `Municipio: ${muniFilter}` : 'Jurisdicción Sanitaria 1 (4 Municipios)')
         };
-
-        const chains = ABANDONO_CHAINS.map(ch => resumir(rows, ch));
-        const activas = chains.filter(ch => ch.base > 0);
-        const sinRegistros = chains.filter(ch => ch.base <= 0).map(ch => ch.label);
-
-        // Entradas por unidad y paso (solo caídas) + capturas donde un paso supera al anterior.
-        const entradas = [], incons = [];
-        const perdidaPorUnidad = new Map();
-        rows.forEach(r => {
-            ABANDONO_CHAINS.forEach(ch => {
-                const ref = chains.find(x => x.label === ch.label);
-                for (let i = 1; i < ch.steps.length; i++) {
-                    const prev = Number(r[ch.steps[i - 1].key]) || 0;
-                    const cur = Number(r[ch.steps[i].key]) || 0;
-                    if (prev <= 0) continue;
-                    if (cur > prev) {
-                        if (prev >= 20 && cur - prev >= 10 && cur > prev * 1.25) incons.push({ unidad: r.nombre || r.clues, chain: ch.label, from: ch.steps[i - 1].label, to: ch.steps[i].label, prev, cur });
-                        continue;
-                    }
-                    if (cur === prev) continue;
-                    entradas.push({
-                        clues: r.clues, unidad: r.nombre, municipio: r.municipio, chain: ch.label, color: ch.color,
-                        from: ch.steps[i - 1].label, to: ch.steps[i].label, prev, cur, perdidas: prev - cur,
-                        pct: (prev - cur) / prev * 100, ref: ref.pasos[i].drop || 0
-                    });
-                    perdidaPorUnidad.set(r.clues, (perdidaPorUnidad.get(r.clues) || 0) + (prev - cur));
-                }
-            });
-        });
-        _abCtx = { entradas, cadenasActivas: activas };
-        if (_abState.cadena !== 'todas' && !activas.some(a => a.label === _abState.cadena)) _abState.cadena = 'todas';
-
-        // ---------- Lectura rápida ----------
-        const lecturas = [];
-        let fuga = null;
-        activas.forEach(ch => ch.pasos.forEach((p, i) => {
-            if (i && p.drop != null && (!fuga || p.drop > fuga.p.drop)) fuga = { ch, p, de: ch.pasos[i - 1].label };
-        }));
-        if (fuga) {
-            const t = _abTono(fuga.p.drop);
-            lecturas.push(`<li class="${t === 'ok' ? '' : t === 'warn' ? 'ab-l-warn' : 'ab-l-bad'}">El punto donde más se pierde es <b>${_abEsc(fuga.ch.label)}: ${_abEsc(fuga.de)} → ${_abEsc(fuga.p.label)}</b>. De ${_abN(fuga.ch.pasos.find(p => p.label === fuga.de).total)} dosis previas se aplicaron ${_abN(fuga.p.total)}: <b>${fuga.p.drop.toFixed(1)}% de deserción (${_abN(fuga.p.perdidas)} dosis sin continuar)</b>.</li>`);
-        }
-        const perdidas = [...perdidaPorUnidad.values()].sort((a, b) => b - a);
-        const totalPerdidas = perdidas.reduce((a, b) => a + b, 0);
-        if (perdidas.length >= 4 && totalPerdidas > 0) {
-            let a = 0, k = 0;
-            while (k < perdidas.length && a < totalPerdidas / 2) { a += perdidas[k++]; }
-            lecturas.push(`<li><b>${k} de ${perdidas.length} unidades</b> con pérdida concentran la mitad de las dosis sin continuar (${_abN(totalPerdidas)} sumando todos los pasos). Empezar por ellas rinde más que repartir el esfuerzo parejo.</li>`);
-        }
-        if (incons.length) {
-            const ej = incons.slice(0, 3).map(x => `${_abEsc(x.unidad)} (${_abEsc(x.chain)} ${_abEsc(x.to)}: ${x.cur} vs ${x.prev})`).join('; ');
-            lecturas.push(`<li class="ab-l-warn"><b>${incons.length} ${incons.length === 1 ? 'unidad registra' : 'unidades registran'} más dosis de las que había en el paso previo</b>: ${ej}${incons.length > 3 ? '…' : ''} Revisa si la captura quedó en otro paso o si atienden población de fuera. No se cuentan como deserción.</li>`);
-        }
-        if (!lecturas.length) lecturas.push('<li>No hay dosis suficientes en este filtro para calcular deserción.</li>');
-
-        // ---------- Escalera por esquema ----------
-        const escalera = activas.map(ch => {
-            const n = ch.pasos.length;
-            const pasosHtml = ch.pasos.map((p, i) => {
-                const t = p.drop == null ? null : _abTono(p.drop);
-                const chip = i === 0 ? '<span class="ab-drop base">Base</span>'
-                    : p.drop == null ? '<span class="ab-drop base">Sin previas</span>'
-                    : `<span class="ab-drop abt-${t}" title="${_abTonoTxt[t]}">${p.drop > 0 ? '−' : ''}${p.drop.toFixed(1)}%</span>`;
-                const h = p.ret == null ? 0 : Math.min(100, p.ret);
-                return `<div class="ab-step">${chip}
-                    <div class="ab-track" aria-hidden="true"><div class="ab-fill ${t ? 'abt-' + t : ''}" style="height:${h.toFixed(1)}%"></div></div>
-                    <b>${_abN(p.total)}</b>
-                    <small>${_abEsc(p.label)}${i ? ` · ${p.ret == null ? '—' : p.ret.toFixed(0) + '% de D1'}` : ''}</small>
-                </div>`;
-            }).join('');
-            const tA = ch.acum == null ? 'ok' : _abTono(ch.acum);
-            const resumen = ch.pasos.map(p => `${p.label} ${_abN(p.total)}${p.drop != null ? ` (deserción ${p.drop.toFixed(1)}%)` : ''}`).join(', ');
-            return `<div class="ab-chain" role="group" aria-label="${_abEsc(ch.label)}: ${_abEsc(resumen)}">
-                <div class="ab-chain-name"><b><span class="ab-dot" style="background:${ch.color}"></span>${_abEsc(ch.label)}</b><span>${_abEsc(ch.pasos[0].label)} → ${_abEsc(ch.pasos[n - 1].label)}</span></div>
-                <div class="ab-steps" style="grid-template-columns:repeat(${n}, minmax(0,1fr));">${pasosHtml}</div>
-                <div class="ab-total"><strong class="ab-t-${tA}">${ch.acum == null ? '—' : ch.acum.toFixed(1) + '%'}</strong>
-                    <span>deserción acumulada · ${_abN(ch.perdidasAcum)} dosis sin continuar de ${_abN(ch.base)}</span></div>
-            </div>`;
-        }).join('');
-
-        // ---------- Mapa por municipio ----------
-        let municipiosHtml = '';
-        if (!muniFilter && !uniFilter && activas.length) {
-            const munis = [...new Set(rows.map(r => (r.municipio || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
-            const celda = (rs, ch) => {
-                const x = resumir(rs, ch);
-                if (x.base <= 0) return '<td class="ctr" style="color:#94a3b8;">—</td>';
-                const t = _abTono(x.acum);
-                return `<td class="ctr"><span class="ab-cell abt-${t}">${x.acum.toFixed(1)}%<small>${_abN(x.perdidasAcum)} de ${_abN(x.base)}</small></span></td>`;
-            };
-            const cab = activas.map(ch => `<th scope="col" class="ctr">${_abEsc(ch.label)}<small>${_abEsc(ch.pasos[0].label)} → ${_abEsc(ch.pasos[ch.pasos.length - 1].label)}</small></th>`).join('');
-            const filasM = munis.map(m => {
-                const rs = rows.filter(r => (r.municipio || '').trim() === m);
-                return `<tr><td>${_abEsc(m)}</td>${activas.map(ch => celda(rs, ch)).join('')}</tr>`;
-            }).join('');
-            municipiosHtml = `
-            <section class="ab-sec">
-                <h4>¿Dónde se concentra? Deserción acumulada por municipio</h4>
-                <p>Cada celda es el porcentaje de la Dosis 1 que no llegó al último paso, con las dosis que representa. El color usa la misma referencia que la escalera.</p>
-                <div class="ab-wrap ab-muni"><table aria-label="Deserción acumulada por municipio y esquema">
-                    <thead><tr><th scope="col">Municipio</th>${cab}</tr></thead>
-                    <tbody>${filasM}<tr class="tot"><td>Jurisdicción</td>${activas.map(ch => celda(rows, ch)).join('')}</tr></tbody>
-                </table></div>
-            </section>`;
-        }
-
-        const scopeLabel = uniFilter ? (rows[0]?.nombre || uniFilter) : (muniFilter ? `Municipio: ${muniFilter}` : 'Jurisdicción Sanitaria 1 (4 Municipios)');
-
-        container.innerHTML = `${_AB_CSS}
-            <div id="abDesercion" style="padding:24px;">
-                <h3 class="ab-h">Índice de Deserción de Esquema</h3>
-                <span class="ab-sub">${_abEsc(scopeLabel)} · ${anio}, enero a ${MONTH_NAMES[maxMes - 1] || maxMes}</span>
-
-                <ul class="ab-lectura" aria-label="Lectura rápida">${lecturas.join('')}</ul>
-                ${sinRegistros.length ? `<p class="ab-sub" style="margin:10px 0 0;">Sin registros en el periodo (no se muestran): ${_abEsc(sinRegistros.join(', '))}.</p>` : ''}
-                <details class="ab-nota"><summary>Cómo se calcula y cómo leerlo</summary>
-                    <p>Deserción de un paso = (dosis del paso previo − dosis del paso) ÷ dosis del paso previo. La deserción acumulada compara la Dosis 1 contra el último paso del esquema.
-                    Es una <b>razón agregada del periodo</b> (conteos mensuales por unidad del SIS), <b>no seguimiento de pacientes</b>: sirve para ubicar en qué paso y en qué unidades se pierde la continuidad, no para decir cuántos niños abandonaron. Los pasos de refuerzo se aplican a otra edad, por lo que su caída incluye el desfase entre cohortes.
-                    Referencia de color: menos de 5% aceptable · 5 a 10% atención · 10 a 20% alta · 20% o más crítica. Metodología de supervisión del Manual de Vacunación 2021.</p>
-                </details>
-
-                <section class="ab-sec">
-                    <h4>Cuánto de la Dosis 1 llega a cada paso</h4>
-                    <p>La barra gris es la Dosis 1 (100%); la barra de color es lo aplicado en ese paso. La etiqueta sobre cada barra es la caída frente al paso inmediato anterior.</p>
-                    <div class="ab-leyenda" aria-hidden="true">
-                        <span><i style="background:#2f8f7a"></i>&lt; 5%</span><span><i style="background:#d9a21b"></i>5 a 10%</span><span><i style="background:#d9534a"></i>10 a 20%</span><span><i style="background:#8f1d14"></i>≥ 20%</span>
-                    </div>
-                    <div class="ab-esc">${escalera || '<div class="ab-vacio">Sin dosis registradas en este filtro.</div>'}</div>
-                </section>
-
-                ${municipiosHtml}
-
-                <section class="ab-sec">
-                    <h4>Unidades donde conviene intervenir primero</h4>
-                    <p>Se ordenan por dosis sin continuar: una unidad que pierde 64 dosis pesa más que una que «pierde» 100% de 3. Con la base mínima activa se evitan porcentajes engañosos de unidades con muy poco volumen.</p>
-                    <div id="abPrioridad">${_abPrioridadHtml()}</div>
-                </section>
-            </div>`;
-
-        const raiz = document.getElementById('abDesercion');
-        raiz.addEventListener('click', ev => {
-            const b = ev.target.closest('button[data-ab]');
-            if (!b) return;
-            const g = b.dataset.ab, v = b.dataset.v;
-            if (g === 'cadena') _abState.cadena = v;
-            else if (g === 'orden') _abState.orden = v;
-            else if (g === 'base') _abState.base = Number(v) || 1;
-            const dest = document.getElementById('abPrioridad');
-            dest.innerHTML = _abPrioridadHtml();
-            const sel = `button[data-ab="${g}"][data-v="${v}"]`;
-            const nuevo = dest.querySelector(sel);
-            if (nuevo) nuevo.focus({ preventScroll: true });
-        });
+        _abPintar();
     } catch (e) {
+        if (token !== _abToken) return;
         console.error("Error cargando análisis de continuidad de esquema:", e);
-        container.innerHTML = `<div style="padding: 32px; color: #ef4444; font-weight: 700;">Error al generar análisis de continuidad: ${_abEsc(e.message)}</div>`;
+        container.innerHTML = `<div style="padding: 32px; color: #b91c1c; font-weight: 700;">Error al generar análisis de continuidad: ${_abEsc(e.message)}</div>`;
     } finally {
         if (typeof hideOverlay === 'function') hideOverlay();
     }

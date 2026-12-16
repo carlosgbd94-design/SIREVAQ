@@ -33,10 +33,11 @@ function pagina({ titulo, desc, pdf, volver, volverEtiqueta, cuerpo, claseBody =
 ${CSS}
 ${cssExtra}
 </style>
+<link rel="stylesheet" href="volver.css?v=2">
 </head>
 <body class="${claseBody}">
 <div class="barra">
-  <a class="volver" href="${esc(volver)}" aria-label="${esc(volverEtiqueta)}">&#8592; ${esc(volverEtiqueta)}</a>
+  <a class="volver sq-volver" href="${esc(volver)}" aria-label="${esc(volverEtiqueta)}">${esc(volverEtiqueta)}</a>
   <b>${esc(titulo)}</b>
   <a href="${esc(pdf)}" download>Descargar PDF</a>
 </div>
@@ -89,7 +90,7 @@ function guiaPorPasos(g, claveExtra) {
   <p class="etq">¿Dudas?</p>
   <h1>La ayuda está en cada pantalla</h1>
   <p>Busca el botón <b>«?»</b> o <b>«¿Cómo funciona?»</b> en tu panel: abre esta misma guía por pasos sin salir de lo que estás haciendo. Para correcciones, consulta a tu coordinación municipal.</p>
-  <p><a class="boton-final" href="${esc(g.volver)}">&#8592; ${esc(g.volverEtiqueta)}</a></p>
+  <p><a class="boton-final sq-volver" href="${esc(g.volver)}">${esc(g.volverEtiqueta)}</a></p>
   <p class="pie">${PIE}</p>
 </section>`;
   return portada + g.pasos.map((p, i) => diapositivaPaso(p, i, n)).join('') + cierre;
@@ -124,7 +125,7 @@ function tarjetaNovedades(g) {
     <div class="tarj"><h3>${esc(G.influenza_captura.titulo)}</h3><p>${esc(G.influenza_captura.subtitulo)}</p><p class="solo-impresion">carlosgbd94-design.github.io/SIREVAQ/${G.influenza_captura.pagina}</p><p><a class="boton-final" href="${G.influenza_captura.pagina}">Abrir guía</a></p></div>
     <div class="tarj"><h3>${esc(G.guia_sis.titulo)}</h3><p>${esc(G.guia_sis.subtitulo)}</p><p class="solo-impresion">carlosgbd94-design.github.io/SIREVAQ/${G.guia_sis.pagina}</p><p><a class="boton-final" href="${G.guia_sis.pagina}">Abrir guía</a></p></div>
   </div>
-  <p><a class="boton-final" href="${esc(g.volver)}">&#8592; ${esc(g.volverEtiqueta)}</a></p>
+  <p><a class="boton-final sq-volver" href="${esc(g.volver)}">${esc(g.volverEtiqueta)}</a></p>
   <p class="pie">${PIE}</p>
 </section>`;
 }
