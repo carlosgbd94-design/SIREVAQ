@@ -29,3 +29,21 @@ Formatos/PLANTILLA META COVID 2026.xlsx
 Formatos/REPORTE_DIARIO_APLICACIONES_2026-2027.xlsx
 demo_movil_perfiles.html
 dist-extension/
+
+# Fuera del repositorio público (2026-12-16): base de datos, notas de trabajo y Excel con datos reales.
+# Siguen en la computadora; respaldo en Respaldos_SIREVAQ. Única excepción: el archivo que usa la suite.
+/supabase/*
+!/supabase/functions/
+/supabase/functions/*
+!/supabase/functions/r2-signer/
+/supabase/functions/r2-signer/*
+!/supabase/functions/r2-signer/validar.mjs
+/CLAUDE.md
+/.agents/
+/.antigravity/
+/muestras_meta_logro/
+/Formatos/LOMAS.xlsx
+/Formatos/SIS QUERETARO AGOSTO 2026.xlsx
+/Formatos/Municipio Querétaro (1).xlsx
+/Formatos/Distribución de rutas.xlsx
+/Formatos/Disribución 2025-2026.xlsx
