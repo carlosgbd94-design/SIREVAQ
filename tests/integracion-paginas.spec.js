@@ -85,8 +85,8 @@ test('MÓVIL mobile.html: carga, recuperación con Edge Function', async ({ brow
   expect(recover[0]).toMatchObject({ identifier: 'CARLOS_BECERRA', mode: 'recovery' });
   expect(recover[0].redirectTo).toMatch(/reset\.html$/);
 
-  // Aviso de la nueva dirección y enlace mágico (el mismo cuadro, en otro modo; regresa a mobile.html)
-  await expect(page.locator('#avisoDominio')).toContainText('sirevaq.com');
+  // Enlace mágico (el mismo cuadro, en otro modo). El aviso de cambio de dirección ya no existe.
+  await expect(page.locator('#avisoDominio')).toHaveCount(0);
   await page.evaluate(() => localStorage.removeItem('JS1_last_magiclink_request'));
   await page.click('#btnMagicLinkMobile');
   await expect(page.locator('#forgotTitleMobile')).toHaveText('Entrar con enlace mágico');

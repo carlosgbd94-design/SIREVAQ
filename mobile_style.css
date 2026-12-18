@@ -788,13 +788,13 @@ html.dark .premium-switch-track {
 
 .login-input {
   width: 100% !important;
-  height: 56px !important;
-  background: rgba(0, 0, 0, 0.03) !important;
-  border: 1.5px solid rgba(0, 0, 0, 0.08) !important;
-  border-radius: 20px !important;
+  height: 54px !important;
+  background: #f1f5f9 !important;
+  border: 1.5px solid #e2e8f0 !important;
+  border-radius: 999px !important;
   padding: 0 24px 0 52px !important;
-  font-size: 13px !important;
-  font-weight: 700 !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
   color: #0f172a !important;
   outline: none !important;
   transition: all 0.3s ease !important;
@@ -807,8 +807,9 @@ html.dark .login-input {
 }
 
 .login-input:focus {
-  border-color: #0f172a !important;
+  border-color: #38bdf8 !important;
   background: #ffffff !important;
+  box-shadow: 0 0 0 4px rgba(14, 165, 233, .14) !important;
 }
 
 html.dark .login-input:focus {
@@ -835,7 +836,7 @@ html.dark .login-input:focus {
   font-weight: 900 !important;
   font-size: 15px !important;
   letter-spacing: 0.05em;
-  border-radius: 20px !important;
+  border-radius: 999px !important;
   border: none !important;
   cursor: pointer !important;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
@@ -863,14 +864,26 @@ html.dark .login-btn {
 .aviso-dominio .material-symbols-rounded { flex: none; font-size: 20px; }
 html.dark .aviso-dominio { background: rgba(56, 189, 248, .16); color: #e0f2fe; }
 
-.login-magic-btn {
-  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px;
-  border-radius: 999px; border: 1px solid #bae6fd; background: #f0f9ff; color: #075985;
-  font-size: 13px; font-weight: 800; cursor: pointer;
+.login-alt-divider { display: flex; align-items: center; gap: 14px; width: 100%; }
+.login-alt-divider::before, .login-alt-divider::after { content: ""; flex: 1; height: 1px; background: rgba(15, 23, 42, .10); }
+.login-alt-divider span { font-size: 10px; font-weight: 800; letter-spacing: .1em; color: #94a3b8; text-transform: uppercase; }
+html.dark .login-alt-divider::before, html.dark .login-alt-divider::after { background: rgba(255, 255, 255, .14); }
+.mlg { display: flex; flex-direction: column; gap: 12px; }
+.mlg-grid { display: flex; gap: 8px; }
+.mlg-tile {
+  flex: 1 1 0; min-width: 0; height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 999px; border: 1.5px solid #e2e8f0; background: #ffffff; color: #0f172a;
+  font-size: 12.5px; font-weight: 700; line-height: 1; cursor: pointer; padding: 0 8px; white-space: nowrap;
+  -webkit-tap-highlight-color: transparent; transition: background-color .2s ease, transform .15s ease;
 }
-.login-magic-btn .material-symbols-rounded { font-size: 20px; }
-.login-magic-btn:active { transform: scale(0.97); }
-html.dark .login-magic-btn { background: transparent; border-color: rgba(56, 189, 248, .4); color: #e0f2fe; }
+.mlg-tile:active { transform: scale(0.96); background: #f0f9ff; }
+.mlg-tile:disabled { opacity: .6; }
+.mlg-icon { flex: none; display: grid; place-items: center; width: 20px; height: 20px; }
+.mlg-icon .material-symbols-rounded { font-size: 20px; line-height: 1; color: #0284c7; font-variation-settings: 'FILL' 0, 'wght' 500; }
+.mlg-forgot { background: none; border: 0; padding: 4px 2px; font-size: 13px; font-weight: 600; color: #0369a1; cursor: pointer; }
+html.dark .mlg-tile { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .16); color: #f1f5f9; }
+html.dark .mlg-icon .material-symbols-rounded { color: #7dd3fc; }
+html.dark .mlg-forgot { color: #7dd3fc; }
 
 /* Pantallas bajas: se compacta el inicio para que «Iniciar Sesión» se vea sin desplazar */
 @media (max-height: 760px) {
@@ -883,7 +896,7 @@ html.dark .login-magic-btn { background: transparent; border-color: rgba(56, 189
   #loginScreen #loginForm > * + * { margin-top: 12px; }
   #loginScreen .login-input { height: 48px !important; }
   #loginScreen .login-btn { height: 48px !important; }
-  #loginScreen .mt-6 { margin-top: 12px; gap: 8px; }
+  #loginScreen .mlg { margin-top: 12px; gap: 8px; }
 }
 
 /* ➕ Add SR Card Button */

@@ -18581,3 +18581,118 @@ html.dark #formBIO .cp-date::before { color: #000; }
 .toast-new.hm-boton.warn .toast-ring-icon { animation-delay: .9s; }
 .toast-new.hm-boton .toast-content, .toast-new.hm-boton .toast-close-btn { animation: aoTexto .4s ease .42s backwards; }
 @keyframes aoTexto { from { opacity: 0; translate: 0 5px; } }
+
+/* ===== Login: otras formas de entrar (Google, biométrico, enlace mágico) =====
+   Tres píldoras iguales (misma forma y altura que los campos y ENTRAR): icono + etiqueta en línea.
+   Sin animación en reposo (como Google, Apple o GitHub con las llaves de acceso); el biométrico
+   hace un pulso al tocarlo, mientras el navegador pide la huella o el rostro. */
+html body #loginAltOptions.lga { display: flex; flex-direction: column; gap: 12px; width: 100%; margin-top: 12px !important; }
+html body #loginAltOptions .lga-grid { display: flex; gap: 8px; width: 100%; }
+html body #loginAltOptions .lga-cell { flex: 1 1 0; min-width: 0; display: flex; }
+html body #loginAltOptions .lga-grid > .lga-tile { flex: 1 1 0; min-width: 0; }
+html body #cardLogin #loginAltOptions .lga-tile {
+  position: relative; overflow: hidden;
+  display: flex !important; flex-direction: row; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; height: 50px !important; padding: 0 10px; margin: 0;
+  border: 1.5px solid #e2e8f0 !important; border-radius: 999px !important;
+  background: #ffffff !important; color: #0f172a !important;
+  box-shadow: none !important; text-transform: none; letter-spacing: 0;
+  font-family: 'Poppins', 'Inter', system-ui, sans-serif; cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+html body #loginAltOptions .lga-icon { position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; }
+html body #loginAltOptions .lga-icon .material-symbols-rounded { font-size: 22px; line-height: 1; color: #0284c7 !important; font-variation-settings: 'FILL' 0, 'wght' 500; }
+html body #loginAltOptions .lga-icon svg { display: block; }
+html body #loginAltOptions .lga-label { font-size: 12.5px; font-weight: 600; line-height: 1; white-space: nowrap; color: inherit !important; }
+@media (hover: hover) and (pointer: fine) {
+  html body #cardLogin #loginAltOptions .lga-tile:hover:not(:disabled) { background: #f0f9ff !important; border-color: #7dd3fc !important; color: #075985 !important; }
+}
+html body #cardLogin #loginAltOptions .lga-tile:active { transform: scale(.97); }
+html body #cardLogin #loginAltOptions .lga-tile:disabled { opacity: .6; cursor: progress; }
+html body #cardLogin #loginAltOptions .lga-tile:focus-visible { outline: 3px solid rgba(14, 165, 233, .5); outline-offset: 2px; }
+/* pulso del biométrico: solo al tocarlo (la clase la pone login_google.js) */
+html body #loginAltOptions .lga-icon::after {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #0284c7; opacity: 0; pointer-events: none;
+}
+html body #loginAltOptions .lga-scan .lga-icon::after { animation: lgaScan .9s ease-out 2; }
+@keyframes lgaScan { 0% { transform: scale(.6); opacity: .8; } 100% { transform: scale(1.9); opacity: 0; } }
+html body #loginAltOptions .login-alt-divider span { letter-spacing: .1em; }
+@media (prefers-reduced-motion: reduce) {
+  html body #cardLogin #loginAltOptions .lga-tile { transition: none; }
+  html body #loginAltOptions .lga-scan .lga-icon::after { animation: none; }
+}
+html.dark body #cardLogin #loginAltOptions .lga-tile { background: rgba(255, 255, 255, .05) !important; border-color: rgba(255, 255, 255, .16) !important; color: #f1f5f9 !important; }
+html.dark body #loginAltOptions .lga-icon .material-symbols-rounded { color: #7dd3fc !important; }
+html.dark body #loginAltOptions .lga-icon::after { border-color: #7dd3fc; }
+@media (hover: hover) and (pointer: fine) {
+  html.dark body #cardLogin #loginAltOptions .lga-tile:hover:not(:disabled) { background: rgba(56, 189, 248, .14) !important; border-color: rgba(125, 211, 252, .5) !important; color: #e0f2fe !important; }
+}
+
+/* Login en pantallas bajas: sin scroll vertical, se aprieta el espacio sobre el formulario */
+@media (min-width: 1024px) and (max-height: 820px) {
+  #desktopLogo { margin-bottom: 8px !important; }
+  #desktopWelcome { margin-bottom: 10px !important; }
+  #avisoDominio { margin-bottom: 10px !important; }
+  #inputsContainer { margin-bottom: 10px !important; }
+  #cardLogin { padding-top: 24px !important; padding-bottom: 24px !important; }
+  #loginFooter { margin-top: 12px !important; padding-top: 12px !important; }
+  #passwordOptionsContainer { margin-bottom: 12px !important; }
+}
+
+/* ===== Login (escritorio): campos planos en píldora, casilla propia y ENTRAR sólido =====
+   El contenedor .modern-input-group es el campo; el input va transparente dentro (antes tenía doble borde
+   y el relleno azul del autocompletado). Todo cuelga de #loginForm para ganarle a los resets globales. */
+html body #desktopWelcome h1 { font-family: 'Poppins', 'Inter', sans-serif !important; font-size: 1.7rem !important; font-weight: 600 !important; letter-spacing: -.01em !important; }
+html body #desktopWelcome p { font-size: .95rem !important; font-weight: 400 !important; color: #64748b !important; }
+html body #cardLogin #loginForm .modern-input-group {
+  height: 54px; background: #f1f5f9 !important; border: 1.5px solid transparent !important; border-radius: 999px !important;
+  box-shadow: none !important; transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+html body #cardLogin #loginForm .modern-input-group:hover { background: #e9eef5 !important; }
+html body #cardLogin #loginForm .modern-input-group:focus-within {
+  background: #ffffff !important; border-color: #38bdf8 !important; box-shadow: 0 0 0 4px rgba(14, 165, 233, .14) !important;
+}
+html body #cardLogin #loginForm .modern-input-group input {
+  background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: none !important;
+  font-family: 'Inter', system-ui, sans-serif !important; font-size: 15px !important; font-weight: 500 !important; color: #0f172a !important;
+}
+html body #cardLogin #loginForm .modern-input-group input::placeholder { color: #94a3b8 !important; font-weight: 400 !important; }
+html body #cardLogin #loginForm .modern-input-group input:-webkit-autofill,
+html body #cardLogin #loginForm .modern-input-group input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #0f172a !important; caret-color: #0f172a; transition: background-color 600000s 0s !important;
+}
+html body #cardLogin #loginForm .modern-input-group .input-icon { color: #94a3b8 !important; transition: color .2s ease; }
+html body #cardLogin #loginForm .modern-input-group:focus-within .input-icon { color: #0284c7 !important; }
+html body #cardLogin #loginForm #passwordOptionsContainer { margin-top: 2px !important; margin-bottom: 14px !important; justify-content: flex-end !important; }
+  appearance: none; -webkit-appearance: none; flex: none; width: 18px !important; height: 18px !important; margin: 0;
+  border: 1.5px solid #cbd5e1; border-radius: 6px; background: #ffffff; cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease;
+}
+  background: #0284c7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 14px no-repeat;
+  border-color: #0284c7;
+}
+html body #cardLogin #loginForm #btnForgotPassword { font-size: 13px !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; color: #0369a1 !important; }
+html body #cardLogin #loginForm #btnForgotPassword:hover { text-decoration: underline; text-underline-offset: 3px; }
+html body #cardLogin #loginForm #btnLogin { height: 54px !important; font-family: 'Poppins', 'Inter', sans-serif !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: .08em !important; transition: transform .2s ease, box-shadow .2s ease; }
+html body #cardLogin #loginForm #btnLogin .material-symbols-rounded { transition: transform .2s ease; }
+@media (hover: hover) and (pointer: fine) {
+  html body #cardLogin #loginForm #btnLogin:hover:not(:disabled) { transform: translateY(-1px); }
+  html body #cardLogin #loginForm #btnLogin:hover:not(:disabled) .material-symbols-rounded { transform: translateX(3px); }
+}
+html body #cardLogin #loginForm #btnLogin:active:not(:disabled) { transform: scale(.985); }
+html body #cardLogin #loginForm #btnLogin:disabled { opacity: .6; }
+html body #cardLogin #loginForm #btnLogin:focus-visible { outline: 3px solid rgba(14, 165, 233, .5); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  html body #cardLogin #loginForm .modern-input-group, html body #cardLogin #loginForm #btnLogin, html body #cardLogin #loginForm #btnLogin .material-symbols-rounded { transition: none; }
+}
+html.dark body #desktopWelcome p { color: #94a3b8 !important; }
+html.dark body #cardLogin #loginForm .modern-input-group { background: rgba(255, 255, 255, .06) !important; }
+html.dark body #cardLogin #loginForm .modern-input-group:hover { background: rgba(255, 255, 255, .09) !important; }
+html.dark body #cardLogin #loginForm .modern-input-group:focus-within { background: rgba(255, 255, 255, .10) !important; border-color: rgba(125, 211, 252, .6) !important; }
+html.dark body #cardLogin #loginForm .modern-input-group input { color: #f1f5f9 !important; }
+html.dark body #cardLogin #loginForm .modern-input-group input:-webkit-autofill { -webkit-text-fill-color: #f1f5f9 !important; }
+html.dark body #cardLogin #loginForm #btnForgotPassword { color: #7dd3fc !important; }
+
+html body #cardLogin #loginForm #passwordOptionsContainer { min-height: 0 !important; height: auto !important; margin-top: -4px !important; margin-bottom: 12px !important; }
+html body #cardLogin #loginForm #btnForgotPassword { min-height: 0 !important; height: auto !important; padding: 4px 2px !important; }

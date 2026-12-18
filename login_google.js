@@ -102,6 +102,14 @@
     }
   }
 
+  // Pulso del icono biométrico mientras el navegador pide la huella o el rostro (solo al tocarlo).
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest && e.target.closest('#btnBiometricLoginTrigger');
+    if (!t) return;
+    t.classList.add('lga-scan');
+    setTimeout(function () { t.classList.remove('lga-scan'); }, 1900);
+  });
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarPantalla);
   else iniciarPantalla();
 
