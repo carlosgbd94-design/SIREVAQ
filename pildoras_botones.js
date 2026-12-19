@@ -31,10 +31,6 @@
     lista('.adm-btn.pri').forEach((b) => b.classList.add('pdb', 'pdb--pri', 'pdb--s'));
     lista('.adm-btn.sec, .cat-atajo, #btnRefreshCaptureSummary').forEach((b) => b.classList.add('pdb', 'pdb--sec', 'pdb--s'));
     lista('.adm-btn.dng').forEach((b) => b.classList.add('pdb', 'pdb--pel', 'pdb--s'));
-    // Acciones del encabezado de captura de la unidad (Guardar / Editar / Cancelar / Eliminar): la página las muestra u oculta según el estado
-    lista('#hubSaveBtn').forEach((b) => b.classList.add('pdb', 'pdb--pri', 'pdb--s'));
-    lista('#hubEditBtn, #hubCancelBtn').forEach((b) => b.classList.add('pdb', 'pdb--sec', 'pdb--s'));
-    lista('#hubDeleteBtn').forEach((b) => b.classList.add('pdb', 'pdb--pel', 'pdb--s'));
     lista(PRI).forEach((b) => b.classList.add('pdb', 'pdb--pri'));
     lista(SEC).forEach((b) => b.classList.add('pdb', 'pdb--sec'));
     lista(SEC_S).forEach((b) => b.classList.add('pdb', 'pdb--sec', 'pdb--s'));
