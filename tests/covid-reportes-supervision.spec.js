@@ -137,7 +137,7 @@ for (const vac of ['COVID', 'INFLUENZA']) {
       _vacuna = vac;
       _covidMetasArray = metas; _covidCapturasAll = caps; _adminCapturasArray = infCaps; _allUnidades = unis;
       window.__llamadas = []; window.__volvio = 0; window.__dialogos = [];
-      window.confirm = (t) => { window.__dialogos.push(t); return window.__acepta !== false; };
+      window.showConfirmDialog = async (t, m) => { window.__dialogos.push(m); return window.__acepta !== false; };
       AppService.call = async (nombre, payload) => { window.__llamadas.push([nombre, payload]); return { ok: true, data: [] }; };
       window.loadCovidAdminData = async () => {};
       window.loadInfluenzaAdminData = async () => {};
@@ -148,7 +148,7 @@ for (const vac of ['COVID', 'INFLUENZA']) {
     }, [vac, covMetas, covCaps, infCaps, unidades]);
 
     const btn = page.locator('#btnDeleteValidation');
-    await expect(btn).not.toHaveClass(/(^| )hidden( |$)/);   // el panel está tras el login: se comprueba la clase y se hace clic por evento
+    await expect(btn).not.toHaveAttribute('hidden', '');   // el panel está tras el login: se comprueba el atributo y se hace clic por evento
 
     // Cancelar el diálogo no borra nada
     await page.evaluate(() => { window.__acepta = false; });
@@ -165,7 +165,7 @@ for (const vac of ['COVID', 'INFLUENZA']) {
 
     // Sin reporte esa semana no hay nada que eliminar: el botón no aparece
     await page.evaluate((vac) => { if (vac === 'COVID') renderValidacionEdicionGridCovid('QTSSA000002', '2026-11-06'); else renderValidacionEdicionGrid('QTSSA000002', '2026-11-06'); }, vac);
-    await expect(btn).toHaveClass(/(^| )hidden( |$)/);
+    await expect(btn).toHaveAttribute('hidden', '');
   });
 }
 

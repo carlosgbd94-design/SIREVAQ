@@ -973,7 +973,7 @@ test('COVID Jurisdicción: reparte Moderna por la meta equivalente y Pfizer desc
   await expect(page.locator('#rem_tope_CORREGIDORA')).toContainText('Sin meta de niños');
   await expect(page.locator('#rem_tope_CORREGIDORA')).toContainText('100 %');   // se cubre al 100 % con Pfizer
   await expect(page.locator('#rem_dos_QUERETARO')).toHaveText('750');         // 150 frascos × 5 dosis
-  await expect(page.locator('#remesaPill')).toContainText('Reparto completo');   // estado en línea, junto a «Guardar»
+  await expect(page.locator('#remesaPill')).toHaveAttribute('title', /Reparto completo/);   // estado en línea, junto a «Guardar»
   await expect(page.locator('#rem_tope_QUERETARO')).toContainText('200');         // le caben ceil(1,000 / 5) frascos de Moderna
   await expect(page.locator('#rem_mmod_QUERETARO')).toContainText('200');          // Meta Moderna en frascos
   await expect(page.locator('#rem_mpfz_QUERETARO')).toContainText('134');          // Meta Pfizer: adulta 800 / 6

@@ -23,7 +23,8 @@ console.error = function (...args) {
 };
 
 // Cuadro de confirmación custom premium que sustituye a confirm() de navegador
-window.showConfirmDialog = function(title, message) {
+window.showConfirmDialog = function(title, message, opts) {
+    opts = opts || {};
     return new Promise((resolve) => {
         const overlay = document.getElementById('genericConfirmOverlay');
         const titleEl = document.getElementById('genericConfirmTitle');
@@ -40,9 +41,11 @@ window.showConfirmDialog = function(title, message) {
         titleTextEl.textContent = title;
         msgEl.textContent = message;
         // Acciones destructivas: botón en rojo con la acción por nombre y icono de papelera
-        const peligro = /eliminar|borrar|quitar|descartar|vaciar|purgar/i.test(String(title));
+        const peligro = opts.peligro !== undefined ? !!opts.peligro : /eliminar|borrar|quitar|descartar|vaciar|purgar/i.test(String(title));
         overlay.classList.toggle('gc-peligro', peligro);
-        btnAccept.textContent = peligro ? 'Eliminar' : 'Aceptar';
+        btnAccept.textContent = opts.aceptar || (peligro ? 'Eliminar' : 'Aceptar');
+        btnCancel.textContent = opts.cancelar || 'Cancelar';
+        msgEl.style.whiteSpace = 'pre-line';
         const icono = document.getElementById('genericConfirmIcon');
         if (icono) icono.textContent = peligro ? 'delete' : 'help';
         overlay.classList.add('show');
@@ -69,6 +72,19 @@ window.showConfirmDialog = function(title, message) {
         };
         document.addEventListener('keydown', onKeyDown);
     });
+};
+
+// Confirmación con el diseño de la página para cualquier pregunta que antes usaba confirm() del navegador.
+// El título y el nombre del botón salen del texto (eliminar, descartar, suspender…) salvo que se indiquen.
+window.confirmarSirevaq = function(mensaje, opts) {
+    opts = opts || {};
+    const m = String(mensaje);
+    const caso = /descartar/i.test(m) ? ['Descartar cambios', 'Descartar', true]
+        : /suspender/i.test(m) ? ['Suspender acceso', 'Suspender', true]
+        : /vaciar|purgar/i.test(m) ? ['Vaciar datos', 'Vaciar', true]
+        : /eliminar|borrar/i.test(m) ? ['Eliminar', 'Eliminar', true]
+        : ['Confirmar', 'Aceptar', false];
+    return window.showConfirmDialog(opts.titulo || caso[0], m, { aceptar: opts.aceptar || caso[1], peligro: opts.peligro !== undefined ? opts.peligro : caso[2], cancelar: opts.cancelar });
 };
 
 // SUPABASE CONFIG (CORE SERVICE)
@@ -18999,7 +19015,7 @@ window.deleteEvidApertura = async function (tipo, id) {
   const row = _evidAperturas.find(r => r.tipo === tipo && r.id === id);
   if (!row) return;
   const t = EVID_TIPOS[tipo];
-  if (!confirm(`¿Estás seguro de eliminar ${tipo === "campana" ? "la campaña" : "la capacitación"} "${_evidNombreLimpio(row.nombre)}"?\n\nEsta acción no se puede deshacer.`)) {
+  if (!await window.confirmarSirevaq(`¿Estás seguro de eliminar ${tipo === "campana" ? "la campaña" : "la capacitación"} "${_evidNombreLimpio(row.nombre)}"?\n\nEsta acción no se puede deshacer.`)) {
     return;
   }
 
@@ -19755,7 +19771,7 @@ $("btnSaveConsOverride").onclick = async () => {
 
 $("btnClearConsOverride").onclick = async () => {
   if (isBtnBusy("btnClearConsOverride")) return;
-  if (!confirm("¿Deseas desactivar la apertura extraordinaria de consumibles?")) return;
+  if (!await window.confirmarSirevaq("¿Deseas desactivar la apertura extraordinaria de consumibles?")) return;
 
   setBtnBusy("btnClearConsOverride", true, "Limpiando...");
   try {
@@ -19820,7 +19836,7 @@ $("btnSaveExistenciaOverride").onclick = async () => {
 
 $("btnClearExistenciaOverride").onclick = async () => {
   if (isBtnBusy("btnClearExistenciaOverride")) return;
-  if (!confirm("¿Deseas desactivar la apertura extraordinaria de existencia?")) return;
+  if (!await window.confirmarSirevaq("¿Deseas desactivar la apertura extraordinaria de existencia?")) return;
 
   setBtnBusy("btnClearExistenciaOverride", true, "Limpiando...");
   try {
@@ -19957,9 +19973,9 @@ function renderUsersRows(users) {
         return;
       }
 
-      if (action === "delete" && !confirm(`¿Eliminar definitivamente a ${target.usuario}${target.email ? " (" + target.email + ")" : ""}?\n\nSe borra su acceso. Los reportes que ya capturó se conservan. Esta acción no se puede deshacer.`)) return;
+      if (action === "delete" && !await window.confirmarSirevaq(`¿Eliminar definitivamente a ${target.usuario}${target.email ? " (" + target.email + ")" : ""}?\n\nSe borra su acceso. Los reportes que ya capturó se conservan. Esta acción no se puede deshacer.`)) return;
       if (action === "toggle" && String(currentActive || "SI").toUpperCase() === "SI" &&
-        !confirm(`¿Suspender el acceso de ${target.usuario}? Se cerrará su sesión y no podrá entrar hasta que lo reactives.`)) return;
+        !await window.confirmarSirevaq(`¿Suspender el acceso de ${target.usuario}? Se cerrará su sesión y no podrá entrar hasta que lo reactives.`)) return;
 
       try {
         showOverlay("Procesando...", "Admin");
@@ -19969,7 +19985,7 @@ function renderUsersRows(users) {
           r = await apiCall({ action: "adminSetActive", id: target.id, usuario: target.usuario, activo: newActive });
         } else if (action === "reset") {
           hideOverlay();
-          if (!confirm(`Se invalidará la contraseña actual de ${target.usuario} y se le enviará un enlace a su correo para crear una nueva. ¿Continuar?`)) return;
+          if (!await window.confirmarSirevaq(`Se invalidará la contraseña actual de ${target.usuario} y se le enviará un enlace a su correo para crear una nueva. ¿Continuar?`)) return;
           showOverlay("Procesando...", "Admin");
           r = await apiCall({ action: "adminResetPassword", id: target.id, usuario: target.usuario });
         } else if (action === "delete") {
@@ -20752,7 +20768,7 @@ function closePinolObsModal() {
 }
 
 async function deletePinolRow(id) {
-  if (!confirm("¿Estás seguro de que deseas eliminar esta solicitud permanentemente?")) return;
+  if (!await window.confirmarSirevaq("¿Estás seguro de que deseas eliminar esta solicitud permanentemente?")) return;
   showOverlay("Eliminando solicitud...", "Pinol");
   try {
     const { error } = await window.supabase.from("pinol_solicitudes").delete().eq("id", id);
@@ -26581,7 +26597,7 @@ window.handleBulkBioVisibility = async function (activo) {
   }
 
   const actionText = activo === 'SI' ? 'HABILITAR' : 'OCULTAR';
-  if (!confirm(`¿Estás seguro de ${actionText} los ${selectedVaccines.length} biológicos seleccionados en las ${selectedClues.length} unidades?`)) return;
+  if (!await window.confirmarSirevaq(`¿Estás seguro de ${actionText} los ${selectedVaccines.length} biológicos seleccionados en las ${selectedClues.length} unidades?`)) return;
 
   showOverlay("Aplicando cambios masivos...", "Admin Logística");
   try {
@@ -26732,7 +26748,7 @@ async function savePedidoExtra() {
   const [anio, mes] = fecha.split("-").map(Number);
   const ordinario = dateToLocalYmd(getBioCaptureWindow(anio, mes).target);
   if (fecha === ordinario) { showToast(`El ${pedExtraFechaCorta(fecha)} es la fecha del pedido ordinario de ese mes; elige otro día`, false, "warn"); return; }
-  if (!confirm(`¿Abrir un pedido extraordinario con fecha ${pedExtraFechaCorta(fecha)}?\n\nLas unidades podrán capturarlo hasta el ${pedExtraFechaCorta(hasta)}. Es un pedido aparte: no reemplaza el pedido mensual.`)) return;
+  if (!await window.confirmarSirevaq(`¿Abrir un pedido extraordinario con fecha ${pedExtraFechaCorta(fecha)}?\n\nLas unidades podrán capturarlo hasta el ${pedExtraFechaCorta(hasta)}. Es un pedido aparte: no reemplaza el pedido mensual.`)) return;
 
   showOverlay("Abriendo pedido extraordinario...", "Calendario");
   try {
@@ -26755,18 +26771,18 @@ async function accionPedidoExtra(ev) {
   const accion = btn.dataset.accion;
   try {
     if (accion === "cerrar") {
-      if (!confirm(`¿Cerrar el pedido extraordinario del ${nombre}? Las unidades ya no podrán capturarlo; lo capturado se conserva.`)) return;
+      if (!await window.confirmarSirevaq(`¿Cerrar el pedido extraordinario del ${nombre}? Las unidades ya no podrán capturarlo; lo capturado se conserva.`)) return;
       const r = await window.supabase.rpc("pedido_extra_estado", { p_id: item.dataset.id, p_activo: false });
       if (r.error) throw r.error;
       showToast("Pedido extraordinario cerrado", true);
     } else if (accion === "reabrir") {
       const hoy = (STATUS && STATUS.today) || todayYmdLocal();
       const hasta = ($("pedExtraHasta").value && $("pedExtraHasta").value >= hoy) ? $("pedExtraHasta").value : pedExtraSumarDias(hoy, 1);
-      if (!confirm(`¿Reabrir el pedido extraordinario del ${nombre}? Se podrá capturar hasta el ${pedExtraFechaCorta(hasta)}.`)) return;
+      if (!await window.confirmarSirevaq(`¿Reabrir el pedido extraordinario del ${nombre}? Se podrá capturar hasta el ${pedExtraFechaCorta(hasta)}.`)) return;
       await pedExtraAbrir(item.dataset.fecha, hasta, item.dataset.motivo);
       showToast("Pedido extraordinario reabierto", true);
     } else if (accion === "eliminar") {
-      if (!confirm(`¿Eliminar el pedido extraordinario del ${nombre}? Aún no tiene capturas.`)) return;
+      if (!await window.confirmarSirevaq(`¿Eliminar el pedido extraordinario del ${nombre}? Aún no tiene capturas.`)) return;
       const r = await window.supabase.rpc("pedido_extra_eliminar", { p_id: item.dataset.id });
       if (r.error) throw r.error;
       showToast("Pedido extraordinario eliminado", true);

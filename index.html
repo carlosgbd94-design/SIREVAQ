@@ -419,9 +419,9 @@
   <script defer src="recorrido.js?v=2"></script>
   <script defer src="a11y_global.js?v=7"></script>
   <script src="login_google.js?v=2026.2" defer></script>
-  <script src="dist/bundle-head.js?v=2026.438" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
+  <script src="dist/bundle-head.js?v=2026.441" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
   <!-- Diseño nuevo (botonera inferior, cabecera, píldoras). ?dock=0 lo apaga en un navegador. -->
-  <script src="nav_dock.js?v=15" defer></script>
+  <script src="nav_dock.js?v=17" defer></script>
   <script src="hints.js?v=4" defer></script>
   <script src="lotes_muestra.js?v=2" defer></script>
   <script src="avisos_muestra.js?v=2" defer></script>
@@ -3348,10 +3348,11 @@
                     </div>
                   </div>
                   <p class="vl-sr" id="validationNombreAyuda">Obligatorio al guardar una corrección. Este nombre queda firmado en el historial del reporte.</p>
-                  <div class="pdb-fila vl-pie__botones">
-                    <button type="button" class="pdb pdb--pel pdb--s pdb--din hidden" id="btnDeleteValidation"><span class="material-symbols-rounded" aria-hidden="true">delete</span><span>Eliminar reporte</span></button>
-                    <button type="button" class="pdb pdb--sec pdb--din" id="btnCancelValidation" hidden>Descartar cambios</button>
-                    <button type="button" class="pdb pdb--pri pdb--din" id="btnSaveValidation" hidden>Guardar corrección</button>
+                  <!-- Las acciones de la corrección viven en la píldora anexa a la barra inferior (nav_dock.js las mueve allá) -->
+                  <div class="local-command-hub" id="validationHub" role="group" aria-label="Acciones de la corrección">
+                    <button type="button" class="delete-btn-premium" id="btnDeleteValidation" title="Eliminar reporte" aria-label="Eliminar reporte" hidden><span class="material-symbols-rounded" aria-hidden="true">delete</span></button>
+                    <button type="button" class="cancel-btn-premium" id="btnCancelValidation" title="Descartar cambios" aria-label="Descartar cambios" hidden><span class="material-symbols-rounded" aria-hidden="true">close</span></button>
+                    <button type="button" class="save-chip-premium hub-action-btn-primary" id="btnSaveValidation" title="Guardar corrección" aria-label="Guardar corrección" hidden><span class="material-symbols-rounded" aria-hidden="true">save</span></button>
                   </div>
                 </div>
               </div>
@@ -3611,9 +3612,10 @@
               </table>
             </div>
             <div id="remesaResumen" class="frs-box"></div>
-            <div style="display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap">
-              <div id="remesaPill" class="frs-pill frs-pill--inline" role="status" aria-live="polite"></div>
-              <button type="button" id="btnSaveRemesa" class="pdb pdb--pri pdb--din pdb--din-dis">Guardar reparto de la entrega</button>
+            <!-- Estado del reparto y guardar: píldora anexa a la barra inferior (nav_dock.js la mueve allá) -->
+            <div class="local-command-hub" id="remesaHub">
+              <div id="remesaPill" class="frs-pill" role="status" aria-live="polite"></div>
+              <button type="button" id="btnSaveRemesa" class="save-chip-premium hub-action-btn-primary" title="Guardar reparto de la entrega" aria-label="Guardar reparto de la entrega"><span class="material-symbols-rounded" aria-hidden="true">save</span></button>
             </div>
           </div>
 
@@ -3925,10 +3927,7 @@
                 <h4 id="influenzaConfigFormTitle"
                   class="text-sm font-black text-violet-950 uppercase tracking-wider m-0">Establecer Fechas de la
                   Temporada</h4>
-                <button id="btnCancelInfluenzaConfigEdit"
-                  class="hidden text-xs font-black text-rose-600 hover:text-rose-800 transition-colors uppercase tracking-wider flex items-center gap-1">
-                  <span class="material-symbols-rounded text-sm" style="font-size:16px;">close</span> Cancelar Edición
-                </button>
+                
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -3980,6 +3979,7 @@
           <!-- Floating Command Hub (Derecha - Desktop - Sticky) -->
           <div class="hidden lg:block w-[80px] shrink-0" style="position: sticky; top: 120px; z-index: 999;">
             <div class="local-command-hub">
+              <button type="button" class="cancel-btn-premium hidden" id="btnCancelInfluenzaConfigEdit" title="Cancelar edición" aria-label="Cancelar edición"><span class="material-symbols-rounded" aria-hidden="true">close</span></button>
               <button class="save-chip-premium hub-action-btn-primary" id="btnSaveInfluenzaConfig"
                 title="Guardar Fechas de Campaña">
                 <span class="material-symbols-rounded">save</span>
@@ -4514,7 +4514,7 @@
                 <div class="adm-f "><label for="pedExtraHasta">Captura hasta</label><input type="date" id="pedExtraHasta" class="adm-in"></div>
                 <div class="adm-f adm-f-ancho"><label for="pedExtraMotivo">Motivo (opcional)</label><input type="text" id="pedExtraMotivo" class="adm-in" maxlength="120" placeholder="Ej. Brote de sarampión…"></div>
               </div>
-              <div class="adm-row-acc"><button type="button" class="adm-btn pri" id="btnSavePedidoExtra">Abrir pedido extraordinario</button></div>
+              <div class="local-command-hub" id="pedExtraHub"><button type="button" class="save-chip-premium hub-action-btn-primary" id="btnSavePedidoExtra" title="Abrir pedido extraordinario" aria-label="Abrir pedido extraordinario"><span class="material-symbols-rounded" aria-hidden="true">event_available</span></button></div>
             </div>
             <div class="adm-cuerpo">
               <p class="pedExtraAyuda">Cada pedido extraordinario es un pedido aparte: las unidades lo capturan con su propia fecha y <b>no reemplaza</b> el pedido mensual. El sistema detecta solo cuál es el ordinario (el del día 22) y marca los demás como extraordinarios, también al exportar y en Requisiciones.</p>
@@ -5590,7 +5590,7 @@
           style="display:none;">
           <div class="adm-head">
             <div><h4>Mapeador SIS</h4><p>Qué claves del CSV cuentan para cada biológico en los cálculos del RDA.</p></div>
-            <div class="adm-head-acc"><button type="button" id="btnSaveSisMapping" onclick="window.saveSisMappingUi()" class="adm-btn pri"><span class="material-symbols-rounded" aria-hidden="true">save</span> Guardar mapeo</button></div>
+            <div class="local-command-hub" id="sisMapHub"><button type="button" id="btnSaveSisMapping" onclick="window.saveSisMappingUi()" class="save-chip-premium hub-action-btn-primary" title="Guardar mapeo" aria-label="Guardar mapeo"><span class="material-symbols-rounded" aria-hidden="true">save</span></button></div>
           </div>
 
           <div class="adm-card" id="sisAnioNuevo" hidden></div>
@@ -8422,7 +8422,7 @@
 
   <!-- Empaquetado: bundle-body.js = rda_calculator + rda_parser + param_calculator
        + rda_ui, en ese mismo orden. Generado por build-bundle.js. -->
-  <script src="dist/bundle-body.js?v=2026.127" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
+  <script src="dist/bundle-body.js?v=2026.130" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
 
   <!-- FEEDBACK FAB & MODAL -->
   <style>

@@ -104,7 +104,7 @@ test('Historial: eliminar reporte solo mientras el SIS del mes no se haya enviad
     "var loadInfluenzaUnitData = async function () {}; var updateInfluenzaWeekBtnLabel = function () {};" +
     "var updateInfluenzaSinMovimientoUI = function () {}; var renderCaptureGrid = function () {}; var _capEdicion = null;");
   await page.addScriptTag({ content: DATOS_SIS + resalta + bloque + '\nwindow.__cargar = loadInfluenzaHistoryList;' });
-  await page.evaluate(() => { window.confirm = () => true; return window.__cargar(); });
+  await page.evaluate(() => { window.confirmarSirevaq = async () => true; return window.__cargar(); });
 
   // Tarjetas del 23-oct (Influenza y COVID-19): con botón. Tarjeta del 30-oct (SIS enviado): candado y sin botón.
   await expect(page.locator('.inf-hist-borrar')).toHaveCount(2);

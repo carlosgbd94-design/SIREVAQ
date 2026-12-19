@@ -1973,7 +1973,7 @@ async function eliminarReporteHistorial(p, btn) {
   if (motivo) { showToast(motivo, false, "warn"); return; }
   const semana = generateCampaignWeeks().find(w => w.fecha === r.fecha);
   const nombre = esCov ? "COVID-19" : "Influenza";
-  const ok = confirm(`¿Eliminar el reporte de ${nombre}${semana ? ` de la semana ${semana.semana}` : ""} (${p.folio}, ${p.totalDosis.toLocaleString("es-MX")} dosis)?\n\nEsta acción no se puede deshacer; después podrás capturar la semana de nuevo.`);
+  const ok = await window.confirmarSirevaq(`¿Eliminar el reporte de ${nombre}${semana ? ` de la semana ${semana.semana}` : ""} (${p.folio}, ${p.totalDosis.toLocaleString("es-MX")} dosis)?\n\nEsta acción no se puede deshacer; después podrás capturar la semana de nuevo.`);
   if (!ok) return;
   if (btn) btn.disabled = true;
   try {
@@ -4199,7 +4199,8 @@ function actualizarResumenValidacion() {
   if (btnDescartar) btnDescartar.hidden = !sucio;
   if (btn) {
     btn.hidden = !sucio;
-    if (!btn.disabled) btn.textContent = etiqueta;
+    btn.title = etiqueta;
+    btn.setAttribute("aria-label", etiqueta);
   }
   return n;
 }
@@ -4447,9 +4448,9 @@ function renderValidacionEdicionGrid(clues, fecha) {
 
   actualizarResumenValidacion();
 
-  document.getElementById("btnCancelValidation").onclick = () => {
+  document.getElementById("btnCancelValidation").onclick = async () => {
     const sucio = contarCambiosValidacion() > 0 || nombreInput.value.trim() !== nombreSupervisor();
-    if (sucio && !window.confirm("Tienes cambios sin guardar. ¿Descartarlos y volver al listado?")) return;
+    if (sucio && !(await window.confirmarSirevaq("Tienes cambios sin guardar. ¿Descartarlos y volver al listado?", { aceptar: "Descartar", cancelar: "Seguir editando" }))) return;
     volverAlListadoValidacion();
   };
 
@@ -4476,7 +4477,7 @@ function prepararEliminarValidacion(clues, fecha) {
   const btn = document.getElementById("btnDeleteValidation");
   if (!btn) return;
   const hay = !!_currentValidationReport;
-  btn.classList.toggle("hidden", !hay);
+  btn.hidden = !hay;
   btn.disabled = false;
   btn.onclick = () => eliminarReporteValidacion(clues, fecha, btn);
 }
@@ -4491,7 +4492,7 @@ async function eliminarReporteValidacion(clues, fecha, btn) {
   const semana = generateCampaignWeeks().find(w => w.fecha === fecha);
   const dosis = esCov ? _covTotales(r).total : infTotalDosisReporte(r);
   const folio = esCov ? covidFolio(r) : influenzaFolio(r);
-  const ok = confirm(`¿Eliminar el reporte de ${nombre} de ${unidad}${semana ? ` (semana ${semana.semana})` : ""}?\n\nFolio ${folio} · ${Number(dosis || 0).toLocaleString("es-MX")} dosis.\n\nEsta acción no se puede deshacer. La unidad podrá capturar esa semana de nuevo.`);
+  const ok = await window.confirmarSirevaq(`¿Eliminar el reporte de ${nombre} de ${unidad}${semana ? ` (semana ${semana.semana})` : ""}?\n\nFolio ${folio} · ${Number(dosis || 0).toLocaleString("es-MX")} dosis.\n\nEsta acción no se puede deshacer. La unidad podrá capturar esa semana de nuevo.`);
   if (!ok) return;
   if (btn) btn.disabled = true;
   try {
@@ -4638,9 +4639,9 @@ function renderValidacionEdicionGridCovid(clues, fecha) {
   };
   actualizarResumenValidacion();
 
-  document.getElementById("btnCancelValidation").onclick = () => {
+  document.getElementById("btnCancelValidation").onclick = async () => {
     const sucio = contarCambiosValidacion() > 0 || nombreInput.value.trim() !== nombreSupervisor();
-    if (sucio && !window.confirm("Tienes cambios sin guardar. ¿Descartarlos y volver al listado?")) return;
+    if (sucio && !(await window.confirmarSirevaq("Tienes cambios sin guardar. ¿Descartarlos y volver al listado?", { aceptar: "Descartar", cancelar: "Seguir editando" }))) return;
     volverAlListadoValidacion();
   };
   document.getElementById("btnSaveValidation").onclick = () => {

@@ -69,6 +69,7 @@ test('Usuarios: cada acción opera por id de cuenta y se avisa cuántas cuentas 
   await expect(filas.nth(4)).toContainText('Suspendido');
 
   // Suspender a UNA cuenta manda su id (y no toca a la que comparte unidad)
+  await page.evaluate(() => { window.showConfirmDialog = async () => true; });
   page.on('dialog', (d) => d.accept());
   await filas.nth(1).locator('[data-action="toggle"]').click();
   await expect.poll(() => page.evaluate(() => window.__llamadas.length)).toBe(1);

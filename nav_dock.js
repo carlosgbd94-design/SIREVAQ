@@ -128,6 +128,7 @@
     @keyframes nd-despide { to { opacity:0; transform:translateX(-22px) scale(.82); } }
     #ndAcciones :is(.save-chip-premium,.edit-btn-premium,.cancel-btn-premium,.delete-btn-premium) { animation:nd-brota .3s cubic-bezier(.34,1.56,.64,1) backwards; }
     @keyframes nd-brota { from { opacity:0; transform:scale(.5); } }
+    #ndAcciones :is(.save-chip-premium,.edit-btn-premium,.cancel-btn-premium,.delete-btn-premium):is([hidden], .hidden) { display:none !important; }
     @keyframes nd-anexa { from { opacity:0; transform:translateX(-22px) scale(.82); } to { opacity:1; transform:none; } }
     .nd-hueco-hub { width:0 !important; }
     #ndAcciones #globalCommandHub, #ndAcciones .local-command-hub { position:static; right:auto; width:auto; display:flex; flex-direction:row; align-items:center; gap:4px; transition:none; }
@@ -280,6 +281,8 @@
   function pintarAcciones() {
     const estados = fuentes.map(({ nodo, ancla }) => {
       let ver = aLaVista(ancla);
+      // La píldora de la corrección de reportes solo existe mientras haya una acción que ofrecer
+      if (nodo.id === 'validationHub') ver = ver && [...nodo.querySelectorAll('button')].some((b) => !b.hidden);
       if (nodo.id === 'globalCommandHub') ver = ver && nodo.classList.contains('visible') && !nodo.classList.contains('hub-sin-captura') && nodo.style.display !== 'none';
       return { nodo, ver };
     });

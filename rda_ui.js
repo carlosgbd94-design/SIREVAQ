@@ -3536,7 +3536,7 @@ async function exportMasivoZIP(mode = 'pdf') {
 
     if (targets.length > 50) {
         const tipoStr = isJpeg ? 'imágenes JPEG de alta calidad' : (mode === 'png' ? 'imágenes PNG de alta resolución' : 'reportes vectoriales PDF');
-        if (!confirm(`Vas a generar ${targets.length} ${tipoStr}. El proceso se ejecutará de forma masiva. ¿Continuar?`)) return;
+        if (!await window.confirmarSirevaq(`Vas a generar ${targets.length} ${tipoStr}. El proceso se ejecutará de forma masiva. ¿Continuar?`)) return;
     }
 
     window._isBatchExporting = true;
@@ -5149,7 +5149,7 @@ window.clearRegistrosSisTable = async function(anioFilter = null) {
         ? `¿Estás seguro de vaciar los registros del año ${anioFilter} en la base de datos registros_sis?`
         : `⚠️ ¡ATENCIÓN! ¿Estás seguro de VACIA Y PURGAR COMPLETAMENTE la tabla 'registros_sis' de Supabase para comenzar desde cero?`;
     
-    if (!confirm(confirmMsg)) return;
+    if (!await window.confirmarSirevaq(confirmMsg)) return;
 
     if (typeof showOverlay === 'function') showOverlay("Limpiando tabla registros_sis...", "Base de Datos");
     try {

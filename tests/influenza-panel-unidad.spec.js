@@ -159,7 +159,7 @@ test.describe('Panel de Influenza (unidad)', () => {
     const { errores } = await abrirPanel(page, { fecha: '2026-10-22T12:00:00' });
     await page.evaluate(() => {
       window.__borrados = [];
-      window.confirm = () => true;
+      window.showConfirmDialog = async () => true;
       const orig = AppService.call.bind(AppService);
       AppService.call = async (n, p) => { if (/^delete/.test(n)) { window.__borrados.push([n, p.fecha]); return { ok: true }; } return orig(n, p); };
       const sel = document.getElementById('influenza_semana'); sel.value = '2026-10-16'; sel.dispatchEvent(new Event('change', { bubbles: true }));
