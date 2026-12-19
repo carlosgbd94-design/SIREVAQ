@@ -557,6 +557,55 @@ test('Concentrado por entregas: columnas por destino y total entregado', async (
   expect(filas.find((f) => /meta \(frascos\)/i.test(f))).toContain('880');
 });
 
+test('Entregas (Jurisdicción): se puede ver por municipio o por unidad de cada municipio', async ({ page }) => {
+  await montar(page, 'JURISDICCIONAL');
+  await page.evaluate(() => {
+    _adminRemesasArray = [];
+    _adminFrascosArray = [{ clues: 'Q2', municipio: 'QUERETARO', numero_entrega: 1, cantidad_frascos: 37 }];
+    renderFrascosDistribution();
+  });
+  await page.click('#dockFrascosTabs [data-frs="entregas"]');
+  const titulo = page.locator('#frascosMatrixTitle');
+  await expect(titulo).toContainText('Entregas por municipio y hospital');
+  await page.getByRole('button', { name: 'Por unidad' }).click();
+  await expect(titulo).toContainText('Entregas por unidad');
+  const tabla = page.locator('#frascosMatrixTable');
+  await expect(tabla.locator('thead')).toContainText('UMQ DOS');
+  await expect(tabla.locator('thead')).not.toContainText('HENM');
+  await expect(tabla.locator('tbody tr').first()).toContainText('37');
+  // Otro municipio: sus unidades (aquí ninguna), sin arrastrar las de Querétaro
+  await page.getByRole('button', { name: 'Corregidora', exact: true }).click();
+  await expect(tabla.locator('thead')).not.toContainText('UMQ DOS');
+  // Volver a la vista por municipio
+  await page.getByRole('button', { name: 'Por municipio' }).click();
+  await expect(titulo).toContainText('Entregas por municipio y hospital');
+});
+
+test('Entregas (municipal): sin selector de vista, ya ve sus unidades', async ({ page }) => {
+  await montar(page, 'MUNICIPAL');
+  await page.evaluate(() => { _adminRemesasArray = []; renderFrascosDistribution(); });
+  await page.click('#dockFrascosTabs [data-frs="entregas"]');
+  await expect(page.locator('#frascosMatrixAmbito')).toBeHidden();
+  await expect(page.locator('#frascosMatrixTitle')).toContainText('Entregas por unidad');
+});
+
+test('Entregas por unidad: con 40 unidades la tabla se desplaza sola, no la página', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await montar(page, 'JURISDICCIONAL');
+  await page.evaluate(() => {
+    _allUnidades = Array.from({ length: 40 }, (_, i) => ({ clues: 'QTSSA' + String(i).padStart(6, '0'), unidad: 'UNIDAD NUMERO ' + (i + 1), municipio: 'QUERETARO' }));
+    _adminRemesasArray = [];
+    _adminFrascosArray = _allUnidades.map((u) => ({ clues: u.clues, municipio: 'QUERETARO', numero_entrega: 1, cantidad_frascos: 5 }));
+    renderFrascosDistribution();
+  });
+  await page.click('#dockFrascosTabs [data-frs="entregas"]');
+  await page.getByRole('button', { name: 'Por unidad' }).click();
+  const tabla = page.locator('#frascosMatrixTable');
+  await expect(tabla.locator('thead th')).toHaveCount(42);
+  // los textos solo para lectores de pantalla no deben ensanchar la página
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('Excel de distribución: hoja jurisdiccional con entregas, META y TOTAL ENTREGADO', async ({ page }, info) => {
   await montar(page, 'JURISDICCIONAL');
   await page.addScriptTag({ path: path.join(raiz, 'node_modules/exceljs/dist/exceljs.min.js') });

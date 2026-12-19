@@ -9,14 +9,14 @@
     if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
   } catch (e) { return; }
 
-  const escritorio = window.matchMedia('(min-width:1024px)');
+  const escritorio = window.matchMedia('(min-width:320px)');
   const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
   const $ = (id) => document.getElementById(id);
   const RESORTE = 'linear(0,.009,.037 2.2%,.15 4.8%,.5 10.4%,.74 14.8%,.9 19%,1.005 24%,1.045 29%,1.052 33%,1.033 40%,1.005 50%,.997 60%,1)';
   const ABRE = 560, CIERRA = 240;
 
   const CSS = `
-  @media (min-width:1024px) {
+  @media (min-width:320px) {
     /* Una sola respuesta al presionar */
     html.pd-on button:not(:disabled):active { scale:.97; }
 
@@ -183,7 +183,7 @@
     html.dark.pd-on #profileDropdown .pf-tabs .profile-card-tab { color:#a8b3c2 !important; }
     html.dark.pd-on #profileDropdown .pf-tabs .profile-card-tab[aria-selected="true"] { color:#fff !important; }
   }
-  @media (max-width:1023.98px) { .pd-marca, .pd-cerrar, .pd-eco { display:none !important; } }
+  @media (max-width:699.98px) { .pd-marca, .pd-cerrar, .pd-eco { display:none !important; } }
   @media (prefers-reduced-motion: reduce) { .pd-marca.pd-lista, html.pd-on #navDock .nd-seccion .material-symbols-rounded:last-child { transition:none; } }
   `;
 
@@ -363,7 +363,7 @@
   }
 
   function iniciar() {
-    const extra = POR_PAGINA[PAGINA] ? `@media (min-width:1024px) {${POR_PAGINA[PAGINA]}\n}` : '';
+    const extra = POR_PAGINA[PAGINA] ? `@media (min-width:320px) {${POR_PAGINA[PAGINA]}\n}` : '';
     document.head.appendChild(Object.assign(document.createElement('style'), { textContent: CSS + extra }));
     document.documentElement.classList.add('pd-on');
 

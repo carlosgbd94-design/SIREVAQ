@@ -132,7 +132,8 @@
   function cerosDeCaptura(actual, previa) {
     const out = [];
     if (!actual || !previa) return out;
-    Object.keys(COLUMNAS_BIO).forEach((c) => { if (num(actual[c]) === 0 && num(previa[c]) > 0) out.push(COLUMNAS_BIO[c]); });
+    // Las vacunas de campaña (Influenza, COVID-19, VPH, Varicela) no cuentan como biológico en cero
+    Object.keys(COLUMNAS_BIO).forEach((c) => { if (num(actual[c]) === 0 && num(previa[c]) > 0 && !esTemporada(COLUMNAS_BIO[c])) out.push(COLUMNAS_BIO[c]); });
     return sinNeumoCubierta(out, hayNeumo(actual));
   }
 
@@ -196,7 +197,7 @@
         if (/PRESTAMO|PRÉSTAMO/i.test(String(r.tipo || ""))) u.prestamos++;
       });
       const neumoDet = [...tot.values()].some((v) => esNeumoFamilia(v.name) && v.total > 0);
-      const enCeroDet = [...tot.values()].filter((v) => v.total === 0).map((v) => v.name); // renglones en 0 que arma la Vista en vivo
+      const enCeroDet = [...tot.values()].filter((v) => v.total === 0 && !esTemporada(v.name)).map((v) => v.name); // renglones en 0 que arma la Vista en vivo
       u.cerosDet = sinNeumoCubierta(enCeroDet, neumoDet || hayNeumo(exUlt.get(clues)));
       tot.forEach((v, kb) => {
         u.biologicos++;
@@ -213,7 +214,8 @@
         u.ceros = cerosDeCaptura(e, previa);
         // La bandera cubre la captura sin semana previa; las capturas viejas la traen puesta solo por una neumo cubierta.
         const soloNeumo = hayNeumo(e) && !u.cerosDet.length && (!num(e.neumococica_13) || !num(e.neumococica_20));
-        u.enCero = u.ceros.length > 0 || (e.tiene_ceros === true && !soloNeumo);
+        // Con semana previa, manda la comparación (ya sin campaña); la bandera vieja puede venir de Influenza/COVID/VPH.
+        u.enCero = u.ceros.length > 0 || (e.tiene_ceros === true && !soloNeumo && (!previa || u.cerosDet.length > 0));
         u.ceros.forEach((name) => {
           const kb = norm(name);
           if (!enCeroPorBio.has(kb)) enCeroPorBio.set(kb, { name, clues: new Set() });

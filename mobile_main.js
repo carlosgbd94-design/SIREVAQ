@@ -3448,6 +3448,10 @@
                                             })
                                             .eq('id', n.id);
                                         console.log(`[Mobile Capture] Alerta de desabasto ${n.id} marcada automáticamente como RESUELTA`);
+                                    } else if (remainingMissing.length < meta.missing.length) {
+                                        // Resolución parcial: el aviso conserva solo lo que sigue en cero
+                                        meta.missing = remainingMissing;
+                                        await supabaseClient.from('notificaciones').update({ meta_json: JSON.stringify(meta) }).eq('id', n.id);
                                     }
                                 }
                             } catch (eJ) {}

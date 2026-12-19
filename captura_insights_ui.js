@@ -28,15 +28,15 @@
   .ci-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 auto}
   #captureInsights button.ci-chip{min-height:0!important;height:32px!important;padding:0 11px!important;border-radius:999px!important;font-family:inherit!important;font-size:12px!important;font-weight:700!important;line-height:1!important;cursor:pointer;display:inline-flex!important;align-items:center;gap:6px;white-space:nowrap;box-shadow:none!important;background:#fff!important;color:#1e293b!important;border:1px solid #94a3b8!important;transition:background-color .15s}
   #captureInsights button.ci-chip small{font-weight:700;color:#475569;font-size:11px}
-  #captureInsights button.ci-chip[aria-pressed="true"]{background:#0c4a6e!important;color:#fff!important;border-color:#0c4a6e!important}
-  #captureInsights button.ci-chip[aria-pressed="true"] small{color:#e0f2fe}
+  #captureInsights button.ci-chip[aria-pressed="true"]{background:#bae6fd!important;color:#075985!important;border-color:#bae6fd!important}
+  #captureInsights button.ci-chip[aria-pressed="true"] small{color:#075985}
   .ci-acts{display:flex;gap:2px;margin-left:auto}
   #captureInsights button.ci-ib{min-height:0!important;width:36px!important;height:36px!important;padding:0!important;border:none!important;border-radius:10px!important;background:transparent!important;color:#0c4a6e!important;display:inline-flex!important;align-items:center;justify-content:center;cursor:pointer;box-shadow:none!important}
   .ci-ib .material-symbols-rounded{font-size:22px}
   #captureInsights button:focus-visible{outline:3px solid #0369a1!important;outline-offset:2px}
   @media (hover:hover) and (pointer:fine){
     #captureInsights button.ci-chip:hover{background:#f1f5f9!important}
-    #captureInsights button.ci-chip[aria-pressed="true"]:hover{background:#075985!important}
+    #captureInsights button.ci-chip[aria-pressed="true"]:hover{background:#7dd3fc!important}
     #captureInsights button.ci-ib{transition:transform .2s,filter .2s}
     #captureInsights button.ci-ib:hover{transform:translateY(-2px);filter:drop-shadow(0 3px 4px rgba(12,74,110,.35))}
     #captureInsights button.ci-tile:hover{border-color:#475569!important}

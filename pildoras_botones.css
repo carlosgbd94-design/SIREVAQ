@@ -1,0 +1,143 @@
+/* ── Sistema único de botones en píldora (SIREVAQ) ─────────────────────────────────────────────────────────────
+   Una sola forma de botón para toda la interfaz: plano (sin sombra ni borde), 3 tonos y 2 tamaños.
+     .pdb            base (alto 44)           .pdb--s   compacto (alto 36)
+     .pdb--pri       celeste: la acción principal de la pantalla
+     .pdb--sec       gris suave: acciones neutras (descartar, volver, rutas…)
+     .pdb--pel       rosa: acciones que borran o no se pueden deshacer
+     .pdb--ok        verde: confirmar entrega / recepción
+   Píldoras dinámicas: una acción que solo sirve a veces NO se queda apagada, aparece y desaparece:
+     .pdb--din       se encoge a nada (y se oculta) cuando está [hidden] o .hidden (con .pdb--din-dis, también si :disabled), y se estira con resorte al volver
+     .pdb-fila       fila de píldoras: las que se esconden no dejan hueco
+     .pdb-din        envoltorio para cualquier cosa (campo, texto) que entra y sale; se controla con data-on="0|1"
+   Las reglas llevan doble :not(#_) para ganarle a style.css, pildoras_muestra.js y suave_muestra.js. */
+
+/* Todo vive en la capa «pdb»: en !important una capa le gana a cualquier regla sin capa (style.css, pildoras_muestra, suave_muestra),
+   sin pelear por especificidad. Solo un estilo en línea con !important puede ganarle. */
+@layer pdb {
+:root {
+  --pdb-resorte: linear(0,.009,.037 2.2%,.15 4.8%,.5 10.4%,.74 14.8%,.9 19%,1.005 24%,1.045 29%,1.052 33%,1.033 40%,1.005 50%,.997 60%,1);
+}
+
+html body :is(.pdb, .inf-censia__btn, .cp-add-btn):not(#_a):not(#_b) {
+  --pdb-bg: #f1f5f9; --pdb-fg: #334155; --pdb-hover: #e2e8f0;
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 8px;
+  height: 44px !important; min-height: 44px !important; padding: 0 20px !important; margin: 0;
+  border: 0 !important; border-radius: 999px !important; box-shadow: none !important; text-shadow: none !important;
+  background: var(--pdb-bg) !important; background-image: none !important; color: var(--pdb-fg) !important;
+  font-family: inherit !important; font-size: 14px !important; font-weight: 700 !important; letter-spacing: 0 !important; line-height: 1 !important;
+  white-space: nowrap; cursor: pointer; text-decoration: none; text-transform: none;
+  transition: background-color .2s ease, color .2s ease, opacity .2s ease, scale .2s var(--pdb-resorte);
+}
+html body :is(.pdb, .inf-censia__btn, .cp-add-btn):not(#_a):not(#_b) :is(.material-symbols-rounded, svg) { font-size: 20px !important; color: inherit !important; filter: none !important; text-shadow: none !important; box-shadow: none !important; }
+html body :is(.pdb, .inf-censia__btn, .cp-add-btn):not(#_a):not(#_b) * { color: inherit !important; -webkit-text-fill-color: currentColor !important; }
+html body .pdb--s:not(#_a):not(#_b) { height: 36px !important; min-height: 36px !important; padding: 0 16px !important; font-size: 13px !important; gap: 6px; }
+html body .pdb--s:not(#_a):not(#_b) :is(.material-symbols-rounded, svg) { font-size: 18px !important; }
+
+html body .pdb--pri:not(#_a):not(#_b) { --pdb-bg: #bae6fd; --pdb-fg: #075985; --pdb-hover: #7dd3fc; }
+html body .pdb--sec:not(#_a):not(#_b) { --pdb-bg: #f1f5f9; --pdb-fg: #334155; --pdb-hover: #e2e8f0; }
+html body .pdb--pel:not(#_a):not(#_b) { --pdb-bg: #ffe4e6; --pdb-fg: #9f1239; --pdb-hover: #fecdd3; }
+html body .pdb--ok:not(#_a):not(#_b)  { --pdb-bg: #dcfce7; --pdb-fg: #14532d; --pdb-hover: #bbf7d0; }
+html.dark body .pdb:not(#_a):not(#_b)      { --pdb-bg: rgba(255,255,255,.09); --pdb-fg: #e2e8f0; --pdb-hover: rgba(255,255,255,.16); }
+html.dark body .pdb--pri:not(#_a):not(#_b) { --pdb-bg: rgba(56,189,248,.24); --pdb-fg: #e0f2fe; --pdb-hover: rgba(56,189,248,.36); }
+html.dark body .pdb--pel:not(#_a):not(#_b) { --pdb-bg: rgba(244,63,94,.2); --pdb-fg: #fecdd3; --pdb-hover: rgba(244,63,94,.32); }
+html.dark body .pdb--ok:not(#_a):not(#_b)  { --pdb-bg: rgba(52,211,153,.2); --pdb-fg: #d1fae5; --pdb-hover: rgba(52,211,153,.32); }
+
+@media (hover: hover) and (pointer: fine) {
+  html body .pdb:not(#_a):not(#_b):not(:disabled):not([aria-disabled="true"]):hover { background: var(--pdb-hover) !important; }
+}
+html body .pdb:not(#_a):not(#_b):not(:disabled):active { scale: .96; }
+html body .pdb:not(#_a):not(#_b):focus-visible { outline: 3px solid #0f172a; outline-offset: 2px; }
+html.dark body .pdb:not(#_a):not(#_b):focus-visible { outline-color: #e2e8f0; }
+html body .pdb:not(#_a):not(#_b):disabled:not(.pdb--din), html body .pdb:not(#_a):not(#_b)[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+
+/* ── Fila de píldoras: sin hueco por las que se esconden ── */
+.pdb-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0; }
+.pdb-fila > .pdb:not(#_a) + .pdb, .pdb-fila > * + * { margin-left: 8px; }
+
+/* ── Píldora dinámica: se encoge (y desaparece del foco y del lector) cuando no hace falta ── */
+html body .pdb--din:not(#_a):not(#_b) { max-width: 420px; overflow: hidden; transition: max-width .45s var(--pdb-resorte), padding .3s ease, margin .3s ease, opacity .2s ease, background-color .2s ease, scale .2s var(--pdb-resorte), visibility 0s; }
+html body .pdb--din:not(#_a):not(#_b):is([hidden], .hidden), html body .pdb--din-dis:not(#_a):not(#_b):disabled {
+  display: inline-flex !important; max-width: 0; padding-inline: 0 !important; margin-left: 0 !important; margin-right: 0 !important;
+  opacity: 0; visibility: hidden; pointer-events: none; scale: .6; transition: max-width .3s ease, padding .3s ease, margin .3s ease, opacity .15s ease, scale .3s ease, visibility 0s .3s;
+}
+
+/* ── Envoltorio dinámico (campo de firma, avisos): grid 0fr → 1fr, sin saltos de altura ni de ancho ── */
+.pdb-din { display: grid; grid-template-columns: 1fr; opacity: 1; margin-left: 10px; transition: grid-template-columns .45s var(--pdb-resorte), margin .3s ease, opacity .25s ease, visibility 0s; }
+.pdb-din > * { min-width: 0; overflow: hidden; }
+.pdb-din[data-on="0"] { grid-template-columns: 0fr; opacity: 0; visibility: hidden; pointer-events: none; margin-left: 0; transition: grid-template-columns .3s ease, margin .3s ease, opacity .15s ease, visibility 0s .3s; }
+.pdb-din--campo { flex: 1 1 280px; max-width: 420px; }
+.pdb-din--campo[data-on="0"] { flex: 0 0 0; max-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  html body .pdb:not(#_a):not(#_b), html body .pdb--din:not(#_a):not(#_b), .pdb-din { transition: none !important; }
+}
+
+/* ── Iconos de acción sueltos (tablas): círculo y sin caja ── */
+html body .action-icon-btn:not(#_a):not(#_b) { border-radius: 999px !important; }
+html body #secInfluenzaCobertura .cob-c:not(#_a):not(#_b) { border-radius: 999px !important; }
+html body :is(.ci-ib, .btn-focus-expand, .rda-export-opt):not(#_a):not(#_b) { border-radius: 999px !important; }
+
+/* ── Botones heredados que se adoptan sin tocar su marcado (generados por JS o repetidos en muchas pantallas) ── */
+html body .inf-censia__btn:not(.is-sec):not(#_a):not(#_b) { --pdb-bg: #bae6fd; --pdb-fg: #075985; --pdb-hover: #7dd3fc; }
+html.dark body .inf-censia__btn:not(.is-sec):not(#_a):not(#_b) { --pdb-bg: rgba(56,189,248,.24); --pdb-fg: #e0f2fe; --pdb-hover: rgba(56,189,248,.36); }
+html body .cp-add-btn:not(#_a):not(#_b) { width: fit-content !important; margin-inline: auto !important; display: flex !important; height: 44px !important; }
+
+/* ── «×» único (.pdx lo pone pildoras_botones.js): mismo círculo, color y respuesta en toda ventana, tarjeta o panel ── */
+html body .pdx:not(#_a):not(#_b) {
+  display: inline-flex !important; align-items: center; justify-content: center; flex: none;
+  width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; padding: 0 !important; margin: 0;
+  border: 0 !important; border-radius: 999px !important; box-shadow: none !important; filter: none !important;
+  background: rgba(100,116,139,.14) !important; background-image: none !important; color: #334155 !important;
+  cursor: pointer; line-height: 1 !important; font-size: 18px; font-weight: 600;
+  transition: background-color .2s ease, color .2s ease, scale .2s var(--pdb-resorte);
+}
+html body .pdx:not(#_a):not(#_b) .material-symbols-rounded { font-size: 20px !important; color: inherit !important; filter: none !important; text-shadow: none !important; transform: none !important; }
+html body .pdx--oscuro:not(#_a):not(#_b), html.dark body .pdx:not(#_a):not(#_b) { background: rgba(255,255,255,.1) !important; color: #e2e8f0 !important; }
+@media (hover: hover) and (pointer: fine) {
+  html body .pdx:not(#_a):not(#_b):hover { background: rgba(100,116,139,.26) !important; color: #0f172a !important; }
+  html.dark body .pdx:not(#_a):not(#_b):hover { background: rgba(255,255,255,.18) !important; color: #fff !important; }
+}
+html body .pdx:not(#_a):not(#_b):active { scale: .92; }
+html body .pdx:not(#_a):not(#_b):focus-visible { outline: 3px solid #0f172a; outline-offset: 2px; }
+html.dark body .pdx:not(#_a):not(#_b):focus-visible { outline-color: #e2e8f0; }
+
+/* ── Ventanas y tarjetas: una sola carcasa (ventana 32, tarjeta 28, bloque interno 22), planas ── */
+html body .modal:not(#_a):not(#_b) { border-radius: 32px !important; }
+html body :is(.inf-cap-card, #cardNoPedido, #cardSinMovimientoSR, #cardSinMovimientoCONS):not(#_a):not(#_b) { border-radius: 28px !important; box-shadow: none !important; }
+@media (prefers-reduced-motion: reduce) { html body .pdx:not(#_a):not(#_b) { transition: none !important; } }
+
+
+/* ── Municipal: fichas-filtro (RDA y Captura) en píldora; botones de ventanas sueltas ── */
+html body .rt-chip:not(#_a):not(#_b) { border-radius: 999px !important; }
+html body .ci-tile:not(#_a):not(#_b) { border-radius: 28px !important; }
+html body :is(.feedback-btn-cancel, .feedback-btn-submit):not(#_a):not(#_b) { border-radius: 999px !important; border: 0 !important; box-shadow: none !important; }
+/* ── Jurisdicción: fichas del Concentrado y filtro de rezago de RDA ── */
+html body :is(.cn-chip, #rdaTablaRezago):not(#_a):not(#_b) { border-radius: 999px !important; }
+/* Un botón oculto por la página (atributo hidden, clase hidden o display:none en línea) sigue oculto: el sistema no lo vuelve a mostrar */
+html body :is(.pdb, .pdx):is([hidden], .hidden, [style*="display: none"], [style*="display:none"]):not(.pdb--din):not(#_a):not(#_b) { display: none !important; }
+/* Pantallas angostas: el botón nunca se sale de su caja */
+@media (max-width: 640px) { html body .pdb:not(.pdb--din):not(#_a):not(#_b) { max-width: 100%; padding-inline: 14px !important; white-space: normal; text-align: center; line-height: 1.15; } }
+/* Admin: la ficha de filtro elegida es celeste, igual que en Captura (antes era negra) */
+html body #panelADMIN .usr-chip-f[aria-pressed="true"] { background: #bae6fd !important; color: #075985 !important; }
+html body #panelADMIN .usr-chip-f[aria-pressed="true"] b { background: rgba(7,89,133,.14) !important; color: #075985 !important; }
+/* Barra de avance del Resumen de captura (antes con estilos en línea, sin modo oscuro) */
+.cs-avance { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; border-radius: 999px; white-space: nowrap; background: #fff; border: 1px solid rgba(203,213,225,.8); }
+.cs-avance__t { font-size: 10px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: .06em; }
+.cs-avance__p { font-size: 14px; font-weight: 900; color: #0f172a; }
+.cs-avance__barra { width: 80px; height: 9px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+.cs-avance__fill { height: 100%; background: #10b981; border-radius: 99px; transition: width .5s ease; width: 0; }
+.cs-avance__n { font-size: 12px; font-weight: 700; color: #64748b; }
+html.dark .cs-avance { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14); }
+html.dark .cs-avance__t { color: #cbd5e1; }
+html.dark .cs-avance__p { color: #f8fafc; }
+html.dark .cs-avance__barra { background: rgba(255,255,255,.14); }
+html.dark .cs-avance__n { color: #94a3b8; }
+#summaryFecha { width: 165px; }
+/* Algunas capas viejas fijan -webkit-text-fill-color (texto oscuro) en los botones: el color del botón manda */
+html body :is(.pdb, .pdb *):not(#_a):not(#_b) { -webkit-text-fill-color: currentColor !important; }
+html body .pdx:not(#_a):not(#_b), html body .pdx :is(*):not(#_a):not(#_b) { -webkit-text-fill-color: currentColor !important; }
+/* Páginas aparte en ventanas angostas: encabezados con botones pasan a otra línea en vez de salirse */
+@media (max-width: 640px) {
+  html body :is(.alerta-correcciones-header, :has(> #badgeRol), :has(> #btnAbrirExplorador)):not(#_a):not(#_b) { flex-wrap: wrap !important; max-width: 100%; row-gap: 8px; }
+}
+}

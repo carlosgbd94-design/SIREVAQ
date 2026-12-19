@@ -59,6 +59,18 @@ test('Reportes por semana con COVID-19: la supervisión corrige Moderna/Pfizer, 
   await expect(page.locator('#val_input_cov_PFIZER_c1')).toHaveCount(0);
   await expect(page.locator('#val_input_cov_MODERNA_c5')).toBeDisabled();
 
+  // Resumen por marca: dosis de la semana (Moderna 6 + Pfizer 2), acumulado de la campaña y una fila por grupo
+  const franja = page.locator('#vl_cov_franja');
+  await expect(franja).toContainText('Dosis de esta semana');
+  await expect(franja.locator('.vl-cov-f-mod b')).toHaveText('6');
+  await expect(franja.locator('.vl-cov-f-pfi b')).toHaveText('2');
+  await expect(franja.locator('.vl-cov-f-mod small')).toContainText('30 en la campaña');   // 4 semanas anteriores x 6 + 6
+  await expect(page.locator('.vl-cov-tabla tbody tr')).toHaveCount(6);
+  await poner(page, '#val_input_cov_MODERNA_c4', '10');
+  await expect(franja.locator('.vl-cov-f-mod b')).toHaveText('10');
+  await expect(page.locator('#val_tot_cov_c4')).toHaveText('10');
+  await poner(page, '#val_input_cov_MODERNA_c4', '6');
+
   // El nombre de quien corrige viene del perfil (no hay que escribirlo); si se borra, no guarda sin firma
   await expect(page.locator('#validationNombreResponsable')).toHaveValue('Muni');
   await poner(page, '#validationNombreResponsable', '');

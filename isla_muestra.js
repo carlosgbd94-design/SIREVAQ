@@ -15,13 +15,13 @@
   const ESCONDIDA = -(ALTO + HUECO);   // la isla, guardada detrás del cumplimiento
   const VECINAS = (ALTO + HUECO) * 2;  // lo que ocupan las dos vecinas en círculo
   const CERRADA = 244, ABIERTA = 430;
-  const escritorio = window.matchMedia('(min-width:1024px)');
+  const escritorio = window.matchMedia('(min-width:320px)');
   const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
   const $ = (id) => document.getElementById(id);
   const lim = (v) => Math.max(0, Math.min(1, v));
 
   const CSS = `
-  @media (min-width:1024px) {
+  @media (min-width:320px) {
     #mainHeader .hm-centro > .hm-pill { flex:none; }
     #mainHeader #hmCum { z-index:2; }
     #hmIsla { position:relative; z-index:1; flex:none; box-sizing:border-box; height:52px; width:52px; border-radius:999px; overflow:hidden; white-space:nowrap; background:rgba(255,255,255,.62); border:1px solid rgba(15,23,42,.1); color:#0f172a; font-family:'Inter',sans-serif; }
@@ -82,7 +82,7 @@
     html.dark #topNotifDropdown #btnTopNotifOnlyUnread::after { color:#e2e8f0; }
     html.dark #topNotifDropdown #btnTopNotifOnlyUnread[aria-pressed="true"] { background:rgba(56,189,248,.3) !important; }
   }
-  @media (max-width:1023.98px) { #hmIsla { display:none !important; } }
+  @media (max-width:699.98px) { #hmIsla { display:none !important; } }
   `;
 
   /* ── Qué se anuncia ── */

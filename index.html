@@ -158,7 +158,9 @@
   <link rel="stylesheet" href="tailwind_compiled.css">
   <link rel="stylesheet" href="dock_glass.css?v=10">
   <link rel="stylesheet" href="ayuda.css?v=8">
-  <link rel="stylesheet" href="style.css?v=2026.401" type="text/css">
+  <link rel="stylesheet" href="style.css?v=2026.404" type="text/css">
+  <link rel="stylesheet" href="pildoras_botones.css?v=16" type="text/css">
+  <link rel="stylesheet" href="responsivo_angosto.css?v=12" type="text/css">
   <link rel="stylesheet" href="admin_panel.css?v=6">
 
   <style>
@@ -417,19 +419,20 @@
   <script defer src="recorrido.js?v=2"></script>
   <script defer src="a11y_global.js?v=7"></script>
   <script src="login_google.js?v=2026.2" defer></script>
-  <script src="dist/bundle-head.js?v=2026.431" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
+  <script src="dist/bundle-head.js?v=2026.438" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
   <!-- Diseño nuevo (botonera inferior, cabecera, píldoras). ?dock=0 lo apaga en un navegador. -->
   <script src="nav_dock.js?v=15" defer></script>
   <script src="hints.js?v=4" defer></script>
   <script src="lotes_muestra.js?v=2" defer></script>
   <script src="avisos_muestra.js?v=2" defer></script>
-  <script src="pulido_muestra.js?v=13" defer></script>
-  <script src="suave_muestra.js?v=4" defer></script>
+  <script src="pulido_muestra.js?v=15" defer></script>
+  <script src="suave_muestra.js?v=5" defer></script>
+  <script src="pildoras_botones.js?v=8" defer></script>
     <script defer src="resumen_muestra.js?v=11"></script>
     <script defer src="previa_muestra.js?v=6"></script>
-  <script src="header_muestra.js?v=30" defer></script>
-  <script src="isla_muestra.js?v=4" defer></script>
-  <script src="pildoras_muestra.js?v=17" defer></script>
+  <script src="header_muestra.js?v=32" defer></script>
+  <script src="isla_muestra.js?v=6" defer></script>
+  <script src="pildoras_muestra.js?v=19" defer></script>
   <script src="feedback_soporte.js?v=5" defer></script>
   <script src="asistente_alias.js?v=2" defer></script>
   <script src="asistente.js?v=13" defer></script>
@@ -2601,15 +2604,15 @@
               </div>
             </div>
             <!-- Fecha -->
-            <input type="date" id="summaryFecha" class="src-pill-input" style="width:165px !important;" aria-label="Fecha del resumen">
+            <input type="date" id="summaryFecha" class="src-pill-input" aria-label="Fecha del resumen">
             <!-- Barra de Avance -->
-            <div style="display:flex; align-items:center; gap:10px; height:44px; padding:0 14px; background:#fff; border-radius:14px; border:1px solid rgba(203, 213, 225, 0.8); box-shadow:0 1px 3px rgba(15,23,42,0.04); white-space:nowrap;">
-              <span style="font-size:10px; font-weight:800; color:#475569; text-transform:uppercase; letter-spacing:0.06em;">AVANCE</span>
-              <span id="sumPorcentaje" style="font-size:14px; font-weight:900; color:#0f172a;">0%</span>
-              <div style="width:80px; height:9px; background:#f1f5f9; border-radius:99px; overflow:hidden;">
-                <div id="sumProgressBar" style="height:100%; background:#10b981; border-radius:99px; transition:width 0.5s ease; width:0%;"></div>
+            <div class="cs-avance">
+              <span class="cs-avance__t">AVANCE</span>
+              <span id="sumPorcentaje" class="cs-avance__p">0%</span>
+              <div class="cs-avance__barra">
+                <div id="sumProgressBar" class="cs-avance__fill"></div>
               </div>
-              <span style="font-size:12px; font-weight:700; color:#64748b;">(<span id="sumCapturadas">0</span>/<span id="sumTotal">0</span>)</span>
+              <span class="cs-avance__n">(<span id="sumCapturadas">0</span>/<span id="sumTotal">0</span>)</span>
             </div>
             <!-- Botón Actualizar -->
             <button id="btnRefreshCaptureSummary"
@@ -2663,7 +2666,7 @@
         <div id="captureInsights" role="region" aria-label="Indicadores de las capturas"></div>
 
         <!-- ═══ GRID 2 COLUMNAS: TABLAS SIDE-BY-SIDE ═══ -->
-        <div style="display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:20px; padding:20px 24px; background:#ffffff; border-radius:0 0 24px 24px;">
+        <div class="cs-tablas" style="align-items:start; gap:20px; padding:20px 24px; background:#ffffff; border-radius:0 0 24px 24px;">
 
           <!-- Columna 1: CAPTURADAS -->
           <div style="padding:16px; background:#ffffff; border-radius:16px; border:1px solid #e2e8f0; box-shadow:0 1px 3px rgba(15,23,42,0.04);">
@@ -3049,12 +3052,7 @@
             </div>
             <!-- Botón Unificado de Exportación con Dropdown Premium -->
             <div class="relative inline-block text-left" id="dropdownExportInfluenzaContainer">
-              <button type="button"
-                class="group flex items-center gap-2 transition-all duration-300 px-4 py-2.5 rounded-full text-xs font-black shadow-sm text-violet-800 bg-violet-50/80 hover:bg-violet-100/80 cursor-pointer h-[38px]"
-                id="btnExportInfluenzaDropdownTrigger"
-                style="border: 1px solid rgba(203, 213, 225, 0.8) !important; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), inset 0 -1.5px 0 rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.02) !important; height: 38px; color: #5b21b6; background-color: rgba(245, 243, 255, 0.8);"
-                onmouseenter="this.style.setProperty('background-color', 'rgba(237, 233, 254, 0.8)')"
-                onmouseleave="this.style.setProperty('background-color', 'rgba(245, 243, 255, 0.8)')">
+              <button type="button" class="pdb pdb--pri pdb--s" id="btnExportInfluenzaDropdownTrigger">
                 <span
                   class="material-symbols-rounded text-[18px] transition-transform duration-300 group-hover:scale-110">download</span>
                 <span>Exportar Concentrado</span>
@@ -3317,43 +3315,45 @@
             </div>
 
             <div class="bg-surface border border-slate-200 rounded-[24px] p-6" style="background-color: #ffffff;">
-              <p class="text-sm text-slate-700 m-0 mb-4" id="validationAyudaIntro">
-                Este reporte <b>ya cuenta</b> tal como lo capturó la unidad; no necesitas validarlo.
-                Si la unidad te pide corregir una cifra, cámbiala en la columna <b>Valor de esta semana</b>,
-                escribe tu nombre y guarda la corrección.
-              </p>
-              <details class="vl-leyenda mb-6">
-                <summary>¿Qué significa cada columna?</summary>
-                <dl>
-                  <dt>Meta anual</dt><dd>Dosis que debe aplicar la unidad en toda la campaña.</dd>
-                  <dt>Capturado por la unidad</dt><dd>Cifra original que envió la unidad esta semana. No cambia.</dd>
-                  <dt>Acumulado otras semanas</dt><dd>Dosis aplicadas en las demás semanas, sin contar esta.</dd>
-                  <dt>Valor de esta semana</dt><dd>Cifra que queda registrada. Es el único campo editable.</dd>
-                  <dt>Avance con este valor</dt><dd>(Acumulado + valor de esta semana) entre la meta anual.</dd>
-                </dl>
-              </details>
-
-              <div class="modern-input-group max-w-md mb-6" id="validationNombreGrupo">
-                <span class="input-icon material-symbols-rounded" aria-hidden="true">person</span>
-                <input id="validationNombreResponsable" placeholder=" " autocomplete="name" required
-                  aria-required="true" aria-describedby="validationNombreAyuda"
-                  class="w-full h-[58px] rounded-2xl pr-6 text-[15px] font-bold outline-none shadow-md">
-                <label for="validationNombreResponsable">Nombre de quien corrige</label>
+              <div class="vl-intro">
+                <span id="validationAyudaIntro">Este reporte <b>ya cuenta</b> como lo capturó la unidad. Solo cambia una cifra si la unidad te lo pide.</span>
+                <details class="vl-leyenda-mini">
+                  <summary>¿Cómo se lee?</summary>
+                  <dl>
+                    <dt>Meta anual</dt><dd>Dosis que debe aplicar la unidad en toda la campaña.</dd>
+                    <dt>Otras semanas</dt><dd>Dosis aplicadas en las demás semanas, sin contar esta.</dd>
+                    <dt>Esta semana</dt><dd>Lo que queda registrado. Es lo único que se edita.</dd>
+                    <dt>Avance</dt><dd>(Otras semanas + esta semana) entre la meta anual.</dd>
+                  </dl>
+                </details>
               </div>
-              <p class="vl-sr" id="validationNombreAyuda">Obligatorio al guardar una corrección. Este nombre queda firmado en el historial del reporte.</p>
 
               <!-- Contenedor dinámico de tarjetas de captura -->
               <div id="validationCardsContainer" class="flex flex-col gap-6">
                 <!-- JS renderizará los rubros agrupados en tarjetas con inputs numéricos -->
               </div>
 
-              <div id="validationCambiosResumen" class="vl-resumen mt-6" role="status" aria-live="polite"></div>
               <div id="validationFormError" class="vl-error hidden mt-4" role="alert" tabindex="-1"></div>
 
-              <div class="flex gap-4 mt-6 flex-wrap">
-                <button type="button" class="ghostBtn flex-1 h-[48px]" id="btnCancelValidation">Cancelar y volver</button>
-                <button type="button" class="ghostBtn h-[48px] hidden items-center justify-center gap-2 px-5" id="btnDeleteValidation" style="color:#b91c1c;border-color:#fca5a5;"><span class="material-symbols-rounded" aria-hidden="true">delete</span><span>Eliminar reporte</span></button>
-                <button type="button" class="btn flex-1 h-[48px]" id="btnSaveValidation">Guardar corrección</button>
+              <div class="vl-pie" id="validationPie" data-sucio="0">
+                <div id="validationCambiosResumen" class="vl-resumen" role="status" aria-live="polite"></div>
+                <div class="vl-pie__fila">
+                  <div class="pdb-din pdb-din--campo vl-din" data-on="0" id="validationNombreWrap">
+                    <div class="modern-input-group" id="validationNombreGrupo">
+                      <span class="input-icon material-symbols-rounded" aria-hidden="true">person</span>
+                      <input id="validationNombreResponsable" placeholder=" " autocomplete="name" required
+                        aria-required="true" aria-describedby="validationNombreAyuda"
+                        class="w-full h-[52px] rounded-2xl pr-6 text-[15px] font-bold outline-none">
+                      <label for="validationNombreResponsable">Nombre de quien corrige</label>
+                    </div>
+                  </div>
+                  <p class="vl-sr" id="validationNombreAyuda">Obligatorio al guardar una corrección. Este nombre queda firmado en el historial del reporte.</p>
+                  <div class="pdb-fila vl-pie__botones">
+                    <button type="button" class="pdb pdb--pel pdb--s pdb--din hidden" id="btnDeleteValidation"><span class="material-symbols-rounded" aria-hidden="true">delete</span><span>Eliminar reporte</span></button>
+                    <button type="button" class="pdb pdb--sec pdb--din" id="btnCancelValidation" hidden>Descartar cambios</button>
+                    <button type="button" class="pdb pdb--pri pdb--din" id="btnSaveValidation" hidden>Guardar corrección</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -3489,7 +3489,7 @@
               <span class="meta-exp-grupo">
                 <label for="metaExportMuni" id="metaExportMuniLbl" class="meta-camp-lbl" style="display:none">Exportar</label>
                 <select id="metaExportMuni" class="meta-camp-select" style="display:none"></select>
-                <button type="button" id="btnExportInfluenzaMetas" class="meta-exp-btn"
+                <button type="button" id="btnExportInfluenzaMetas" class="pdb pdb--pri pdb--s"
                   title="Descarga las metas guardadas en el formato oficial (Excel)">
                   <span class="material-symbols-rounded" style="font-size:18px">download</span> Exportar Excel
                 </button>
@@ -3585,9 +3585,9 @@
                 <input id="remesaTotalInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 458" class="frs-field">
               </div>
               <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">
-                <button type="button" id="btnRemesaCuadrar" class="frs-btn"
+                <button type="button" id="btnRemesaCuadrar" class="pdb pdb--sec pdb--s"
                   title="Reparte lo que falta (o quita lo que sobra) solo entre los destinos que no cambiaste">Cuadrar con los demás</button>
-                <button type="button" id="btnRemesaReset" class="frs-btn"
+                <button type="button" id="btnRemesaReset" class="pdb pdb--sec pdb--s"
                   title="Descartar ediciones y repartir todo proporcional a la meta">Restablecer proporcional</button>
               </div>
             </div>
@@ -3613,7 +3613,7 @@
             <div id="remesaResumen" class="frs-box"></div>
             <div style="display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap">
               <div id="remesaPill" class="frs-pill frs-pill--inline" role="status" aria-live="polite"></div>
-              <button type="button" id="btnSaveRemesa" class="frs-btn frs-btn--primary">Guardar reparto de la entrega</button>
+              <button type="button" id="btnSaveRemesa" class="pdb pdb--pri pdb--din pdb--din-dis">Guardar reparto de la entrega</button>
             </div>
           </div>
 
@@ -3746,6 +3746,7 @@
                 <span class="material-symbols-rounded" style="font-size:16px">download</span> Exportar Excel
               </button>
             </div>
+            <div class="frs-ambito" id="frascosMatrixAmbito" hidden></div>
             <h5 class="frs-cmp-titulo">Meta en frascos vs. frascos entregados</h5>
             <ul class="frs-cmp-lista" id="frascosCompara" aria-label="Frascos entregados contra la meta en frascos, por destino"></ul>
             <div class="frs-scroll">
@@ -4138,19 +4139,16 @@
 
           <!-- Lado Derecho: Botones con Fondos Sólidos No Transparentes -->
           <div style="display: flex !important; flex-direction: row !important; align-items: center !important; gap: 10px !important; flex-shrink: 0 !important;">
-            <button type="button" id="btnPinolBatchDispatch" disabled
-              style="height: 44px !important; padding: 0 18px !important; background: var(--pn-dis, #e2e8f0) !important; color: #94a3b8 !important; font-size: 12px !important; font-weight: 800 !important; border-radius: 14px !important; border: none !important; cursor: not-allowed !important; display: inline-flex !important; align-items: center !important; gap: 8px !important; transition: all 0.2s ease !important;">
-              <span class="material-symbols-rounded" style="font-size: 18px !important;">local_shipping</span>
+            <button type="button" id="btnPinolBatchDispatch" class="pdb pdb--ok pdb--din pdb--din-dis" disabled>
+              <span class="material-symbols-rounded">local_shipping</span>
               <span>Surtir Seleccionadas (<span id="pinolSelectedCount">0</span>)</span>
             </button>
-            <button type="button" id="btnPinolRutasHistorial" title="Rutas ya despachadas: reimprime la guía sin cambiar el estatus de las unidades"
-              style="height: 44px !important; padding: 0 16px !important; background: var(--pn-field, #ffffff) !important; color: var(--pn-ink, #0f172a) !important; font-size: 12px !important; font-weight: 800 !important; border-radius: 14px !important; border: 1px solid #94a3b8 !important; cursor: pointer !important; display: flex !important; align-items: center !important; gap: 8px !important;">
-              <span class="material-symbols-rounded" style="font-size: 18px !important;">history</span>
+            <button type="button" id="btnPinolRutasHistorial" class="pdb pdb--sec" title="Rutas ya despachadas: reimprime la guía sin cambiar el estatus de las unidades">
+              <span class="material-symbols-rounded">history</span>
               <span>Rutas despachadas</span>
             </button>
-            <button type="button" id="btnPinolPrintGuia"
-              style="height: 44px !important; padding: 0 16px !important; background: var(--pn-ink-bg, #0f172a) !important; color: var(--pn-ink-fg, #ffffff) !important; font-size: 12px !important; font-weight: 800 !important; border-radius: 14px !important; border: none !important; cursor: pointer !important; display: inline-flex !important; align-items: center !important; gap: 8px !important; box-shadow: 0 2px 6px rgba(15,23,42,0.25) !important;">
-              <span class="material-symbols-rounded" style="font-size: 18px !important; color: var(--pn-ink-fg, #ffffff) !important;">print</span>
+            <button type="button" id="btnPinolPrintGuia" class="pdb pdb--pri">
+              <span class="material-symbols-rounded">print</span>
               <span>Guía de Ruta</span>
             </button>
           </div>
@@ -6849,7 +6847,7 @@
             <p class="text-xs m-0" style="color: #94a3b8 !important;">Arrastra las claves desde el panel de Claves Disponibles o usa la asignación por lote.</p>
           </div>
         </div>
-        <button type="button" style="background-color: #334155 !important; color: #ffffff !important; border: none !important;" class="w-8 h-8 flex items-center justify-center rounded-full transition-colors cursor-pointer"
+        <button type="button" class="w-8 h-8 flex items-center justify-center rounded-full transition-colors cursor-pointer"
           onclick="window.closeModalAndUnlockBody('modalSisDragDropMapper');">
           <span class="material-symbols-rounded text-lg text-white">close</span>
         </button>
@@ -6947,7 +6945,7 @@
           <span class="material-symbols-rounded text-indigo-400 text-xl">move_to_inbox</span>
           <h3 class="text-sm font-black m-0 tracking-tight text-white">Asignar Lote de Claves</h3>
         </div>
-        <button type="button" style="background-color: #334155 !important; color: #ffffff !important;" class="w-7 h-7 flex items-center justify-center rounded-full cursor-pointer border-none"
+        <button type="button" class="w-7 h-7 flex items-center justify-center rounded-full cursor-pointer border-none"
           onclick="document.getElementById('modalSisBatchAssign').classList.remove('show');">
           <span class="material-symbols-rounded text-sm text-white">close</span>
         </button>
@@ -8424,7 +8422,7 @@
 
   <!-- Empaquetado: bundle-body.js = rda_calculator + rda_parser + param_calculator
        + rda_ui, en ese mismo orden. Generado por build-bundle.js. -->
-  <script src="dist/bundle-body.js?v=2026.125" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
+  <script src="dist/bundle-body.js?v=2026.127" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
 
   <!-- FEEDBACK FAB & MODAL -->
   <style>

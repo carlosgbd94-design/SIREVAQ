@@ -1,6 +1,6 @@
 /* MUESTRA: pulido visual general en escritorio (cabecera, inicio y estilo común de los paneles).
    Solo con la misma bandera de la botonera (?dock=1). Es solo estilo: no cambia datos ni reglas.
-   El móvil tiene su propio diseño y no se toca (todo va dentro de min-width:1024px). */
+   El móvil tiene su propio diseño y no se toca (todo va dentro de min-width:320px). */
 (function () {
   'use strict';
   try {
@@ -12,7 +12,7 @@
   const CON_TITULO = ':is(#panelHISTORY,#panelCONCENTRADO,#panelINFLUENZAADMIN)';
 
   const CSS = `
-  @media (min-width:1024px) {
+  @media (min-width:320px) {
     body::before { opacity:.3 !important; }
     #mainAppBackground svg { opacity:.35; }
 
@@ -104,7 +104,7 @@
     html.dark .cp-hero #influenzaUnitTabsContainer .nav-tab.active, html.dark .cp-hero #influenzaUnitTabsContainer .nav-tab.active .material-symbols-rounded { background:rgba(167,139,250,.25) !important; color:#fff !important; }
     html.dark .cp-hero #influenzaUnitTabsContainer .nav-tab.active .material-symbols-rounded { background:transparent !important; }
   }
-  @media (min-width:1024px) and (max-width:1279px) {
+  @media (min-width:320px) and (max-width:1279px) {
     #welcomeBlock #welcome { font-size:20px !important; }
     #welcomeBlock .weather-hero-block { padding-left:14px !important; padding-right:10px !important; }
   }
@@ -124,7 +124,7 @@
   html.dark .premium-refresh-btn, html.dark .premium-refresh-btn * { color:#e2e8f0 !important; -webkit-text-fill-color:#e2e8f0 !important; }
   /* Concentrado: textos oscuros que en modo oscuro no se leían */
   html.dark #panelCONCENTRADO :is(.cn-big,.cn-hero-sub,.cn-hero-delta,dd,h4:not(.cn-ritmo h4),.cn-muni-nom,.cn-muni-tot,.cn-uni-nom strong,.cn-uni-tot) { color:#f1f5f9 !important; -webkit-text-fill-color:#f1f5f9 !important; }
-  @media (min-width:1024px) {
+  @media (min-width:320px) {
     html.dark #mainHeader > div { background:rgba(14,14,16,.58); border-color:rgba(255,255,255,.1); }
     html.dark #mainHeader #profileDropdownContainer > .GlassContainer { border-left-color:rgba(255,255,255,.14) !important; }
     html.dark ${PANELES} :is(.premium-refresh-btn,#btnRefreshCaptureSummary) { border-color:rgba(255,255,255,.18) !important; }
@@ -195,7 +195,7 @@
         if (raiz && !raiz.getElementById('pm-redfrio')) {
           const s = document.createElement('style');
           s.id = 'pm-redfrio';
-          s.textContent = '@media (min-width:1024px) and (max-width:1279.98px){.dock{bottom:92px!important}}';
+          s.textContent = '@media (min-width:320px) and (max-width:1279.98px){.dock{bottom:92px!important}}';
           raiz.appendChild(s);
         }
       };
@@ -206,7 +206,7 @@
     // Se mueve (no se copia) la botonera de vistas de Influenza: mismos botones, misma lógica.
     const vistas = document.getElementById('influenzaUnitTabsContainer')?.parentElement;
     const hero = document.querySelector('#formINFLUENZA > .cp-hero');
-    if (vistas && hero && window.matchMedia('(min-width:1024px)').matches) {
+    if (vistas && hero && window.matchMedia('(min-width:320px)').matches) {
       vistas.classList.add('pm-vistas');
       hero.classList.add('pm-con-vistas');
       hero.appendChild(vistas);

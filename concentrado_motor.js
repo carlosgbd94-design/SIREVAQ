@@ -259,7 +259,8 @@
 
   function ordena(unidades, orden) {
     const a = unidades.slice();
-    const porNombre = (x, y) => x.nombre.localeCompare(y.nombre, 'es');
+    // Siempre por CLUES (regla de los listados de unidades); en los rankings solo desempata
+    const porNombre = (x, y) => String(x.clues || x.nombre).localeCompare(String(y.clues || y.nombre));
     if (orden === 'nombre') return a.sort(porNombre);
     if (orden === 'caida') return a.filter((u) => u.delta != null).sort((x, y) => x.delta - y.delta || y.prev - x.prev).concat(a.filter((u) => u.delta == null).sort((x, y) => y.total - x.total));
     if (orden === 'alza') return a.filter((u) => u.delta != null).sort((x, y) => y.delta - x.delta || y.total - x.total).concat(a.filter((u) => u.delta == null).sort((x, y) => y.total - x.total));

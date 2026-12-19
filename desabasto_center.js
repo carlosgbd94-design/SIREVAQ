@@ -426,6 +426,8 @@
     }
   }
 
+  const esCampana = (b) => /INFLUENZA|COVID|VPH|VARICELA/.test(norm(b));
+
   function buildDigest(items) {
     const rest = [];
     const byClues = new Map();
@@ -440,7 +442,10 @@
       const ts = new Date(n.created_ts || 0).getTime() || 0;
       if (!isActive && ts < cutoff) return; // historial resuelto viejo: no estorba en la bandeja
 
-      let missing = Array.isArray(meta.missing) ? meta.missing : [];
+      // Influenza, COVID-19, VPH y Varicela son vacunas de campaña: nunca cuentan como desabasto
+      // (alertas viejas que las traían ya no se muestran).
+      // "HEPATITIS_B" y "HEPATITIS B" son lo mismo: se unifica el nombre y se quitan repetidos
+      let missing = Array.from(new Set((Array.isArray(meta.missing) ? meta.missing : []).filter((b) => !esCampana(b)).map((b) => String(b).replace(/_/g, ' ').trim())));
       // UMME y FAM (caravanas) no aplican BCG: alertas viejas que lo traían ya no se muestran
       if (/^(UMME|FAM)\b/i.test(String(meta.unidad || '').trim())) missing = missing.filter((b) => !/^bcg$/i.test(String(b).trim()));
       if (isActive && !missing.length) return;
@@ -534,6 +539,6 @@
   window.DesabastoCenter = {
     open, close, refresh,
     isOpen: () => !!(cfg && root && root.querySelector('.ov')),
-    buildDigest, parseMeta, DIGEST_ID,
+    buildDigest, parseMeta, esCampana, DIGEST_ID,
   };
 })();

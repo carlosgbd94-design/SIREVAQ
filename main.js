@@ -2383,6 +2383,58 @@ function buildDesabastoDigest(items) {
   return window.DesabastoCenter.buildDigest(items);
 }
 
+// Última captura (biologicos_existencia) por CLUES de las alertas activas; se guarda 3 min para no repetir la consulta.
+let DESAB_EXIST_CACHE_ = { ts: 0, key: '', map: new Map() };
+async function reconcileDesabastoConExistencia_(items) {
+  const activas = [];
+  const clues = new Set();
+  (items || []).forEach((n) => {
+    if (String(n.type || '').toUpperCase() !== 'ALERTA_DESABASTO') return;
+    const meta = parseNotifMetaLoose_(n.meta_json);
+    if (meta.status !== 'activa' || !meta.clues) return;
+    activas.push({ n, meta });
+    clues.add(String(meta.clues).trim().toUpperCase());
+  });
+  if (!activas.length) return;
+
+  const list = Array.from(clues).sort();
+  const key = list.join(',');
+  if (!(DESAB_EXIST_CACHE_.key === key && Date.now() - DESAB_EXIST_CACHE_.ts < 180000)) {
+    const desde = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+    const cols = Object.keys(window.SIREVAQ_CATALOG).join(',');
+    const rows = await fetchAllRows(() => supabase
+      .from('biologicos_existencia')
+      .select(`clues,fecha,timestamp,${cols}`)
+      .in('clues', list)
+      .gte('fecha', desde)
+      .order('fecha', { ascending: false })
+      .order('id'));
+    const map = new Map();
+    (rows || []).forEach((r) => {
+      const k = String(r.clues || '').trim().toUpperCase();
+      const p = map.get(k);
+      if (!p || String(r.fecha) > String(p.fecha) || (String(r.fecha) === String(p.fecha) && String(r.timestamp || '') > String(p.timestamp || ''))) map.set(k, r);
+    });
+    DESAB_EXIST_CACHE_ = { ts: Date.now(), key, map };
+  }
+
+  activas.forEach(({ n, meta }) => {
+    const ult = DESAB_EXIST_CACHE_.map.get(String(meta.clues).trim().toUpperCase());
+    if (!ult) return; // sin capturas recientes: se conserva lo avisado
+    const alertaFecha = String(n.created_date || String(n.created_ts || '').slice(0, 10));
+    if (String(ult.fecha) < alertaFecha) return; // la captura es anterior al aviso: no lo contradice
+    const hayNeumo = Number(ult.neumococica_13 || 0) + Number(ult.neumococica_20 || 0) > 0;
+    const sigue = (Array.isArray(meta.missing) ? meta.missing : []).filter((b) => {
+      const k = window.normalizeBioKey(b);
+      if (hayNeumo && k.startsWith('neumococica')) return false;
+      return Number(ult[k] || 0) === 0;
+    });
+    if (sigue.length === (meta.missing || []).length) return;
+    const nuevo = Object.assign({}, meta, sigue.length ? { missing: sigue } : { status: 'resuelta', resolved_ts: new Date().toISOString() });
+    n.meta_json = JSON.stringify(nuevo);
+  });
+}
+
 // Ids reales detrás de una notificación (la tarjeta de desabasto agrupa varias alertas).
 function expandNotifIds_(payload) {
   if (Array.isArray(payload?.ids) && payload.ids.length) return payload.ids;
@@ -6002,6 +6054,10 @@ async function supabaseRequest(action = "", payload, options = {}) {
                       })
                       .eq('id', n.id);
                     console.log(`[Capture Logic] Alerta de desabasto ${n.id} marcada automáticamente como RESUELTA para CLUES ${clues}`);
+                  } else if (remainingMissing.length < meta.missing.length) {
+                    // Resolución parcial: el aviso conserva solo lo que sigue en cero
+                    meta.missing = remainingMissing;
+                    await supabase.from('notificaciones').update({ meta_json: JSON.stringify(meta) }).eq('id', n.id);
                   }
                 }
               } catch (eJson) {}
@@ -6369,6 +6425,9 @@ async function supabaseRequest(action = "", payload, options = {}) {
 
         // Todas las alertas de desabasto (de cualquier rol) se consolidan en UNA sola tarjeta;
         // el detalle por unidad vive en el modal del Centro de Desabasto.
+        // Antes se contrasta cada alerta activa con la ÚLTIMA captura de su unidad: si ya tiene existencia
+        // (o la capturó después de la alerta), el aviso se actualiza solo y no muestra datos de hace semanas.
+        try { await reconcileDesabastoConExistencia_(items); } catch (eRec) { console.warn('[Desabasto] No se pudo contrastar con la existencia actual:', eRec); }
         const finalItems = buildDesabastoDigest(items);
 
         finalItems.sort((a, b) => new Date(b.created_ts || 0) - new Date(a.created_ts || 0));
@@ -6515,7 +6574,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
 
         // 🛡️ Aplicar Jerarquía en el catálogo de unidades para el resumen
         const role = String(USER?.rol || "").toUpperCase();
-        let unitsQuery = supabase.from('unidades').select('*').eq('activo', 'SI');
+        let unitsQuery = supabase.from('unidades').select('*').eq('activo', 'SI').order('clues');
 
         // 🛡️ Logística de Ventanas: Traemos también el calendario por si hay apertura manual
         const currentMonth = fIniStr.substring(0, 7); // YYYY-MM
@@ -6717,7 +6776,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
         }
 
         const role = String(USER?.rol || "").toUpperCase();
-        let unitsQuery = supabase.from('unidades').select('*').eq('activo', 'SI');
+        let unitsQuery = supabase.from('unidades').select('*').eq('activo', 'SI').order('clues');
 
         if (role === "UNIDAD") {
           unitsQuery = unitsQuery.eq('clues', USER.clues);
@@ -21001,20 +21060,7 @@ function updatePinolBatchButton() {
 
   if (countEl) countEl.textContent = count;
   if (btn) {
-    btn.disabled = count === 0;
-    if (count > 0) {
-      btn.style.setProperty("background", "#059669", "important");
-      btn.style.setProperty("color", "#ffffff", "important");
-      btn.style.setProperty("cursor", "pointer", "important");
-      btn.style.setProperty("opacity", "1", "important");
-      btn.style.setProperty("box-shadow", "0 2px 6px rgba(5,150,105,0.3)", "important");
-    } else {
-      btn.style.setProperty("background", "var(--pn-dis, #e2e8f0)", "important");
-      btn.style.setProperty("color", "#94a3b8", "important");
-      btn.style.setProperty("cursor", "not-allowed", "important");
-      btn.style.setProperty("opacity", "0.7", "important");
-      btn.style.setProperty("box-shadow", "none", "important");
-    }
+    btn.disabled = count === 0;   // la píldora (pdb--din) se estira sola cuando hay unidades elegidas
   }
 }
 

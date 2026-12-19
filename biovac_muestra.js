@@ -9,7 +9,7 @@
 
   const estilo = document.createElement('style');
   estilo.textContent = `
-    @media (min-width:1024px) {
+    @media (min-width:320px) {
       /* Encabezado: mismo contenido en menos alto */
       .tarjeta.panel-encabezado { padding:12px 22px !important; }
       .panel-encabezado .ruta-mes { margin-top:8px !important; }

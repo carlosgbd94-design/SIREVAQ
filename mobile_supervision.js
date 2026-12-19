@@ -447,7 +447,7 @@ ${listado}`;
           <small class="sv-kpi-sub">${nf(dosis)} dosis · Pob. ${nf(pob)}</small></div>`;
       };
       const ranking = usadas.map((u) => ({ u, a: agregar([u], R.maxMes) }))
-        .sort((x, y) => x.a.c1 - y.a.c1 || String(x.u.unidad).localeCompare(String(y.u.unidad), "es"));
+        .sort((x, y) => x.a.c1 - y.a.c1 || String(x.u.clues || x.u.unidad).localeCompare(String(y.u.clues || y.u.unidad)));
       const chipMuni = munis.length > 1 ? `<div class="sv-chips sv-chips--scroll" role="group" aria-label="Municipio">
         <button type="button" class="sv-chip sv-chip--sm${!R.muni ? " activo" : ""}" data-muni="" aria-pressed="${!R.muni}">Todos</button>
         ${munis.map((m) => `<button type="button" class="sv-chip sv-chip--sm${R.muni === m ? " activo" : ""}" data-muni="${esc(m)}" aria-pressed="${R.muni === m}">${esc(m)}</button>`).join("")}</div>` : "";

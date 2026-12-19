@@ -2466,7 +2466,8 @@ async function loadInfluenzaAdminData() {
 
     // 3. Cargar catálogo de unidades
     const { data: units } = await window.supabase.from("unidades").select("clues, unidad, municipio").eq("activo", "SI");
-    _allUnidades = units || [];
+    // Siempre por CLUES: todas las listas que salen de aquí (selectores, tablas, exportaciones) heredan ese orden.
+    _allUnidades = (units || []).slice().sort((a, b) => String(a.clues).localeCompare(String(b.clues)));
 
     // 4. Cargar entregas de frascos
     const resFrascos = await AppService.call("getinfluenza_distribucion", { anio_campana: campana });
@@ -4187,11 +4188,17 @@ function actualizarResumenValidacion() {
     resumen.textContent = texto;
     resumen.classList.toggle("vl-hay-cambios", n > 0);
   }
-  // Sin cambios no hay nada que guardar: el botón se ve apagado pero sigue enfocable y explica por qué.
-  const apagado = n === 0;
+  // Píldoras dinámicas: sin cambios no hay nada que firmar, descartar ni guardar, así que esas piezas no estorban;
+  // aparecen al primer cambio y se van si el valor vuelve al original.
+  const sucio = n > 0;
+  const pie = document.getElementById("validationPie");
+  if (pie) pie.dataset.sucio = sucio ? "1" : "0";
+  const wrap = document.getElementById("validationNombreWrap");
+  if (wrap) wrap.dataset.on = sucio ? "1" : "0";
+  const btnDescartar = document.getElementById("btnCancelValidation");
+  if (btnDescartar) btnDescartar.hidden = !sucio;
   if (btn) {
-    btn.setAttribute("aria-disabled", apagado ? "true" : "false");
-    btn.classList.toggle("is-apagado", apagado);
+    btn.hidden = !sucio;
     if (!btn.disabled) btn.textContent = etiqueta;
   }
   return n;
@@ -4470,7 +4477,6 @@ function prepararEliminarValidacion(clues, fecha) {
   if (!btn) return;
   const hay = !!_currentValidationReport;
   btn.classList.toggle("hidden", !hay);
-  btn.classList.toggle("flex", hay);
   btn.disabled = false;
   btn.onclick = () => eliminarReporteValidacion(clues, fecha, btn);
 }
@@ -4556,40 +4562,76 @@ function renderValidacionEdicionGridCovid(clues, fecha) {
     badge.classList.add("hidden");
   }
 
+  const fmt = (x) => Number(x || 0).toLocaleString("es-MX");
+  const editado = !!report && report.editado_por !== "UNIDAD";
+  // Acumulado de la campaña por marca (otras semanas), para la franja de resumen
+  const acumMarca = { MODERNA: 0, PFIZER: 0 };
+  _covidCapturasAll.forEach(r => {
+    if (r.clues !== clues || r.fecha === fecha) return;
+    const t = C.totalPorMarca(r.valores);
+    acumMarca.MODERNA += t.MODERNA; acumMarca.PFIZER += t.PFIZER;
+  });
+  const celdaMarca = (m, r, bloqueado, regla) => {
+    if (!C.RUBROS_MARCA[m].includes(r)) return '<td class="vl-cov-na"><span>No aplica</span></td>';
+    const val = report && report.valores?.[m]?.[r] !== undefined ? report.valores[m][r] : "";
+    const original = report ? Number(orig?.[m]?.[r] || 0) : null;
+    const cambio = editado && original !== null && original !== Number(val || 0);
+    return '<td class="vl-cov-in"><input type="number" min="0" step="1" inputmode="numeric" id="val_input_cov_' + m + '_' + r + '" data-rubro="' + r + '" data-marca="' + m + '"' +
+      ' aria-label="' + esc(C.ETIQUETA[r]) + ' · ' + nombreMarca(m) + ': valor de esta semana' + (bloqueado ? (regla ? " (no disponible esta semana)" : " (la unidad no tiene meta)") : "") + '"' +
+      ' value="' + val + '" ' + (bloqueado ? 'disabled placeholder="—"' : 'placeholder="0"') + ' />' +
+      (cambio ? '<small class="vl-cov-orig">Unidad: ' + fmt(original) + '</small>' : "") + '</td>';
+  };
   let filas = "";
   C.RUBROS.forEach(r => {
     const meta = Number(metas[r] || 0);
     const regla = C.reglaRubro(r, fecha, _campaignConfig.fecha_inicio, _campaignConfig.fecha_fin);
     const bloqueado = meta === 0 || !!regla;
-    const aviso = regla ? `<span class="inf-pill-regla">${esc(regla.etiqueta)}</span>` : (meta === 0 ? '<span class="ml-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-800">Sin meta</span>' : "");
-    C.MARCAS.filter(m => C.RUBROS_MARCA[m].includes(r)).forEach(m => {
-      const val = report && report.valores?.[m]?.[r] !== undefined ? report.valores[m][r] : "";
-      const original = report ? Number(orig?.[m]?.[r] || 0) : "—";
-      filas += `<tr class="border-b border-slate-100 last:border-0 ${bloqueado ? "vl-bloqueada" : ""}">
-        <th scope="row" class="p-3 text-xs font-semibold text-slate-800 text-left">${esc(C.ETIQUETA[r])} · ${nombreMarca(m)}${aviso}</th>
-        <td class="p-3 text-center text-xs font-bold text-slate-700">${meta ? meta.toLocaleString("es-MX") : "—"}</td>
-        <td class="p-3 text-center text-xs font-bold text-slate-700">${typeof original === "number" ? original.toLocaleString("es-MX") : original}</td>
-        <td class="p-3 text-center text-xs font-bold text-violet-950">${Number(acum[r]).toLocaleString("es-MX")}</td>
-        <td class="p-3 text-center"><input type="number" min="0" step="1" inputmode="numeric" id="val_input_cov_${m}_${r}" data-rubro="${r}" data-marca="${m}"
-          aria-label="${esc(C.ETIQUETA[r])} · ${nombreMarca(m)}: valor de esta semana${bloqueado ? (regla ? " (no disponible esta semana)" : " (la unidad no tiene meta)") : ""}"
-          class="text-center font-bold bg-slate-50 border border-slate-400 rounded-lg outline-none focus:border-violet-600 focus:ring-2 focus:ring-violet-200 transition-all"
-          value="${val}" ${bloqueado ? 'disabled placeholder="—"' : 'placeholder="0"'} /></td>
-      </tr>`;
-    });
+    const aviso = regla ? '<span class="inf-pill-regla">' + esc(regla.etiqueta) + '</span>' : (meta === 0 ? '<span class="vl-cov-sinmeta">Sin meta</span>' : "");
+    filas += '<tr class="' + (bloqueado ? "vl-bloqueada" : "") + '" data-rubro="' + r + '">' +
+      '<th scope="row" class="vl-cov-grupo">' + esc(C.ETIQUETA[r]) + aviso + '</th>' +
+      '<td class="vl-cov-num">' + (meta ? fmt(meta) : "—") + '</td>' +
+      '<td class="vl-cov-num">' + fmt(acum[r]) + '</td>' +
+      celdaMarca("MODERNA", r, bloqueado, regla) + celdaMarca("PFIZER", r, bloqueado, regla) +
+      '<td class="vl-cov-num vl-cov-tot" id="val_tot_cov_' + r + '">0</td>' +
+      '<td class="vl-cov-av"><span id="val_pct_cov_' + r + '">' + (meta ? "0%" : "—") + '</span>' +
+      '<i aria-hidden="true"><b id="val_bar_cov_' + r + '"></b></i><em id="val_over_cov_' + r + '" class="vl-over" aria-live="polite"></em></td></tr>';
   });
-  cardsContainer.innerHTML = `<div class="bg-white border border-slate-200 rounded-[24px] p-6 shadow-sm flex flex-col gap-4" style="background-color:#ffffff;">
-    <div class="pb-2 border-b border-slate-100 mb-2"><h4 class="text-xs font-black text-violet-950 uppercase tracking-wider m-0">COVID-19 · Moderna y Pfizer</h4></div>
-    <p class="text-xs text-slate-600 m-0">Moderna y Pfizer suman contra la misma meta del grupo. Las dosis de 6 a 59 meses son de 0.25 mL y Pfizer solo se aplica a adultos.</p>
-    <div class="tableWrap overflow-x-auto w-full rounded-xl border border-slate-200" tabindex="0" role="region" aria-label="Tabla de dosis de COVID-19 por grupo y marca">
-      <table class="w-full border-collapse text-left text-xs text-slate-700">
-        <caption class="vl-sr">COVID-19: dosis por grupo y marca, con meta del grupo, captura de la unidad, acumulado de otras semanas y valor de esta semana.</caption>
-        <thead><tr class="bg-slate-50 border-b border-slate-200 font-bold text-slate-700">
-          <th scope="col" class="p-3">Grupo · Marca</th><th scope="col" class="p-3 text-center">Meta anual del grupo</th>
-          <th scope="col" class="p-3 text-center">Capturado por la unidad</th><th scope="col" class="p-3 text-center">Acumulado otras semanas</th>
-          <th scope="col" class="p-3 text-center">Valor de esta semana</th>
-        </tr></thead><tbody>${filas}</tbody></table></div></div>`;
+  cardsContainer.innerHTML = '<section class="vl-franja" id="vl_cov_franja" aria-label="Resumen del reporte de COVID-19"></section>' +
+    '<div class="vl-cov-card"><div class="vl-cov-cab"><h4>COVID-19 · Moderna y Pfizer</h4>' +
+    '<span>Las dosis de 6 a 59 meses son de 0.25 mL · Pfizer solo se aplica a personas de 5 años en adelante</span></div>' +
+    '<div class="tableWrap overflow-x-auto w-full" tabindex="0" role="region" aria-label="Tabla de dosis de COVID-19 por grupo y marca">' +
+    '<table class="vl-cov-tabla"><caption class="vl-sr">COVID-19: dosis de esta semana por grupo y marca, con meta anual, acumulado de otras semanas, total y avance.</caption>' +
+    '<thead><tr><th scope="col">Grupo</th><th scope="col" class="vl-cov-num">Meta anual</th><th scope="col" class="vl-cov-num">Otras semanas</th>' +
+    '<th scope="col" class="vl-cov-marca vl-cov-mod">Moderna<span class="vl-sr"> de esta semana</span></th><th scope="col" class="vl-cov-marca vl-cov-pfi">Pfizer<span class="vl-sr"> de esta semana</span></th>' +
+    '<th scope="col" class="vl-cov-num">Total semana</th><th scope="col">Avance anual</th></tr></thead><tbody>' + filas + '</tbody></table></div></div>';
 
-  cardsContainer.oninput = (ev) => { if (ev.target?.matches?.("input[data-rubro]")) actualizarResumenValidacion(); };
+  // Resumen y totales en vivo: lo que se teclea cambia la franja, el total y el avance de cada fila
+  const pintarCovid = () => {
+    const por = { MODERNA: 0, PFIZER: 0 }; let metaT = 0, acumT = 0;
+    C.RUBROS.forEach(r => {
+      let tot = 0;
+      C.MARCAS.forEach(m => { const inp = document.getElementById('val_input_cov_' + m + '_' + r); const v = inp ? (parseInt(inp.value, 10) || 0) : 0; tot += v; por[m] += v; });
+      const meta = Number(metas[r] || 0);
+      if (meta > 0) { metaT += meta; acumT += acum[r]; }
+      const pct = meta > 0 ? Math.round((acum[r] + tot) * 100 / meta) : 0;
+      const set = (id, fn) => { const el = document.getElementById(id); if (el) fn(el); };
+      set('val_tot_cov_' + r, el => { el.textContent = fmt(tot); });
+      set('val_pct_cov_' + r, el => { el.textContent = meta > 0 ? pct + "%" : "—"; });
+      set('val_bar_cov_' + r, el => { el.style.width = Math.min(pct, 100) + "%"; el.style.background = pct >= 85 ? "#047857" : pct >= 50 ? "#b45309" : "#b91c1c"; });
+      set('val_over_cov_' + r, el => { el.textContent = meta > 0 && pct > 100 ? "Rebasa la meta" : ""; });
+    });
+    const total = por.MODERNA + por.PFIZER;
+    const pctT = metaT > 0 ? Math.round((acumT + total) * 100 / metaT) : 0;
+    const fr = document.getElementById("vl_cov_franja");
+    if (fr) fr.innerHTML =
+      '<div><span>Dosis de esta semana</span><b>' + fmt(total) + '</b></div>' +
+      '<div class="vl-cov-f-mod"><span>Moderna</span><b>' + fmt(por.MODERNA) + '</b><small>' + fmt(acumMarca.MODERNA + por.MODERNA) + ' en la campaña</small></div>' +
+      '<div class="vl-cov-f-pfi"><span>Pfizer</span><b>' + fmt(por.PFIZER) + '</b><small>' + fmt(acumMarca.PFIZER + por.PFIZER) + ' en la campaña</small></div>' +
+      '<div><span>Avance anual de la unidad</span><b>' + (metaT > 0 ? pctT + "%" : "—") + '</b><small>meta ' + fmt(metaT) + ' dosis</small></div>';
+  };
+  pintarCovid();
+
+  cardsContainer.oninput = (ev) => { if (ev.target?.matches?.("input[data-rubro]")) { pintarCovid(); actualizarResumenValidacion(); } };
   nombreInput.oninput = () => {
     nombreInput.removeAttribute("aria-invalid");
     document.getElementById("validationNombreGrupo")?.classList.remove("vl-invalido");
@@ -8366,6 +8408,34 @@ function frascoSemaforo(pct) {
   return t.find(x => pct >= x.min) || t[t.length - 1];
 }
 
+// Jurisdicción y admin eligen cómo ver «Entregas»: por municipio y hospital, o por unidad de un municipio.
+let _frascoMatrizAmbito = "JURIS";
+function renderFrascosMatrixAmbito(esJuris) {
+  const caja = document.getElementById("frascosMatrixAmbito");
+  if (!caja) return;
+  caja.hidden = !esJuris;
+  if (!esJuris) return;
+  const munis = FRASCO_DESTINOS.filter(d => !d.hospital);
+  if (_frascoMatrizAmbito !== "JURIS" && !munis.some(d => d.id === _frascoMatrizAmbito)) _frascoMatrizAmbito = "JURIS";
+  const porUnidad = _frascoMatrizAmbito !== "JURIS";
+  const btn = (id, txt, activo) => `<button type="button" class="frs-ambito-btn" data-ambito="${id}" aria-pressed="${activo}">${txt}</button>`;
+  caja.innerHTML = `<div class="frs-ambito-seg" role="group" aria-label="Ver entregas">
+      ${btn("JURIS", "Por municipio", !porUnidad)}${btn(porUnidad ? _frascoMatrizAmbito : munis[0].id, "Por unidad", porUnidad)}
+    </div>` + (porUnidad ? `<div class="frs-ambito-seg" role="group" aria-label="Municipio de las unidades">
+      ${munis.map(d => btn(d.id, d.label, d.id === _frascoMatrizAmbito)).join("")}
+    </div>` : "");
+  caja.onclick = (e) => {
+    const b = e.target.closest(".frs-ambito-btn");
+    if (!b || b.dataset.ambito === _frascoMatrizAmbito) return;
+    const grupo = b.parentElement.getAttribute("aria-label");
+    _frascoMatrizAmbito = b.dataset.ambito;
+    renderFrascosMatrixAmbito(true);
+    renderFrascosMatrix(_frascoMatrizAmbito);
+    const igual = [...caja.querySelectorAll(`[aria-label="${grupo}"] .frs-ambito-btn[aria-pressed="true"]`)][0];
+    if (igual) igual.focus();
+  };
+}
+
 function renderFrascosMatrix(ambito) {
   const table = document.getElementById("frascosMatrixTable");
   if (!table) return;
@@ -9484,7 +9554,8 @@ function renderFrascosDistribution() {
     if (adminMuniTableContainer) adminMuniTableContainer.style.setProperty("display", "flex", "important");
 
     renderRemesaPanel();
-    renderFrascosMatrix("JURIS");
+    renderFrascosMatrixAmbito(true);
+    renderFrascosMatrix(_frascoMatrizAmbito);
 
     const tbodyMuni = document.getElementById("adminFrascosMunicipalTbody");
     tbodyMuni.innerHTML = "";
@@ -9559,10 +9630,13 @@ function renderFrascosDistribution() {
 
     frascoSincronizarSelectorMuni();
     renderFrascosMunicipal(muni);
+    renderFrascosMatrixAmbito(false);
     renderFrascosMatrix(muni);
 
     historyTbody.innerHTML = "";
-    const deliveries = esCovid() ? [] : _adminFrascosArray.filter(d => d.municipio.toUpperCase() === muni.toUpperCase());
+    // Siempre por CLUES (regla de los listados de unidades) y, dentro de cada unidad, por número de entrega.
+    const deliveries = frascosVista().filter(d => d.municipio.toUpperCase() === muni.toUpperCase())
+      .sort((a, b) => String(a.clues).localeCompare(String(b.clues)) || Number(a.numero_entrega) - Number(b.numero_entrega));
     if (!deliveries.length) {
       historyTbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 font-bold">No hay entregas registradas para este municipio.</td></tr>`;
     } else {
@@ -9575,7 +9649,7 @@ function renderFrascosDistribution() {
           <td class="p-3 text-center text-xs">${d.numero_entrega}</td>
           <td class="p-3 text-center text-xs font-mono text-slate-600" colspan="2">${frascoLoteHtml(d.numero_entrega, d.clues)}</td>
           <td class="p-3 text-center text-xs font-bold text-violet-900">${d.cantidad_frascos}</td>
-          <td class="p-3 text-center text-xs font-bold text-slate-600">${d.cantidad_frascos * DOSIS_POR_FRASCO} dosis</td>
+          <td class="p-3 text-center text-xs font-bold text-slate-600">${d.cantidad_frascos * dosisFrasco()} dosis</td>
           <td class="p-3 text-center text-xs">${d.fecha_entrega}</td>
           <td class="p-3 text-xs text-slate-500">${d.entregado_por}</td>
         `;
@@ -9792,7 +9866,7 @@ async function renderInfluenzaIndicatorsDashboard(muniFilter, uniFilter, destino
     { id: "HENM", clues: "QTSSA001740" },
     { id: "NHG", clues: "QTSSA002901" }
   ];
-  const { data: allUnits } = await window.supabase.from("unidades").select("clues, municipio, unidad").eq("activo", "SI");
+  const { data: allUnits } = await window.supabase.from("unidades").select("clues, municipio, unidad").eq("activo", "SI").order("clues");
   const destinoDe = (u) => {
     const h = hospitales.find(x => x.clues === u.clues);
     return h ? h.id : String(u.municipio || "").toUpperCase();

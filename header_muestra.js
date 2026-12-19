@@ -10,12 +10,12 @@
   } catch (e) { return; }
 
   const $ = (id) => document.getElementById(id);
-  const escritorio = window.matchMedia('(min-width:1024px)');
+  const escritorio = window.matchMedia('(min-width:320px)');
 
   const CSS = `
   .hm-pill, .hm-pop { font-family:'Inter',sans-serif; }
-  @media (max-width:1023.98px) { .hm-pill, .hm-pop { display:none !important; } }
-  @media (min-width:1024px) {
+  @media (max-width:699.98px) { .hm-pill, .hm-pop { display:none !important; } }
+  @media (min-width:320px) {
     html.hm-activo #welcomeBlock, html.hm-activo .hm-hueco { display:none !important; }
     html.hm-activo #contenidoPrincipal { padding-top:100px !important; }
 
@@ -145,12 +145,12 @@
     @media (hover:hover) { #mainHeader #btnProfileToggle:hover { background:rgba(15,23,42,.05) !important; } }
     #mainHeader #userControlsGroup { gap:8px !important; }
   }
-  @media (min-width:1024px) and (max-width:1279.98px) {
+  @media (min-width:320px) and (max-width:1279.98px) {
     /* Con menos ancho, centradas en el hueco libre para no encimarse con los iconos */
     #mainHeader .hm-centro { position:static; transform:none; }
     #mainHeader .header-action-btn { width:46px !important; min-width:46px !important; }
   }
-  @media (min-width:1024px) and (max-width:1359.98px) {
+  @media (min-width:320px) and (max-width:1359.98px) {
     #mainHeader .hm-dato small { display:none; }
     #mainHeader #btnProfileToggle > div:last-of-type { display:none !important; }
   }

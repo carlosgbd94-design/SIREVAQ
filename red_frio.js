@@ -188,7 +188,7 @@
     const client = cfg.getClient();
     const r = role();
     const [uRes, equipos, enviosRes] = await Promise.all([
-      client.from('unidades').select('clues,municipio,unidad,activo').eq('activo', 'SI'),
+      client.from('unidades').select('clues,municipio,unidad,activo').eq('activo', 'SI').order('clues'),
       leerTodo(client),
       Promise.resolve(client.from(TABLE_ENVIOS).select('*')).catch((e) => ({ data: [], error: e })),
     ]);

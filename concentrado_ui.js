@@ -589,7 +589,7 @@
         <div><h4 id="cnUniT">Unidades</h4><p class="cn-muted">${an.nUnidades} en este alcance${an.nUnidades !== an.conDatos ? ` · ${an.nUnidades - an.conDatos} sin dosis` : ''}.${_state.modo === 'ranking' ? ' La barra muestra la mezcla de biológicos de cada unidad; el número, cuánto aplicó.' : ''}</p></div>
         <div class="cn-controles">
           ${_state.modo === 'ranking' ? `<label class="cn-orden"><span>Ordenar por</span><select id="concOrden" aria-label="Orden del ranking">
-            ${[['total', 'Más aplicaciones'], ['caida', 'Mayor caída'], ['alza', 'Mayor alza'], ['sin', 'Sin dosis primero'], ['nombre', 'Nombre']].map(([v, t]) => `<option value="${v}" ${_state.orden === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+            ${[['total', 'Más aplicaciones'], ['caida', 'Mayor caída'], ['alza', 'Mayor alza'], ['sin', 'Sin dosis primero'], ['nombre', 'CLUES']].map(([v, t]) => `<option value="${v}" ${_state.orden === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
           <div class="cn-seg" role="group" aria-label="Forma de ver las unidades">${modoBtn('ranking', 'leaderboard', 'Ranking')}${modoBtn('matriz', 'grid_view', 'Matriz')}</div>
         </div>
       </header>`;

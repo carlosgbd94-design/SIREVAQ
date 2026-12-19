@@ -55,6 +55,21 @@ test.describe('Consolidación de alertas (buildDigest)', () => {
     expect(meta.units[0].ids).toEqual(['a1', 'a2']);
   });
 
+  test('vacunas de campaña (VPH, Influenza, COVID-19, Varicela) no cuentan como desabasto', async ({ page }) => {
+    await pagina(page);
+    const r = await page.evaluate((now) => {
+      const mk = (id, clues, missing) => ({ id, type: 'ALERTA_DESABASTO', created_ts: now, status: 'UNREAD',
+        meta_json: JSON.stringify({ clues, unidad: 'CS ' + clues, municipio: 'QUERETARO', missing, status: 'activa' }) });
+      // C1 solo tiene campaña (desaparece); C2 mezcla campaña con Esquema Básico (queda solo lo básico)
+      const out = window.DesabastoCenter.buildDigest([mk('a1', 'C1', ['VPH', 'INFLUENZA']), mk('a2', 'C2', ['COVID-19', 'SR', 'Varicela'])]);
+      const d = out.find((x) => x.is_digest);
+      return JSON.parse(d.meta_json);
+    }, ahora());
+    expect(r.units).toHaveLength(1);
+    expect(r.units[0].clues).toBe('C2');
+    expect(r.units[0].missing).toEqual(['SR']);
+  });
+
   test('con todo resuelto la tarjeta queda leída/resuelta y lo resuelto hace >7 días desaparece', async ({ page }) => {
     await pagina(page);
     const r = await page.evaluate((now) => {

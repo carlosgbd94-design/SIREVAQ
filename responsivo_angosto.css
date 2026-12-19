@@ -1,0 +1,58 @@
+/* Escritorio en ventanas angostas (zoom alto, media pantalla, monitores cuadrados): el contenido se acomoda en vez de deformarse.
+   Solo afecta a index.html por debajo de 700 px de ancho CSS; no toca el diseño amplio ni mobile.html. */
+@media (max-width: 700px) {
+  #contenidoPrincipal { padding-inline: 10px !important; }
+  /* Paneles: menos relleno para que quepa el contenido */
+  #contenidoPrincipal :is(.p-8, .p-6, .sm\:p-8, .md\:p-8) { padding: 16px !important; }
+  /* Filas flex que no caben pasan a la línea siguiente (si caben, no cambia nada) */
+  #contenidoPrincipal .flex:not(.flex-col):not(.flex-nowrap):not(button):not(a):not(label):not(td):not(th):not(.material-symbols-rounded) { flex-wrap: wrap; }
+  #contenidoPrincipal .flex:not(.flex-col):not(.flex-nowrap) > :is(select, input, div:has(select, input), label:has(select, input)) { min-width: min(100%, 140px); }
+  @media (max-width: 480px) { #contenidoPrincipal .flex:not(.flex-col):not(.flex-nowrap) > :is(select, input, div:has(select, input), label:has(select, input)) { min-width: min(100%, 220px); flex: 1 1 220px; } }
+  /* Cuadrículas de columnas fijas se vuelven auto-ajustables (el calendario de 7 columnas se queda como está) */
+  #contenidoPrincipal .grid:is([class*="grid-cols-2"], [class*="grid-cols-3"], [class*="grid-cols-4"], [class*="grid-cols-5"], [class*="grid-cols-6"]):not([class*="grid-cols-7"]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)) !important; }
+  /* Campos: nunca más anchos que su contenedor ni recortados */
+  #contenidoPrincipal :is(select, input:not([type=checkbox]):not([type=radio]), textarea) { max-width: 100%; min-width: 0; }
+  #contenidoPrincipal :is(select, input[type=date], input[type=month]) { text-overflow: ellipsis; }
+  /* Tablas: se desplazan dentro de su caja, no empujan la página */
+  #contenidoPrincipal :is(div, section):has(> table) { overflow-x: auto; max-width: 100%; }
+  /* Pestañas y chips largos: desplazamiento horizontal propio en lugar de recorte */
+  #contenidoPrincipal :is([role=tablist], .subtabs, .hoja-tabs) { overflow-x: auto; max-width: 100%; flex-wrap: nowrap; scrollbar-width: none; }
+  @media (max-width: 480px) { #contenidoPrincipal .grid:is([class*="grid-cols-2"], [class*="grid-cols-3"], [class*="grid-cols-4"]):not([class*="grid-cols-7"]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)) !important; } }
+}
+/* Cabecera en ventanas muy angostas (zoom 300–400 %): los iconos se juntan para que el perfil no quede fuera */
+@media (max-width: 380px) {
+  html body #mainApp > header { margin-inline: 6px !important; padding-inline: 4px !important; }
+  html body #userControlsGroup { gap: 0 !important; min-width: 0; flex-shrink: 1; }
+  html body #userControlsGroup > * { flex-shrink: 1; min-width: 0; }
+  html body #userControlsGroup :is(button, a) { padding-inline: 4px !important; }
+  html body #btnProfileToggle { padding-inline: 2px !important; gap: 2px !important; }
+  html body #btnProfileToggle > :is(.material-symbols-rounded):last-child { display: none; }
+}
+@media (max-width: 480px) {
+  #contenidoPrincipal :is(select, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])) { width: 100%; }
+  #contenidoPrincipal .flex > * { max-width: 100%; }
+  #panelCaptureSummary :is(#summaryTipo, #summaryFecha, #btnRefreshCaptureSummary) { max-width: 100%; }
+  #panelCaptureSummary .flex > :is(div, button, label):has(#summaryTipo, #summaryFecha) { flex: 1 1 100%; }
+}
+@media (max-width: 480px) {
+  #contenidoPrincipal :is(select, input:not([type=checkbox]):not([type=radio]), .src-pill-input) { min-width: 0 !important; max-width: 100% !important; }
+  /* Los hijos de una cuadrícula pueden encogerse por debajo de su contenido (gráficas, tablas) */
+  #contenidoPrincipal .grid > * { min-width: 0; }
+  #contenidoPrincipal canvas { max-width: 100%; }
+}
+
+/* Calendario y Red de frío (componentes con su propio CSS): a 320 px sobran unos píxeles; se recortan sin barra horizontal */
+@media (max-width: 380px) {
+  #panelCALENDARIO, #panelREDFRIO { overflow-x: clip; }
+}
+
+/* El cajón de Pinol y la Vista en vivo nunca pasan del ancho de la ventana */
+@media (max-width: 700px) {
+  #pinolDrawer, #liveViewOverlay .modal { max-width: 100vw; }
+}
+
+/* Resumen de captura: las dos tablas van lado a lado solo si caben (≥ 420 px cada una); si no, una debajo de la otra */
+.cs-tablas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.cs-tablas > * { min-width: 0; }
+@media (max-width: 700px) { .cs-tablas { padding: 14px 10px !important; } }
+#panelCaptureSummary #summaryFecha { width: 165px; }

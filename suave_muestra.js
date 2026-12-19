@@ -8,7 +8,7 @@
     if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
   } catch (e) { return; }
 
-  const CELESTE = 'background:#e0f2fe!important;background-image:none!important;color:#075985!important;border:1px solid #bae6fd!important;box-shadow:none!important';
+  const CELESTE = 'background:#bae6fd!important;background-image:none!important;color:#075985!important;border:0!important;border-radius:999px!important;box-shadow:none!important';   // = .pdb--pri (pildoras_botones.css)
   const LILA = 'background:#ede9fe!important;background-image:none!important;color:#4c1d95!important;border:1px solid #ddd6fe!important;box-shadow:none!important';
   const regla = (sel, tono) => `${sel}{${tono}} ${sel.split(', ').map((x) => x + ' *').join(', ')}{color:inherit!important;-webkit-text-fill-color:currentColor!important}`;
 

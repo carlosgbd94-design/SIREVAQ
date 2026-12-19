@@ -76,7 +76,7 @@
     S.filas = (data || []).map((u) => ({ ...u, unidad: u.unidad || u.nombre })).filter(A.enAlcance);
     S.sinRda = [];
     try {
-      const { data: us } = await d.from("unidades").select("clues, unidad, municipio").eq("activo", "SI");
+      const { data: us } = await d.from("unidades").select("clues, unidad, municipio").eq("activo", "SI").order("clues");
       const con = new Set(S.filas.map((u) => String(u.clues || "").trim().toUpperCase()));
       S.sinRda = (us || []).filter(A.enAlcance).filter((u) => !con.has(String(u.clues || "").trim().toUpperCase()));
     } catch (e) { /* informativo */ }
@@ -143,7 +143,7 @@
     if (e1) throw e1;
     const camp = (camps || []).find((c) => c.activo) || (camps || [])[0];
     if (!camp) throw new Error("No hay una campaña de Influenza configurada.");
-    const { data: us, error: e2 } = await d.from("unidades").select("clues, unidad, municipio").eq("activo", "SI");
+    const { data: us, error: e2 } = await d.from("unidades").select("clues, unidad, municipio").eq("activo", "SI").order("clues");
     if (e2) throw e2;
     const unidades = (us || []).filter(A.enAlcance);
     const [metas, caps] = await Promise.all([
@@ -207,7 +207,7 @@
   function htmlBasico() {
     const usadas = S.filas.filter(enMuni);
     const a = cobertura(usadas, S.maxMes);
-    const ranking = usadas.map((u) => ({ u, a: cobertura([u], S.maxMes) })).sort((x, y) => x.a.c1 - y.a.c1 || String(x.u.unidad).localeCompare(String(y.u.unidad), "es"));
+    const ranking = usadas.map((u) => ({ u, a: cobertura([u], S.maxMes) })).sort((x, y) => x.a.c1 - y.a.c1 || String(x.u.clues || x.u.unidad).localeCompare(String(y.u.clues || y.u.unidad)));
     return `${corteHtml()}${chipsMunicipio()}
       <div class="sv-kpis">${tarjeta("Menores de 1 año", "child_care", a.c1, a.d1, a.pob1)}${tarjeta("1 año", "face", a.c2, a.d2, a.pob2)}${tarjeta("4 años", "school", a.c4, a.d4, a.pob4)}</div>
       ${esUnidad() ? "" : `<p class="sv-sec">Por unidad · de menor a mayor avance</p>`}
