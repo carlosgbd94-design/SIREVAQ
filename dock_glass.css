@@ -153,20 +153,20 @@ body.con-dock .toast { bottom: 96px; }
 .dock-sis:not(.tut-dock) > .dock-acciones {
   position: absolute; right: 0; bottom: calc(100% + 8px); margin: 0; gap: 6px; padding: 6px; border-radius: 999px;
   /* mismo vidrio que la selectora de pasos (fondo, difuminado, borde de luz y sombra) */
-  background: rgba(255,255,255,.72) !important;
+  background: rgba(255,255,255,.92) !important;
   -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid rgba(255,255,255,.7);
   box-shadow: 0 0 0 1px rgba(15,23,42,.07), 0 12px 32px rgba(15,23,42,.18);
 }
-html.dark .dock-sis:not(.tut-dock) > .dock-acciones { background: rgba(15,23,42,.62) !important; border-color: rgba(255,255,255,.14); }
+html.dark .dock-sis:not(.tut-dock) > .dock-acciones { background: rgba(15,23,42,.9) !important; border-color: rgba(255,255,255,.14); }
 /* Un backdrop-filter dentro de otro no difumina la página: el vidrio de la selectora va en un pseudo-elemento
    para que la píldora de acciones (hija) también sea vidrio de verdad. */
 .dock-sis:not(.tut-dock):has(> .dock-acciones) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
 .dock-sis:not(.tut-dock):has(> .dock-acciones)::before {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+  background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
 }
-html.dark .dock-sis:not(.tut-dock):has(> .dock-acciones)::before { background: rgba(15,23,42,.62); }
+html.dark .dock-sis:not(.tut-dock):has(> .dock-acciones)::before { background: rgba(15,23,42,.9); }
 
 /* Requisiciones (escritorio): solo íconos (el nombre sale en el título y para el lector de pantalla) y al costado de la selectora de pasos */
 @media (min-width: 1280px) {
