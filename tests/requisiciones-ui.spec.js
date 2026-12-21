@@ -886,7 +886,9 @@ test('Requisiciones: la barra de abajo no encima el chip de guardado con los pas
     });
     expect(r.desborda, `texto que se sale de su caja @${ancho}`).toEqual([]);
     // Las acciones son una píldora aparte: flotan sobre la barra y caben en la pantalla
-    if (r.acciones) { expect(r.acciones.abajo, `acciones sobre la barra @${ancho}`).toBeLessThanOrEqual(r.dockArriba + 1); expect(r.acciones.izq, `acciones dentro de la pantalla @${ancho}`).toBeGreaterThanOrEqual(-1); expect(r.acciones.der, `acciones dentro de la pantalla @${ancho}`).toBeLessThanOrEqual(ancho + 1); }
+    if (r.acciones && ancho >= 1280) { expect(r.acciones.izq, `acciones a la derecha de la barra @${ancho}`).toBeGreaterThanOrEqual(r.dock.der); }
+    else if (r.acciones) { expect(r.acciones.abajo, `acciones sobre la barra @${ancho}`).toBeLessThanOrEqual(r.dockArriba + 1); }
+    if (r.acciones) { expect(r.acciones.izq, `acciones dentro de la pantalla @${ancho}`).toBeGreaterThanOrEqual(-1); expect(r.acciones.der, `acciones dentro de la pantalla @${ancho}`).toBeLessThanOrEqual(ancho + 1); }
     const partes = Object.entries(r.partes).filter(([, v]) => v);
     for (let i = 0; i < partes.length; i++) {
       // dentro de la barra
