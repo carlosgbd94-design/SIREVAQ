@@ -228,3 +228,34 @@ test.describe('captura municipal del pedido de una unidad', () => {
     expect(errores).toEqual([]);
   });
 });
+
+test.describe('Neumo 13 y 20 como una sola familia (pedido municipal)', () => {
+  const n13 = (o) => ({ biologico: 'NEUMOCOCICA 13', promedio_frascos: 40, min_dosis: 20, max_dosis: 80, ...o });
+  const n20 = (o) => ({ biologico: 'NEUMOCOCICA 20', promedio_frascos: 0, min_dosis: 0, max_dosis: 0, ...o });
+
+  test('pedir 40 de Neumo 20 cubre el promedio de Neumo 13 (sin exigir pedir de ambas)', () => {
+    const filas = [n13(), n20()];
+    const vals = [{ existencia: '0', pedido: '0' }, { existencia: '0', pedido: '40' }];
+    const fam = PM.familiaNeumo(filas, vals);
+    expect(fam).toMatchObject({ prom: 40, ex: 0, pe: 40 });
+    expect(PM.evaluar(filas[0], '0', '0', fam).nivel).toBe('ok');
+    expect(PM.evaluar(filas[1], '0', '40', fam).nivel).toBe('ok');
+    expect(PM.resumen(filas, vals).avisos).toBe(0);
+  });
+
+  test('si juntas no llegan al promedio avisa, y no rebasa el máximo por sumar', () => {
+    const filas = [n13(), n20()];
+    const corto = [{ existencia: '10', pedido: '0' }, { existencia: '0', pedido: '20' }];
+    const fam = PM.familiaNeumo(filas, corto);
+    expect(PM.evaluar(filas[0], '10', '0', fam).msg).toContain('Faltan 10');
+    const largo = [{ existencia: '0', pedido: '50' }, { existencia: '0', pedido: '40' }];
+    expect(PM.evaluar(filas[1], '0', '40', PM.familiaNeumo(filas, largo)).msg).toContain('Rebasa el máximo por 10');
+  });
+
+  test('cada una con su propio promedio: la familia suma ambos', () => {
+    const filas = [n13({ promedio_frascos: 30, max_dosis: 60 }), n20({ promedio_frascos: 20, max_dosis: 50 })];
+    const vals = [{ existencia: '10', pedido: '10' }, { existencia: '0', pedido: '20' }];
+    expect(PM.familiaNeumo(filas, vals)).toMatchObject({ prom: 50, max: 110, ex: 10, pe: 30 });
+    expect(PM.resumen(filas, vals).avisos).toBe(2); // 40 < 50: el aviso sale en ambos renglones de la familia
+  });
+});

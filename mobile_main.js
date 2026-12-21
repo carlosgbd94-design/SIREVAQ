@@ -670,6 +670,12 @@
         return ["VPH", "INFLUENZA", "COVID-19", "COVID 19", "VARICELA", "HEPATITIS A"].includes(key);
     };
 
+    // Neumo 13 y Neumo 20 se reparten a la vez: el promedio se exige a la FAMILIA (suma de ambas), no a cada una.
+    const esNeumoFamilia = (name) => {
+        const key = String(name || "").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+        return key === "NEUMOCOCICA 13" || key === "NEUMOCOCICA 20";
+    };
+
     const fetchCatalogs = async () => {
         let catData, catError;
         try {
@@ -1980,10 +1986,23 @@
             existInput.addEventListener('input', stripZeroes);
             pedInput.addEventListener('input', stripZeroes);
 
-            const validateStock = () => {
+            const familiaNeumo = esNeumoFamilia(bio.biologico);
+            const validateStock = (desdeHermana) => {
                 const exist = parseInt(existInput.value) || 0;
                 const ped = parseInt(pedInput.value) || 0;
-                const total = exist + ped;
+                let total = exist + ped;
+                let promedio = bio.promedio_frascos || 0;
+                if (familiaNeumo) {
+                    // Suma de ambas Neumo (existencia + pedido) contra la suma de sus promedios
+                    total = 0; promedio = 0;
+                    filtered.forEach(b => {
+                        if (!esNeumoFamilia(b.biologico)) return;
+                        promedio += b.promedio_frascos || 0;
+                        const c = container.querySelector(`[data-bio-id="${b.id}"][data-field="existencia"]`);
+                        const p = container.querySelector(`[data-bio-id="${b.id}"][data-field="pedido"]`);
+                        total += (parseInt(c && c.value) || 0) + (parseInt(p && p.value) || 0);
+                    });
+                }
 
                 let isError = false;
                 let message = "";
@@ -1996,7 +2015,8 @@
                 }
                 else if (promedio > 0 && total < promedio && !bioExentoPromedio(bio.biologico)) {
                     const sinPed = !!document.getElementById('chkNoPedido')?.checked;
-                    message = sinPed ? `Sin pedido: faltan ${promedio - total} fr. de existencia` : `Faltan ${promedio - total} fr.`;
+                    const juntas = familiaNeumo ? " (Neumo 13 y 20 juntas)" : "";
+                    message = sinPed ? `Sin pedido: faltan ${promedio - total} fr. de existencia${juntas}` : `Faltan ${promedio - total} fr.${juntas}`;
                     estado = "warn";
                 } else if (promedio > 0) {
                     message = "Correcto";
@@ -2021,10 +2041,18 @@
                 const hasErrors = document.querySelectorAll('[data-invalid="true"]').length > 0;
                 const saveBtn = document.getElementById('hubSaveBtn');
                 if (saveBtn) saveBtn.disabled = hasErrors;
-            };
 
-            existInput.addEventListener('input', validateStock);
-            pedInput.addEventListener('input', validateStock);
+                // Al cambiar una Neumo se revalida la otra (comparten el promedio)
+                if (familiaNeumo && desdeHermana !== 'hermana') {
+                    container.querySelectorAll('.biologic-card').forEach(c => {
+                        if (c !== card && c._validarNeumo) c._validarNeumo();
+                    });
+                }
+            };
+            if (familiaNeumo) card._validarNeumo = () => validateStock('hermana');
+
+            existInput.addEventListener('input', () => validateStock());
+            pedInput.addEventListener('input', () => validateStock());
 
             fragment.appendChild(card);
         });
@@ -3660,7 +3688,17 @@
 
                 // Enforce stock vs average monthly rules (BIO lock)
                 let warningMsgs = [];
+                const famRecs = records.filter(rec => esNeumoFamilia(rec.biologico));
+                const famProm = famRecs.reduce((a, rec) => {
+                    const m = biologicosCatalogo.find(b => normalizeString(b.biologico) === normalizeString(rec.biologico));
+                    return a + (m ? (m.promedio_frascos || 0) : 0);
+                }, 0);
+                const famTotal = famRecs.reduce((a, rec) => a + rec.existencia_actual_frascos + rec.pedido_frascos, 0);
+                if (famRecs.length && famProm > 0 && famTotal < famProm) {
+                    warningMsgs.push(`Neumo 13 y 20 juntas (Promedio: ${famProm}, Ingresado: ${famTotal})`);
+                }
                 records.forEach(rec => {
+                    if (esNeumoFamilia(rec.biologico)) return;
                     const matchedBio = biologicosCatalogo.find(b => 
                         normalizeString(b.biologico) === normalizeString(rec.biologico)
                     );

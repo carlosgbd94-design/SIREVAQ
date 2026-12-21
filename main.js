@@ -13895,10 +13895,36 @@ function bindSinMovimientoEditGuard() {
   }
 }
 
+// Neumo 13 y Neumo 20 se reparten a la vez (transición): el promedio se exige a la FAMILIA, no a cada una.
+// Si piden 20 de Neumo 20 y 0 de Neumo 13, cuenta lo de ambas contra la suma de sus promedios.
+const FAMILIA_NEUMO = ["NEUMOCOCICA 13", "NEUMOCOCICA 20"];
+const normBioFamilia = (b) => String(b || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+/** Totales de la familia Neumo: { promedio, total } sumando los renglones presentes. `leer(i)` da {existencia, pedido} del renglón i. */
+function totalesFamiliaNeumo(rows, leer) {
+  let promedio = 0, total = 0, n = 0;
+  rows.forEach((r, i) => {
+    if (!FAMILIA_NEUMO.includes(normBioFamilia(r.biologico))) return;
+    const v = leer(i) || {};
+    promedio += Number(r.promedio_frascos || 0);
+    total += (Number(v.existencia) || 0) + (Number(v.pedido) || 0);
+    n++;
+  });
+  return { promedio, total, n };
+}
+window.totalesFamiliaNeumo = totalesFamiliaNeumo;
+
 function refreshBioAlerts(force = false) {
   let hasStrongAlert = false;
   let hasBlockingError = false;
   const sinPedido = $("chkNoPedido") ? $("chkNoPedido").checked : false;
+  const famNeumo = totalesFamiliaNeumo(BIO_STATE.rows, (i) => {
+    const c = BIO_STATE.cache && BIO_STATE.cache[i];
+    return c && c.pedido && c.existencia ? { existencia: c.existencia.value, pedido: c.pedido.value } : null;
+  });
+  const famNeumoExistencia = totalesFamiliaNeumo(BIO_STATE.rows, (i) => {
+    const c = BIO_STATE.cache && BIO_STATE.cache[i];
+    return c && c.existencia ? { existencia: c.existencia.value, pedido: 0 } : null;
+  });
 
   BIO_STATE.rows.forEach((r, i) => {
     if (!BIO_STATE.cache) return;
@@ -13952,8 +13978,10 @@ function refreshBioAlerts(force = false) {
     const pedido = pedidoRaw === "" ? 0 : Number(pedidoRaw);
     const existencia = existenciaRaw === "" ? 0 : Number(existenciaRaw);
 
-    const promedio = Number(r.promedio_frascos || 0);
-    const totalDisponible = existencia + pedido;
+    const esNeumoFamilia = FAMILIA_NEUMO.includes(bioKey);
+    // Neumo 13/20: se compara la suma de ambas contra la suma de sus promedios
+    const promedio = esNeumoFamilia ? famNeumo.promedio : Number(r.promedio_frascos || 0);
+    const totalDisponible = esNeumoFamilia ? famNeumo.total : existencia + pedido;
     const faltantePromedio = Math.max(0, promedio - totalDisponible);
 
     // 🛡️ REGLA SENIOR: Bloqueo en múltiplos para biológicos críticos (Hexavalente múltiplo de 10, otros críticos de 5)
@@ -13991,10 +14019,11 @@ function refreshBioAlerts(force = false) {
     }
 
     // 🛡️ REGLA: Validación de existencia vs promedio
-    const threshold = sinPedido ? existencia : totalDisponible;
+    const threshold = sinPedido ? (esNeumoFamilia ? famNeumoExistencia.total : existencia) : totalDisponible;
     if (!omitirAdvertenciaPorCaravana && promedio > 0 && threshold < promedio) {
       const diff = promedio - threshold;
-      msgs.push(sinPedido ? `Sin pedido: la existencia debe ser de al menos ${promedio} fr. (faltan ${diff}).` : `Faltan ${diff} fr.`);
+      const juntas = esNeumoFamilia ? " (Neumo 13 y 20 juntas)" : "";
+      msgs.push(sinPedido ? `Sin pedido: la existencia debe ser de al menos ${promedio} fr.${juntas} (faltan ${diff}).` : `Faltan ${diff} fr.${juntas}`);
       level = "bad"; // Cambiado de 'warn' a 'bad' para bloquear guardado
       hasStrongAlert = true;
       hasBlockingError = true;
@@ -17223,6 +17252,10 @@ async function performSaveBIO() {
   };
 
   const warningMsgs = [];
+  // Neumo 13 + 20: el promedio se exige a la familia (suma de existencia+pedido contra suma de promedios)
+  const famItems = items.filter((it) => ["NEUMOCOCICA 13", "NEUMOCOCICA 20"].includes(normalizeStr(it.biologico)));
+  const famProm = famItems.reduce((a, it) => a + Number(it.promedio_frascos || 0), 0);
+  const famTotal = famItems.reduce((a, it) => a + Number(it.existencia_actual_frascos || 0) + Number(it.pedido_frascos || 0), 0);
 
   for (const item of items) {
     const normKey = normalizeStr(item.biologico);
@@ -17248,7 +17281,12 @@ async function performSaveBIO() {
     const promedioVal = Number(item.promedio_frascos || 0);
     const totalVal = existenciaVal + pedidoVal;
 
-    if (promedioVal > 0 && totalVal < promedioVal) {
+    if (famItems.includes(item)) {
+      // Se avisa una sola vez, en el primer renglón de la familia
+      if (famItems[0] === item && famProm > 0 && famTotal < famProm) {
+        warningMsgs.push(`- Neumo 13 y 20 juntas: Stock final estimado (${famTotal}) es menor al promedio mensual (${famProm})`);
+      }
+    } else if (promedioVal > 0 && totalVal < promedioVal) {
       const isExento = ["VPH", "INFLUENZA", "COVID-19", "COVID 19", "VARICELA", "HEPATITIS A"].includes(normKey);
       if (!isExento) {
         warningMsgs.push(`- ${item.biologico}: Stock final estimado (${totalVal}) es menor al promedio mensual (${promedioVal})`);

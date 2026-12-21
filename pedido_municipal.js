@@ -27,30 +27,52 @@
   const fmt = (n) => (Number.isFinite(n) ? (Math.round(n * 10) / 10).toLocaleString("es-MX") : "—");
 
   /** Evalúa un renglón. Devuelve {nivel: 'pendiente'|'ok'|'aviso'|'error', msg, sugerido}. Puro (lo prueba Node). */
-  function evaluar(fila, existenciaRaw, pedidoRaw) {
+  // Neumo 13 y 20 se reparten a la vez: promedio/mínimo/máximo se exigen a la FAMILIA (suma de ambas), no a cada una.
+  const FAMILIA_NEUMO = ["NEUMOCOCICA 13", "NEUMOCOCICA 20"];
+  const esNeumo = (bio) => FAMILIA_NEUMO.includes(normBio(bio));
+  /** Con `fam` ({prom, min, max, ex, pe} sumados de la familia), el renglón de Neumo se evalúa con esos totales. */
+  function evaluar(fila, existenciaRaw, pedidoRaw, fam) {
     const ex = num(existenciaRaw), pe = num(pedidoRaw);
-    const prom = Number(fila.promedio_frascos || 0), mn = Number(fila.min_dosis || 0), mx = Number(fila.max_dosis || 0);
+    const usaFam = !!fam && esNeumo(fila.biologico);
+    const prom = usaFam ? fam.prom : Number(fila.promedio_frascos || 0);
+    const mn = usaFam ? fam.min : Number(fila.min_dosis || 0), mx = usaFam ? fam.max : Number(fila.max_dosis || 0);
     const mult = multiploDe(fila.biologico);
     const camp = esCampana(fila.biologico);
-    const falta = camp ? 0 : Math.max(0, prom - (ex || 0));
+    // Neumo: lo que ya cubre la familia = existencia de ambas + pedido de la otra
+    const falta = camp ? 0 : Math.max(0, usaFam ? prom - fam.ex - (fam.pe - (pe || 0)) : prom - (ex || 0));
     const sugerido = Math.ceil(falta / mult) * mult;
     if (ex === null && pe === null) return { nivel: "pendiente", msg: "Pendiente", sugerido };
     if (ex === null || pe === null) return { nivel: "pendiente", msg: ex === null ? "Falta la existencia" : "Falta el pedido", sugerido };
     if (!Number.isFinite(ex) || !Number.isFinite(pe) || ex < 0 || pe < 0 || !Number.isInteger(pe)) return { nivel: "error", msg: "Cantidad inválida", sugerido };
     if (mult > 1 && pe > 0 && pe % mult !== 0) return { nivel: "error", msg: "Debe ser múltiplo de " + mult, sugerido };
     if (camp) return { nivel: "ok", msg: "Campaña", sugerido };
-    const total = ex + pe;
-    if (prom > 0 && total < prom) return { nivel: "aviso", msg: "Faltan " + fmt(prom - total) + " fr. para el promedio", sugerido };
-    if (mx > 0 && total > mx) return { nivel: "aviso", msg: "Rebasa el máximo por " + fmt(total - mx) + " fr.", sugerido };
+    const total = usaFam ? fam.ex + fam.pe : ex + pe;
+    const juntas = usaFam ? " (Neumo 13 y 20 juntas)" : "";
+    if (prom > 0 && total < prom) return { nivel: "aviso", msg: "Faltan " + fmt(prom - total) + " fr. para el promedio" + juntas, sugerido };
+    if (mx > 0 && total > mx) return { nivel: "aviso", msg: "Rebasa el máximo por " + fmt(total - mx) + " fr." + juntas, sugerido };
     return { nivel: "ok", msg: "Correcto", sugerido };
+  }
+
+  /** Totales de la familia Neumo 13+20: {prom, min, max, ex, pe} o null si no hay renglones de la familia. Puro. */
+  function familiaNeumo(filas, valores) {
+    const f = { prom: 0, min: 0, max: 0, ex: 0, pe: 0 };
+    let n = 0;
+    filas.forEach((r, i) => {
+      if (!esNeumo(r.biologico)) return;
+      const v = (valores && valores[i]) || {};
+      f.prom += Number(r.promedio_frascos || 0); f.min += Number(r.min_dosis || 0); f.max += Number(r.max_dosis || 0);
+      f.ex += num(v.existencia) || 0; f.pe += num(v.pedido) || 0; n++;
+    });
+    return n ? f : null;
   }
 
   /** Totales del pedido para el resumen. Puro. */
   function resumen(filas, valores) {
+    const fam = familiaNeumo(filas, valores);
     let existencia = 0, pedido = 0, promedio = 0, minimo = 0, maximo = 0, pendientes = 0, errores = 0, avisos = 0, conPedido = 0;
     filas.forEach((f, i) => {
       const v = valores[i] || {};
-      const ev = evaluar(f, v.existencia, v.pedido);
+      const ev = evaluar(f, v.existencia, v.pedido, fam);
       existencia += num(v.existencia) || 0;
       pedido += num(v.pedido) || 0;
       if ((num(v.pedido) || 0) > 0) conPedido++;
@@ -64,7 +86,7 @@
     return { existencia, pedido, promedio, minimo, maximo, pendientes, errores, avisos, conPedido };
   }
 
-  const api = { evaluar, resumen, multiploDe, esCampana, _normBio: normBio };
+  const api = { evaluar, resumen, familiaNeumo, multiploDe, esCampana, _normBio: normBio };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
 
@@ -308,14 +330,15 @@
     if (!S) return;
     const o = document.getElementById("pmOverlay");
     const vals = valoresActuales();
+    const fam = familiaNeumo(S.filas, vals);
     S.filas.forEach((r, i) => {
-      const ev = evaluar(r, vals[i].existencia, vals[i].pedido);
+      const ev = evaluar(r, vals[i].existencia, vals[i].pedido, fam);
       const row = o.querySelector(`.pm-row[data-i="${i}"]`);
       if (row) row.dataset.nivel = ev.nivel;
       const est = o.querySelector(`[data-pm-est="${i}"]`);
       if (est) {
         // Solo se sugiere cuando falta para el promedio o el múltiplo está mal, y la sugerencia cambia lo escrito
-        const faltaProm = (num(vals[i].existencia) || 0) + (num(vals[i].pedido) || 0) < Number(r.promedio_frascos || 0);
+        const faltaProm = (fam && esNeumo(r.biologico) ? fam.ex + fam.pe < fam.prom : (num(vals[i].existencia) || 0) + (num(vals[i].pedido) || 0) < Number(r.promedio_frascos || 0));
         const mostrarSug = !esCampana(r.biologico) && ev.sugerido > 0 && (faltaProm || ev.nivel === "error") && String(ev.sugerido) !== String(vals[i].pedido).trim()
           && !S.form.unidad_ya_capturo && num(vals[i].existencia) !== null;
         est.innerHTML = `<span class="pm-msg"><span class="material-symbols-rounded" aria-hidden="true">${ICONO[ev.nivel]}</span>${esc(ev.msg)}</span>` +
@@ -324,8 +347,9 @@
       // Barra: existencia + pedido contra el máximo (escala = el mayor de máximo y total), con marcas de mínimo, promedio y máximo
       const barra = o.querySelector(`[data-pm-barra="${i}"]`);
       if (barra) {
-        const total = (num(vals[i].existencia) || 0) + (num(vals[i].pedido) || 0);
-        const mn = Number(r.min_dosis || 0), pr = Number(r.promedio_frascos || 0), mx = Number(r.max_dosis || 0);
+        const usaFam = fam && esNeumo(r.biologico);
+        const total = usaFam ? fam.ex + fam.pe : (num(vals[i].existencia) || 0) + (num(vals[i].pedido) || 0);
+        const mn = usaFam ? fam.min : Number(r.min_dosis || 0), pr = usaFam ? fam.prom : Number(r.promedio_frascos || 0), mx = usaFam ? fam.max : Number(r.max_dosis || 0);
         const escala = Math.max(mx, pr, total, 1);
         const pct = (v) => Math.min(100, (v / escala) * 100).toFixed(1);
         barra.innerHTML = `<i style="width:${pct(total)}%"></i>` +
