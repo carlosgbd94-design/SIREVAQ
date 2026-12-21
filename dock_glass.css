@@ -185,3 +185,9 @@ html.dark .dock-sis:not(.tut-dock):has(> .dock-acciones)::before { background: r
 .dock-sis:has(#btnCerrarMes) .hoja-tab:not(.activo) { padding: 10px 12px; position: relative; }
 .dock-sis:has(#btnCerrarMes) .hoja-tab:not(.activo) .hoja-nombre { display: none; }
 .dock-sis:has(#btnCerrarMes) .hoja-tab:not(.activo) .hoja-pildora { position: absolute; top: 2px; right: 0; font-size: 8.5px; padding: 0 5px; }
+
+/* Guardar y Siguiente: el mismo tinte translúcido con borde que Cerrar entrega (antes eran un celeste sólido y desentonaban del vidrio) */
+@layer pdb {
+  html:not(.dark) .dock-sis:not(.tut-dock) > .dock-acciones .dock-btn.pdb--pri:not(:disabled) { background: rgba(14,165,233,.17) !important; border: 1px solid rgba(14,165,233,.4) !important; box-sizing: border-box; }
+  html:not(.dark) .dock-sis:not(.tut-dock) > .dock-acciones .dock-btn.pdb--pri:not(:disabled):hover { background: rgba(14,165,233,.28) !important; }
+}
