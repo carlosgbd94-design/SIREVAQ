@@ -69,3 +69,14 @@ test('clave renombrada se propone, la que ya no viene sale y también del genera
   A.asignarClave(modelo, 'VNEW1', 'EXCLUIR');
   expect(A.comparar(base, antes, ahora, modelo).sinAsignar).toHaveLength(0);
 });
+
+test('el borrador de un año nuevo nace con la Neumo 20v también en Neumo 2 y Neumo Ref (numerador federal)', () => {
+  const base = { dosis: { Neumo_2: ['VAC18'], Neumo_Ref: ['VAC19'], Neumo_C1: ['VCC01'], Neumo_C2: ['VCC02'], Neumo_C3: ['VCC03'] }, madres: {}, noReflejan: [], excluidas: [] };
+  const e = (clave, bio) => ({ clave, grupo: 'total', bio, detalle: '' });
+  const cat = [e('VAC18', '125 Neumo'), e('VAC19', '125 Neumo'), e('VCC01', '354 Neumo20'), e('VCC02', '354 Neumo20'), e('VCC03', '354 Neumo20')];
+  const { modelo } = A.armarBorrador(base, cat, cat);
+  expect([...modelo.dosis.Neumo_2].sort()).toEqual(['VAC18', 'VCC02']);
+  expect([...modelo.dosis.Neumo_Ref].sort()).toEqual(['VAC19', 'VCC03']);
+  expect(modelo.dosis.Neumo_C2).toEqual(['VCC02']); // el detalle de 20v se conserva
+  expect(modelo.dosis.Neumo_C1).toEqual(['VCC01']); // C1 no entra al numerador
+});

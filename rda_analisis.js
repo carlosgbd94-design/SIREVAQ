@@ -229,8 +229,8 @@
         { key: 'v3', nombre: 'Rotavirus', grupo: 'menor1', dosis: u => u.rota_2_dosis || 0 },
         { key: 'v4', nombre: 'Hexavalente <1 año', multi: true, grupo: 'menor1', dosis: u => (u.hexa_1_dosis || 0) + (u.hexa_2_dosis || 0) + (u.hexa_3_dosis || 0) },
         { key: 'v5', nombre: 'Hexavalente 1 año', grupo: 'uno', dosis: u => u.hexa_ref_dosis || 0 },
-        { key: 'v6', nombre: 'Neumocócica <1 año', multi: true, grupo: 'menor1', dosis: u => (u.neumo_1_dosis || 0) + (u.neumo_2_dosis || 0) + (u.neumo_c1_dosis || 0) + (u.neumo_c2_dosis || 0) },
-        { key: 'v7', nombre: 'Neumocócica 1 año', grupo: 'uno', dosis: u => (u.neumo_ref_dosis || 0) + (u.neumo_c3_dosis || 0) },
+        { key: 'v6', nombre: 'Neumocócica <1 año', multi: true, grupo: 'menor1', dosis: u => (u.neumo_1_dosis || 0) + (u.neumo_2_dosis || 0) + (u.neumo_c1_dosis || 0) },
+        { key: 'v7', nombre: 'Neumocócica 1 año', grupo: 'uno', dosis: u => (u.neumo_ref_dosis || 0) },
         { key: 'v8', nombre: 'SRP', grupo: 'uno', dosis: u => (u.srp_1_dosis || 0) + (u.srp_2_dosis || 0) },
         { key: 'v9', nombre: 'DPT', grupo: 'cuatro', dosis: u => u.dpt_4_dosis || 0 }
     ];

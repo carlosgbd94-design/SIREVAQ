@@ -918,8 +918,8 @@ async function renderDashboard() {
     agg.cobertura_rota = factorMenor1 > 0 ? Math.round(((agg.rota_2_dosis) / factorMenor1 * 100) * 10) / 10 : 0;
     agg.cobertura_hexa_m1 = factorMenor1 > 0 ? Math.round(((agg.hexa_1_dosis + agg.hexa_2_dosis + agg.hexa_3_dosis) / factorMenor1 * 100) * 10) / 10 : 0;
     agg.cobertura_hexa_uno = factorUno > 0 ? Math.round(((agg.hexa_ref_dosis) / factorUno * 100) * 10) / 10 : 0;
-    agg.cobertura_neumo_m1 = factorMenor1 > 0 ? Math.round(((agg.neumo_1_dosis + agg.neumo_2_dosis + agg.neumo_c1_dosis + agg.neumo_c2_dosis) / factorMenor1 * 100) * 10) / 10 : 0;
-    agg.cobertura_neumo_uno = factorUno > 0 ? Math.round(((agg.neumo_ref_dosis + agg.neumo_c3_dosis) / factorUno * 100) * 10) / 10 : 0;
+    agg.cobertura_neumo_m1 = factorMenor1 > 0 ? Math.round(((agg.neumo_1_dosis + agg.neumo_2_dosis + agg.neumo_c1_dosis) / factorMenor1 * 100) * 10) / 10 : 0;
+    agg.cobertura_neumo_uno = factorUno > 0 ? Math.round(((agg.neumo_ref_dosis) / factorUno * 100) * 10) / 10 : 0;
     agg.cobertura_srp = factorUno > 0 ? Math.round(((agg.srp_1_dosis + agg.srp_2_dosis) / factorUno * 100) * 10) / 10 : 0;
     agg.cobertura_dpt = factorCuatro > 0 ? Math.round(((agg.dpt_4_dosis) / factorCuatro * 100) * 10) / 10 : 0;
 
@@ -1461,8 +1461,8 @@ function renderBarChart(fUnits, muniFilter, esquema) {
                 const appRota = u.rota_2_dosis || 0;
                 const appHexaM1 = (u.hexa_1_dosis||0) + (u.hexa_2_dosis||0) + (u.hexa_3_dosis||0);
                 const appHexa1A = u.hexa_ref_dosis || 0;
-                const appNeumoM1 = (u.neumo_1_dosis||0) + (u.neumo_2_dosis||0) + (u.neumo_c1_dosis||0) + (u.neumo_c2_dosis||0);
-                const appNeumo1A = (u.neumo_ref_dosis||0) + (u.neumo_c3_dosis||0);
+                const appNeumoM1 = (u.neumo_1_dosis||0) + (u.neumo_2_dosis||0) + (u.neumo_c1_dosis||0);
+                const appNeumo1A = (u.neumo_ref_dosis||0);
                 const appSRP = (u.srp_1_dosis||0) + (u.srp_2_dosis||0);
                 const appDPT = u.dpt_4_dosis || 0;
 
@@ -1695,8 +1695,8 @@ function renderBarChart(fUnits, muniFilter, esquema) {
                         d3.push(factorM1 > 0 ? Math.round(((mAgg.rota_2_dosis) / factorM1 * 100) * 10) / 10 : 0);
                         d4.push(factorM1 > 0 ? Math.round(((mAgg.hexa_1_dosis + mAgg.hexa_2_dosis + mAgg.hexa_3_dosis) / factorM1 * 100) * 10) / 10 : 0);
                         d5.push(factorUno > 0 ? Math.round(((mAgg.hexa_ref_dosis) / factorUno * 100) * 10) / 10 : 0);
-                        d6.push(factorM1 > 0 ? Math.round(((mAgg.neumo_1_dosis + mAgg.neumo_2_dosis + mAgg.neumo_c1_dosis + mAgg.neumo_c2_dosis) / factorM1 * 100) * 10) / 10 : 0);
-                        d7.push(factorUno > 0 ? Math.round(((mAgg.neumo_ref_dosis + mAgg.neumo_c3_dosis) / factorUno * 100) * 10) / 10 : 0);
+                        d6.push(factorM1 > 0 ? Math.round(((mAgg.neumo_1_dosis + mAgg.neumo_2_dosis + mAgg.neumo_c1_dosis) / factorM1 * 100) * 10) / 10 : 0);
+                        d7.push(factorUno > 0 ? Math.round(((mAgg.neumo_ref_dosis) / factorUno * 100) * 10) / 10 : 0);
                         d8.push(factorUno > 0 ? Math.round(((mAgg.srp_1_dosis + mAgg.srp_2_dosis) / factorUno * 100) * 10) / 10 : 0);
                         d9.push(factorCuatro > 0 ? Math.round(((mAgg.dpt_4_dosis) / factorCuatro * 100) * 10) / 10 : 0);
                     } else {
@@ -1724,8 +1724,8 @@ function renderBarChart(fUnits, muniFilter, esquema) {
                         res.v3 = factorM1 > 0 ? Math.round(((u.rota_2_dosis) / factorM1 * 100) * 10) / 10 : 0;
                         res.v4 = factorM1 > 0 ? Math.round(((u.hexa_1_dosis + u.hexa_2_dosis + u.hexa_3_dosis) / factorM1 * 100) * 10) / 10 : 0;
                         res.v5 = factorUno > 0 ? Math.round(((u.hexa_ref_dosis) / factorUno * 100) * 10) / 10 : 0;
-                        res.v6 = factorM1 > 0 ? Math.round(((u.neumo_1_dosis + u.neumo_2_dosis + u.neumo_c1_dosis + u.neumo_c2_dosis) / factorM1 * 100) * 10) / 10 : 0;
-                        res.v7 = factorUno > 0 ? Math.round(((u.neumo_ref_dosis + u.neumo_c3_dosis) / factorUno * 100) * 10) / 10 : 0;
+                        res.v6 = factorM1 > 0 ? Math.round(((u.neumo_1_dosis + u.neumo_2_dosis + u.neumo_c1_dosis) / factorM1 * 100) * 10) / 10 : 0;
+                        res.v7 = factorUno > 0 ? Math.round(((u.neumo_ref_dosis) / factorUno * 100) * 10) / 10 : 0;
                         res.v8 = factorUno > 0 ? Math.round(((u.srp_1_dosis + u.srp_2_dosis) / factorUno * 100) * 10) / 10 : 0;
                         res.v9 = factorCuatro > 0 ? Math.round(((u.dpt_4_dosis) / factorCuatro * 100) * 10) / 10 : 0;
                         res.sortVal = (res.v1 + res.v2 + res.v3 + res.v4 + res.v5 + res.v6 + res.v7 + res.v8 + res.v9) / 9.0;
@@ -1808,8 +1808,8 @@ function renderBarChart(fUnits, muniFilter, esquema) {
                     const appRota = tAgg.rota_2_dosis || 0;
                     const appHexaM1 = (tAgg.hexa_1_dosis||0) + (tAgg.hexa_2_dosis||0) + (tAgg.hexa_3_dosis||0);
                     const appHexa1A = tAgg.hexa_ref_dosis || 0;
-                    const appNeumoM1 = (tAgg.neumo_1_dosis||0) + (tAgg.neumo_2_dosis||0) + (tAgg.neumo_c1_dosis||0) + (tAgg.neumo_c2_dosis||0);
-                    const appNeumo1A = (tAgg.neumo_ref_dosis||0) + (tAgg.neumo_c3_dosis||0);
+                    const appNeumoM1 = (tAgg.neumo_1_dosis||0) + (tAgg.neumo_2_dosis||0) + (tAgg.neumo_c1_dosis||0);
+                    const appNeumo1A = (tAgg.neumo_ref_dosis||0);
                     const appSRP = (tAgg.srp_1_dosis||0) + (tAgg.srp_2_dosis||0);
                     const appDPT = tAgg.dpt_4_dosis || 0;
                     const appSRP6 = tAgg.srp_6_dosis || 0;
@@ -2194,8 +2194,8 @@ function renderTable(fUnits, esquema, agg) {
                 res.v3 = factorM1 > 0 ? Math.round(((u.rota_2_dosis) / factorM1 * 100) * 10) / 10 : 0;
                 res.v4 = factorM1 > 0 ? Math.round(((u.hexa_1_dosis + u.hexa_2_dosis + u.hexa_3_dosis) / factorM1 * 100) * 10) / 10 : 0;
                 res.v5 = factorUno > 0 ? Math.round(((u.hexa_ref_dosis) / factorUno * 100) * 10) / 10 : 0;
-                res.v6 = factorM1 > 0 ? Math.round(((u.neumo_1_dosis + u.neumo_2_dosis + u.neumo_c1_dosis + u.neumo_c2_dosis) / factorM1 * 100) * 10) / 10 : 0;
-                res.v7 = factorUno > 0 ? Math.round(((u.neumo_ref_dosis + u.neumo_c3_dosis) / factorUno * 100) * 10) / 10 : 0;
+                res.v6 = factorM1 > 0 ? Math.round(((u.neumo_1_dosis + u.neumo_2_dosis + u.neumo_c1_dosis) / factorM1 * 100) * 10) / 10 : 0;
+                res.v7 = factorUno > 0 ? Math.round(((u.neumo_ref_dosis) / factorUno * 100) * 10) / 10 : 0;
                 res.v8 = factorUno > 0 ? Math.round(((u.srp_1_dosis + u.srp_2_dosis) / factorUno * 100) * 10) / 10 : 0;
                 res.v9 = factorCuatro > 0 ? Math.round(((u.dpt_4_dosis) / factorCuatro * 100) * 10) / 10 : 0;
                 if (_rdaCache.anio === 2025) {
@@ -2205,7 +2205,7 @@ function renderTable(fUnits, esquema, agg) {
                 const _pb = [[factorM1, res.v1], [factorM1, res.v2], [factorM1, res.v3], [factorM1, res.v4], [factorUno, res.v5], [factorM1, res.v6], [factorUno, res.v7], [factorUno, res.v8], [factorCuatro, res.v9]]
                     .filter(x => x[0] > 0).map(x => x[1]);
                 res.peor = _pb.length ? Math.min(..._pb) : null;
-                res.dosis = (u.bcg_dosis || 0) + (u.hepb_0_7_dosis || 0) + (u.hexa_1_dosis || 0) + (u.hexa_2_dosis || 0) + (u.hexa_3_dosis || 0) + (u.rota_2_dosis || 0) + (u.neumo_1_dosis || 0) + (u.neumo_2_dosis || 0) + (u.neumo_c1_dosis || 0) + (u.neumo_c2_dosis || 0) + (u.hexa_ref_dosis || 0) + (u.neumo_ref_dosis || 0) + (u.neumo_c3_dosis || 0) + (u.srp_1_dosis || 0) + (u.srp_2_dosis || 0) + (u.dpt_4_dosis || 0) + (u.srp_6_dosis || 0);
+                res.dosis = (u.bcg_dosis || 0) + (u.hepb_0_7_dosis || 0) + (u.hexa_1_dosis || 0) + (u.hexa_2_dosis || 0) + (u.hexa_3_dosis || 0) + (u.rota_2_dosis || 0) + (u.neumo_1_dosis || 0) + (u.neumo_2_dosis || 0) + (u.neumo_c1_dosis || 0) + (u.hexa_ref_dosis || 0) + (u.neumo_ref_dosis || 0) + (u.srp_1_dosis || 0) + (u.srp_2_dosis || 0) + (u.dpt_4_dosis || 0) + (u.srp_6_dosis || 0);
             } else {
                 const dosisM1 = (u.bcg_dosis || 0) + (u.hepb_0_7_dosis || 0) + (u.hexa_3_dosis || 0) + (u.rota_2_dosis || 0) + (u.neumo_2_dosis || 0);
                 const dosisUno = (u.hexa_ref_dosis || 0) + (u.neumo_ref_dosis || 0) + (u.srp_2_dosis || 0);
@@ -5194,8 +5194,8 @@ const ABANDONO_CHAINS = [
     // 13 y 20 valente son la misma serie del niño (desde nov-2026 conviven): separadas, quien recibe
     // la 1ª con una y la 2ª con la otra contaría como deserción.
     { label: 'Neumococo', color: '#d97706', nota: '13 y 20 valente', steps: [
-        { keys: ['neumo_1', 'neumo_c1'], label: 'Dosis 1' }, { keys: ['neumo_2', 'neumo_c2'], label: 'Dosis 2' },
-        { keys: ['neumo_ref', 'neumo_c3'], label: 'Refuerzo' }
+        { keys: ['neumo_1', 'neumo_c1'], label: 'Dosis 1' }, { keys: ['neumo_2'], label: 'Dosis 2' },
+        { keys: ['neumo_ref'], label: 'Refuerzo' }
     ]},
     { label: 'Rotavirus', color: '#16a34a', steps: [
         { keys: ['rota_1'], label: 'Dosis 1' }, { keys: ['rota_2'], label: 'Dosis 2' }
@@ -5751,8 +5751,8 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                 r.hexaM1 += (u.hexa_1_dosis||0) + (u.hexa_2_dosis||0) + (u.hexa_3_dosis||0);
                 r.hexa1A += u.hexa_ref_dosis || 0;
                 r.hexa3 += u.hexa_3_dosis || 0; r.neumo2 += u.neumo_2_dosis || 0; r.neumoRef += u.neumo_ref_dosis || 0;
-                r.neumoM1 += (u.neumo_1_dosis||0) + (u.neumo_2_dosis||0) + (u.neumo_c1_dosis||0) + (u.neumo_c2_dosis||0);
-                r.neumo1A += (u.neumo_ref_dosis||0) + (u.neumo_c3_dosis||0);
+                r.neumoM1 += (u.neumo_1_dosis||0) + (u.neumo_2_dosis||0) + (u.neumo_c1_dosis||0);
+                r.neumo1A += (u.neumo_ref_dosis||0);
                 r.srp1 += u.srp_1_dosis || 0; r.srp2 += u.srp_2_dosis || 0; r.dpt += u.dpt_4_dosis || 0; r.srp6 += u.srp_6_dosis || 0;
 
                 r.adol_hb += u.adol_hb || 0;

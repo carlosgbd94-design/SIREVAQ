@@ -120,6 +120,18 @@
     if (!mapa[id].includes(k)) mapa[id].push(k);
   }
 
+  // La Neumocócica 20v (C2 / C3) cuenta en Neumo 2 y Neumo Ref del numerador federal (confirmado 2026-12-20); C1/C2/C3 se conservan para el detalle.
+  const PARES_20V = [['Neumo_C2', 'Neumo_2'], ['Neumo_C3', 'Neumo_Ref']];
+  function alinear20v(m) {
+    PARES_20V.forEach(([c, destino]) => {
+      const claves = m.dosis[c] || [];
+      if (!claves.length) return;
+      const id = Object.keys(m.dosis).find((d) => d.toUpperCase() === destino.toUpperCase()) || destino;
+      m.dosis[id] = [...new Set([...(m.dosis[id] || []), ...claves])];
+    });
+    return m;
+  }
+
   // Borrador del año nuevo: se copia el anterior, salen las claves que ya no vienen y se proponen las renombradas.
   function armarBorrador(base, catalogoBase, catalogoNuevo) {
     const modelo = copia(base);
@@ -137,6 +149,7 @@
       propuestas[e.clave] = vieja;
     });
     [...asignadas(base)].forEach((k) => { if (antes.has(k) && !ahora.has(k)) quitarClave(modelo, k); });
+    alinear20v(modelo);
     return { modelo, propuestas };
   }
 
@@ -156,7 +169,7 @@
     };
   }
 
-  const API = { leerCatalogo, modeloDeFilas, filasDeModelo, armarBorrador, comparar, asignarClave, quitarClave, destinosDe };
+  const API = { alinear20v, leerCatalogo, modeloDeFilas, filasDeModelo, armarBorrador, comparar, asignarClave, quitarClave, destinosDe };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   window.SisAnioNuevo = API;
 

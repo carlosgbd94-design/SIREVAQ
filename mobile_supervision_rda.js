@@ -29,7 +29,7 @@
   ];
   const CADENAS = [
     { label: "Hexavalente", steps: [["hexa_1", "Dosis 1"], ["hexa_2", "Dosis 2"], ["hexa_3", "Dosis 3"], ["hexa_ref", "Refuerzo"]] },
-    { label: "Neumococo 13", steps: [["neumo_1", "Dosis 1"], ["neumo_2", "Dosis 2"], ["neumo_ref", "Refuerzo"]] },
+    { label: "Neumococo 13 y 20 (federal)", steps: [["neumo_1", "Dosis 1"], ["neumo_2", "Dosis 2"], ["neumo_ref", "Refuerzo"]] },
     { label: "Neumococo 20", steps: [["neumo_c1", "Dosis 1"], ["neumo_c2", "Dosis 2"], ["neumo_c3", "Dosis 3"]] },
     { label: "Rotavirus", steps: [["rota_1", "Dosis 1"], ["rota_2", "Dosis 2"]] },
     { label: "SRP", steps: [["srp_1", "Dosis 1"], ["srp_2", "Dosis 2"]] }

@@ -186,3 +186,14 @@ test('motor: vista por biológico — avance de cada biológico con su meta, niv
   expect(txt).toMatch(/más rezagado es Rotavirus \(0 %\); el más avanzado, DPT \(80 %\)/);
   expect(txt).not.toMatch(/más avanzado, Hexavalente/);
 });
+
+test('motor: Neumocócica no cuenta dos veces la 20v — neumo_2/neumo_ref ya la traen; solo neumo_c1 se suma aparte', () => {
+  // 604 de 13v + 64 de 20v en la 2.ª dosis = 668 que ya vienen en neumo_2; neumo_c2 es detalle (64) y no se suma otra vez.
+  const u = { clues: 'N', nombre: 'N', municipio: 'X', pob_menor_1: 1200, pob_1_ano: 1200, pob_4_anos: 1200,
+    neumo_1_dosis: 600, neumo_2_dosis: 668, neumo_c1_dosis: 10, neumo_c2_dosis: 64,
+    neumo_ref_dosis: 90 + 82, neumo_c3_dosis: 82 };
+  const r = A.analizaBiologicos([u], 10);
+  const por = Object.fromEntries(r.bios.map((b) => [b.key, b]));
+  expect(por.v6.dosis).toBe(600 + 668 + 10);
+  expect(por.v7.dosis).toBe(172);
+});

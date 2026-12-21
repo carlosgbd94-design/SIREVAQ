@@ -17,10 +17,11 @@ const fila = (clues, nombre, municipio, v) => ({
   hexa_1: 0, hexa_2: 0, hexa_3: 0, hexa_ref: 0, neumo_1: 0, neumo_2: 0, neumo_ref: 0,
   neumo_c1: 0, neumo_c2: 0, neumo_c3: 0, rota_1: 0, rota_2: 0, srp_1: 0, srp_2: 0, ...v
 });
+// Desde dic-2026 la RPC ya trae la 20v dentro de neumo_2 y neumo_ref (30 de 13v + 20 de 20v = 50); neumo_c2/c3 son solo detalle.
 const FILAS = [
   fila('QTSSA000001', 'UNO', 'QUERÉTARO', { srp_1: 100, srp_2: 60, rota_1: 100, rota_2: 95 }),
   fila('QTSSA000002', 'DOS', 'QUERÉTARO', { srp_1: 100, srp_2: 90, rota_1: 100, rota_2: 70 }),
-  fila('QTSSA000003', 'TRES', 'CORREGIDORA', { neumo_1: 50, neumo_2: 30, neumo_c2: 20, neumo_ref: 40, neumo_c3: 10 }),
+  fila('QTSSA000003', 'TRES', 'CORREGIDORA', { neumo_1: 50, neumo_2: 50, neumo_c2: 20, neumo_ref: 50, neumo_c3: 10 }),
   fila('QTSSA000004', 'CHICA', 'CORREGIDORA', { srp_1: 5, srp_2: 1 }),
   fila('QTSSA001740', 'HENM', 'QUERÉTARO', { rota_1: 66, rota_2: 25 })
 ];
