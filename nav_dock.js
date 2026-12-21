@@ -22,7 +22,7 @@
     html.nav-dock-on #desktopCaptureTitle { display:none !important; }
     #navDock { overflow:visible; }
     /* Vidrio más transparente: menos blanco y menos desenfoque, para que se adivine lo que pasa por detrás */
-    html:not(.dark) #navDock { background:rgba(255,255,255,.1); -webkit-backdrop-filter:blur(4px) saturate(180%); backdrop-filter:blur(4px) saturate(180%); }
+    html:not(.dark) #navDock { background:rgba(255,255,255,.86); -webkit-backdrop-filter:blur(20px) saturate(190%); backdrop-filter:blur(20px) saturate(190%); }
     #navDock[hidden], html.sirevaq-scroll-locked #navDock { display:none; }
     #navDock .hoja-tab { text-decoration:none; min-height:42px; }
     #navDock .hoja-tab:not(.activo) .hoja-nombre { display:none; }
@@ -38,7 +38,7 @@
     #navDock .nd-opcion.activo { background:rgba(2,132,199,.14); color:#0f172a; }
     #navDock .nd-opcion .material-symbols-rounded { font-size:20px; }
     @media (hover:hover) and (pointer:fine) { #navDock .nd-seccion:hover { background:rgba(15,23,42,.14); } #navDock .nd-opcion:hover { background:rgba(15,23,42,.07); } }
-    html.dark #navDock { background:rgba(20,20,22,.38); border-color:rgba(255,255,255,.12); color:#e2e8f0; }
+    html.dark #navDock { background:rgba(24,24,28,.86); border-color:rgba(255,255,255,.12); color:#e2e8f0; }
     html.dark #navDock .hoja-tab { color:#a8b3c2; }
     html.dark #navDock .hoja-tab.activo, html.dark #navDock .hoja-tab:hover { color:#fff; }
     html.dark #navDock .hoja-tinta { background:rgba(56,189,248,.22); }
