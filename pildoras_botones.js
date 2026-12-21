@@ -1,10 +1,104 @@
-/* Un solo «×» para todo SIREVAQ.
-   Marca con la clase .pdx a cualquier botón cuyo icono sea «close» (ventanas, tarjetas, paneles), también los que
-   se crean después con JS. El aspecto vive en pildoras_botones.css; aquí solo se etiqueta, sin tocar su lógica.
-   Quedan fuera: los que ya son parte de otra pieza (isla, perfil, toast) y los «limpiar búsqueda» de los campos. */
+/* Un solo sistema de controles para todo SIREVAQ (ver el encabezado de pildoras_botones.css).
+   Este script CLASIFICA cada control de la página —también los que se crean después con JS y los de los shadow root— y le
+   pone la clase del sistema, sin tocar su lógica ni quitarle las clases que su código usa para encontrarlo:
+     «×» (icono close)                → .pdx
+     solo icono (imprimir, editar…)   → .pdi   (+ .pdi--pel si borra, .pdi--s en renglones de tabla)
+     ficha / filtro / vista           → .pdc
+     cualquier otro <button> con texto → .pdb  (+ tono .pdb--pri/.pdb--sec/.pdb--pel/.pdb--ok y tamaño .pdb--s)
+   Lo que no declare otra cosa es un .pdb gris: así un botón nuevo nace ya con el diseño correcto y ninguna pantalla se
+   queda «al aire». Para dejar fuera un control con diseño propio (pestañas, renglones, calendario…): data-pd="fuera".
+   En un shadow root: SireVaqBotones.observar(raiz) (adopta la hoja del sistema y clasifica lo que entre). */
 (function () {
   'use strict';
-  const FUERA = '#hmIsla, #profileDropdown, #toast, .isla-boton, [class*="search-clear"], [class*="clear-btn"], [class*="SearchClear"], #influenzaClearSearch';
+  if (window.SireVaqBotones) return;
+
+  /* ── Controles con diseño propio: nunca se tocan ── */
+  const FUERA = [
+    '[data-pd="fuera"]', '[role="tab"]', '[role="switch"]', '[role="option"]', '[role="menuitem"]', '[aria-haspopup="listbox"]',
+    '#hmIsla', '#hmClima', '#hmCum', '.hm-pill', '.header-action-btn', '#btnProfileToggle', '.isla-abre', '.isla-boton', '.isla-accion', '.isla-cerrar',
+    '#btnFeedbackFAB', '.feedback-fab', '.pf-row', '.pf-link', '.pf-head', '#toast', '#toastClose', '#navDock', '.nd-seccion', '.nd-opcion', '.hoja-tab',
+    '.nav-tab', '.paso-tab', '.profile-card-tab', '.evd-tab', '.rda-scheme-btn', '.pdt-tab',
+    '.cn-row-cab', '.cn-muni-row', '.cn-mes', '.cn-chip', '.ci-tile', '.notifBody', '.notifGroupHead', '.notifVerMas', '.notifDigestOpenBtn',
+    '.js1-combo-trigger', '.ip-control', '.ip-picker', '.pwdToggle', '.stepper-btn', '.lga-tile', '.sq-volver', '.rda-export-opt', '.dock-btn',
+    '[class*="searchable-select"]', '[class*="clear-btn"]', '[class*="search-clear"]', '[class*="SearchClear"]', '[class*="ClearBtn"]', '[class*="-clear"]', '#influenzaClearSearch',
+    '[class*="leaflet-"]', '.fc-event', '.fc-day', '.cal-dia'
+  ].join(',');
+
+  /* ── Fichas / filtros / selectores de vista ── */
+  const FICHA = '.ci-chip, .rt-chip, .un-chip, .usr-chip-f, .lm-chip, .notif-tpl-chip, .evid-filter-chip, .cn-seg-btn, .rt-orden, #btnViewEsquema, #btnViewBiologico, .hist-chip, .chip, .vac-btn, .hv-inf, .hv-cov, .marca-btn, .cvc-seg-btn, .vx-btn';
+
+  /* ── Tonos ya decididos (heredados de la versión anterior) ── */
+  const PRI = '#btnSubmitCreateUser, #btnForgotSend, #btnMagicLinkSend, #btnSaveMyPassword, #btnDoUpload, #btnSaveEvidApertura, #btnSaveBCGApertura, #btnDoExport, #btnSaveBioEditModal, #btnAperturaFrascoAccept, #btnAperturaBatchAccept, #btnPrefillConfirmAccept, #btnSinMovimientoSRConfirm, #btnSinMovimientoConsConfirm, #btnGenericConfirmAccept, #spmBtnCalcPreviewConfirm, #spmBtnAplicarSugerencias, #jerBtnCalcPreviewConfirm, .js1-modal-btn-solid, .js1-doc-slot-btn, .gc-btn.gc-si, .js1-modal-btn[id$="Accept"], .js1-modal-btn[id$="Confirm"], #btnExportRdaToggle, #btnSubmitFeedback, #btnPrefillNoticeAccept, #modalSisBatchAssign .h-9.px-5';
+  const SEC = '.modal .ghostBtn, .overlay .ghostBtn, [id$="Modal"] .ghostBtn, [id$="Overlay"] .ghostBtn, #btnConfirmarEntregaPinol, #btnCancelFeedback, #modalSisBatchAssign .h-9.px-4, #modalSisDragDropMapper .h-9.px-2\\.5, #spmBtnDescartarSugerencias, .js1-modal-btn:not(.js1-modal-btn-solid):not([id$="Accept"]):not([id$="Confirm"]), .gc-btn.gc-no';
+  const SEC_S = '#btnExportSelectAll, #btnExportClearAll, [id^="btnSrl"]';
+  const OK = '#btnConfirmarEImprimirPinol, #btnConfirmarBatchPinol';
+  const PAG = !/(^|\/)(index\.html)?$/.test(location.pathname);
+  const PRI_P = '.btn-primario, .dock-guardar, .qs-btn';
+  const SEC_P = '.btn-secundario';
+
+  /* ── Pistas para decidir el tono de un botón que no está en las listas ── */
+  const RX_PEL = /(^|[^a-z])(del\b|delete|eliminar|elimina|borrar|remove|danger|peligro|quitar|rechaz|reject|desactivar|bloquear)/i;
+  const RX_SEC = /(cancel|cerrar|close|ghost|secund|volver|back\b|omitir|descartar|despu[eé]s|limpiar|clear|actualizar|refresh|copiar|ayuda|help|regresar|salir|atr[aá]s)/i;
+  const RX_PRI = /(primary|primario|submit|confirm|accept|aceptar|guardar|save|enviar|send|crear|registrar|aplicar|exportar|export|descargar|download|subir|upload|nuevo|nueva|agregar|a[nñ]adir|generar|imprimir|print|calcular|continuar|siguiente|iniciar|entrar)/i;
+  const GLIFO_BORRA = new Set(['delete', 'delete_forever', 'block', 'person_remove', 'remove_circle', 'cancel', 'delete_sweep']);
+  const hechos = new WeakSet();
+
+  const tw = (c) => /^(bg|text|border|hover|focus|active|group|from|to|via|ring|shadow|dark|sm|md|lg)[-:]/.test(c);
+  function pistas(b) {   // texto que describe al botón SIN las clases utilitarias de Tailwind (bg-primary de un ghost no es «primario»)
+    return [b.id, [...b.classList].filter((c) => !tw(c)).join(' '), b.getAttribute('aria-label') || '', b.title || '', b.textContent || ''].join(' ');
+  }
+  // Texto que el usuario realmente ve: sin insignias/contadores ocultos que traen algunos botones de icono
+  function textoVisible(b) {
+    let t = '';
+    const rec = (n) => {
+      for (const c of n.childNodes) {
+        if (c.nodeType === 3) t += c.nodeValue;
+        else if (c.nodeType === 1 && !c.matches('[hidden], [style*="display:none"], [style*="display: none"], [id*="Badge"], [class*="badge"], [class*="Badge"], .sr-only, script, style')) rec(c);
+      }
+    };
+    rec(b);
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  function tonoPorFondo(b) {
+    let m;
+    try { m = getComputedStyle(b).backgroundColor.match(/[\d.]+/g); } catch (e) { return 'sec'; }
+    if (!m || m.length < 3) return 'sec';
+    const [r, g, bl] = m.slice(0, 3).map(Number), a = m[3] === undefined ? 1 : Number(m[3]);
+    if (a < 0.6) return 'sec';
+    if (Math.max(r, g, bl) - Math.min(r, g, bl) < 45) return 'sec';           // blanco, gris, casi negro
+    if (r > 170 && g < 120 && bl < 120) return 'pel';
+    return 'pri';
+  }
+
+  function clasificar(b) {
+    if (hechos.has(b)) return;
+    hechos.add(b);
+    if (b.classList.contains('pdb') || b.classList.contains('pdi') || b.classList.contains('pdx') || b.classList.contains('pdc')) return;
+    if (b.matches(FUERA) || b.closest(FUERA)) return;
+    // Piezas con bloques adentro (tarjetas, renglones, acordeones) no son botones de acción
+    if (b.querySelector('div, p, table, ul, ol, h1, h2, h3, h4, h5, h6, input, select, textarea')) return;
+    if ([...b.children].filter((c) => !c.matches('.material-symbols-rounded, svg, img, i') && (c.textContent || '').trim()).length >= 2) return;   // renglón con varias columnas (unidad + CLUES…)
+    const txt = textoVisible(b);
+    if (b.matches(FICHA) || (txt && b.hasAttribute('aria-pressed'))) { b.classList.add('pdc'); return; }   // un botón que se enciende y apaga con texto = ficha de filtro
+    const ic = b.querySelector('.material-symbols-rounded');
+    const soloIcono = b.classList.contains('material-symbols-rounded') || (txt === '' && !!(b.querySelector('svg, img') || ic)) || (!!ic && txt === ic.textContent.trim() && b.querySelectorAll('.material-symbols-rounded').length === 1) || (!!b.querySelector('svg') && txt.length <= 1) || /^[^\p{L}\p{N}\s]{1,2}$/u.test(txt);
+    if (soloIcono) {
+      const nombre = ic ? ic.textContent.trim() : b.classList.contains('material-symbols-rounded') ? txt : '';
+      if (nombre === 'close' || /^\s*[✕×]\s*$/.test(txt)) { b.classList.add('pdx'); if (oscuro(b)) b.classList.add('pdx--oscuro'); return; }
+      b.classList.add('pdi');
+      if (GLIFO_BORRA.has(nombre) || RX_PEL.test([b.id, [...b.classList].join(' '), b.title].join(' '))) b.classList.add('pdi--pel');
+      if (b.closest('td, th, tr')) b.classList.add('pdi--s');
+      return;
+    }
+    if (!txt && !b.value) return;   // sin texto ni icono reconocible (contador, punto…): se deja
+    if (/^\s*[✕×]\s*$/.test(txt)) { b.classList.add('pdx'); if (oscuro(b)) b.classList.add('pdx--oscuro'); return; }
+    // Botón con texto → píldora
+    const p = pistas(b);
+    let tono = RX_PEL.test(p) ? 'pel' : RX_SEC.test(p) ? 'sec' : RX_PRI.test(p) ? 'pri' : tonoPorFondo(b);
+    b.classList.add('pdb', 'pdb--' + tono);
+    if (b.closest('td, th, tr') || /(^|[\s-])(sm|mini|chico|xs|small)\b/i.test(b.className) || (b.offsetHeight > 0 && b.offsetHeight < 38)) b.classList.add('pdb--s');
+  }
+
   // Sobre un fondo oscuro (cajón de Pinol, encabezados oscuros) el «×» se invierte para seguir viéndose
   function oscuro(el) {
     for (let n = el.parentElement; n; n = n.parentElement) {
@@ -15,18 +109,68 @@
     }
     return false;
   }
-  // Botones de acción de las ventanas: aceptar/guardar = celeste, cancelar/cerrar = gris (sin tocar su lógica)
-  const PRI = '#btnSubmitCreateUser, #btnForgotSend, #btnMagicLinkSend, #btnSaveMyPassword, #btnDoUpload, #btnSaveEvidApertura, #btnSaveBCGApertura, #btnDoExport, #btnSaveBioEditModal, #btnAperturaFrascoAccept, #btnAperturaBatchAccept, #btnPrefillConfirmAccept, #btnSinMovimientoSRConfirm, #btnSinMovimientoConsConfirm, #btnGenericConfirmAccept, #spmBtnCalcPreviewConfirm, #spmBtnAplicarSugerencias, #jerBtnCalcPreviewConfirm, .js1-modal-btn-solid, .js1-doc-slot-btn, .gc-btn.gc-si, .js1-modal-btn[id$="Accept"], .js1-modal-btn[id$="Confirm"], #btnExportRdaToggle, #btnSubmitFeedback, #btnPrefillNoticeAccept, #modalSisBatchAssign .h-9.px-5';
-  const SEC = '.modal .ghostBtn, .overlay .ghostBtn, [id$="Modal"] .ghostBtn, [id$="Overlay"] .ghostBtn, #btnConfirmarEntregaPinol, #btnCancelFeedback, #modalSisBatchAssign .h-9.px-4, #modalSisDragDropMapper .h-9.px-2\\.5, #spmBtnDescartarSugerencias, .js1-modal-btn:not(.js1-modal-btn-solid):not([id$="Accept"]):not([id$="Confirm"]), .gc-btn.gc-no';
-  const SEC_S = '#btnExportSelectAll, #btnExportClearAll, [id^="btnSrl"]';
-  const OK = '#btnConfirmarEImprimirPinol, #btnConfirmarBatchPinol';
-  // Páginas aparte (BIOVAC, Requisiciones): sus botones propios entran al mismo sistema
-  const PAG = !/(^|\/)(index\.html)?$/.test(location.pathname);
-  const PRI_P = '.btn-primario, .dock-guardar, .qs-btn';
-  const SEC_P = '.btn-secundario';
+
+
+
+
+  /* ── Estilos en línea con !important: ningún CSS puede ganarles, así que, en un control del sistema, los de DISEÑO se quitan
+        (los de posición/tamaño de la maqueta —width, margin, display, flex…— se respetan) ── */
+  const DISENO = ['border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-color', 'border-width', 'border-style', 'border-radius', 'background', 'background-color', 'background-image', 'color', 'padding', 'padding-left', 'padding-right', 'padding-top', 'padding-bottom', 'font-size', 'font-weight', 'font-family', 'height', 'min-height', 'box-shadow', 'text-shadow', 'filter', 'letter-spacing', 'text-transform', 'outline'];
+  const DEL_SISTEMA = '.pdb[style*="important"], .pdi[style*="important"], .pdx[style*="important"], .pdc[style*="important"], .pdf[style*="important"], .pdt-tab[style*="important"], .pdt-pista[style*="important"]';
+  function limpiarEnLinea(raiz) {
+    const lista = [...(raiz.matches && raiz.matches(DEL_SISTEMA) ? [raiz] : []), ...raiz.querySelectorAll(DEL_SISTEMA)];
+    for (const e of lista) {
+      const st = e.style;
+      if (!st) continue;
+      for (const p of DISENO) if (st.getPropertyPriority(p) === 'important') st.removeProperty(p);
+    }
+  }
+
+  /* ── Campos: buscador, selector, fecha, número y texto con la misma forma ── */
+  const CAMPO = 'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="tel"], input[type="url"], input[type="number"], input[type="date"], input[type="month"], input[type="time"], input[type="datetime-local"], input[type="password"], select, textarea';
+  const CAMPO_FUERA = '[data-pd="fuera"], [class*="searchable-select"], .leaflet-container *, .stepper-input, .spm-input-num-clean[readonly]';
+  function campos(raiz) {
+    const lista = [...(raiz.matches && raiz.matches(CAMPO) ? [raiz] : []), ...raiz.querySelectorAll(CAMPO)];
+    for (const e of lista) {
+      if (hechos.has(e)) continue;
+      hechos.add(e);
+      if (e.classList.contains('pdf') || e.matches(CAMPO_FUERA) || e.closest('[data-pd="fuera"]')) continue;
+      let cs;
+      try { cs = getComputedStyle(e); } catch (x) { continue; }
+      // Sin borde ni fondo propios = vive dentro de una caja que ya dibuja el campo (buscador con lupa, selector compuesto)
+      const m = (cs.backgroundColor.match(/[\d.]+/g) || []);
+      const sinFondo = m.length >= 4 ? Number(m[3]) < 0.05 : m.length === 3 && m.join() === '0,0,0';
+      if (sinFondo && !parseFloat(cs.borderTopWidth)) continue;
+      e.classList.add('pdf');
+      if (e.tagName === 'TEXTAREA') continue;
+      if ((e.offsetHeight > 0 && e.offsetHeight <= 38) || e.closest('.compacto, td, th')) e.classList.add('pdf--s');   // barras compactas y renglones de tabla
+      if (parseFloat(cs.paddingLeft) >= 30) e.classList.add('pdf--ico');
+    }
+  }
+
+  /* ── Pestañas: la barra y la pestaña elegida se ven igual en todo SIREVAQ ── */
+  const PESTANA = '.nav-tab, [role="tab"], .paso-tab, .profile-card-tab, .evd-tab, #liveViewTabSwitcher > button, #dockFrascosTabs > button';
+  const ELEGIDA = /(^|\s)(active|activo|is-active|is-on|on|selected)(\s|$)/;
+  function pestanas(raiz) {
+    const lista = [...(raiz.matches && raiz.matches(PESTANA) ? [raiz] : []), ...raiz.querySelectorAll(PESTANA)];
+    for (const t of lista) {
+      if (t.classList.contains('hoja-tab') || t.closest('#navDock, #hmIsla, .nav-hidden-bar, .dock-hojas, .dock-sis')) continue;   // las hojas de la botonera tienen su propio diseño
+      if (!t.classList.contains('pdt-tab')) { t.classList.add('pdt-tab'); if (t.parentElement) t.parentElement.classList.add('pdt-pista'); }
+      marcarElegida(t);
+    }
+  }
+  function marcarElegida(t) {
+    const on = t.getAttribute('aria-selected') === 'true' || ELEGIDA.test(t.className.replace(/pdt-\S+/g, ''));
+    t.classList.toggle('pdt-on', on);
+  }
+  // Los scripts de cada panel cambian clases/aria al cambiar de pestaña: se refleja sin tocar su lógica
+  const mirarClases = new MutationObserver((muts) => { for (const m of muts) if (m.target.classList && m.target.classList.contains('pdt-tab')) marcarElegida(m.target); });
+  function vigilarPestanas(raiz) { mirarClases.observe(raiz, { attributes: true, subtree: true, attributeFilter: ['class', 'aria-selected'] }); }
+
   function adoptar(raiz) {
-    if (!raiz || raiz.nodeType !== 1 || !raiz.querySelectorAll) return;
+    if (!raiz || !raiz.querySelectorAll) return;
     const lista = (sel) => [...(raiz.matches && raiz.matches(sel) ? [raiz] : []), ...raiz.querySelectorAll(sel)];
+    // 1) Tonos ya decididos
     if (PAG) { lista(PRI_P).forEach((b) => b.classList.add('pdb', 'pdb--pri')); lista(SEC_P).forEach((b) => b.classList.add('pdb', 'pdb--sec')); }
     lista('.adm-btn.pri').forEach((b) => b.classList.add('pdb', 'pdb--pri', 'pdb--s'));
     lista('.adm-btn.sec, .cat-atajo, #btnRefreshCaptureSummary').forEach((b) => b.classList.add('pdb', 'pdb--sec', 'pdb--s'));
@@ -35,29 +179,55 @@
     lista(SEC).forEach((b) => b.classList.add('pdb', 'pdb--sec'));
     lista(SEC_S).forEach((b) => b.classList.add('pdb', 'pdb--sec', 'pdb--s'));
     lista(OK).forEach((b) => b.classList.add('pdb', 'pdb--ok'));
+    // 2) Pestañas y todo lo demás
+    pestanas(raiz);
+    campos(raiz);
+    lista('button, [role="button"], input[type="button"], input[type="submit"]').forEach(clasificar);
+    limpiarEnLinea(raiz);
   }
-  function marcar(raiz) {
-    adoptar(raiz);
-    // «×» escrito como texto (✕ / ×) en vez de icono
-    const glifos = raiz && raiz.nodeType === 1 && raiz.querySelectorAll ? [...(raiz.matches && raiz.matches('button') ? [raiz] : []), ...raiz.querySelectorAll('button')] : [];
-    for (const b of glifos) if (/^\s*[✕×]\s*$/.test(b.textContent) && !b.classList.contains('pdx') && !b.matches(FUERA) && !b.closest(FUERA)) { b.classList.add('pdx'); if (oscuro(b)) b.classList.add('pdx--oscuro'); }
-    if (!raiz || raiz.nodeType !== 1) return;
-    const iconos = raiz.matches && raiz.matches('.material-symbols-rounded')
-      ? [raiz] : raiz.querySelectorAll ? raiz.querySelectorAll('button > .material-symbols-rounded, [role="button"] > .material-symbols-rounded') : [];
-    for (const ic of iconos) {
-      if (ic.textContent.trim() !== 'close') continue;
-      const b = ic.parentElement;
-      if (!b || b.classList.contains('pdx') || b.matches(FUERA) || b.closest(FUERA)) continue;
-      if (b.textContent.replace(/\s+/g, '').toLowerCase() !== 'close') continue;   // botón con texto («Cancelar», «Cerrar»…): no es la «×»
-      b.classList.add('pdx');
-      if (oscuro(b)) b.classList.add('pdx--oscuro');
+
+  /* ── Hoja del sistema para un shadow root (la misma de la página, sin parpadeo) ── */
+  let hojaComun = null;
+  function hoja() {
+    if (hojaComun) return hojaComun;
+    try {
+      const h = [...document.styleSheets].find((s) => s.href && /pildoras_botones\.css/.test(s.href));
+      if (!h) return null;
+      const css = [...h.cssRules].map((r) => r.cssText).join('\n');
+      hojaComun = new CSSStyleSheet();
+      hojaComun.replaceSync(css);
+    } catch (e) { hojaComun = null; }
+    return hojaComun;
+  }
+  function observar(raiz) {
+    if (!raiz || raiz.__pdObs) return;
+    raiz.__pdObs = true;
+    const h = hoja();
+    if (h && 'adoptedStyleSheets' in raiz) { if (!raiz.adoptedStyleSheets.includes(h)) raiz.adoptedStyleSheets = [...raiz.adoptedStyleSheets, h]; }
+    else if (!raiz.querySelector('link[data-pd-css]')) {
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.pdCss = '1';
+      const o = document.querySelector('link[href*="pildoras_botones.css"]'); l.href = o ? o.href : 'pildoras_botones.css';
+      raiz.prepend(l);
     }
+    adoptar(raiz);
+    vigilarPestanas(raiz);
+    new MutationObserver((muts) => { for (const m of muts) m.addedNodes.forEach((n) => { if (n.nodeType === 1) adoptar(n); }); }).observe(raiz, { childList: true, subtree: true });
   }
+
   function iniciar() {
-    marcar(document.body);
+    adoptar(document.body);
+    vigilarPestanas(document.body);
     new MutationObserver((muts) => {
-      for (const m of muts) m.addedNodes.forEach(marcar);
+      for (const m of muts) m.addedNodes.forEach((n) => { if (n.nodeType === 1) adoptar(n); });
     }).observe(document.body, { childList: true, subtree: true });
   }
+  // Todo shadow root abierto que se cree (calendario, red de frío, zonas, diagnóstico…) entra solo al sistema
+  const adjuntar = Element.prototype.attachShadow;
+  Element.prototype.attachShadow = function (init) {
+    const raiz = adjuntar.call(this, init);
+    try { if (init && init.mode === 'open') observar(raiz); } catch (e) { /* el sistema nunca debe romper un panel */ }
+    return raiz;
+  };
+  window.SireVaqBotones = { adoptar, observar, clasificar };
   if (document.body) iniciar(); else document.addEventListener('DOMContentLoaded', iniciar);
 })();

@@ -332,7 +332,7 @@
   function mount(host) {
     if (!host) return;
     const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
-    if (!root.querySelector('link[data-volver]')) { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'volver.css?v=2'; lk.dataset.volver = '1'; root.append(lk); }
+    if (!root.querySelector('link[data-volver]')) { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'volver.css?v=3'; lk.dataset.volver = '1'; root.append(lk); }
     host.style.display = '';
     host.classList.remove('hidden');
     crearVista(root);

@@ -1,4 +1,4 @@
-/* MUESTRA: acciones en tonos suaves en todas las pantallas (sin bloques casi negros ni azul/morado fuerte).
+/* MUESTRA: lo que queda aparte de pildoras_botones.css (los botones ya viven allí).
    Misma bandera que la botonera (?dock=1). Es solo estilo, más un detalle: el podio de Métricas se guarda
    cuando todos van empatados, porque ordenar empates como 1.º, 2.º y 3.º confunde. */
 (function () {
@@ -8,32 +8,18 @@
     if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
   } catch (e) { return; }
 
-  const CELESTE = 'background:#bae6fd!important;background-image:none!important;color:#075985!important;border:0!important;border-radius:999px!important;box-shadow:none!important';   // = .pdb--pri (pildoras_botones.css)
   const LILA = 'background:#ede9fe!important;background-image:none!important;color:#4c1d95!important;border:1px solid #ddd6fe!important;box-shadow:none!important';
   const regla = (sel, tono) => `${sel}{${tono}} ${sel.split(', ').map((x) => x + ' *').join(', ')}{color:inherit!important;-webkit-text-fill-color:currentColor!important}`;
 
   const pagina = (location.pathname.split('/').pop() || 'index.html').replace('.html', '');
   let css = '';
 
-  if (pagina === 'requisiciones') {
-    css += regla('#pagina #btnAbrirExportar', CELESTE);
-    css += regla('#pagina .btn.btn-primary', CELESTE);
-    css += regla('#pagina #dockPasos .dock-btn.dock-guardar:not(.en-reposo)', CELESTE);
-    css += regla('#pagina #dockPasos .dock-btn.dock-enviar', 'background:#fff!important;color:#0f172a!important;border:1px solid #94a3b8!important;box-shadow:none!important');
-  } else if (pagina === 'biovac_jurisdiccion') {
-    css += regla('body .btn-primario', CELESTE);
-    css += regla('body .dock-sis .dock-btn.dock-guardar', CELESTE);
-  } else {
-    css += regla('#panelLOTES .lm-nuevo', CELESTE);
-    css += regla('#panelINFLUENZAADMIN .vac-seg .vac-btn.activo', LILA);
-    css += regla('#panelINFLUENZAADMIN .meta-exp-btn', LILA);
-    css += regla('#panelINFLUENZAADMIN button[class*="bg-violet-6"], #panelINFLUENZAADMIN button[class*="bg-violet-7"], #panelINFLUENZAADMIN button[class*="bg-violet-8"], #panelINFLUENZAADMIN button[class*="bg-violet-9"]', LILA);
+  if (pagina !== 'requisiciones' && pagina !== 'biovac_jurisdiccion') {
+    // Los botones y fichas de acción ya los resuelve pildoras_botones.css (un solo sistema); aquí solo queda lo que no es botón
     css += regla('#panelINFLUENZAADMIN .cav-kpi.cav-kpi--main', LILA);
     // Frascos: sus tres vistas, sin la caja que las encerraba
     css += '#panelINFLUENZAADMIN #secInfluenzaFrascos > .tinv-fila{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
     css += '#panelINFLUENZAADMIN #dockFrascos{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
-    css += '#panelINFLUENZAADMIN #dockFrascosTabs{background:#f1f5f9!important;border:0!important;border-radius:999px!important;box-shadow:none!important}';
-    css += 'html.dark #panelINFLUENZAADMIN #dockFrascosTabs{background:rgba(255,255,255,.07)!important}';
   }
 
   const estilo = document.createElement('style');
@@ -42,21 +28,6 @@
   function iniciar() {
     document.head.appendChild(estilo);
 
-    // Red de frío, Zonas y Capacitaciones viven en su propio árbol (shadow DOM).
-    ['panelREDFRIO', 'panelZONAS', 'panelCALENDARIO'].forEach((id) => {
-      const panel = document.getElementById(id);
-      if (!panel) return;
-      const aplicar = () => {
-        const raiz = (panel.shadowRoot ? panel : [...panel.querySelectorAll('*')].find((n) => n.shadowRoot))?.shadowRoot;
-        if (!raiz || raiz.getElementById('sv-suave')) return;
-        const s = document.createElement('style');
-        s.id = 'sv-suave';
-        s.textContent = regla('.btn.pri', CELESTE);
-        raiz.appendChild(s);
-      };
-      new MutationObserver(aplicar).observe(panel, { attributes: true, childList: true, subtree: true });
-      aplicar();
-    });
 
     // Podio de Métricas con todos empatados: se guarda y se dice por qué.
     let enCola = false;

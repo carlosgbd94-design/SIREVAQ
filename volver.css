@@ -1,18 +1,19 @@
-/* El botón de «volver» de SIREVAQ. Uno solo para toda la plataforma: a cualquier <a> o <button> que regrese
+/* El botón de «volver» de SIREVAQ. Uno solo para toda la plataforma (con la forma y el tono gris de .pdb--sec de pildoras_botones.css): a cualquier <a> o <button> que regrese
    a la pantalla anterior se le pone class="sq-volver" (y "sq-solo" si va sin texto, junto a un título).
    El icono lo pone esta hoja (arrow_back de Material); el que traiga el elemento se oculta.
    Dentro de un shadow root: <link rel="stylesheet" href="volver.css">. */
+/* Forma y color = .pdb--sec (variables --pd-sec-* de pildoras_botones.css; con los valores de respaldo funciona también en páginas que solo cargan esta hoja) */
 :is(a, button).sq-volver:not(#_sqv) {
   display: inline-flex;
   box-sizing: border-box !important; align-items: center !important; justify-content: center !important; gap: 8px !important;
-  width: auto !important; min-width: 0 !important; height: auto !important; min-height: 44px !important; flex: none !important;
-  padding: 8px 18px 8px 14px !important; border-radius: 999px !important;
-  border: 1px solid #dbe3ee !important; background: #fff !important; background-image: none !important;
-  color: #0f172a !important; -webkit-text-fill-color: currentColor !important;
-  font-family: Inter, system-ui, -apple-system, sans-serif !important; font-size: 13.5px !important; font-weight: 600 !important;
-  line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important; text-decoration: none !important;
-  box-shadow: none; filter: none !important; cursor: pointer !important; align-self: flex-start;
-  transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+  width: auto !important; min-width: 0 !important; height: 44px !important; min-height: 44px !important; flex: none !important;
+  padding: 0 20px 0 14px !important; border-radius: 999px !important;
+  border: 0 !important; background: var(--pd-sec-bg, #f1f5f9) !important; background-image: none !important;
+  color: var(--pd-sec-fg, #334155) !important; -webkit-text-fill-color: currentColor !important;
+  font-family: Inter, system-ui, -apple-system, sans-serif !important; font-size: 14px !important; font-weight: 700 !important;
+  line-height: 1 !important; letter-spacing: 0 !important; text-transform: none !important; text-decoration: none !important;
+  box-shadow: none !important; filter: none !important; cursor: pointer !important; align-self: flex-start; white-space: nowrap;
+  transition: background-color .2s ease, scale .2s ease;
 }
 :is(a, button).sq-volver:not(#_sqv)::before {
   content: "" !important; display: block !important; position: static !important; flex: none !important;
@@ -22,15 +23,12 @@
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z'/%3E%3C/svg%3E") center / contain no-repeat !important;
 }
 :is(a, button).sq-volver:not(#_sqv) > :is(.material-symbols-rounded, svg) { display: none !important; }
-:is(a, button).sq-volver:not(#_sqv):hover { background: #f1f5f9 !important; border-color: #c5d0e0 !important; color: #0f172a !important; }
-:is(a, button).sq-volver:not(#_sqv):focus-visible { outline: 3px solid #2f6fed !important; outline-offset: 2px !important; }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :is(a, button).sq-volver:not(#_sqv):hover { transform: translateY(-1px) !important; }
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button).sq-volver:not(#_sqv):hover { background: var(--pd-sec-hv, #e2e8f0) !important; color: var(--pd-sec-fg, #334155) !important; }
 }
-@media (pointer: coarse) { :is(a, button).sq-volver:not(#_sqv) { min-height: 44px !important; } }
-:is(a, button).sq-volver.sq-solo:not(#_sqv) { width: 44px !important; height: 44px !important; padding: 0 !important; gap: 0 !important; align-self: center; margin-left: 0 !important; }
-@media (pointer: coarse) { :is(a, button).sq-volver.sq-solo:not(#_sqv) { width: 44px !important; height: 44px !important; } }
-html.dark :is(a, button).sq-volver:not(#_sqv) { background: #141c33 !important; border-color: #26314f !important; color: #eaf0fb !important; }
-html.dark :is(a, button).sq-volver:not(#_sqv):hover { background: #1c2646 !important; border-color: #35436b !important; color: #eaf0fb !important; }
-:host(.dark) :is(a, button).sq-volver:not(#_sqv) { background: #141c33 !important; border-color: #26314f !important; color: #eaf0fb !important; }
-:host(.dark) :is(a, button).sq-volver:not(#_sqv):hover { background: #1c2646 !important; border-color: #35436b !important; color: #eaf0fb !important; }
+:is(a, button).sq-volver:not(#_sqv):active { scale: .96; }
+:is(a, button).sq-volver:not(#_sqv):focus-visible { outline: 3px solid var(--pd-aro, #0f172a) !important; outline-offset: 2px !important; }
+:is(a, button).sq-volver.sq-solo:not(#_sqv) { width: 44px !important; padding: 0 !important; gap: 0 !important; align-self: center; margin-left: 0 !important; }
+/* Sin la hoja de píldoras (páginas que solo cargan esta) el modo oscuro usa estos valores */
+html.dark :is(a, button).sq-volver:not(#_sqv), :host(.dark) :is(a, button).sq-volver:not(#_sqv) { background: var(--pd-sec-bg, rgba(255,255,255,.09)) !important; color: var(--pd-sec-fg, #e2e8f0) !important; }
+html.dark :is(a, button).sq-volver:not(#_sqv):hover, :host(.dark) :is(a, button).sq-volver:not(#_sqv):hover { background: var(--pd-sec-hv, rgba(255,255,255,.16)) !important; }

@@ -107,7 +107,7 @@ test.describe('Panel de Influenza (unidad)', () => {
     });
     expect(r.every((x) => x.visible)).toBe(true);
     expect(new Set(r.map((x) => x.h)).size).toBe(1);
-    expect(r[0].h).toBe(48);
+    expect(r[0].h).toBe(44);   // alto único de los campos (pildoras_botones.css)
     expect(new Set(r.map((x) => x.radio)).size).toBe(1);
     expect(new Set(r.map((x) => x.borde)).size).toBe(1);
     // Todos con etiqueta accesible y el selector de semana anuncia su estado

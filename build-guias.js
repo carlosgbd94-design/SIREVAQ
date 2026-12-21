@@ -33,7 +33,7 @@ function pagina({ titulo, desc, pdf, volver, volverEtiqueta, cuerpo, claseBody =
 ${CSS}
 ${cssExtra}
 </style>
-<link rel="stylesheet" href="volver.css?v=2">
+<link rel="stylesheet" href="volver.css?v=3">
 </head>
 <body class="${claseBody}">
 <div class="barra">
