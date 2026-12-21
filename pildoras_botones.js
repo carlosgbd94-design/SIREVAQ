@@ -70,6 +70,16 @@
     return 'pri';
   }
 
+  // Un solo icono por acción: imprimir, exportar, abrir, copiar, actualizar y editar se ven igual en todos los paneles.
+  // Para cambiar el icono de una acción en TODA la app, se cambia aquí el valor (el nombre en Material Symbols).
+  const ICONO_CANON = {
+    print: 'print', local_printshop: 'print', print_connect: 'print',
+    download: 'download', file_download: 'download', save_alt: 'download', ios_share: 'download', download_for_offline: 'download',
+    open_in_new: 'open_in_new', launch: 'open_in_new', open_in_browser: 'open_in_new',
+    content_copy: 'content_copy', file_copy: 'content_copy',
+    refresh: 'refresh', autorenew: 'refresh', cached: 'refresh', update: 'refresh',
+    edit: 'edit', edit_square: 'edit', mode_edit: 'edit', edit_note: 'edit'
+  };
   function clasificar(b) {
     if (hechos.has(b)) return;
     hechos.add(b);
@@ -84,8 +94,9 @@
     const soloIcono = b.classList.contains('material-symbols-rounded') || (txt === '' && !!(b.querySelector('svg, img') || ic)) || (!!ic && txt === ic.textContent.trim() && b.querySelectorAll('.material-symbols-rounded').length === 1) || (!!b.querySelector('svg') && txt.length <= 1) || /^[^\p{L}\p{N}\s]{1,2}$/u.test(txt);
     if (soloIcono) {
       const nombre = ic ? ic.textContent.trim() : b.classList.contains('material-symbols-rounded') ? txt : '';
-      if (nombre === 'close' || /^\s*[✕×]\s*$/.test(txt)) { b.classList.add('pdx'); if (oscuro(b)) b.classList.add('pdx--oscuro'); return; }
+      if (nombre === 'close' || nombre === 'cancel' || nombre === 'clear' || /^\s*[✕×]\s*$/.test(txt)) { b.classList.add('pdx'); if (oscuro(b)) b.classList.add('pdx--oscuro'); return; }
       b.classList.add('pdi');
+      if (ic && ICONO_CANON[nombre] && ICONO_CANON[nombre] !== nombre) ic.textContent = ICONO_CANON[nombre];   // un solo icono por acción
       if (GLIFO_BORRA.has(nombre) || RX_PEL.test([b.id, [...b.classList].join(' '), b.title].join(' '))) b.classList.add('pdi--pel');
       if (b.closest('td, th, tr')) b.classList.add('pdi--s');
       return;
@@ -212,15 +223,29 @@
     }
     adoptar(raiz);
     vigilarPestanas(raiz);
-    new MutationObserver((muts) => { for (const m of muts) m.addedNodes.forEach((n) => { if (n.nodeType === 1) adoptar(n); }); }).observe(raiz, { childList: true, subtree: true });
+    new MutationObserver((muts) => { for (const m of muts) m.addedNodes.forEach((n) => { if (n.nodeType === 1) adoptar(n); }); recuperar(muts); }).observe(raiz, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   }
 
+  // Si la página reescribe el atributo class de un control (className = …), pierde su clase del sistema: se vuelve a clasificar.
+  const TIENE_PD = /(^|\s)(pdb|pdi|pdx|pdc|pdf|pdt-tab|pdt-pista)(\s|$)/;
+  function recuperar(muts) {
+    for (const m of muts) {
+      if (m.type !== 'attributes') continue;
+      const t = m.target;
+      if (t.nodeType !== 1 || !hechos.has(t) || !/^(BUTTON|INPUT|SELECT|TEXTAREA|A)$/.test(t.tagName) && t.getAttribute('role') !== 'button') continue;
+      if (TIENE_PD.test(t.getAttribute('class') || '')) continue;
+      if (t.matches(FUERA) || t.closest(FUERA)) continue;
+      hechos.delete(t);
+      adoptar(t);
+    }
+  }
   function iniciar() {
     adoptar(document.body);
     vigilarPestanas(document.body);
     new MutationObserver((muts) => {
       for (const m of muts) m.addedNodes.forEach((n) => { if (n.nodeType === 1) adoptar(n); });
-    }).observe(document.body, { childList: true, subtree: true });
+      recuperar(muts);
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   }
   // Todo shadow root abierto que se cree (calendario, red de frío, zonas, diagnóstico…) entra solo al sistema
   const adjuntar = Element.prototype.attachShadow;

@@ -225,3 +225,29 @@ html.dark .cs-avance__n { color: #94a3b8; }
 @layer pdb {
   #btnTopNotifOnlyUnread.pdi { width: auto !important; min-width: 36px !important; padding: 0 14px !important; }
 }
+
+/* ═════════ UN SOLO LUGAR PARA CAMBIAR EL ESTILO ═════════
+   --pd-glifo-cerrar: nombre (ligadura) del icono de todo «×»/cerrar. Cambiarlo aquí cambia TODAS las cruces.
+   Movimiento: --pd-resorte (curva), --pd-t-rapido/--pd-t-medio (duraciones). Vidrio: --pd-vidrio-*. */
+:root {
+  --pd-glifo-cerrar: "close";
+  --pd-t-rapido: .2s; --pd-t-medio: .35s; --pd-resorte: cubic-bezier(.34,1.45,.5,1);
+  --pd-vidrio-bg: rgba(255,255,255,.62); --pd-vidrio-bd: rgba(255,255,255,.7); --pd-vidrio-sombra: 0 10px 30px rgba(15,23,42,.14); --pd-vidrio-blur: 18px;
+  --pd-fila-radio: 22px;
+}
+html.dark { --pd-vidrio-bg: rgba(15,23,42,.55); --pd-vidrio-bd: rgba(255,255,255,.12); --pd-vidrio-sombra: 0 10px 30px rgba(0,0,0,.45); }
+@layer pdb {
+  .pdx { font-size: 0 !important; }
+  .pdx > * { display: none !important; }
+  .pdx::before {
+    content: var(--pd-glifo-cerrar); font-family: "Material Symbols Rounded"; font-weight: 500; font-style: normal; font-size: 20px; line-height: 1; letter-spacing: normal; text-transform: none;
+    white-space: nowrap; font-feature-settings: "liga"; -webkit-font-feature-settings: "liga"; -webkit-font-smoothing: antialiased; color: inherit; -webkit-text-fill-color: currentColor;
+    font-variation-settings: "FILL" 0, "wght" 500, "GRAD" 0, "opsz" 24;
+  }
+  /* Tarjetas y renglones que se pulsan: píldora, con el mismo resorte al pulsarlas */
+  :is(.pdb, .pdi, .pdx, .pdc, .pdt-tab) { transition-timing-function: var(--pd-resorte); }
+  @supports (backdrop-filter: blur(1px)) {
+    .pd-vidrio { background: var(--pd-vidrio-bg) !important; border: 1px solid var(--pd-vidrio-bd) !important; box-shadow: var(--pd-vidrio-sombra) !important; backdrop-filter: blur(var(--pd-vidrio-blur)) saturate(160%); -webkit-backdrop-filter: blur(var(--pd-vidrio-blur)) saturate(160%); }
+  }
+}
+@media (prefers-reduced-motion: reduce) { :root { --pd-t-rapido: 0s; --pd-t-medio: 0s; } }

@@ -85,3 +85,29 @@ test('un botón creado después (dinámico) se clasifica solo', async ({ page })
   expect(m.h).toBe(44);
   expect(m.clases).toContain('pdb');
 });
+
+test('un botón al que la página le reescribe el class vuelve a entrar al sistema', async ({ page }) => {
+  await abrir(page);
+  await page.evaluate(() => { document.getElementById('b1').className = 'otra-cosa-por-completo'; });
+  await page.waitForTimeout(200);
+  const m = await medir(page, '#b1');
+  expect(m.clases).toContain('pdb');
+  expect(m.h).toBe(44);
+});
+
+test('todas las cruces dibujan el mismo glifo desde una sola variable y los íconos de la misma acción son iguales', async ({ page }) => {
+  await abrir(page);
+  await page.evaluate(() => {
+    const b = document.createElement('button'); b.id = 'i3'; b.innerHTML = '<span class="material-symbols-rounded">file_download</span>';
+    document.getElementById('app').appendChild(b);
+  });
+  await page.waitForTimeout(200);
+  expect(await page.locator('#i3 .material-symbols-rounded').textContent()).toBe('download');   // alias → un solo ícono
+  const glifo = (id) => page.locator(id).evaluate((e) => getComputedStyle(e, '::before').content);
+  expect(await glifo('#x1')).toBe('"close"');
+  expect(await glifo('#x2')).toBe(await glifo('#x3'));
+  // cambiar la variable cambia TODAS las cruces
+  await page.evaluate(() => document.documentElement.style.setProperty('--pd-glifo-cerrar', '"cancel"'));
+  expect(await glifo('#x1')).toBe('"cancel"');
+  expect(await glifo('#x3')).toBe('"cancel"');
+});

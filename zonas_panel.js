@@ -182,7 +182,7 @@
     .filtros select{cursor:pointer}
     .lista{border:1px solid var(--line);border-radius:18px;overflow:hidden}
     .row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(90px,.6fr) minmax(150px,1.3fr);gap:14px;align-items:center;width:100%;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
-    .row:last-child{border-bottom:0}
+    .row:last-child{border-bottom:0}.row:not(.cab2){border-radius:22px;border-bottom-color:transparent}
     .row.cab2{cursor:default;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;background:var(--surface)}
     @media (hover:hover) and (pointer:fine){.row:not(.cab2):hover{background:var(--surface)}}
     .row .n b{display:block;font-weight:700}

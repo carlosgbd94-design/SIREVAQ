@@ -133,6 +133,9 @@
     .nd-hueco-hub { width:0 !important; }
     #ndAcciones #globalCommandHub, #ndAcciones .local-command-hub { position:static; right:auto; width:auto; display:flex; flex-direction:row; align-items:center; gap:4px; transition:none; }
     #ndAcciones .nd-fuera { display:none !important; }
+    #ndAcciones .nd-puente { display:flex; align-items:center; gap:6px; position:relative; }
+    #ndAcciones .nd-menu-puente { position:absolute; right:0; bottom:calc(100% + 14px); display:flex; flex-direction:column; gap:4px; min-width:230px; padding:8px; border-radius:26px; animation:nd-brota .28s cubic-bezier(.34,1.56,.64,1) backwards; z-index:5; }
+    #ndAcciones .nd-menu-puente .pdb { justify-content:flex-start; width:100%; white-space:nowrap; }
     #ndAcciones #rdaExportDropdown { top:auto !important; bottom:calc(100% + 10px) !important; }
 
     /* Contador de dosis */
@@ -284,6 +287,7 @@
       let ver = aLaVista(ancla);
       // La píldora de la corrección de reportes solo existe mientras haya una acción que ofrecer
       if (nodo.id === 'validationHub') ver = ver && [...nodo.querySelectorAll('button')].some((b) => !b.hidden);
+      if (nodo.classList.contains('nd-puente')) ver = ver && nodo.children.length > 0;
       if (nodo.id === 'globalCommandHub') ver = ver && nodo.classList.contains('visible') && !nodo.classList.contains('hub-sin-captura') && nodo.style.display !== 'none';
       return { nodo, ver };
     });
@@ -344,6 +348,92 @@
     ['btnRefreshCaptureSummary', 'btnRefreshHistory', 'rdaExportContainer', 'btnRefreshConcentrado', 'btnExportConcentrado',
       'btnRefreshInfluenzaAdmin', 'dropdownExportInfluenzaContainer', 'btnRefreshPinol', 'btnPinolRutasHistorial', 'btnPinolPrintGuia',
       'btnRefreshLotesAdmin', 'btnRefreshUsers'].forEach((id) => { const n = $(id); if (n && n.parentElement) mover(n, n.parentElement); });
+
+    // Paneles que dibujan sus acciones dentro de su propia tarjeta (shadow DOM o renglones que se repintan):
+    // sus botones se esconden y aquí queda una copia en la píldora de abajo que pulsa el botón de verdad.
+    const PUENTES = [
+      { panel: 'panelREDFRIO', sel: '.cab button.btn' },
+      { panel: 'panelZONAS', sel: '.cab button.btn' },
+      { panel: 'panelCALENDARIO', sel: '.tools > button.btn' },
+      { panel: 'panelLOTES', sel: '.lm-nuevo' }
+    ];
+    const ICONO_PUENTE = [[/actualizar|refresh/i, 'refresh'], [/exportar|descargar|excel|zip/i, 'download'], [/nuev[oa]|agregar|a[nñ]adir/i, 'add'], [/mapa/i, 'map']];
+    const limpio = (n) => { const c = n.cloneNode(true); c.querySelectorAll('svg, .material-symbols-rounded, .ico').forEach((x) => x.remove()); return c.textContent.replace(/^\s*\+\s*/, '').replace(/\s+/g, ' ').trim(); };
+    const glifo = (n) => '<span class="material-symbols-rounded" aria-hidden="true">' + n + '</span>';
+    let menuPuente = null;
+    const cerrarMenuPuente = () => { if (menuPuente) { menuPuente.remove(); menuPuente = null; } };
+    document.addEventListener('click', (e) => { if (menuPuente && !e.target.closest('.nd-puente')) cerrarMenuPuente(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenuPuente(); });
+    PUENTES.forEach(({ panel, sel }) => {
+      const host = $(panel);
+      if (!host) return;
+      const grupo = document.createElement('div');
+      grupo.className = 'nd-puente nd-fuera';
+      grupo.dataset.panel = panel;
+      acciones.appendChild(grupo);
+      fuentes.push({ nodo: grupo, ancla: host });
+      let firma = '';
+      const origenes = () => [...(host.shadowRoot || host).querySelectorAll(sel)].filter((b) => !b.closest('[role="dialog"]'));
+      const sincronizar = () => {
+        const lista = origenes();
+        lista.forEach((b) => { const h = b.closest('.mx') || b; if (h.style.display !== 'none') h.style.setProperty('display', 'none', 'important'); });
+        const f = lista.map((b) => limpio(b) + '|' + (b.getAttribute('aria-haspopup') || '') + '|' + /\bpri\b/.test(b.className)).join('¦');
+        if (f !== firma) {
+          firma = f;
+          cerrarMenuPuente();
+          grupo.textContent = '';
+          lista.forEach((b, i) => {
+            const txt = limpio(b);
+            const menu = b.getAttribute('aria-haspopup') === 'menu';
+            const ic = (ICONO_PUENTE.find(([rx]) => rx.test(txt)) || [])[1];
+            const p = document.createElement('button');
+            p.type = 'button';
+            p.className = 'pdb ' + (/\bpri\b/.test(b.className) ? 'pdb--pri' : 'pdb--sec');
+            p.innerHTML = (ic ? glifo(ic) : '') + '<span>' + txt.replace(/[&<>]/g, '') + '</span>' + (menu ? glifo('expand_less') : '');
+            if (menu) { p.setAttribute('aria-haspopup', 'menu'); p.setAttribute('aria-expanded', 'false'); }
+            p.addEventListener('click', (e) => {
+              const o = origenes()[i];
+              if (!o) return;
+              if (!menu) { o.click(); return; }
+              e.stopPropagation();
+              if (menuPuente) { cerrarMenuPuente(); p.setAttribute('aria-expanded', 'false'); return; }
+              const items = [...(o.closest('.mx') || o.parentElement).querySelectorAll('[role="menuitem"]')];
+              menuPuente = document.createElement('div');
+              menuPuente.className = 'nd-menu-puente pd-vidrio';
+              menuPuente.setAttribute('role', 'menu');
+              items.forEach((it, k) => {
+                const r = document.createElement('button');
+                r.type = 'button'; r.setAttribute('role', 'menuitem'); r.className = 'pdb pdb--sec';
+                r.disabled = it.disabled; r.textContent = limpio(it);
+                r.addEventListener('click', () => { cerrarMenuPuente(); p.setAttribute('aria-expanded', 'false'); const orig = [...(origenes()[i].closest('.mx') || origenes()[i].parentElement).querySelectorAll('[role="menuitem"]')][k]; if (orig) orig.click(); });
+                menuPuente.appendChild(r);
+              });
+              p.parentElement.appendChild(menuPuente);
+              p.setAttribute('aria-expanded', 'true');
+              menuPuente.querySelector('button:not(:disabled)')?.focus();
+            });
+            grupo.appendChild(p);
+          });
+          revisar();
+        }
+        // el estado «deshabilitado» y el texto cambiante («Generando…») se copian sin reconstruir
+        [...grupo.querySelectorAll(':scope > button')].forEach((p, i) => { const o = lista[i]; if (o) p.disabled = !!o.disabled; });
+      };
+      let pend = false;
+      const pedir = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; sincronizar(); }); };
+      // El módulo crea su shadow root al abrirse por primera vez: se engancha en cuanto exista.
+      let mirado = null;
+      const vigilar = new MutationObserver(pedir);
+      const enganchar = () => {
+        const r = host.shadowRoot || host;
+        if (r === mirado) return;
+        mirado = r; vigilar.disconnect();
+        vigilar.observe(r, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden'] });
+        pedir();
+      };
+      enganchar();
+      setInterval(enganchar, 1000);
+    });
 
     let enCola = false;
     const revisar = () => {

@@ -467,7 +467,7 @@
     .urow,.srow{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:18px;align-items:center;padding:16px 22px;width:100%;transition:background .2s}
     .urow{grid-template-columns:minmax(0,1.4fr) minmax(0,1.5fr) minmax(130px,.8fr) minmax(120px,.7fr) 20px}
     .srow{grid-template-columns:minmax(0,1.4fr) minmax(0,1.3fr) minmax(0,1.1fr) 90px 20px}
-    .urow+.urow,.srow+.srow{border-top:1px solid var(--line)}
+    .urow,.srow{border-radius:22px}.urow+.urow,.srow+.srow{margin-top:4px}
     .urow:hover,.srow:hover{background:color-mix(in srgb,var(--fg) 4%,transparent)}
     .urow>.ico,.srow>.ico{color:var(--muted);font-size:18px}
     .un{min-width:0}
