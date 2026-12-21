@@ -194,6 +194,7 @@
     // 2) Pestañas y todo lo demás
     pestanas(raiz);
     campos(raiz);
+    ventanas(raiz);
     lista('button, [role="button"], input[type="button"], input[type="submit"]').forEach(clasificar);
     limpiarEnLinea(raiz);
   }
@@ -237,6 +238,31 @@
       if (t.matches(FUERA) || t.closest(FUERA)) continue;
       hechos.delete(t);
       adoptar(t);
+    }
+  }
+  /* ── Ventanas (modales): mismo velo y misma entrada animada en toda la app (solo transform + opacity: barato sin GPU) ── */
+  const sinMovimiento = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ENTRADA = [{ opacity: 0, transform: 'translateY(14px) scale(.96)' }, { opacity: 1, transform: 'none' }];
+  function visible(o) { const c = getComputedStyle(o); return c.display !== 'none' && c.visibility !== 'hidden' && o.getClientRects().length > 0; }
+  function ventanas(raiz) {
+    if (!raiz || !raiz.querySelectorAll) return;
+    const lista = [...(raiz.matches && raiz.matches('.modal, [role="dialog"]') ? [raiz] : []), ...raiz.querySelectorAll('.modal, [role="dialog"]')];
+    for (const v of lista) {
+      if (v.__pdVent) continue;
+      let ov = null;
+      for (let n = v.parentElement, i = 0; n && i < 4; n = n.parentElement, i++) if (getComputedStyle(n).position === 'fixed') { ov = n; break; }
+      if (!ov || ov === document.body) continue;
+      v.__pdVent = true;
+      v.classList.add('pd-ventana'); ov.classList.add('pd-ov');
+      let antes = visible(ov);
+      const revisar = () => {
+        const ahora = visible(ov);
+        if (ahora && !antes && !sinMovimiento() && getComputedStyle(v).animationName === 'none') {
+          try { v.animate(ENTRADA, { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1.12)' }); } catch (e) { /* sin animación */ }
+        }
+        antes = ahora;
+      };
+      new MutationObserver(() => requestAnimationFrame(revisar)).observe(ov, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-hidden'] });
     }
   }
   function iniciar() {

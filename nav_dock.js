@@ -120,7 +120,7 @@
     #ndBarra > * { pointer-events:auto; }
     #ndBarra > #navDock { position:relative; left:auto; bottom:auto; transform:none; max-width:100%; }
     html.sirevaq-scroll-locked #ndBarra, html.lm-abierto #ndBarra { display:none; }
-    #ndAcciones { display:flex; align-items:center; gap:6px; min-height:56px; padding:6px; border-radius:999px; position:relative; isolation:isolate; background:linear-gradient(135deg, rgba(255,255,255,.52) 0%, rgba(255,255,255,.14) 48%, rgba(255,255,255,.30) 100%); -webkit-backdrop-filter:blur(20px) saturate(190%) brightness(1.05); backdrop-filter:blur(20px) saturate(190%) brightness(1.05); border:1px solid rgba(255,255,255,.72); box-shadow:0 14px 36px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.05), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.4), inset 0 0 18px rgba(255,255,255,.28); color:#0f172a; transform-origin:left center; animation:nd-anexa .45s cubic-bezier(.2,.9,.25,1.2) both; }
+    #ndAcciones { display:flex; align-items:center; gap:6px; min-height:56px; padding:6px; border-radius:999px; position:relative; isolation:isolate; background:linear-gradient(135deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.78) 48%, rgba(255,255,255,.86) 100%); -webkit-backdrop-filter:blur(20px) saturate(190%) brightness(1.05); backdrop-filter:blur(20px) saturate(190%) brightness(1.05); border:1px solid rgba(255,255,255,.72); box-shadow:0 14px 36px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.05), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.4), inset 0 0 18px rgba(255,255,255,.28); color:#0f172a; transform-origin:left center; animation:nd-anexa .45s cubic-bezier(.2,.9,.25,1.2) both; }
     #ndAcciones[hidden] { display:none; }
     #ndAcciones::before { content:''; position:absolute; inset:1px 1px auto 1px; height:48%; border-radius:999px 999px 60% 60% / 999px 999px 24px 24px; background:linear-gradient(to bottom, rgba(255,255,255,.55), rgba(255,255,255,0)); opacity:.55; pointer-events:none; z-index:-1; }
     /* Salida de la píldora y entrada de los botones que van apareciendo */
@@ -202,7 +202,7 @@
     #ndAcciones .frs-pill[data-estado="falta"] { background:rgba(217,119,6,.14); color:#854d0e; }
     #ndAcciones .frs-pill[data-estado="excede"] { background:rgba(220,38,38,.13); color:#991b1b; }
 
-    html.dark #ndAcciones { background:linear-gradient(135deg, rgba(60,60,66,.52) 0%, rgba(20,20,22,.34) 50%, rgba(40,40,46,.46) 100%); border-color:rgba(255,255,255,.16); color:#f1f5f9; box-shadow:0 14px 36px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.04), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.06); }
+    html.dark #ndAcciones { background:linear-gradient(135deg, rgba(60,60,66,.9) 0%, rgba(24,24,28,.84) 50%, rgba(40,40,46,.88) 100%); border-color:rgba(255,255,255,.16); color:#f1f5f9; box-shadow:0 14px 36px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.04), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.06); }
     html.dark #ndAcciones::before { opacity:.18; }
     html.dark #ndAcciones .hub-dosis { background:rgba(56,189,248,.16) !important; }
     html.dark #ndAcciones .hub-dosis b { color:#fff; }
@@ -355,16 +355,29 @@
       { panel: 'panelREDFRIO', sel: '.cab button.btn' },
       { panel: 'panelZONAS', sel: '.cab button.btn' },
       { panel: 'panelCALENDARIO', sel: '.tools > button.btn' },
-      { panel: 'panelLOTES', sel: '.lm-nuevo' }
+      { panel: 'panelLOTES', sel: '.lm-nuevo' },
+      { panel: 'panelNOTIFS', sel: '#btnSendNotification' },
+      // Administración: Nueva apertura / Nuevo usuario / Correr auditoría, calculadoras y guardado de Parámetros y Jeringas, Mapeador SIS
+      { panel: 'panelSECURITY', sel: '.adm-head-acc button, .spm-btn-group button:not([id$="InfoBtn"]), #jerExportWrap button, button.mp-accion',
+        extra: (b) => /Asignador visual|A[ñn]o nuevo|Vaciar BD/i.test(b.textContent) && !b.closest('[class*="modal"], [id$="Overlay"]') }
     ];
-    const ICONO_PUENTE = [[/actualizar|refresh/i, 'refresh'], [/exportar|descargar|excel|zip/i, 'download'], [/nuev[oa]|agregar|a[nñ]adir/i, 'add'], [/mapa/i, 'map']];
-    const limpio = (n) => { const c = n.cloneNode(true); c.querySelectorAll('svg, .material-symbols-rounded, .ico').forEach((x) => x.remove()); return c.textContent.replace(/^\s*\+\s*/, '').replace(/\s+/g, ' ').trim(); };
+    const ICONO_PUENTE = [[/actualizar|refresh/i, 'refresh'], [/exportar|descargar|excel|zip/i, 'download'], [/guardar/i, 'save'], [/enviar/i, 'send'], [/sugerenc/i, 'notifications_active'], [/calcul/i, 'calculate'], [/auditor/i, 'fact_check'], [/vaciar/i, 'delete_sweep'], [/asignador/i, 'drag_indicator'], [/a[ñn]o nuevo/i, 'event_upcoming'], [/nuev[oa]|agregar|a[nñ]adir/i, 'add'], [/mapa/i, 'map']];
+    const ETIQ_TITULO = [[/guardar/i, 'Guardar'], [/exportar/i, 'Exportar'], [/sugerenc/i, 'Sugerencias'], [/calcul|ejecutar/i, 'Calcular']];
+    const limpio = (n) => {
+      const c = n.cloneNode(true); c.querySelectorAll('svg, .material-symbols-rounded, .ico').forEach((x) => x.remove());
+      const t = c.textContent.replace(/^\s*\+\s*/, '').replace(/\s+/g, ' ').trim();
+      if (t && !/^\d+$/.test(t)) return t;
+      const ti = n.getAttribute('title') || n.getAttribute('aria-label') || '';   // botones de solo icono: se nombran por su título
+      const e = ETIQ_TITULO.find(([rx]) => rx.test(ti));
+      const base = e ? e[1] : (ti.split(/\s+/).slice(0, 2).join(' ') || t);
+      return /^\d+$/.test(t) ? base + ' (' + t + ')' : base;
+    };
     const glifo = (n) => '<span class="material-symbols-rounded" aria-hidden="true">' + n + '</span>';
     let menuPuente = null;
     const cerrarMenuPuente = () => { if (menuPuente) { menuPuente.remove(); menuPuente = null; } };
     document.addEventListener('click', (e) => { if (menuPuente && !e.target.closest('.nd-puente')) cerrarMenuPuente(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenuPuente(); });
-    PUENTES.forEach(({ panel, sel }) => {
+    PUENTES.forEach(({ panel, sel, extra }) => {
       const host = $(panel);
       if (!host) return;
       const grupo = document.createElement('div');
@@ -373,7 +386,13 @@
       acciones.appendChild(grupo);
       fuentes.push({ nodo: grupo, ancla: host });
       let firma = '';
-      const origenes = () => [...(host.shadowRoot || host).querySelectorAll(sel)].filter((b) => !b.closest('[role="dialog"]'));
+      const origenes = () => {
+        const raiz = host.shadowRoot || host;
+        const l = new Set(raiz.querySelectorAll(sel));
+        if (extra) raiz.querySelectorAll('button').forEach((b) => { if (extra(b)) l.add(b); });
+        // solo los botones de la pestaña a la vista (las demás pestañas del panel tienen los suyos)
+        return [...l].filter((b) => !b.closest('[role="dialog"]') && aLaVista((b.closest('.mx') || b).parentElement));
+      };
       const sincronizar = () => {
         const lista = origenes();
         lista.forEach((b) => { const h = b.closest('.mx') || b; if (h.style.display !== 'none') h.style.setProperty('display', 'none', 'important'); });
@@ -428,7 +447,7 @@
         const r = host.shadowRoot || host;
         if (r === mirado) return;
         mirado = r; vigilar.disconnect();
-        vigilar.observe(r, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden'] });
+        vigilar.observe(r, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'class', 'style'] });
         pedir();
       };
       enganchar();

@@ -251,3 +251,19 @@ html.dark { --pd-vidrio-bg: rgba(15,23,42,.55); --pd-vidrio-bd: rgba(255,255,255
   }
 }
 @media (prefers-reduced-motion: reduce) { :root { --pd-t-rapido: 0s; --pd-t-medio: 0s; } }
+
+/* Velo y ventana de TODOS los modales: se cambia aquí (sin blur del fondo: cuesta mucho sin aceleración por GPU) */
+:root { --pd-scrim: rgba(15,23,42,.55); --pd-ventana-radio: 32px; }
+html.dark { --pd-scrim: rgba(0,0,0,.68); }
+@layer pdb {
+  .pd-ov { background-color: var(--pd-scrim) !important; }
+  .pd-ventana { border-radius: var(--pd-ventana-radio) !important; }
+}
+
+/* Controles que la maqueta esconde por tamaño de pantalla (la capa pdb les imponía display y reaparecían) */
+@layer pdb {
+  @media (min-width: 769px) { .rda-mobile-close-btn { display: none !important; } }
+  @media (min-width: 640px)  { :is(.pdb, .pdi, .pdx, .pdc).sm\:hidden { display: none !important; } }
+  @media (min-width: 768px)  { :is(.pdb, .pdi, .pdx, .pdc).md\:hidden { display: none !important; } }
+  @media (min-width: 1024px) { :is(.pdb, .pdi, .pdx, .pdc).lg\:hidden { display: none !important; } }
+}
