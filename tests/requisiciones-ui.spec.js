@@ -882,9 +882,11 @@ test('Requisiciones: la barra de abajo no encima el chip de guardado con los pas
       // Las pestañas de pasos no deben quedar recortadas (con scroll interno se verían cortadas: "3 ·").
       const hojas = document.querySelector('.dock-hojas');
       if (hojas.scrollWidth > hojas.clientWidth + 1) desborda.push('.dock-hojas (pestañas recortadas)');
-      return { desborda, dock: caja('#dockPasos'), partes: { pasos: caja('.dock-hojas'), estado: caja('#dockEstado'), chip: caja('#dockGuardado'), acciones: caja('.dock-acciones') } };
+      return { desborda, dock: caja('#dockPasos'), partes: { pasos: caja('.dock-hojas'), estado: caja('#dockEstado'), chip: caja('#dockGuardado') }, acciones: (() => { const e = document.querySelector('.dock-acciones'); if (!e || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return { izq: b.left, der: b.right, abajo: b.bottom }; })(), dockArriba: document.querySelector('#dockPasos').getBoundingClientRect().top };
     });
     expect(r.desborda, `texto que se sale de su caja @${ancho}`).toEqual([]);
+    // Las acciones son una píldora aparte: flotan sobre la barra y caben en la pantalla
+    if (r.acciones) { expect(r.acciones.abajo, `acciones sobre la barra @${ancho}`).toBeLessThanOrEqual(r.dockArriba + 1); expect(r.acciones.izq, `acciones dentro de la pantalla @${ancho}`).toBeGreaterThanOrEqual(-1); expect(r.acciones.der, `acciones dentro de la pantalla @${ancho}`).toBeLessThanOrEqual(ancho + 1); }
     const partes = Object.entries(r.partes).filter(([, v]) => v);
     for (let i = 0; i < partes.length; i++) {
       // dentro de la barra

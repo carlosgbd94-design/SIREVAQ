@@ -94,7 +94,8 @@
     if (/^\s*[✕×]\s*$/.test(txt)) { b.classList.add('pdx'); if (oscuro(b)) b.classList.add('pdx--oscuro'); return; }
     // Botón con texto → píldora
     const p = pistas(b);
-    let tono = RX_PEL.test(p) ? 'pel' : RX_SEC.test(p) ? 'sec' : RX_PRI.test(p) ? 'pri' : tonoPorFondo(b);
+    const porTexto = RX_PEL.test(txt) ? 'pel' : RX_SEC.test(txt) ? 'sec' : RX_PRI.test(txt) ? 'pri' : '';   // lo que dice el botón manda sobre sus clases
+    let tono = porTexto || (RX_PEL.test(p) ? 'pel' : RX_SEC.test(p) ? 'sec' : RX_PRI.test(p) ? 'pri' : tonoPorFondo(b));
     b.classList.add('pdb', 'pdb--' + tono);
     if (b.closest('td, th, tr') || /(^|[\s-])(sm|mini|chico|xs|small)\b/i.test(b.className) || (b.offsetHeight > 0 && b.offsetHeight < 38)) b.classList.add('pdb--s');
   }
@@ -186,7 +187,7 @@
     limpiarEnLinea(raiz);
   }
 
-  /* ── Hoja del sistema para un shadow root (la misma de la página, sin parpadeo) ── */
+  /* ── Hoja del sistema para un shadow root: se enlaza el mismo archivo (copiar cssText perdía los background con var()) ── */
   let hojaComun = null;
   function hoja() {
     if (hojaComun) return hojaComun;
@@ -203,7 +204,7 @@
     if (!raiz || raiz.__pdObs) return;
     raiz.__pdObs = true;
     const h = hoja();
-    if (h && 'adoptedStyleSheets' in raiz) { if (!raiz.adoptedStyleSheets.includes(h)) raiz.adoptedStyleSheets = [...raiz.adoptedStyleSheets, h]; }
+    if (false && h && 'adoptedStyleSheets' in raiz) { if (!raiz.adoptedStyleSheets.includes(h)) raiz.adoptedStyleSheets = [...raiz.adoptedStyleSheets, h]; }
     else if (!raiz.querySelector('link[data-pd-css]')) {
       const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.pdCss = '1';
       const o = document.querySelector('link[href*="pildoras_botones.css"]'); l.href = o ? o.href : 'pildoras_botones.css';

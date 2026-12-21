@@ -272,6 +272,12 @@
     .btn.ghost{color:var(--muted);padding:0 14px}
     .btn.bad{background:var(--bad-bg);color:var(--bad)}
     .btn.sm{min-height:40px;padding:0 16px;font-size:13px}
+    .mx{position:relative;display:inline-block}
+    .mx-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:260px;padding:6px;border-radius:24px;background:var(--bg,#fff);border:1px solid var(--line,#e2e8f0);box-shadow:0 12px 32px rgba(15,23,42,.16);display:flex;flex-direction:column;gap:2px}
+    .mx-menu[hidden]{display:none}
+    .mx-menu button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--fg)}
+    .mx-menu button:hover,.mx-menu button:focus-visible{background:var(--tonal)}
+    .mx-menu button[disabled]{opacity:.45;cursor:not-allowed}
     .btn[disabled]{opacity:.45;cursor:not-allowed}
     .btn:not([disabled]):active{transform:scale(.97)}
     @media (hover:hover) and (pointer:fine){.btn.sec:not([disabled]):hover{background:var(--tonal-h)}.btn.pri:not([disabled]):hover{opacity:.88}.btn.ghost:hover{color:var(--fg)}}
@@ -1092,6 +1098,16 @@
       return el('div', { class: 'conm', role: 'tablist', 'aria-label': 'Vista del panel' }, b('unidades', 'Unidades', 'fridge'), b('envios', 'Seguimiento de envíos', 'send'));
     }
 
+    // «Exportar ▾»: una sola píldora con las opciones en una lista desplegable
+    function menuExportar(etiqueta, opciones) {
+      const menu = el('div', { class: 'mx-menu', role: 'menu', hidden: true },
+        opciones.map((o) => el('button', { type: 'button', role: 'menuitem', disabled: o.off ? true : null, onclick: () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); o.fn(); } }, o.ico ? ico(o.ico) : null, o.txt)));
+      const btn = el('button', { type: 'button', class: 'btn pri', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: (e) => {
+        e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden));
+        if (!menu.hidden) { const cerrar = (ev) => { if (ev.type === 'keydown' && ev.key !== 'Escape') return; menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', cerrar); document.removeEventListener('keydown', cerrar); }; setTimeout(() => { document.addEventListener('click', cerrar); document.addEventListener('keydown', cerrar); }, 0); }
+      } }, ico('down'), etiqueta, ico('chev'));
+      return el('div', { class: 'mx' }, btn, menu);
+    }
     function cabLista(titulo, sub, extras) {
       return el('div', { class: 'cab' }, el('div', { class: 'txt' }, el('h2', { text: titulo }), el('p', { class: 'sub', text: sub })),
         el('div', { class: 'tools' }, extras, modal ? el('button', { type: 'button', class: 'ib', 'aria-label': 'Cerrar', onclick: onClose }, ico('x')) : null));
@@ -1123,8 +1139,9 @@
 
       kids.push(cabLista('Diagnóstico de red de frío',
         r === 'VISUALIZADOR_JURISDICCIONAL' ? 'Consulta de los equipos de la red de frío de la jurisdicción (solo lectura).' : 'Elige una unidad para revisar o completar sus equipos. Lo que captura la unidad es lo que ves aquí.',
-        [botonActualizar(), el('button', { type: 'button', class: 'btn pri', disabled: st.ocupado || !visibles.length ? true : null, onclick: () => accionExportar('lista', null, visibles) }, ico('down'), st.ocupado === 'export' ? 'Generando…' : etiquetaExp),
-          el('button', { type: 'button', class: 'btn sec', disabled: st.ocupado || !visibles.length ? true : null, onclick: () => accionExportar('zip', null, visibles) }, 'Un archivo por unidad (.zip)')]));
+        [botonActualizar(), menuExportar(st.ocupado === 'export' ? 'Generando…' : 'Exportar', [
+          { txt: etiquetaExp, ico: 'down', off: st.ocupado || !visibles.length, fn: () => accionExportar('lista', null, visibles) },
+          { txt: 'Un archivo por unidad (.zip)', ico: 'down', off: st.ocupado || !visibles.length, fn: () => accionExportar('zip', null, visibles) }])]));
       kids.push(conmutador());
       kids.push(el('div', { class: 'cinta' },
         el('div', {}, el('span', { text: 'Equipos registrados' }), el('b', { text: String(n('REFRIGERADOR') + n('CONGELADOR') + n('VEHICULO') + n('DATALOGGER')) }), el('small', { text: `${n('REFRIGERADOR')} refrigeradores · ${n('CONGELADOR')} congeladores` })),

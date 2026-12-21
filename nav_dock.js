@@ -133,6 +133,7 @@
     .nd-hueco-hub { width:0 !important; }
     #ndAcciones #globalCommandHub, #ndAcciones .local-command-hub { position:static; right:auto; width:auto; display:flex; flex-direction:row; align-items:center; gap:4px; transition:none; }
     #ndAcciones .nd-fuera { display:none !important; }
+    #ndAcciones #rdaExportDropdown { top:auto !important; bottom:calc(100% + 10px) !important; }
 
     /* Contador de dosis */
     #ndAcciones #globalCommandHub .hub-dosis, #ndAcciones #globalCommandHub .hub-dosis:has(.hub-marcas:not([hidden])) { order:1; display:flex; flex-direction:row; align-items:center; gap:5px; margin:0; padding:0 12px 0 14px; min-height:42px; width:auto; border:0; border-radius:999px; box-shadow:none; background:rgba(2,132,199,.12); }
@@ -339,6 +340,10 @@
       mover(hub, columna);
     }
     document.querySelectorAll('.local-command-hub').forEach((nodo) => mover(nodo, nodo.parentElement));
+    // Las acciones de cabecera de cada panel (Actualizar, Exportar, Rutas…) viven en esta píldora, no dentro de la tarjeta.
+    ['btnRefreshCaptureSummary', 'btnRefreshHistory', 'rdaExportContainer', 'btnRefreshConcentrado', 'btnExportConcentrado',
+      'btnRefreshInfluenzaAdmin', 'dropdownExportInfluenzaContainer', 'btnRefreshPinol', 'btnPinolRutasHistorial', 'btnPinolPrintGuia',
+      'btnRefreshLotesAdmin', 'btnRefreshUsers'].forEach((id) => { const n = $(id); if (n && n.parentElement) mover(n, n.parentElement); });
 
     let enCola = false;
     const revisar = () => {

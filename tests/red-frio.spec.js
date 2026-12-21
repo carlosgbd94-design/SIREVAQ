@@ -451,7 +451,8 @@ test.describe('panel de captura', () => {
     await expect(dentro(page, '.urow:not(.hd)')).toHaveCount(2);
     await expect(dentro(page, 'text=LA CAÑADA')).toBeVisible();
     await expect(dentro(page, 'text=SANTA BARBARA')).toHaveCount(0);
-    await expect(dentro(page, 'button >> text=Descargar Excel de mi municipio')).toBeVisible();
+    await dentro(page, 'button.btn >> text=Exportar').click();
+    await expect(dentro(page, 'button[role=menuitem] >> text=Descargar Excel de mi municipio')).toBeVisible();
     await dentro(page, '.urow:not(.hd) >> nth=0').click();
     await expect(dentro(page, '.back')).toBeVisible(); // puede regresar a la lista
   });
@@ -461,7 +462,8 @@ test.describe('panel de captura', () => {
     await expect(dentro(page, '.urow:not(.hd)')).toHaveCount(UNIDADES.length + 1); // + almacén jurisdiccional
     await dentro(page, 'select').selectOption('CORREGIDORA');
     await expect(dentro(page, '.urow:not(.hd)')).toHaveCount(1);
-    await expect(dentro(page, 'button >> text=Descargar Excel de CORREGIDORA')).toBeVisible();
+    await dentro(page, 'button.btn >> text=Exportar').click();
+    await expect(dentro(page, 'button[role=menuitem] >> text=Descargar Excel de CORREGIDORA')).toBeVisible();
 
     await abrirPanel(page, 'VISUALIZADOR_JURISDICCIONAL', {});
     await dentro(page, '.urow:not(.hd) >> text=LA CAÑADA').click();

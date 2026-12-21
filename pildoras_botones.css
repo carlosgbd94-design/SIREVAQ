@@ -199,7 +199,7 @@ html.dark .pdt-tab.pdt-on { box-shadow: none !important; }
 :is(.cn-chip, #rdaTablaRezago) { border-radius: 999px !important; }
 
 /* Un control oculto por la página (atributo hidden, clase hidden o display:none en línea) sigue oculto: el sistema no lo vuelve a mostrar */
-:is(.pdb, .pdi, .pdx, .pdc):is([hidden], .hidden, [style*="display: none"], [style*="display:none"]):not(.pdb--din) { display: none !important; }
+:is(.pdb, .pdi, .pdx, .pdc):is([hidden], .hidden, .nd-fuera, [style*="display: none"], [style*="display:none"]):not(.pdb--din) { display: none !important; }
 /* Pantallas angostas: el botón nunca se sale de su caja */
 @media (max-width: 640px) { .pdb:not(.pdb--din) { max-width: 100%; padding-inline: 14px !important; white-space: normal; text-align: center; line-height: 1.15; } }
 /* Barra de avance del Resumen de captura (antes con estilos en línea, sin modo oscuro) */
@@ -214,9 +214,14 @@ html.dark .cs-avance__t { color: #cbd5e1; }
 html.dark .cs-avance__p { color: #f8fafc; }
 html.dark .cs-avance__barra { background: rgba(255,255,255,.14); }
 html.dark .cs-avance__n { color: #94a3b8; }
-#summaryFecha { width: 165px; }
+#summaryFecha { width: 165px !important; }
 /* Páginas aparte en ventanas angostas: encabezados con botones pasan a otra línea en vez de salirse */
 @media (max-width: 640px) {
   :is(.alerta-correcciones-header, :has(> #badgeRol), :has(> #btnAbrirExplorador)) { flex-wrap: wrap !important; max-width: 100%; row-gap: 8px; }
 }
+}
+
+/* Botón de icono que además lleva una palabra (p. ej. «Sin leer» en avisos): se ensancha, no se desborda */
+@layer pdb {
+  #btnTopNotifOnlyUnread.pdi { width: auto !important; min-width: 36px !important; padding: 0 14px !important; }
 }

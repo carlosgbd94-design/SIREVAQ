@@ -147,3 +147,12 @@ body.con-dock .toast { bottom: 96px; }
   .dock-btn { padding: 10px 13px; }
   body.con-dock .feedback-fab { bottom: 84px; right: 12px; }
 }
+
+/* Las acciones (Guardar, Siguiente, Cerrar…) son una píldora APARTE de la que elige panel:
+   flotan sobre la barra, a la derecha, para que los textos no ensanchen la selectora. */
+.dock-sis:not(.tut-dock) > .dock-acciones {
+  position: absolute; right: 0; bottom: calc(100% + 8px); margin: 0; gap: 6px; padding: 6px; border-radius: 999px;
+  background: rgba(255,255,255,.86); border: 1px solid rgba(255,255,255,.7);
+  box-shadow: 0 0 0 1px rgba(15,23,42,.07), 0 12px 32px rgba(15,23,42,.18);
+}
+html.dark .dock-sis:not(.tut-dock) > .dock-acciones { background: rgba(15,23,42,.88); border-color: rgba(255,255,255,.14); }

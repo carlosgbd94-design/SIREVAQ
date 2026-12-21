@@ -213,7 +213,7 @@ test.describe('Panel de Pinol (ADMIN): armar la ruta', () => {
   test('sugerir, agregar municipio, cantidades, orden e impresión de SOLO lo elegido', async ({ page }) => {
     const { errores } = await preparar(page, 'ADMIN', lote());
     await page.evaluate(() => refreshPinol());
-    await mostrar(page, 'btnPinolPrintGuia');
+    await mostrar(page, 'pinolTbody');
     await page.locator('#btnPinolPrintGuia').click();
     await page.locator('#pinolRutaOverlay [data-pr=sugerir]').click();
     await expect(page.locator('#prParadas .pr-stop')).toHaveCount(2);
@@ -257,7 +257,7 @@ test.describe('Panel de Pinol (ADMIN): armar la ruta', () => {
   test('imprimir y marcar en tránsito: una actualización por cantidad, solo las pendientes elegidas', async ({ page }) => {
     const { estado, srv, errores } = await preparar(page, 'ADMIN', lote());
     await page.evaluate(() => refreshPinol());
-    await mostrar(page, 'btnPinolPrintGuia');
+    await mostrar(page, 'pinolTbody');
     await page.locator('#btnPinolPrintGuia').click();
     await page.locator('#prLista input[data-id=p1]').check();
     await page.locator('#prLista input[data-id=p3]').check();
@@ -297,7 +297,7 @@ test.describe('Panel de Pinol (ADMIN): armar la ruta', () => {
   test('si se cierra la ventana de impresión la ruta NO se pierde: se reimprime desde «Rutas despachadas» sin tocar el estatus', async ({ page }) => {
     const { estado, srv, errores } = await preparar(page, 'ADMIN', lote());
     await page.evaluate(() => refreshPinol());
-    await mostrar(page, 'btnPinolPrintGuia');
+    await mostrar(page, 'pinolTbody');
     await page.locator('#btnPinolPrintGuia').click();
     await page.locator('#prLista input[data-id=p1]').check();
     await page.locator('#prLista input[data-id=p3]').check();
@@ -347,7 +347,7 @@ test.describe('Panel de Pinol (ADMIN): armar la ruta', () => {
       { id: 'r-nueva', numero: 4, fecha: '2026-10-09', responsable: 'ANA', vehiculo: 'camioneta', municipios: ['QUERETARO'], total_paradas: 1, total_botellas: 4, impresiones: 2, reconstruida: false,
         paradas: [{ id: 'x', clues: 'C-x', unidad: 'OTRA UNIDAD', municipio: 'QUERETARO', existencia_actual_botellas: 1, solicitud_botellas: 3, observaciones: '', cantidad: 4 }] });
     await page.evaluate(() => refreshPinol());
-    await mostrar(page, 'btnPinolRutasHistorial');
+    await mostrar(page, 'pinolTbody');
     await page.locator('#btnPinolRutasHistorial').click();
     await expect(page.locator('#phLista .pl-ruta')).toHaveCount(2);
     await expect(page.locator('#phLista .pl-ruta').first()).toContainText('RUTA-0004');          // la más reciente primero
@@ -386,7 +386,7 @@ test.describe('Panel de Pinol (ADMIN): armar la ruta', () => {
   test('si falla el guardado de la ruta no se marca nada y se avisa', async ({ page }) => {
     const { estado, errores } = await preparar(page, 'ADMIN', lote());
     await page.evaluate(() => refreshPinol());
-    await mostrar(page, 'btnPinolPrintGuia');
+    await mostrar(page, 'pinolTbody');
     await page.locator('#btnPinolPrintGuia').click();
     await page.locator('#prLista input[data-id=p1]').check();
     await page.locator('#prResp').fill('Ana Pérez');
@@ -401,7 +401,7 @@ test.describe('Panel de Pinol (ADMIN): armar la ruta', () => {
   test('se pueden entregar más de 4 botellas (6) aunque la unidad solo pida hasta 4', async ({ page }) => {
     const { estado, srv, errores } = await preparar(page, 'ADMIN', lote());
     await page.evaluate(() => refreshPinol());
-    await mostrar(page, 'btnPinolPrintGuia');
+    await mostrar(page, 'pinolTbody');
     await page.locator('#btnPinolPrintGuia').click();
     await page.locator('#prLista input[data-id=p1]').check();
     await page.locator('#prParadas input[data-pr=qty]').first().fill('6');
@@ -419,7 +419,7 @@ test.describe('Panel de Pinol (ADMIN): armar la ruta', () => {
     estado.db.pinol_solicitudes.find((r) => r.id === 'p3').estatus = 'ENTREGADO';
     await page.evaluate(() => invalidatePinolCache && invalidatePinolCache());
     await page.evaluate(() => refreshPinol());
-    await mostrar(page, 'btnPinolPrintGuia');
+    await mostrar(page, 'pinolTbody');
     await page.locator('.btnPinolEdit[data-id=p3]').click();
     await page.locator('#pinolCantidadEntregar').fill('6');
     await page.locator('#btnConfirmarEntregaPinol').click();
@@ -436,7 +436,7 @@ test.describe('Panel de Pinol (ADMIN): armar la ruta', () => {
     const { errores } = await preparar(page, "ADMIN", lote());
     await page.evaluate(() => { try { delete CSS.escape; } catch (e) {} if (CSS.escape) CSS.escape = undefined; });
     await page.evaluate(() => refreshPinol());
-    await mostrar(page, "btnPinolPrintGuia");
+    await mostrar(page, "pinolTbody");
     await page.locator("#btnPinolPrintGuia").click();
     await page.locator("#prLista input[data-id=p1]").check();
     await page.locator("#prLista input[data-id=p3]").check();
@@ -459,7 +459,7 @@ test.describe('Panel de Pinol (ADMIN): armar la ruta', () => {
     estado.db.pinol_rutas.push({ id: 'r1', numero: 1, fecha: '2026-10-09', responsable: 'ANA', vehiculo: 'camioneta', municipios: ['QUERETARO'], total_paradas: 1, total_botellas: 4, impresiones: 0, reconstruida: true,
       paradas: [{ id: 'x', clues: 'C-x', unidad: 'OTRA UNIDAD', municipio: 'QUERETARO', existencia_actual_botellas: 1, solicitud_botellas: 3, observaciones: '', cantidad: 4 }] });
     await page.evaluate(() => refreshPinol());
-    await mostrar(page, 'btnPinolPrintGuia');
+    await mostrar(page, 'pinolTbody');
     await page.addScriptTag({ content: AXE });
     const axe = (sel) => page.evaluate(async (s) => (await window.axe.run(s, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] } })).violations.map((x) => x.id + ': ' + x.nodes.map((n) => n.target.join(' ')).join(' | ')), sel);
     // aviso después de marcar la ruta
@@ -488,7 +488,7 @@ test.describe('Panel de Pinol (ADMIN): armar la ruta', () => {
     const AXE = fs.readFileSync(path.join(__dirname, '..', 'node_modules', 'axe-core', 'axe.min.js'), 'utf8');
     await preparar(page, 'ADMIN', lote());
     await page.evaluate(() => refreshPinol());
-    await mostrar(page, 'btnPinolPrintGuia');
+    await mostrar(page, 'pinolTbody');
     await page.addScriptTag({ content: AXE });
     await page.locator('#btnPinolPrintGuia').click();
     await page.locator('#pinolRutaOverlay [data-pr=sugerir]').click();

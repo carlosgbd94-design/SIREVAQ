@@ -494,13 +494,13 @@
     S.opener = document.activeElement;
     $("pinolRutaOverlay").classList.add("show");
     $("prAviso").textContent = previas.length ? `${previas.length} marcada${previas.length === 1 ? "" : "s"} desde la tabla` : "";
-    setTimeout(() => ($("prBuscar") || $("prImprimir")).focus(), 30);
+    enfocarCuando(() => $("prBuscar") || $("prImprimir"));
   }
   function cerrar() {
     const o = $("pinolRutaOverlay");
     if (!o) return;
     o.classList.remove("show");
-    if (S.opener && document.contains(S.opener)) S.opener.focus();
+    { const o = S.opener; if (o && document.contains(o)) { o.focus(); if (document.activeElement !== o) setTimeout(() => { if (document.contains(o) && (!document.activeElement || document.activeElement === document.body)) o.focus(); }, 60); } }
   }
 
   function metaActual() {
@@ -664,6 +664,12 @@
     else if (!e.shiftKey && document.activeElement === u) { e.preventDefault(); p.focus(); }
   }
 
+  // Enfoca cuando el elemento ya es visible (la ventana tarda un instante en aparecer); reintenta unos cuadros.
+  function enfocarCuando(dar, intentos = 12) {
+    const el = dar();
+    if (el) el.focus();
+    if ((!el || document.activeElement !== el) && intentos > 0) setTimeout(() => enfocarCuando(dar, intentos - 1), 40);
+  }
   function mostrarListo(ruta, res) {
     construirDomRutas();
     S.ultimaRuta = ruta; ruta._yaImpresa = false;
@@ -674,12 +680,12 @@
     av.hidden = !res.omitidas;
     av.textContent = res.omitidas ? `${res.omitidas} solicitud(es) ya no estaban pendientes (alguien más las surtió): no se tocaron y no van en esta guía.` : "";
     $("pinolRutaListo").classList.add("show");
-    setTimeout(() => $("plImprimir").focus(), 30);
+    enfocarCuando(() => $("plImprimir"));
   }
   function cerrarListo() {
     const l = $("pinolRutaListo"); if (!l) return;
     l.classList.remove("show");
-    if (S.openerListo && document.contains(S.openerListo)) S.openerListo.focus();
+    { const o = S.openerListo; if (o && document.contains(o)) { o.focus(); if (document.activeElement !== o) setTimeout(() => { if (document.contains(o) && (!document.activeElement || document.activeElement === document.body)) o.focus(); }, 60); } }
   }
 
   /* ───────────── historial ───────────── */
@@ -741,7 +747,7 @@
   function cerrarHistorial() {
     const h = $("pinolRutasOverlay"); if (!h) return;
     h.classList.remove("show");
-    if (S.openerHist && document.contains(S.openerHist)) S.openerHist.focus();
+    { const o = S.openerHist; if (o && document.contains(o)) { o.focus(); if (document.activeElement !== o) setTimeout(() => { if (document.contains(o) && (!document.activeElement || document.activeElement === document.body)) o.focus(); }, 60); } }
   }
 
   /** Despacha las paradas (marca en tránsito + guarda la ruta) y muestra el aviso con «Imprimir guía». Lo usan el armador y el surtido masivo. */
