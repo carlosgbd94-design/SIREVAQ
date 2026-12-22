@@ -3797,6 +3797,10 @@ function instalarEventos() {
   $('btnMenuTraer').addEventListener('click', () => {
     const abrir = $('menuTraerLista').style.display === 'none';
     $('menuTraerLista').style.display = abrir ? 'flex' : 'none';
+    if (abrir) {   // si abajo no cabe (la botonera cubre el pie), la pila sube; si cabe, baja
+      const l = $('menuTraerLista'), r = $('btnMenuTraer').getBoundingClientRect();
+      l.toggleAttribute('data-arriba', window.innerHeight - r.bottom < l.offsetHeight + 120 && r.top > l.offsetHeight + 20);
+    }
     $('btnMenuTraer').setAttribute('aria-expanded', abrir ? 'true' : 'false');
     if (abrir) { const op = $('menuTraerLista').querySelector('button'); if (op) op.focus(); }
   });

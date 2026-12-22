@@ -158,8 +158,8 @@
   <link rel="stylesheet" href="tailwind_compiled.css">
   <link rel="stylesheet" href="dock_glass.css?v=27">
   <link rel="stylesheet" href="ayuda.css?v=8">
-  <link rel="stylesheet" href="style.css?v=2026.404" type="text/css">
-  <link rel="stylesheet" href="pildoras_botones.css?v=31" type="text/css">
+  <link rel="stylesheet" href="style.css?v=2026.405" type="text/css">
+  <link rel="stylesheet" href="pildoras_botones.css?v=37" type="text/css">
   <link rel="stylesheet" href="responsivo_angosto.css?v=12" type="text/css">
   <link rel="stylesheet" href="admin_panel.css?v=6">
 
@@ -419,9 +419,9 @@
   <script defer src="recorrido.js?v=2"></script>
   <script defer src="a11y_global.js?v=7"></script>
   <script src="login_google.js?v=2026.2" defer></script>
-  <script src="dist/bundle-head.js?v=2026.442" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
+  <script src="dist/bundle-head.js?v=2026.443" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
   <!-- Diseño nuevo (botonera inferior, cabecera, píldoras). ?dock=0 lo apaga en un navegador. -->
-  <script src="nav_dock.js?v=24" defer></script>
+  <script src="nav_dock.js?v=27" defer></script>
   <script src="hints.js?v=4" defer></script>
   <script src="lotes_muestra.js?v=2" defer></script>
   <script src="avisos_muestra.js?v=2" defer></script>
@@ -3050,54 +3050,24 @@
                 <option value="muni_selected">Municipio seleccionado</option>
               </select>
             </div>
-            <!-- Botón Unificado de Exportación con Dropdown Premium -->
+            <!-- Exportar: el desplegable sale hacia arriba como pila de píldoras (estilo en pildoras_botones.css) -->
             <div class="relative inline-block text-left" id="dropdownExportInfluenzaContainer">
-              <button type="button" class="pdb pdb--pri pdb--s" id="btnExportInfluenzaDropdownTrigger">
-                <span
-                  class="material-symbols-rounded text-[18px] transition-transform duration-300 group-hover:scale-110">download</span>
+              <button type="button" class="pdb pdb--pri" id="btnExportInfluenzaDropdownTrigger" aria-haspopup="menu" aria-expanded="false" aria-controls="exportInfluenzaMenu" aria-label="Exportar concentrado" data-pd-tip="Exportar concentrado">
+                <span class="material-symbols-rounded">download</span>
                 <span>Exportar Concentrado</span>
-                <span
-                  class="material-symbols-rounded text-[16px] transition-transform duration-300 group-hover:translate-y-0.5">keyboard_arrow_down</span>
               </button>
-
-              <!-- Menú Desplegable -->
-              <div id="exportInfluenzaMenu"
-                class="hidden absolute right-0 bottom-full mb-2 w-72 rounded-2xl bg-white/65 backdrop-blur-xl border border-slate-200/80 shadow-xl transition-all duration-200 z-[99999] p-2 flex flex-col gap-1"
-                style="background: rgba(255, 255, 255, 0.65) !important; backdrop-filter: blur(16px) !important; -webkit-backdrop-filter: blur(16px) !important;">
-                <!-- Opción 1: Concentrado Totales -->
-                <button type="button" id="btnExportInfluenzaConcentrado"
-                  class="flex items-start gap-3 w-full px-3 py-2.5 text-left rounded-xl transition-all hover:bg-violet-50/80 text-slate-700 hover:text-violet-900 group border-0 bg-transparent cursor-pointer">
-                  <span
-                    class="material-symbols-rounded text-[20px] text-violet-600 bg-violet-100/50 p-1.5 rounded-lg group-hover:bg-violet-150 transition-colors">download</span>
-                  <div class="flex flex-col">
-                    <span class="text-xs font-extrabold">Concentrado Totales</span>
-                    <span class="text-[10px] text-slate-400 font-semibold leading-normal">Usa plantilla para totales
-                      consolidados</span>
-                  </div>
+              <div id="exportInfluenzaMenu" class="hidden flex" role="menu" aria-label="Exportar concentrado">
+                <button type="button" id="btnExportInfluenzaConcentrado" role="menuitem">
+                  <span class="material-symbols-rounded pd-op-ico v">download</span>
+                  <span class="pd-op-txt"><b>Concentrado Totales</b><small>Usa plantilla para totales consolidados</small></span>
                 </button>
-
-                <!-- Opción 2: Concentrado con Unidades -->
-                <button type="button" id="btnExportConcentradoConUnidades"
-                  class="flex items-start gap-3 w-full px-3 py-2.5 text-left rounded-xl transition-all hover:bg-emerald-50/80 text-slate-700 hover:text-emerald-900 group border-0 bg-transparent cursor-pointer">
-                  <span
-                    class="material-symbols-rounded text-[20px] text-emerald-600 bg-emerald-100/50 p-1.5 rounded-lg group-hover:bg-emerald-150 transition-colors">table_chart</span>
-                  <div class="flex flex-col">
-                    <span class="text-xs font-extrabold">Concentrado con Unidades</span>
-                    <span class="text-[10px] text-slate-400 font-semibold leading-normal">Desglose de
-                      unidades/municipios en columnas</span>
-                  </div>
+                <button type="button" id="btnExportConcentradoConUnidades" role="menuitem">
+                  <span class="material-symbols-rounded pd-op-ico g">table_chart</span>
+                  <span class="pd-op-txt"><b>Concentrado con Unidades</b><small>Desglose de unidades y municipios en columnas</small></span>
                 </button>
-
-                <!-- Opción 3: Concentrado por semana capturada -->
-                <button type="button" id="btnExportConcentradoPorSemana"
-                  class="flex items-start gap-3 w-full px-3 py-2.5 text-left rounded-xl transition-all hover:bg-sky-50/80 text-slate-700 hover:text-sky-900 group border-0 bg-transparent cursor-pointer">
-                  <span
-                    class="material-symbols-rounded text-[20px] text-sky-600 bg-sky-100/50 p-1.5 rounded-lg group-hover:bg-sky-150 transition-colors">date_range</span>
-                  <div class="flex flex-col">
-                    <span class="text-xs font-extrabold">Concentrado por semana</span>
-                    <span class="text-[10px] text-slate-400 font-semibold leading-normal">Una columna por cada semana
-                      capturada (según las semanas elegidas)</span>
-                  </div>
+                <button type="button" id="btnExportConcentradoPorSemana" role="menuitem">
+                  <span class="material-symbols-rounded pd-op-ico c">date_range</span>
+                  <span class="pd-op-txt"><b>Concentrado por semana</b><small>Una columna por cada semana capturada</small></span>
                 </button>
               </div>
             </div>
@@ -5894,7 +5864,7 @@
 
           <!-- Botones Acción -->
           <div style="position: relative;" id="rdaExportContainer">
-            <button id="btnExportRdaToggle" style="
+            <button id="btnExportRdaToggle" aria-label="Exportar" data-pd-tip="Exportar" style="
                   height: 42px; padding: 0 18px;
                   border-radius: 12px; border: none;
                   background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); font-size: 13px; font-weight: 800;
@@ -8422,7 +8392,7 @@
 
   <!-- Empaquetado: bundle-body.js = rda_calculator + rda_parser + param_calculator
        + rda_ui, en ese mismo orden. Generado por build-bundle.js. -->
-  <script src="dist/bundle-body.js?v=2026.135" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
+  <script src="dist/bundle-body.js?v=2026.136" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
 
   <!-- FEEDBACK FAB & MODAL -->
   <style>

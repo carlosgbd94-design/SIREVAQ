@@ -267,3 +267,100 @@ html.dark { --pd-scrim: rgba(0,0,0,.68); }
   @media (min-width: 768px)  { :is(.pdb, .pdi, .pdx, .pdc).md\:hidden { display: none !important; } }
   @media (min-width: 1024px) { :is(.pdb, .pdi, .pdx, .pdc).lg\:hidden { display: none !important; } }
 }
+
+/* ═════════ MENÚS DESPLEGABLES DE LAS PÍLDORAS: «pila de píldoras» hacia arriba + disparador solo ícono ═════════
+   Un solo lugar: estas variables y estas reglas valen para TODOS los desplegables de la botonera (Exportar de Temporada invernal,
+   Exportar de RDA, los de Red de frío/Zonas/etc. que salen por la píldora de acciones y el selector de sección del dock).
+   Cada opción es su propia píldora de vidrio que sale del botón y se acomoda; la primera, la más cercana al botón, sale primero.
+   Solo se animan transform y opacity (nada de blur animado: la PC no tiene aceleración de video).
+   Para un desplegable nuevo: agrégale el atributo data-pd-menu y que sus opciones sean botones hijos directos. */
+:root {
+  --pd-menu-sube: 12px; --pd-menu-ancho: 330px; --pd-menu-gap: 8px;
+  --pd-pila-t: .55s; --pd-pila-paso: 70ms; --pd-pila-resorte: cubic-bezier(.34,1.56,.64,1);
+  --pd-menu-bg: rgba(255,255,255,.94); --pd-menu-bd: rgba(255,255,255,.8);
+  --pd-menu-sombra: 0 0 0 1px rgba(15,23,42,.07), 0 12px 32px rgba(15,23,42,.18); --pd-menu-hv: rgba(14,165,233,.14);
+}
+html.dark {
+  --pd-menu-bg: rgba(24,24,28,.94); --pd-menu-bd: rgba(255,255,255,.14);
+  --pd-menu-sombra: 0 0 0 1px rgba(255,255,255,.05), 0 14px 36px rgba(0,0,0,.55); --pd-menu-hv: rgba(56,189,248,.18);
+}
+@keyframes pd-pila-in { from { opacity: 0; transform: translateY(calc((var(--i, 0) * 26px + 20px) * var(--pd-dir, 1))) scale(.78); } }
+@layer pdb {
+  :is(#exportInfluenzaMenu, #rdaExportDropdown, .nd-menu-puente, #navDock .nd-menu, [data-pd-menu], .menu-exportar, .menu-traer-lista) {
+    padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow: visible !important; min-width: 0 !important;
+    flex-direction: column-reverse !important; gap: var(--pd-menu-gap) !important; transform: none !important;
+  }
+  /* se anclan solos al botón y suben (los demás los coloca su pantalla: el de SIS por JS, el de Requisiciones hacia abajo) */
+  :is(#exportInfluenzaMenu, #rdaExportDropdown, .nd-menu-puente, #navDock .nd-menu, [data-pd-menu]:not([data-pd-menu="libre"])) {
+    position: absolute !important; top: auto !important; left: auto !important; right: 0 !important; bottom: calc(100% + var(--pd-menu-sube)) !important; margin: 0 !important;
+    width: var(--pd-menu-ancho) !important; max-width: calc(100vw - 24px) !important; z-index: 99999 !important;
+  }
+  /* SIS: menú fijo que posiciona su JS (siempre arriba del botón del dock); solo se muestra como pila */
+  .menu-exportar { width: var(--pd-menu-ancho) !important; max-width: calc(100vw - 16px) !important; }
+  .menu-exportar.abierto { display: flex !important; }
+  /* Requisiciones «Traer desde la plataforma»: está dentro de una tarjeta, así que se despliega hacia abajo con la misma pila */
+  #menuTraerLista.menu-traer-lista, .menu-traer-lista[data-pd-menu] {
+    --pd-dir: -1; top: calc(100% + var(--pd-menu-sube)) !important; bottom: auto !important; left: auto !important; right: 0 !important;
+    width: var(--pd-menu-ancho) !important; max-width: calc(100vw - 24px) !important; flex-direction: column !important; z-index: 99999 !important;
+  }
+  #navDock .nd-menu { left: 0 !important; right: auto !important; width: 250px !important; }
+  :is(#exportInfluenzaMenu > button, #rdaExportDropdown > .rda-export-opt, .nd-menu-puente > button, #navDock .nd-menu > .nd-opcion, [data-pd-menu] > button, .menu-exportar > button, .menu-traer-lista > .menu-traer-op) {
+    box-sizing: border-box !important; width: 100% !important; min-height: 56px !important; height: auto !important; margin: 0 !important; padding: 9px 16px 9px 9px !important;
+    justify-content: flex-start !important; align-items: center !important; gap: 12px !important; text-align: left !important;
+    border-radius: 999px !important; border: 1px solid var(--pd-menu-bd) !important; background: var(--pd-menu-bg) !important; background-image: none !important;
+    box-shadow: var(--pd-menu-sombra) !important; color: var(--pd-aro) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    animation: pd-pila-in var(--pd-pila-t) var(--pd-pila-resorte) backwards; animation-delay: calc(var(--i, 0) * var(--pd-pila-paso));
+    transition: background-color .16s ease, scale .2s var(--pd-resorte);
+  }
+  :is(#exportInfluenzaMenu > button, #rdaExportDropdown > .rda-export-opt, .nd-menu-puente > button, #navDock .nd-menu > .nd-opcion, [data-pd-menu] > button, .menu-exportar > button, .menu-traer-lista > .menu-traer-op):is(:hover, :focus-visible) {
+    background-image: linear-gradient(var(--pd-menu-hv), var(--pd-menu-hv)) !important;
+  }
+  :is(#exportInfluenzaMenu > button, #rdaExportDropdown > .rda-export-opt, .nd-menu-puente > button, #navDock .nd-menu > .nd-opcion, [data-pd-menu] > button, .menu-exportar > button, .menu-traer-lista > .menu-traer-op):active { scale: .97; }
+  #navDock .nd-menu > .nd-opcion.activo { background-image: linear-gradient(var(--pd-menu-hv), var(--pd-menu-hv)) !important; font-weight: 800 !important; }
+  :is(#exportInfluenzaMenu, #rdaExportDropdown, .nd-menu-puente, #navDock .nd-menu, [data-pd-menu], .menu-exportar, .menu-traer-lista) > :nth-child(1) { --i: 0; }
+  :is(#exportInfluenzaMenu, #rdaExportDropdown, .nd-menu-puente, #navDock .nd-menu, [data-pd-menu], .menu-exportar, .menu-traer-lista) > :nth-child(2) { --i: 1; }
+  :is(#exportInfluenzaMenu, #rdaExportDropdown, .nd-menu-puente, #navDock .nd-menu, [data-pd-menu], .menu-exportar, .menu-traer-lista) > :nth-child(3) { --i: 2; }
+  :is(#exportInfluenzaMenu, #rdaExportDropdown, .nd-menu-puente, #navDock .nd-menu, [data-pd-menu], .menu-exportar, .menu-traer-lista) > :nth-child(4) { --i: 3; }
+  :is(#exportInfluenzaMenu, #rdaExportDropdown, .nd-menu-puente, #navDock .nd-menu, [data-pd-menu], .menu-exportar, .menu-traer-lista) > :nth-child(n+5) { --i: 4; }
+  /* el ícono de cada opción, en un círculo de color */
+  :is(#exportInfluenzaMenu, [data-pd-menu]) > button > .pd-op-ico { flex: none; display: grid !important; place-items: center; width: 38px; height: 38px; border-radius: 50% !important; font-size: 20px !important; }
+  .pd-op-ico.v { background: rgba(139,92,246,.16); color: #7c3aed !important; } .pd-op-ico.g { background: rgba(16,185,129,.16); color: #059669 !important; } .pd-op-ico.c { background: rgba(14,165,233,.16); color: #0284c7 !important; }
+  html.dark .pd-op-ico.v { color: #c4b5fd !important; } html.dark .pd-op-ico.g { color: #6ee7b7 !important; } html.dark .pd-op-ico.c { color: #7dd3fc !important; }
+  .pd-op-txt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+  .pd-op-txt b { font: 700 13px/1.2 Poppins, Inter, sans-serif; color: inherit; }
+  .pd-op-txt small { font: 500 11px/1.3 Inter, sans-serif; color: var(--sub, #64748b); white-space: normal; }
+  :is(.menu-exportar > button, .menu-traer-lista > .menu-traer-op) > .material-symbols-rounded { flex: none; display: grid !important; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(14,165,233,.16); font-size: 20px !important; color: #0284c7 !important; }
+  html.dark :is(.menu-exportar > button, .menu-traer-lista > .menu-traer-op) > .material-symbols-rounded { color: #7dd3fc !important; }
+  :is(.menu-exportar > button, .menu-traer-lista > .menu-traer-op) > span:not(.material-symbols-rounded) { flex: 1; min-width: 0; font-weight: 700; white-space: normal; text-align: left; }
+  :is(.menu-exportar > button, .menu-traer-lista > .menu-traer-op) small { display: block; font-weight: 500 !important; font-size: 11px !important; line-height: 1.3; color: var(--sub, #64748b) !important; white-space: normal; }
+  #menuTraerLista.menu-traer-lista { width: 390px !important; }
+  #menuTraerLista.menu-traer-lista[data-arriba] { --pd-dir: 1; top: auto !important; bottom: calc(100% + var(--pd-menu-sube)) !important; flex-direction: column-reverse !important; }
+  /* RDA: sus íconos van en una caja de 28 px; en la pila no hace falta ese margen extra */
+  #rdaExportDropdown > .rda-export-opt { font-size: 13px !important; font-weight: 700 !important; }
+  #rdaExportDropdown > .rda-export-opt > div:first-child { flex: none !important; width: 38px !important; min-width: 38px !important; height: 38px !important; border-radius: 50% !important; justify-content: center !important; background: var(--pd-sec-bg); }
+
+  /* DISPARADOR solo ícono: círculo de 44 con una insignia de «aquí hay un menú»; el nombre sale al pasar el cursor o al enfocar */
+  :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp) {
+    position: relative !important; width: 44px !important; min-width: 44px !important; padding: 0 !important; gap: 0 !important; border-radius: 50% !important; overflow: visible !important; font-size: 0 !important;
+  }
+  :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp) > :not(:first-child) { display: none !important; }
+  :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp)::after {
+    content: ''; position: absolute; right: 3px; bottom: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--pd-pri-fg);
+    box-shadow: 0 0 0 2px var(--pd-menu-bg); transition: scale .38s var(--pd-pila-resorte);
+  }
+  :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp)[aria-expanded="true"]::after { scale: 0; }
+  :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp)::before {
+    content: attr(data-pd-tip); position: absolute; bottom: calc(100% + 12px); left: 50%; translate: -50% 4px; opacity: 0; pointer-events: none; z-index: 5;
+    padding: 6px 14px; border-radius: 999px; background: var(--pd-menu-bg); box-shadow: var(--pd-menu-sombra); color: var(--pd-aro);
+    font: 700 11px/1 Poppins, Inter, sans-serif; white-space: nowrap; transition: opacity .16s ease, translate .22s ease;
+  }
+  :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp)[aria-expanded="true"]::before { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp):hover::before { opacity: 1; translate: -50% 0; }
+  }
+  :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp):focus-visible::before { opacity: 1; translate: -50% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#exportInfluenzaMenu, #rdaExportDropdown, .nd-menu-puente, #navDock .nd-menu, [data-pd-menu], .menu-exportar, .menu-traer-lista) > * { animation: none !important; }
+}

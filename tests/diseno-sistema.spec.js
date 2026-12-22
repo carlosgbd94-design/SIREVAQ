@@ -111,3 +111,55 @@ test('todas las cruces dibujan el mismo glifo desde una sola variable y los íco
   expect(await glifo('#x1')).toBe('"cancel"');
   expect(await glifo('#x3')).toBe('"cancel"');
 });
+
+test('desplegables de las píldoras: salen hacia arriba como pila de píldoras y el disparador es un círculo de ícono', async ({ page }) => {
+  await abrir(page);
+  await page.evaluate(() => {
+    const c = document.createElement('div');
+    c.style.cssText = 'position:fixed;left:500px;top:500px;';
+    c.innerHTML = `<div class="relative" id="dropdownExportInfluenzaContainer" style="position:relative">
+      <button type="button" id="btnExportInfluenzaDropdownTrigger" class="pdb pdb--pri" aria-haspopup="menu" data-pd-tip="Exportar"><span class="material-symbols-rounded">download</span><span>Exportar Concentrado</span></button>
+      <div id="exportInfluenzaMenu" role="menu" style="display:flex">
+        <button type="button" id="o1" role="menuitem"><span>Uno</span></button><button type="button" id="o2" role="menuitem"><span>Dos</span></button><button type="button" id="o3" role="menuitem"><span>Tres</span></button>
+      </div></div>`;
+    document.body.appendChild(c);
+  });
+  await page.waitForTimeout(900);   // termina la animación de entrada
+  const m = await page.evaluate(() => {
+    const r = (q) => document.querySelector(q).getBoundingClientRect();
+    const t = r('#btnExportInfluenzaDropdownTrigger');
+    return { tw: Math.round(t.width), th: Math.round(t.height), rad: getComputedStyle(document.querySelector('#btnExportInfluenzaDropdownTrigger')).borderRadius,
+      o1: r('#o1'), o2: r('#o2'), o3: r('#o3'), tTop: t.top, tTxt: document.querySelector('#btnExportInfluenzaDropdownTrigger > span:last-child').getBoundingClientRect().width,
+      opRad: getComputedStyle(document.querySelector('#o1')).borderRadius };
+  });
+  expect(m.tw).toBe(44); expect(m.th).toBe(44);                    // disparador: círculo solo con ícono
+  expect(m.tTxt).toBe(0);                                          // su texto no se ve
+  expect(m.o1.bottom).toBeLessThanOrEqual(m.tTop);                 // el menú sube: nada queda debajo del botón
+  expect(m.o2.bottom).toBeLessThanOrEqual(m.o1.top + 1);           // la primera opción es la más cercana al botón
+  expect(m.o3.bottom).toBeLessThanOrEqual(m.o2.top + 1);
+  expect(m.opRad).toBe('999px');                                   // cada opción es una píldora
+});
+
+test('desplegables de SIS (Exportar del dock) y Requisiciones (Traer) usan también la pila de píldoras', async ({ page }) => {
+  await abrir(page);
+  await page.evaluate(() => {
+    const m = document.createElement('div');
+    m.id = 'menuExportarSIS'; m.className = 'menu-exportar abierto'; m.setAttribute('role', 'menu');
+    m.style.cssText = 'position:fixed;left:300px;top:200px;';
+    m.innerHTML = '<button type="button" role="menuitem" data-exp="excel"><span class="material-symbols-rounded">table_view</span><span>Excel</span></button><button type="button" role="menuitem" data-exp="pdf"><span class="material-symbols-rounded">picture_as_pdf</span><span>PDF</span></button>';
+    document.body.appendChild(m);
+    const t = document.createElement('div');
+    t.style.cssText = 'position:relative;margin:300px 0 0 700px;width:60px;';
+    t.innerHTML = '<div id="menuTraerLista" class="menu-traer-lista" role="group" style="display:flex"><button type="button" class="menu-traer-op" id="tp1"><span class="material-symbols-rounded">vaccines</span><span><b>Uno</b><small>x</small></span></button><button type="button" class="menu-traer-op" id="tp2"><span class="material-symbols-rounded">vaccines</span><span><b>Dos</b><small>y</small></span></button></div>';
+    document.body.appendChild(t);
+  });
+  await page.waitForTimeout(900);
+  const d = await page.evaluate(() => {
+    const r = (q) => document.querySelector(q).getBoundingClientRect();
+    const rad = (q) => getComputedStyle(document.querySelector(q)).borderRadius;
+    return { sis: rad('#menuExportarSIS > button'), traer: rad('#tp1'), e1: r('#menuExportarSIS > button:nth-child(1)'), e2: r('#menuExportarSIS > button:nth-child(2)'), p1: r('#tp1'), p2: r('#tp2') };
+  });
+  expect(d.sis).toBe('999px'); expect(d.traer).toBe('999px');
+  expect(d.e2.bottom).toBeLessThanOrEqual(d.e1.top + 1);   // SIS sube: la primera opción queda abajo, junto al botón
+  expect(d.p2.top).toBeGreaterThanOrEqual(d.p1.bottom - 1); // Requisiciones baja: la primera opción queda arriba
+});

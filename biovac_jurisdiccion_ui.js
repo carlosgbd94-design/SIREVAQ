@@ -520,6 +520,7 @@ function pintarRutaJur() {
   document.getElementById('dockJPunto').className = 'dock-punto' + (actual.hecho ? ' validado' : (r.cerradas ? ' enviado' : ''));
   document.getElementById('btnSiguiente').style.display = estado.paso < 4 ? 'inline-flex' : 'none';
   document.getElementById('btnGenerarInforme').style.display = (estado.paso === 4 && puedeEditar()) ? 'inline-flex' : 'none';
+  ['btnExportarExcelJurisdiccional', 'btnVerPdfJurisdiccional'].forEach((id) => { const x = document.getElementById(id); if (x) x.style.display = estado.paso === 4 ? 'inline-flex' : 'none'; });
 }
 
 function activarPasoJur(n, sinScroll) {
@@ -1346,6 +1347,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btnExportarExcelJurisdiccional').addEventListener('click', exportarExcelJurisdiccional);
   document.getElementById('btnVerPdfJurisdiccional').addEventListener('click', verPdfJurisdiccional);
   document.getElementById('btnSiguiente').addEventListener('click', () => activarPasoJur(Math.min(4, estado.paso + 1)));
+  // Los botones que estaban dentro de las tarjetas viven en la píldora de abajo: se mueve el mismo botón (conserva su id y sus clics).
+  // Exportar y PDF son círculos de solo ícono (mismo diseño que en el resto de la app); solo aparecen en el paso 4.
+  (() => {
+    const acc = document.querySelector('.dock-acciones');
+    if (!acc) return;
+    [['btnVerPdfJurisdiccional', 'PDF', true], ['btnExportarExcelJurisdiccional', 'Exportar Excel', true], ['btnCargar', 'Actualizar', false]].forEach(([id, tip, icono]) => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.classList.add('dock-btn');
+      if (icono) { b.classList.add('pd-disp'); b.setAttribute('aria-label', tip); b.setAttribute('data-pd-tip', tip); b.removeAttribute('title'); }
+      acc.insertBefore(b, acc.firstChild);
+    });
+  })();
   if (window.DockGlass) window.DockGlass.instalar(document.getElementById('dockJTabs'));
 
   // Los pasos de arriba son botones: también responden a Enter y Espacio.

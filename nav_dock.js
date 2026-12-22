@@ -134,9 +134,8 @@
     #ndAcciones #globalCommandHub, #ndAcciones .local-command-hub { position:static; right:auto; width:auto; display:flex; flex-direction:row; align-items:center; gap:4px; transition:none; }
     #ndAcciones .nd-fuera { display:none !important; }
     #ndAcciones .nd-puente { display:flex; align-items:center; gap:6px; position:relative; }
-    #ndAcciones .nd-menu-puente { position:absolute; right:0; bottom:calc(100% + 14px); display:flex; flex-direction:column; gap:4px; min-width:230px; padding:8px; border-radius:26px; animation:nd-brota .28s cubic-bezier(.34,1.56,.64,1) backwards; z-index:5; }
+    #ndAcciones .nd-menu-puente { position:absolute; z-index:5; }
     #ndAcciones .nd-menu-puente .pdb { justify-content:flex-start; width:100%; white-space:nowrap; }
-    #ndAcciones #rdaExportDropdown { top:auto !important; bottom:calc(100% + 10px) !important; }
 
     /* Contador de dosis */
     #ndAcciones #globalCommandHub .hub-dosis, #ndAcciones #globalCommandHub .hub-dosis:has(.hub-marcas:not([hidden])) { order:1; display:flex; flex-direction:row; align-items:center; gap:5px; margin:0; padding:0 12px 0 14px; min-height:42px; width:auto; border:0; border-radius:999px; box-shadow:none; background:rgba(2,132,199,.12); }
@@ -358,7 +357,7 @@
       { panel: 'panelLOTES', sel: '.lm-nuevo' },
       { panel: 'panelNOTIFS', sel: '#btnSendNotification' },
       // Administración: Nueva apertura / Nuevo usuario / Correr auditoría, calculadoras y guardado de Parámetros y Jeringas, Mapeador SIS
-      { panel: 'panelSECURITY', sel: '.adm-head-acc button, .spm-btn-group button:not([id$="InfoBtn"]), #jerExportWrap button, button.mp-accion',
+      { panel: 'panelADMIN', sel: '.adm-head-acc button, .spm-btn-group button:not([id$="InfoBtn"]), #jerExportWrap button, button.mp-accion',
         extra: (b) => /Asignador visual|A[ñn]o nuevo|Vaciar BD/i.test(b.textContent) && !b.closest('[class*="modal"], [id$="Overlay"]') }
     ];
     const ICONO_PUENTE = [[/actualizar|refresh/i, 'refresh'], [/exportar|descargar|excel|zip/i, 'download'], [/guardar/i, 'save'], [/enviar/i, 'send'], [/sugerenc/i, 'notifications_active'], [/calcul/i, 'calculate'], [/auditor/i, 'fact_check'], [/vaciar/i, 'delete_sweep'], [/asignador/i, 'drag_indicator'], [/a[ñn]o nuevo/i, 'event_upcoming'], [/nuev[oa]|agregar|a[nñ]adir/i, 'add'], [/mapa/i, 'map']];
@@ -409,7 +408,7 @@
             p.type = 'button';
             p.className = 'pdb ' + (/\bpri\b/.test(b.className) ? 'pdb--pri' : 'pdb--sec');
             p.innerHTML = (ic ? glifo(ic) : '') + '<span>' + txt.replace(/[&<>]/g, '') + '</span>' + (menu ? glifo('expand_less') : '');
-            if (menu) { p.setAttribute('aria-haspopup', 'menu'); p.setAttribute('aria-expanded', 'false'); }
+            if (menu) { p.setAttribute('aria-haspopup', 'menu'); p.setAttribute('aria-expanded', 'false'); p.setAttribute('aria-label', txt); p.setAttribute('data-pd-tip', txt); }
             p.addEventListener('click', (e) => {
               const o = origenes()[i];
               if (!o) return;
@@ -418,7 +417,7 @@
               if (menuPuente) { cerrarMenuPuente(); p.setAttribute('aria-expanded', 'false'); return; }
               const items = [...(o.closest('.mx') || o.parentElement).querySelectorAll('[role="menuitem"]')];
               menuPuente = document.createElement('div');
-              menuPuente.className = 'nd-menu-puente pd-vidrio';
+              menuPuente.className = 'nd-menu-puente';
               menuPuente.setAttribute('role', 'menu');
               items.forEach((it, k) => {
                 const r = document.createElement('button');
@@ -452,6 +451,21 @@
       };
       enganchar();
       setInterval(enganchar, 1000);
+      // Todo botón de exportar/descargar de la píldora es el mismo círculo de solo ícono (clase .pd-disp, con su nombre al pasar el cursor)
+      const marcarExportar = () => {
+        acciones.querySelectorAll('button:not(.pd-disp):not([role="menuitem"]):not(.nd-fuera)').forEach((b) => {
+          if (b.closest('.nd-menu-puente, [role="menu"]')) return;
+          const ic = b.querySelector(':scope > .material-symbols-rounded, :scope > svg');
+          const c = b.cloneNode(true); c.querySelectorAll('svg, .material-symbols-rounded, .ico').forEach((x) => x.remove());
+          const txt = (c.textContent || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+          if (!ic || !/^(exportar|descargar)/i.test(txt)) return;
+          if (b.getAttribute('aria-haspopup') === 'menu') return;
+          b.classList.add('pd-disp'); b.setAttribute('aria-label', txt); b.setAttribute('data-pd-tip', txt);
+          if (ic.tagName.toLowerCase() === 'span') ic.textContent = 'download';
+        });
+      };
+      new MutationObserver(marcarExportar).observe(acciones, { childList: true, subtree: true });
+      marcarExportar();
     });
 
     let enCola = false;

@@ -3103,10 +3103,32 @@ function renderAvancesAndConcentrados() {
   const trigger = document.getElementById("btnExportInfluenzaDropdownTrigger");
   const menu = document.getElementById("exportInfluenzaMenu");
   if (trigger && menu) {
-    trigger.onclick = (e) => { e.stopPropagation(); menu.classList.toggle("hidden"); };
+    const cerrarExport = (devolverFoco) => {
+      menu.classList.add("hidden");
+      trigger.setAttribute("aria-expanded", "false");
+      if (devolverFoco) trigger.focus();
+    };
+    trigger.onclick = (e) => {
+      e.stopPropagation();
+      const abrir = menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", !abrir);
+      trigger.setAttribute("aria-expanded", String(abrir));
+      if (abrir) menu.querySelector("button")?.focus();
+    };
+    // Esc cierra y devuelve el foco; ↑ ↓ recorren las opciones (la primera es la más cercana al botón, la de abajo)
+    menu.onkeydown = (e) => {
+      const ops = [...menu.querySelectorAll("button")];
+      const i = ops.indexOf(document.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); cerrarExport(true); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); ops[(i + 1) % ops.length]?.focus(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); ops[(i - 1 + ops.length) % ops.length]?.focus(); }
+    };
+    menu.onclick = (e) => { if (e.target.closest("button")) cerrarExport(false); };
+    window._exportDropdownCerrar = () => cerrarExport(false);
     if (!window._exportDropdownOutsideClickListener) {
       window._exportDropdownOutsideClickListener = (e) => {
-        if (!trigger.contains(e.target) && !menu.contains(e.target)) menu.classList.add("hidden");
+        const t = document.getElementById("btnExportInfluenzaDropdownTrigger"), m = document.getElementById("exportInfluenzaMenu");
+        if (t && m && !t.contains(e.target) && !m.contains(e.target)) window._exportDropdownCerrar?.();
       };
       document.addEventListener("click", window._exportDropdownOutsideClickListener);
     }

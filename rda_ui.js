@@ -408,7 +408,7 @@ function initRDADashboard() {
         };
         expBtn.addEventListener('click', () => {
             const abrir = expDrop.style.display === 'none';
-            expDrop.style.display = abrir ? 'block' : 'none';
+            expDrop.style.display = abrir ? 'flex' : 'none';
             expBtn.setAttribute('aria-expanded', String(abrir));
             if (abrir) expDrop.querySelector('.rda-export-opt')?.focus();
         });

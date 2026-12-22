@@ -2719,9 +2719,7 @@ select:focus, select:hover, input[type="date"]:focus, input[type="date"]:hover {
 }
 
 /* Custom Dropdown Option Panel Liquid Glass Standard */
-#influenza_semana_dropdown,
-#exportInfluenzaMenu,
-#rdaExportDropdown {
+#influenza_semana_dropdown {
   position: absolute !important;
   top: calc(100% + 4px) !important;
   left: 0 !important;
