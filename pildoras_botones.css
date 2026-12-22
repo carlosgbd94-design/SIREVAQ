@@ -252,6 +252,9 @@ html.dark { --pd-vidrio-bg: rgba(15,23,42,.55); --pd-vidrio-bd: rgba(255,255,255
   @supports (backdrop-filter: blur(1px)) {
     .pd-vidrio { background: var(--pd-vidrio-bg) !important; border: 1px solid var(--pd-vidrio-bd) !important; box-shadow: var(--pd-vidrio-sombra) !important; backdrop-filter: blur(var(--pd-vidrio-blur)) saturate(160%); -webkit-backdrop-filter: blur(var(--pd-vidrio-blur)) saturate(160%); }
   }
+  /* Opciones con ícono suelto (sin círculo de color): más aire a la izquierda para que no queden pegadas a la curva */
+  :is(#exportInfluenzaMenu > button, #rdaExportDropdown > .rda-export-opt, .nd-menu-puente > button, #navDock .nd-menu > .nd-opcion, [data-pd-menu] > button, .menu-exportar > button, .menu-traer-lista > .menu-traer-op):not(:has(> .pd-op-ico)):not(:has(> .material-symbols-rounded:first-child:not(.pd-op-ico))) { padding-left: 22px !important; }
+  :is(#navDock .nd-menu > .nd-opcion, .nd-menu-puente > button) { padding-left: 24px !important; gap: 14px !important; }
   #dockHerr > button { min-height: 46px !important; padding-block: 4px !important; }
   /* Requisiciones: el menú «Traer» cuelga de la pila de Herramientas: sale al costado y hacia arriba, sin tapar opciones */
   #herrWrap > #menuTraerLista.menu-traer-lista { top: auto !important; bottom: 88px !important; right: 242px !important; left: auto !important; --pd-dir: 1; }
