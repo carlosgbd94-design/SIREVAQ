@@ -468,7 +468,8 @@
           if (ic.tagName.toLowerCase() === 'span') ic.textContent = 'download';
         });
       };
-      new MutationObserver(marcarExportar).observe(acciones, { childList: true, subtree: true });
+      new MutationObserver(marcarExportar).observe(acciones, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+      setInterval(marcarExportar, 800);
       marcarExportar();
     });
 
