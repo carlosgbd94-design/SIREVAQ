@@ -288,11 +288,11 @@ html.dark { --pd-scrim: rgba(0,0,0,.68); }
   --pd-menu-sube: 12px; --pd-menu-ancho: 330px; --pd-menu-gap: 8px;
   --pd-pila-t: .24s; --pd-pila-paso: 22ms; --pd-pila-resorte: cubic-bezier(.34,1.56,.64,1);
   --pd-menu-bg: rgba(255,255,255,.94); --pd-menu-bd: rgba(255,255,255,.8);
-  --pd-menu-sombra: 0 0 0 1px rgba(15,23,42,.07), 0 12px 32px rgba(15,23,42,.18); --pd-menu-hv: rgba(14,165,233,.14);
+  --pd-menu-sombra: 0 0 0 1px rgba(15,23,42,.07), 0 3px 9px rgba(15,23,42,.10); --pd-menu-hv: rgba(14,165,233,.14);
 }
 html.dark {
   --pd-menu-bg: rgba(24,24,28,.94); --pd-menu-bd: rgba(255,255,255,.14);
-  --pd-menu-sombra: 0 0 0 1px rgba(255,255,255,.05), 0 14px 36px rgba(0,0,0,.55); --pd-menu-hv: rgba(56,189,248,.18);
+  --pd-menu-sombra: 0 0 0 1px rgba(255,255,255,.06), 0 3px 10px rgba(0,0,0,.40); --pd-menu-hv: rgba(56,189,248,.18);
 }
 @keyframes pd-pila-in { from { opacity: 0; transform: translateY(calc((var(--i, 0) * 26px + 20px) * var(--pd-dir, 1))) scale(.78); } }
 @layer pdb {
