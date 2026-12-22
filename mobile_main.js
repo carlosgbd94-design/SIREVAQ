@@ -834,8 +834,11 @@
             savedItems.forEach(item => {
                 const matchedBio = biologicosCatalogo.find(b => normalizeString(b.biologico) === normalizeString(item.biologico));
                 if (matchedBio) {
-                    const existInput = document.querySelector(`input[data-bio-id="${matchedBio.id}"][data-field="existencia"]`);
-                    const pedInput = document.querySelector(`input[data-bio-id="${matchedBio.id}"][data-field="pedido"]`);
+                    // Se busca por nombre: el catálogo puede venir sin id y todas las tarjetas tendrían "undefined"
+                    const entradas = [...document.querySelectorAll('#bioCardsContainer input[data-bio-name]')]
+                        .filter(i => normalizeString(i.dataset.bioName) === normalizeString(matchedBio.biologico));
+                    const existInput = entradas.find(i => i.dataset.field === 'existencia');
+                    const pedInput = entradas.find(i => i.dataset.field === 'pedido');
                     if (existInput) {
                         existInput.value = item.existencia_actual_frascos || 0;
                         existInput.dispatchEvent(new Event('input'));
@@ -1949,7 +1952,7 @@
 
             const multiple = bioMultiploPedido(bio.biologico);
 
-            const bioDomId = 'bio_' + String(bio.id).replace(/[^a-zA-Z0-9_-]/g, '');
+            const bioDomId = 'bio_' + String(bio.id != null ? bio.id : bio.biologico).replace(/[^a-zA-Z0-9_-]/g, '');
             const stepper = (campo, etiqueta, clase, nombreAccion) => `
                     <div class="cascade-field pb-campo">
                         <label for="${bioDomId}_${campo}">${etiqueta} <span class="fr-unit">frascos</span></label>

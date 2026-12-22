@@ -161,3 +161,16 @@ test('Neumo 13 y 20 juntas en móvil: pedir 10+10 con promedio 8 no marca faltan
   for (let k = 0; k < 10; k++) await cards.nth(1).locator('.stepper-btn').nth(3).click();
   expect((await estado()).join('|')).not.toContain('Faltan');
 });
+
+test('pedido ya guardado: cada biológico recupera sus cantidades aunque el catálogo no traiga id', async ({ page }) => {
+  const e = estadoMovil();
+  const base = { clues: 'QTSSA000830', fecha_pedido_programada: '2026-10-22', fecha_captura: '2026-10-22', tipo_pedido: 'MENSUAL', capturado_por: 'Ana' };
+  e.db.biologicos_pedido = [{ id: 'p1', ...base, biologico: 'NEUMOCOCICA 13', pedido_frascos: 10, existencia_actual_frascos: 0 }, { id: 'p2', ...base, biologico: 'NEUMOCOCICA 20', pedido_frascos: 20, existencia_actual_frascos: 3 }];
+  const { errores } = await abrirMovil(page, e, '2026-10-22T12:00:00');
+  const vals = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#bioCardsContainer .biologic-card')].map((c) => [c.querySelector('.card-title').textContent.trim(), [c.querySelector('.bio-exist-input').value, c.querySelector('.bio-ped-input').value]])));
+  expect(vals['NEUMOCOCICA 13']).toEqual(['0', '10']);
+  expect(vals['NEUMOCOCICA 20']).toEqual(['3', '20']);
+  const r = await page.evaluate(() => [...document.querySelectorAll('#bioCardsContainer .biologic-card')].map((c) => [c.querySelector('.card-title').textContent.trim(), c.querySelector('.bio-ped-input').id]));
+  expect(new Set(r.map((x) => x[1])).size).toBe(r.length);   // ids de DOM únicos
+  expect(errores).toEqual([]);
+});
