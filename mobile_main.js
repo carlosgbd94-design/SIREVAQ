@@ -1932,6 +1932,7 @@
         if (!container) return;
 
         container.innerHTML = '';
+        const neumoInputs = [];   // entradas de Neumo 13 y 20 de este render (la familia comparte promedio)
         
         const allowedBios = biologicosParams.filter(p => p.activo === 'SI').map(p => normalizeString(p.biologico));
         const filtered = biologicosCatalogo.filter(bio => allowedBios.includes(normalizeString(bio.biologico)));
@@ -1995,12 +1996,9 @@
                 if (familiaNeumo) {
                     // Suma de ambas Neumo (existencia + pedido) contra la suma de sus promedios
                     total = 0; promedio = 0;
-                    filtered.forEach(b => {
-                        if (!esNeumoFamilia(b.biologico)) return;
-                        promedio += b.promedio_frascos || 0;
-                        const c = container.querySelector(`[data-bio-id="${b.id}"][data-field="existencia"]`);
-                        const p = container.querySelector(`[data-bio-id="${b.id}"][data-field="pedido"]`);
-                        total += (parseInt(c && c.value) || 0) + (parseInt(p && p.value) || 0);
+                    neumoInputs.forEach(n => {
+                        promedio += n.bio.promedio_frascos || 0;
+                        total += (parseInt(n.exist.value) || 0) + (parseInt(n.ped.value) || 0);
                     });
                 }
 
@@ -2049,7 +2047,7 @@
                     });
                 }
             };
-            if (familiaNeumo) card._validarNeumo = () => validateStock('hermana');
+            if (familiaNeumo) { card._validarNeumo = () => validateStock('hermana'); neumoInputs.push({ bio, exist: existInput, ped: pedInput }); }
 
             existInput.addEventListener('input', () => validateStock());
             pedInput.addEventListener('input', () => validateStock());
