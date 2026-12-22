@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:FILL@0..1">
 <script defer src="https://unpkg.com/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
-<link rel="stylesheet" href="dock_glass.css?v=27">
+<link rel="stylesheet" href="dock_glass.css?v=30">
 <link rel="stylesheet" href="ayuda.css?v=8">
 <script defer src="guias_contenido.js?v=12"></script>
 <script defer src="ayuda.js?v=32"></script>
@@ -23,7 +23,7 @@
 <script defer src="requisiciones_export_excel.js"></script>
 <script defer src="requisiciones_rutas_excel.js?v=3"></script>
 <script defer src="requisiciones_kardex_excel.js?v=4"></script>
-<script defer src="requisiciones_ui.js?v=39"></script>
+<script defer src="requisiciones_ui.js?v=55"></script>
 <script defer src="suave_muestra.js?v=6"></script>
 <script src="pildoras_muestra.js?v=17" defer></script>
 <style>
@@ -259,6 +259,13 @@
   .pill-exportar-wrap { position: relative; }
   .btn-pill { background: var(--primary); color: #fff; border-radius: 999px; padding: 9px 18px; }
   .btn-pill:hover { background: #1e293b; }
+  /* Píldora de herramientas (arriba de la de Guardar/Siguiente): ahí viven los botones que antes estaban dentro de las tarjetas */
+  /* Herramientas: un solo círculo en la píldora de acciones; la pila de píldoras (menú compartido, pildoras_botones.css) sale hacia arriba */
+  .herr-wrap { position: relative; display: inline-flex; }
+  #dockHerr { --pd-menu-ancho: 230px; }
+  /* Los paneles de Exportar y Traer se abren al costado de la pila, sin tapar ninguna opción */
+  #herrWrap > #panelExportar { top: auto; bottom: 88px; right: 242px; z-index: 45; }
+  #herrWrap > #menuTraerLista { width: 340px; }
   .panel-exportar {
     position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(440px, calc(100vw - 24px));
     max-height: calc(100vh - 120px); display: flex; flex-direction: column;
@@ -533,7 +540,8 @@
   /* Lotes por definir / asignar lotes / transferencias */
   /* Entregas del mes, vista previa de caducidad, prellenado de cantidades */
   /* Cabecera: periodo (año / mes / estado) y debajo el panel de entregas del mes. */
-  .periodo-panel { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .periodo-panel { margin-top: 10px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+  .periodo-panel > .barra-entregas { flex: 1 1 480px; }
   .periodo-fila { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
   .barra-entregas { display: none; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap;
     padding: 10px 12px; background: var(--surface-container); border-radius: 16px; }
@@ -698,7 +706,7 @@
   <script src="carga_sirevaq.js?v=2026.1"></script>
   <script src="exito_sirevaq.js?v=2026.9"></script>
 <link rel="stylesheet" href="volver.css?v=3">
-<link rel="stylesheet" href="pildoras_botones.css?v=37">
+<link rel="stylesheet" href="pildoras_botones.css?v=49">
 <script src="pildoras_botones.js?v=25" defer></script>
 </head>
 <body data-solo-lectura="0" id="pagina">
@@ -903,8 +911,8 @@
     <nav class="dock-sis" id="dockPasos" aria-label="Pasos de la requisición">
       <div class="dock-hojas" id="dockPasosTabs" role="tablist">
         <span class="hoja-tinta" aria-hidden="true"></span>
-        <button type="button" class="hoja-tab paso-tab activo" data-paso="1" role="tab" style="--hoja:#0284c7;" title="1. Lo surtido (Jurisdicción)">
-          <span class="material-symbols-rounded">inventory</span><span class="hoja-nombre">1 · Lo surtido<span class="hoja-largo"> (Jurisdicción)</span></span><span class="hoja-pildora" id="pildoraPaso1"></span>
+        <button type="button" class="hoja-tab paso-tab activo" data-paso="1" role="tab" style="--hoja:#0284c7;" title="1. Lo surtido (Jurisdiccional)">
+          <span class="material-symbols-rounded">inventory</span><span class="hoja-nombre">1 · Lo surtido<span class="hoja-largo"> (Jurisdiccional)</span></span><span class="hoja-pildora" id="pildoraPaso1"></span>
         </button>
         <button type="button" class="hoja-tab paso-tab" data-paso="2" role="tab" style="--hoja:#d97706;" title="2. Reparto a Municipios/Hospitales">
           <span class="material-symbols-rounded">alt_route</span><span class="hoja-nombre">2 · Municipios<span class="hoja-largo"> y hospitales</span></span><span class="hoja-pildora" id="pildoraPaso2"></span>
@@ -924,6 +932,10 @@
       </button>
       <span class="sr-only" id="avisoGuardado" role="status" aria-live="polite"></span>
       <div class="dock-acciones">
+        <div class="herr-wrap" id="herrWrap">
+          <button type="button" class="dock-btn pd-disp" id="btnHerr" aria-haspopup="menu" aria-expanded="false" aria-controls="dockHerr" aria-label="Herramientas" data-pd-tip="Herramientas"><span class="material-symbols-rounded" aria-hidden="true">apps</span></button>
+          <div id="dockHerr" data-pd-menu role="group" aria-label="Herramientas de la requisición" style="display:none;"></div>
+        </div>
         <button type="button" class="dock-btn dock-guardar en-reposo solo-edicion" id="btnGuardarTodo" title="Todo está guardado (Ctrl+S)"><span class="material-symbols-rounded">save</span><span class="dock-etiqueta">Guardar</span></button>
         <button type="button" class="dock-btn dock-guardar" id="btnSiguiente" title="Ir al siguiente paso"><span class="dock-etiqueta">Siguiente</span><span class="material-symbols-rounded">arrow_forward</span></button>
         <button type="button" class="dock-btn dock-enviar solo-edicion" id="btnCerrarMes" style="display:none;" title="Cerrar esta entrega: marca la requisición como enviada"><span class="material-symbols-rounded">lock</span><span class="dock-etiqueta">Cerrar entrega</span></button>

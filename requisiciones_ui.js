@@ -3674,6 +3674,102 @@ function actualizarPanelExportar() {
   seleccionarTabExportar(estado.tabExportar, false);
 }
 
+// Los botones de la cabecera y de las tarjetas viven en la píldora de herramientas de la barra de abajo (se mueve el mismo botón: conserva id y clics).
+// Cada uno se muestra solo mientras su lugar de origen está a la vista (p. ej. los de «Captura rápida», solo en el paso 1).
+function instalarHerramientasDock() {
+  const caja = $('dockHerr');
+  if (!caja || caja.dataset.listo) return;
+  caja.dataset.listo = '1';
+  const envoltura = $('herrWrap');
+  // [id del botón, título, detalle, ícono, color del círculo, panel que cuelga del botón]
+  const LISTA = [
+    ['btnAbrirExplorador', 'Historial', '', 'history', 'c'],
+    ['btnAbrirTransferencias', 'Transferencias', '', 'folder_copy', 'v'],
+    ['btnAbrirExportar', 'Exportar', '', 'download', 'g', 'panelExportar'],
+    ['btnRenombrarEntrega', 'Nombrar', '', 'edit', 'c'],
+    ['btnNuevaEntrega', 'Nueva entrega', '', 'add', 'g'],
+    ['btnMenuTraer', 'Traer', '', 'cloud_download', 'v', 'menuTraerLista'],
+    ['btnPrellenar', 'Prellenar', '', 'format_list_numbered', 'c'],
+    ['btnSyncLotes', 'Sincronizar lotes', '', 'sync', 'g']
+  ];
+  const mov = [];
+  LISTA.forEach(([id, titulo, detalle, icono, tono, idPanel]) => {
+    const boton = $(id);
+    if (!boton) return;
+    const panel = idPanel ? $(idPanel) : null;
+    mov.push({
+      boton, panel, origen: boton.parentElement, sig: boton.nextSibling, origenPanel: panel && panel.parentElement, sigPanel: panel && panel.nextSibling,
+      clases: boton.className, html: boton.innerHTML, etq: boton.getAttribute('title'), aria: boton.getAttribute('aria-label'),
+      nuevo: `<span class="pd-op-ico ${tono}"><span class="material-symbols-rounded" aria-hidden="true">${icono}</span></span><span class="pd-op-txt"><b>${titulo}</b></span>`
+    });
+    boton.style.setProperty('--i', String(mov.length - 1));
+  });
+  const dock = $('dockPasos');
+  const abrirHerr = $('btnHerr');
+  let enDock = null;
+  // Si la barra de abajo no se muestra (p. ej. vista municipal de solo lectura), los botones se quedan en su lugar de origen.
+  const ubicar = () => {
+    const hay = !!dock && getComputedStyle(dock).display !== 'none';
+    if (hay === enDock) return;
+    enDock = hay;
+    mov.forEach((m) => {
+      if (hay) {
+        m.boton.className = '';   // en la pila cada herramienta es una píldora de vidrio con su ícono, igual que los demás menús
+        m.boton.removeAttribute('title'); m.boton.removeAttribute('aria-label');   // el nombre accesible es su texto visible
+        m.boton.innerHTML = m.nuevo;
+        caja.appendChild(m.boton);
+        if (m.panel) envoltura.appendChild(m.panel);
+      } else {
+        m.boton.className = m.clases; m.boton.innerHTML = m.html; if (m.etq) m.boton.setAttribute('title', m.etq); if (m.aria) m.boton.setAttribute('aria-label', m.aria);
+        m.boton.classList.remove('nd-fuera'); m.boton.style.display = '';
+        m.origen.insertBefore(m.boton, m.sig && m.sig.parentNode === m.origen ? m.sig : null);
+        if (m.panel) m.origenPanel.insertBefore(m.panel, m.sigPanel && m.sigPanel.parentNode === m.origenPanel ? m.sigPanel : null);
+      }
+    });
+  };
+  const aLaVista = (el) => {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (n.hidden) return false;
+      if (getComputedStyle(n).display === 'none') return false;
+    }
+    return true;
+  };
+  const abierta = () => getComputedStyle(caja).display !== 'none';
+  const cerrarHerr = (devolverFoco) => { caja.style.display = 'none'; abrirHerr.setAttribute('aria-expanded', 'false'); if (devolverFoco) abrirHerr.focus(); };
+  let cola = false;
+  const sincronizar = () => {
+    cola = false;
+    ubicar();
+    if (!enDock) return;
+    mov.forEach(({ boton, origen }) => {
+      const ver = aLaVista(origen);
+      if (ver === !boton.classList.contains('nd-fuera')) return;
+      boton.classList.toggle('nd-fuera', !ver);
+      boton.style.display = ver ? '' : 'none';
+    });
+    const hay = mov.some(({ boton }) => !boton.classList.contains('nd-fuera'));
+    abrirHerr.style.display = hay ? '' : 'none';
+  };
+  // Círculo «Herramientas»: abre/cierra la pila de píldoras hacia arriba.
+  abrirHerr.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const abrir = !abierta();
+    caja.style.display = abrir ? 'flex' : 'none';
+    abrirHerr.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  });
+  caja.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button');
+    if (b && !b.hasAttribute('aria-haspopup')) cerrarHerr();
+  });
+  document.addEventListener('click', (ev) => { if (abierta() && ev.detail > 0 && !ev.target.closest('#herrWrap, [role="dialog"], [aria-modal="true"]')) cerrarHerr(); });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && abierta() && ev.target.closest('#herrWrap') && !ev.target.closest('#panelExportar, #menuTraerLista')) cerrarHerr(true); });
+  const pedir = () => { if (!cola) { cola = true; requestAnimationFrame(sincronizar); } };
+  new MutationObserver(pedir).observe(document.getElementById('contenidoPrincipal'), { attributes: true, subtree: true, attributeFilter: ['class', 'style', 'hidden'] });
+  window.addEventListener('resize', pedir);
+  setInterval(pedir, 700);   // por si algo cambia la vista sin tocar atributos (carga de datos, rol)
+  sincronizar();
+}
+
 function togglePanelExportar(forzarCerrado) {
   const panel = $('panelExportar');
   const abierto = panel.style.display !== 'none';
@@ -3683,7 +3779,9 @@ function togglePanelExportar(forzarCerrado) {
   if (abrir) {
     actualizarPanelExportar();
     // Que nunca se salga de la pantalla: alto disponible desde donde abre hasta el borde (menos la barra de abajo).
-    panel.style.maxHeight = Math.max(240, window.innerHeight - panel.getBoundingClientRect().top - 100) + 'px';
+    panel.style.maxHeight = panel.closest('#herrWrap')
+      ? Math.max(240, window.innerHeight - 88 - 90) + 'px'   // sale al costado de la pila, encima de la barra de abajo
+      : Math.max(240, window.innerHeight - panel.getBoundingClientRect().top - 100) + 'px';
     setTimeout(() => $('btnCerrarExportar').focus(), 0);
   } else if (forzarCerrado === 'devolverFoco') {
     $('btnAbrirExportar').focus();
@@ -3805,8 +3903,8 @@ function instalarEventos() {
     if (abrir) { const op = $('menuTraerLista').querySelector('button'); if (op) op.focus(); }
   });
   $('menuTraerLista').addEventListener('click', () => setTimeout(cerrarMenuTraer, 0));
-  document.addEventListener('click', (ev) => { if (!ev.target.closest('#menuTraer')) cerrarMenuTraer(); });
-  $('menuTraer').addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $('menuTraerLista').style.display !== 'none') { ev.stopPropagation(); cerrarMenuTraer(); $('btnMenuTraer').focus(); } });
+  document.addEventListener('click', (ev) => { if (!ev.target.closest('#menuTraer, #btnMenuTraer, #menuTraerLista')) cerrarMenuTraer(); });
+  document.querySelectorAll('#menuTraer, #menuTraerLista, #btnMenuTraer').forEach((el) => el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $('menuTraerLista').style.display !== 'none') { ev.stopPropagation(); cerrarMenuTraer(); $('btnMenuTraer').focus(); } }));
   $('chkSoloConLotes').addEventListener('click', () => { estado.soloConLotes = !$('chkSoloConLotes').classList.contains('activo'); renderPaso1(); });
   $('tbodyBiologicos').addEventListener('click', clicTablaPaso1);
   $('tbodyBiologicos').addEventListener('keydown', teclaTablaPaso1);
@@ -4038,4 +4136,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   await renderFirmasMunicipio();
   await cargarRequisicion();
   if (window.DockGlass) window.DockGlass.instalar($('dockPasosTabs'));
+  instalarHerramientasDock();
 });

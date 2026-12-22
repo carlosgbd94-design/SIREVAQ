@@ -9,6 +9,16 @@ const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const RUIDO = /sentry|favicon|Failed to load resource|net::ERR|ERR_BLOCKED|Manifest|preload|fonts\.g|googleapis|unpkg|gstatic|cdn|ResizeObserver|DevTools/i;
 
 async function preparar(page, opciones = {}) {
+  // Los botones de la cabecera viven en la pila «Herramientas» de la barra de abajo: antes de pulsar uno se abre la pila.
+  const clicOriginal = page.click.bind(page);
+  page.click = async (selector, op) => {
+    if (/^#(btnAbrirExplorador|btnAbrirTransferencias|btnAbrirExportar|btnRenombrarEntrega|btnNuevaEntrega|btnMenuTraer|btnPrellenar|btnSyncLotes)$/.test(selector)) {
+      await page.waitForFunction((sel) => { const v = (e) => !!e && e.offsetWidth > 0; return v(document.getElementById('btnHerr')) || v(document.querySelector(sel)); }, selector, { timeout: 5000 }).catch(() => {});
+      const oculta = await page.evaluate(() => { const c = document.getElementById('dockHerr'); const h = document.getElementById('btnHerr'); return !!c && getComputedStyle(c).display === 'none' && !!h && h.offsetWidth > 0; });
+      if (oculta) await clicOriginal('#btnHerr');
+    }
+    return clicOriginal(selector, op);
+  };
   const errores = [];
   page.on('pageerror', (e) => errores.push('PAGEERROR: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !RUIDO.test(m.text())) errores.push('CONSOLE: ' + m.text().slice(0, 200)); });

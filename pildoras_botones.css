@@ -146,6 +146,9 @@ html.dark { --pd-fl-bg: rgba(255,255,255,.06); --pd-fl-bd: rgba(255,255,255,.16)
 }
 .pdf::placeholder { color: var(--pd-fl-ph) !important; -webkit-text-fill-color: var(--pd-fl-ph) !important; font-weight: 500; opacity: 1; }
 :is(.pdf, :where(#formINFLUENZA .ip-control)):not(.pdf--ico) { padding-inline-start: 18px !important; }
+/* Campo con lupa/ícono a la izquierda (lo marca pildoras_botones.js): el texto arranca después del ícono, sin depender de estilos en línea */
+.pdf--ico { padding-inline-start: 42px !important; }
+.pdf--ico.pdf--s { padding-inline-start: 38px !important; }
 .pdf--s { height: 36px !important; min-height: 36px !important; padding-inline-end: 14px !important; font-size: 13px !important; }
 .pdf--s:not(.pdf--ico) { padding-inline-start: 12px !important; }
 select.pdf--s { padding-inline-end: 28px !important; }
@@ -249,6 +252,13 @@ html.dark { --pd-vidrio-bg: rgba(15,23,42,.55); --pd-vidrio-bd: rgba(255,255,255
   @supports (backdrop-filter: blur(1px)) {
     .pd-vidrio { background: var(--pd-vidrio-bg) !important; border: 1px solid var(--pd-vidrio-bd) !important; box-shadow: var(--pd-vidrio-sombra) !important; backdrop-filter: blur(var(--pd-vidrio-blur)) saturate(160%); -webkit-backdrop-filter: blur(var(--pd-vidrio-blur)) saturate(160%); }
   }
+  #dockHerr > button { min-height: 46px !important; padding-block: 4px !important; }
+  /* Requisiciones: el menú «Traer» cuelga de la pila de Herramientas: sale al costado y hacia arriba, sin tapar opciones */
+  #herrWrap > #menuTraerLista.menu-traer-lista { top: auto !important; bottom: 88px !important; right: 242px !important; left: auto !important; --pd-dir: 1; }
+  /* Pestañas del panel Exportar: la de «Municipios y hospitales» es más ancha para que su nombre quepa completo en un renglón */
+  .pe-tab { white-space: nowrap !important; padding-inline: 6px !important; }
+  .pe-tab > span:not(.material-symbols-rounded) { white-space: nowrap !important; font-size: 11px; }
+  #tabExpMunis { flex: 1.9 1 0 !important; }
 }
 @media (prefers-reduced-motion: reduce) { :root { --pd-t-rapido: 0s; --pd-t-medio: 0s; } }
 
@@ -276,7 +286,7 @@ html.dark { --pd-scrim: rgba(0,0,0,.68); }
    Para un desplegable nuevo: agrégale el atributo data-pd-menu y que sus opciones sean botones hijos directos. */
 :root {
   --pd-menu-sube: 12px; --pd-menu-ancho: 330px; --pd-menu-gap: 8px;
-  --pd-pila-t: .55s; --pd-pila-paso: 70ms; --pd-pila-resorte: cubic-bezier(.34,1.56,.64,1);
+  --pd-pila-t: .24s; --pd-pila-paso: 22ms; --pd-pila-resorte: cubic-bezier(.34,1.56,.64,1);
   --pd-menu-bg: rgba(255,255,255,.94); --pd-menu-bd: rgba(255,255,255,.8);
   --pd-menu-sombra: 0 0 0 1px rgba(15,23,42,.07), 0 12px 32px rgba(15,23,42,.18); --pd-menu-hv: rgba(14,165,233,.14);
 }
@@ -306,7 +316,7 @@ html.dark {
   }
   #navDock .nd-menu { left: 0 !important; right: auto !important; width: 250px !important; }
   :is(#exportInfluenzaMenu > button, #rdaExportDropdown > .rda-export-opt, .nd-menu-puente > button, #navDock .nd-menu > .nd-opcion, [data-pd-menu] > button, .menu-exportar > button, .menu-traer-lista > .menu-traer-op) {
-    box-sizing: border-box !important; width: 100% !important; min-height: 56px !important; height: auto !important; margin: 0 !important; padding: 9px 16px 9px 9px !important;
+    display: flex !important; box-sizing: border-box !important; width: 100% !important; min-height: 56px !important; height: auto !important; margin: 0 !important; padding: 9px 16px 9px 9px !important;
     justify-content: flex-start !important; align-items: center !important; gap: 12px !important; text-align: left !important;
     border-radius: 999px !important; border: 1px solid var(--pd-menu-bd) !important; background: var(--pd-menu-bg) !important; background-image: none !important;
     box-shadow: var(--pd-menu-sombra) !important; color: var(--pd-aro) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
@@ -345,11 +355,12 @@ html.dark {
     position: relative !important; width: 44px !important; min-width: 44px !important; padding: 0 !important; gap: 0 !important; border-radius: 50% !important; overflow: visible !important; font-size: 0 !important;
   }
   :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp) > :not(:first-child) { display: none !important; }
-  :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp)::after {
+  :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp) > :first-child { width: 20px !important; overflow: hidden !important; flex: none !important; }   /* el nombre del glifo nunca se desborda (aunque la fuente tarde) */
+  :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp)[aria-haspopup]::after {
     content: ''; position: absolute; right: 3px; bottom: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--pd-pri-fg);
     box-shadow: 0 0 0 2px var(--pd-menu-bg); transition: scale .38s var(--pd-pila-resorte);
   }
-  :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp)[aria-expanded="true"]::after { scale: 0; }
+  :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp)[aria-haspopup][aria-expanded="true"]::after { scale: 0; }
   :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp)::before {
     content: attr(data-pd-tip); position: absolute; bottom: calc(100% + 12px); left: 50%; translate: -50% 4px; opacity: 0; pointer-events: none; z-index: 5;
     padding: 6px 14px; border-radius: 999px; background: var(--pd-menu-bg); box-shadow: var(--pd-menu-sombra); color: var(--pd-aro);

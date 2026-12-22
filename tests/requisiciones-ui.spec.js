@@ -12,6 +12,16 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fixtures', 'fake-supabase.js'
 const RUIDO = /sentry|favicon|Failed to load resource|net::ERR|ERR_BLOCKED|Manifest|preload|fonts\.g|googleapis|unpkg|gstatic|cdn|ResizeObserver|DevTools/i;
 
 async function preparar(page, opciones = {}) {
+  // Los botones de la cabecera viven en la pila «Herramientas» de la barra de abajo: antes de pulsar uno se abre la pila.
+  const clicOriginal = page.click.bind(page);
+  page.click = async (selector, op) => {
+    if (/^#(btnAbrirExplorador|btnAbrirTransferencias|btnAbrirExportar|btnRenombrarEntrega|btnNuevaEntrega|btnMenuTraer|btnPrellenar|btnSyncLotes)$/.test(selector)) {
+      await page.waitForFunction((sel) => { const v = (e) => !!e && e.offsetWidth > 0; return v(document.getElementById('btnHerr')) || v(document.querySelector(sel)); }, selector, { timeout: 5000 }).catch(() => {});
+      const oculta = await page.evaluate(() => { const c = document.getElementById('dockHerr'); const h = document.getElementById('btnHerr'); return !!c && getComputedStyle(c).display === 'none' && !!h && h.offsetWidth > 0; });
+      if (oculta) await clicOriginal('#btnHerr');
+    }
+    return clicOriginal(selector, op);
+  };
   const errores = [];
   page.on('pageerror', (e) => errores.push('PAGEERROR: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !RUIDO.test(m.text())) errores.push('CONSOLE: ' + m.text().slice(0, 200)); });
@@ -882,7 +892,7 @@ test('Requisiciones: la barra de abajo no encima el chip de guardado con los pas
       // Las pestañas de pasos no deben quedar recortadas (con scroll interno se verían cortadas: "3 ·").
       const hojas = document.querySelector('.dock-hojas');
       if (hojas.scrollWidth > hojas.clientWidth + 1) desborda.push('.dock-hojas (pestañas recortadas)');
-      return { desborda, dock: caja('#dockPasos'), partes: { pasos: caja('.dock-hojas'), estado: caja('#dockEstado'), chip: caja('#dockGuardado') }, acciones: (() => { const e = document.querySelector('.dock-acciones'); if (!e || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return { izq: b.left, der: b.right, abajo: b.bottom }; })(), dockArriba: document.querySelector('#dockPasos').getBoundingClientRect().top };
+      return { desborda, dock: caja('#dockPasos'), partes: { pasos: caja('.dock-hojas'), estado: caja('#dockEstado'), chip: caja('#dockGuardado') }, acciones: (() => { const e = document.querySelector('.dock-acciones:not(.dock-herr)'); if (!e || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return { izq: b.left, der: b.right, abajo: b.bottom }; })(), dockArriba: document.querySelector('#dockPasos').getBoundingClientRect().top };
     });
     expect(r.desborda, `texto que se sale de su caja @${ancho}`).toEqual([]);
     // Las acciones son una píldora aparte: flotan sobre la barra y caben en la pantalla
@@ -1103,6 +1113,7 @@ test('Requisiciones: Traer pedido es accesible (grupo con leyenda, Escape cierra
   await page.addInitScript(pedidosDelMesAnterior());
   const errores = await preparar(page, { conReq: true });
   await expect(page.locator('#contenidoRequisicion')).toBeVisible();
+  await page.click('#btnHerr');
   await page.focus('#btnMenuTraer');
   await page.keyboard.press('Enter');
   await expect(page.locator('#btnTraerPedido')).toBeFocused();
@@ -1319,6 +1330,7 @@ test('Requisiciones COVID (jurisdicción): ve a todos los municipios con Moderna
   await page.addInitScript(() => { window.__FAKE_COVID__ = true; window.__FAKE_COVID_REPARTIDO__ = true; });
   const errores = await preparar(page, { conReq: true });
   await expect(page.locator('#contenidoRequisicion')).toBeVisible();
+  await page.click('#btnHerr');
   await expect(page.locator('#btnMenuTraer')).toBeVisible();
   const porBio = "Object.fromEntries(db.requi_items_jurisdiccion.map((i) => [i.requi_biologico_id, i.cantidad_surtida]))";
   expect(await db(page, porBio)).toEqual({ 'bio-mod': 70, 'bio-pfz': 10 });
@@ -1369,16 +1381,13 @@ test('Requisiciones: la entrega de COVID-19 se nombra «Temporada 2026-2027» (n
   await expect(page.locator('#modalCovid')).not.toContainText('Temporada invernal >');
 });
 
-test('Requisiciones (jurisdicción): los botones de la captura rápida no se parten en dos líneas', async ({ page }) => {
+test('Requisiciones (jurisdicción): las herramientas de la pila (Traer, Prellenar, Sincronizar…) no se parten en dos líneas', async ({ page }) => {
   await page.addInitScript(() => { window.__FAKE_COVID__ = true; });
   await preparar(page, { conReq: true });
-  const r = await page.evaluate(() => {
-    const h = document.querySelector('#panelPaso1 .cr-acciones');
-    return { wrap: getComputedStyle(h).flexWrap, ws: [...h.querySelectorAll('.btn')].map((b) => getComputedStyle(b).whiteSpace) };
-  });
-  expect(r.wrap).toBe('wrap');
-  expect(r.ws.every((v) => v === 'nowrap')).toBe(true);
-  expect(r.ws.length).toBeGreaterThanOrEqual(3);
+  await page.click('#btnHerr');
+  const r = await page.evaluate(() => [...document.querySelectorAll('#dockHerr > button')].filter((b) => b.offsetWidth).map((b) => { const t = b.querySelector('.pd-op-txt b'); return Math.round(t.getBoundingClientRect().height); }));
+  expect(r.length).toBeGreaterThanOrEqual(3);
+  expect(r.every((h) => h < 24)).toBe(true);   // un solo renglón
 });
 
 test('Requisiciones: el Kardex del mes se baja desde Exportar (solo Jurisdicción) como .zip con los dos libros', async ({ page }, testInfo) => {
