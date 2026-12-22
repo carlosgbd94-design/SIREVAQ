@@ -422,7 +422,11 @@
               items.forEach((it, k) => {
                 const r = document.createElement('button');
                 r.type = 'button'; r.setAttribute('role', 'menuitem'); r.className = 'pdb pdb--sec';
-                r.disabled = it.disabled; r.textContent = limpio(it);
+                r.disabled = it.disabled;
+                const nom = limpio(it);
+                const [ico, tono] = /pdf/i.test(nom) ? ['picture_as_pdf', 'c'] : /zip|archivo/i.test(nom) ? ['folder_zip', 'v'] : /imagen|jpeg|png/i.test(nom) ? ['image', 'v'] : /excel|xlsx|hoja/i.test(nom) ? ['table_chart', 'g'] : ['download', 'c'];
+                r.innerHTML = `<span class="pd-op-ico ${tono}"><span class="material-symbols-rounded" aria-hidden="true">${ico}</span></span><span class="pd-op-txt"><b></b></span>`;
+                r.querySelector('b').textContent = nom;
                 r.addEventListener('click', () => { cerrarMenuPuente(); p.setAttribute('aria-expanded', 'false'); const orig = [...(origenes()[i].closest('.mx') || origenes()[i].parentElement).querySelectorAll('[role="menuitem"]')][k]; if (orig) orig.click(); });
                 menuPuente.appendChild(r);
               });
@@ -542,7 +546,8 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.className = clase + (it.activo ? ' activo' : '');
-    b.innerHTML = iconoHtml(it) + '<span class="hoja-nombre"></span>' + (it.aviso ? '<span class="hoja-pildora aviso"></span>' : '');
+    const tono = { 'Gestión': 'c', 'Insumos': 'g', 'Biológico': 'v', 'Seguimiento': 'c' }[it.nombre] || 'c';
+    b.innerHTML = (clase === 'nd-opcion' ? `<span class="pd-op-ico ${tono}">${iconoHtml(it)}</span>` : iconoHtml(it)) + '<span class="hoja-nombre"></span>' + (it.aviso ? '<span class="hoja-pildora aviso"></span>' : '');
     b.querySelector('.hoja-nombre').textContent = it.nombre;
     if (it.aviso) b.querySelector('.hoja-pildora').textContent = it.aviso;
     b.title = it.nombre;

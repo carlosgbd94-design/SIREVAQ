@@ -252,9 +252,10 @@ html.dark { --pd-vidrio-bg: rgba(15,23,42,.55); --pd-vidrio-bd: rgba(255,255,255
   @supports (backdrop-filter: blur(1px)) {
     .pd-vidrio { background: var(--pd-vidrio-bg) !important; border: 1px solid var(--pd-vidrio-bd) !important; box-shadow: var(--pd-vidrio-sombra) !important; backdrop-filter: blur(var(--pd-vidrio-blur)) saturate(160%); -webkit-backdrop-filter: blur(var(--pd-vidrio-blur)) saturate(160%); }
   }
-  /* Opciones con ícono suelto (sin círculo de color): más aire a la izquierda para que no queden pegadas a la curva */
-  :is(#exportInfluenzaMenu > button, #rdaExportDropdown > .rda-export-opt, .nd-menu-puente > button, #navDock .nd-menu > .nd-opcion, [data-pd-menu] > button, .menu-exportar > button, .menu-traer-lista > .menu-traer-op):not(:has(> .pd-op-ico)):not(:has(> .material-symbols-rounded:first-child:not(.pd-op-ico))) { padding-left: 22px !important; }
-  :is(#navDock .nd-menu > .nd-opcion, .nd-menu-puente > button) { padding-left: 24px !important; gap: 14px !important; }
+  /* Selector de secciones: conserva su orden de siempre (la primera arriba); la animación sale desde el botón */
+  #navDock .nd-menu#navDockMenu { flex-direction: column !important; }
+  #navDock .nd-menu > .nd-opcion:nth-last-child(1) { --i: 0; } #navDock .nd-menu > .nd-opcion:nth-last-child(2) { --i: 1; }
+  #navDock .nd-menu > .nd-opcion:nth-last-child(3) { --i: 2; } #navDock .nd-menu > .nd-opcion:nth-last-child(4) { --i: 3; }
   #dockHerr > button { min-height: 46px !important; padding-block: 4px !important; }
   /* Requisiciones: el menú «Traer» cuelga de la pila de Herramientas: sale al costado y hacia arriba, sin tapar opciones */
   #herrWrap > #menuTraerLista.menu-traer-lista { top: auto !important; bottom: 88px !important; right: 242px !important; left: auto !important; --pd-dir: 1; }
@@ -337,7 +338,7 @@ html.dark {
   :is(#exportInfluenzaMenu, #rdaExportDropdown, .nd-menu-puente, #navDock .nd-menu, [data-pd-menu], .menu-exportar, .menu-traer-lista) > :nth-child(4) { --i: 3; }
   :is(#exportInfluenzaMenu, #rdaExportDropdown, .nd-menu-puente, #navDock .nd-menu, [data-pd-menu], .menu-exportar, .menu-traer-lista) > :nth-child(n+5) { --i: 4; }
   /* el ícono de cada opción, en un círculo de color */
-  :is(#exportInfluenzaMenu, [data-pd-menu]) > button > .pd-op-ico { flex: none; display: grid !important; place-items: center; width: 38px; height: 38px; border-radius: 50% !important; font-size: 20px !important; }
+  :is(#exportInfluenzaMenu, [data-pd-menu], .nd-menu-puente) > button > .pd-op-ico, #navDock .nd-menu > .nd-opcion > .pd-op-ico { flex: none; display: grid !important; place-items: center; width: 38px; height: 38px; border-radius: 50% !important; font-size: 20px !important; }
   .pd-op-ico.v { background: rgba(139,92,246,.16); color: #7c3aed !important; } .pd-op-ico.g { background: rgba(16,185,129,.16); color: #059669 !important; } .pd-op-ico.c { background: rgba(14,165,233,.16); color: #0284c7 !important; }
   html.dark .pd-op-ico.v { color: #c4b5fd !important; } html.dark .pd-op-ico.g { color: #6ee7b7 !important; } html.dark .pd-op-ico.c { color: #7dd3fc !important; }
   .pd-op-txt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
