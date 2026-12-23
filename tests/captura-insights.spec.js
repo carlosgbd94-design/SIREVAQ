@@ -497,4 +497,44 @@ test.describe('Neumo 13/20 como familia', () => {
     expect(CI.revisionRenglonBio(n13, [n13, n20]).tipo).toBeNull();
     expect(CI.revisionRenglonBio(n13, [n13, { ...n20, existencia_actual_frascos: 0 }]).tipo).toBe('riesgo');
   });
+
+  test('Vista en vivo: exportar imagen/PDF no mueve la ventana y el texto de las chips cae centrado', async ({ page }) => {
+    test.setTimeout(60000);
+    const { errores } = await preparar(page, estadoBase());
+    const libs = await page.evaluate(async () => { try { await window.ensureLibsLoaded('html2canvas'); await window.ensureJsPdfLoaded(); return true; } catch (e) { return false; } });
+    test.skip(!libs, 'Sin acceso a jsPDF/html2canvas en este entorno');
+    await page.evaluate(({ tipo, fecha }) => { const s = document.getElementById('summaryTipo'); if (![...s.options].some((o) => o.value === tipo)) s.add(new Option(tipo, tipo)); s.value = tipo; document.getElementById('summaryFecha').value = fecha; }, { tipo: 'BIO', fecha: '2026-10-22' });
+    await page.evaluate(async () => { await openLiveView('C1', 'Centro Uno', 'CORREGIDORA'); });
+    await page.waitForFunction(() => document.getElementById('liveViewKpis').style.display === 'grid', null, { timeout: 8000 });
+
+    // 1) html2canvas ubica la línea base midiendo una <img> de 1 px «en línea»: con `img{display:block}` global salía
+    //    ~8 px más abajo y todo el texto se pintaba descentrado (números de chips pegados al fondo, títulos cortados).
+    const medida = await page.evaluate(() => {
+      const c = document.createElement('div'); c.style.visibility = 'hidden'; c.style.fontFamily = 'Inter, sans-serif'; c.style.fontSize = '13px'; c.style.margin = '0'; c.style.padding = '0';
+      document.body.appendChild(c);
+      const img = document.createElement('img'); img.src = 'data:image/gif;base64,R0lGODlhAQABAIABAP///wAAACwAAAAAAQABAAACAkQBADs='; img.width = 1; img.height = 1; img.style.margin = '0'; img.style.padding = '0'; img.style.verticalAlign = 'baseline';
+      const span = document.createElement('span'); span.style.fontFamily = 'Inter, sans-serif'; span.style.fontSize = '13px'; span.textContent = 'Hidden Text';
+      c.appendChild(span); c.appendChild(img);
+      const base = img.offsetTop - span.offsetTop + 2;
+      const cv = document.createElement('canvas').getContext('2d'); cv.font = '13px Inter, sans-serif';
+      const real = cv.measureText('Hg').fontBoundingBoxAscent;
+      const disp = getComputedStyle(img).display; c.remove();
+      return { base, real, disp };
+    });
+    expect(medida.disp).toBe('inline');
+    expect(Math.abs(medida.base - medida.real)).toBeLessThanOrEqual(3);
+
+    // 2) Exportar no toca la ventana real (antes se reacomodaba el modal y «se iba a la izquierda»).
+    const estilo = () => page.evaluate(() => document.querySelector('#liveViewOverlay .modal').getAttribute('style') + '|' + document.getElementById('liveViewOverlay').getAttribute('style') + '|' + document.getElementById('btnLiveViewExportPNG').getAttribute('style'));
+    const antes = await estilo();
+    await page.evaluate(() => { window.__estilos = new Set(); const o = document.getElementById('liveViewOverlay'); const m = o.querySelector('.modal'); window.__vig = setInterval(() => window.__estilos.add(o.style.position + '/' + m.style.position + '/' + m.style.transform), 20); });
+    const [png] = await Promise.all([page.waitForEvent('download', { timeout: 40000 }), page.evaluate(() => window.exportLiveViewPNG())]);
+    expect(png.suggestedFilename()).toMatch(/^reporte_.*\.png$/);
+    const [pdf] = await Promise.all([page.waitForEvent('download', { timeout: 40000 }), page.evaluate(() => window.exportLiveViewPDF())]);
+    expect(pdf.suggestedFilename()).toMatch(/^reporte_.*\.pdf$/);
+    const vistos = await page.evaluate(() => { clearInterval(window.__vig); return [...window.__estilos]; });
+    expect(vistos.every((v) => !v.includes('absolute') && !v.includes('relative'))).toBe(true);
+    expect(await estilo()).toBe(antes);
+    expect(errores).toEqual([]);
+  });
 });

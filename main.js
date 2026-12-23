@@ -5491,7 +5491,7 @@ function cargarDiagnosticoUnidad() {
   if (window.DiagnosticoUnidad) return Promise.resolve();
   return new Promise((ok, mal) => {
     const s = document.createElement("script");
-    s.src = "diagnostico_unidad.js?v=2026.7";
+    s.src = "diagnostico_unidad.js?v=2026.14";
     s.onload = () => ok();
     s.onerror = () => { s.remove(); mal(new Error("No se pudo cargar diagnostico_unidad.js")); };
     document.head.appendChild(s);
@@ -24542,114 +24542,113 @@ window.switchLiveViewTab = function(tab) {
   renderLiveViewTableContent();
 };
 
-// ✅ EXPORTAR LIVE VIEW A PDF (UNA SOLA HOJA CON MEMBRETE CORPORATIVO)
-window.exportLiveViewPDF = function() {
+// ✅ EXPORTAR LA VISTA EN VIVO (PDF de una hoja con membrete / imagen PNG)
+// Todo se hace en una COPIA de la pantalla (onclone de html2canvas): la ventana real no se mueve, no se redimensiona
+// ni parpadea mientras se exporta. Antes se reacomodaba el modal de verdad (a la esquina izquierda, sin transform) y
+// el usuario veía cómo «se iba a la izquierda» durante la captura.
+async function _liveViewCapturar({ conMembrete }) {
   const overlay = document.getElementById("liveViewOverlay");
   const modal = document.querySelector("#liveViewOverlay .modal");
-  const modalBody = document.querySelector("#liveViewOverlay .modalBody");
-  if (!modal || !overlay) return;
+  if (!modal || !overlay) return null;
 
-  const refreshBtn = document.getElementById("btnLiveViewRefresh");
-  const pdfBtn = document.getElementById("btnLiveViewExportPDF");
-  const pngBtn = document.getElementById("btnLiveViewExportPNG");
-  const closeBtn = document.getElementById("btnLiveViewClose");
-
-  if (refreshBtn) refreshBtn.style.display = "none";
-  if (pdfBtn) pdfBtn.style.display = "none";
-  if (pngBtn) pngBtn.style.display = "none";
-  if (closeBtn) closeBtn.style.display = "none";
+  if (window.ensureLibsLoaded) await window.ensureLibsLoaded('html2canvas');
+  if (typeof html2canvas !== "function") throw new Error("la librería de captura no está disponible");
 
   // Reporte formal: forzar detalle completo por lote, sin importar el estado de expansión en pantalla
-  const liveViewTbodyForPdf = document.getElementById("liveViewTbody");
-  const groupKeysForPdf = liveViewTbodyForPdf
-    ? Array.from(liveViewTbodyForPdf.querySelectorAll('.live-view-group-row')).map(r => r.dataset.groupKey).filter(Boolean)
+  const tbody = document.getElementById("liveViewTbody");
+  const groupKeys = tbody
+    ? Array.from(tbody.querySelectorAll('.live-view-group-row')).map(r => r.dataset.groupKey).filter(Boolean)
     : [];
-  const prevExpandedGroupsForPdf = new Set(window.liveViewExpandedGroups);
-  let forcedExpansionForPdf = false;
-  if (groupKeysForPdf.length && groupKeysForPdf.some(k => !window.liveViewExpandedGroups.has(k))) {
-    groupKeysForPdf.forEach(k => window.liveViewExpandedGroups.add(k));
+  const prevExpandedGroups = new Set(window.liveViewExpandedGroups);
+  let forcedExpansion = false;
+  if (groupKeys.length && groupKeys.some(k => !window.liveViewExpandedGroups.has(k))) {
+    groupKeys.forEach(k => window.liveViewExpandedGroups.add(k));
     renderLiveViewTableContent();
-    forcedExpansionForPdf = true;
+    forcedExpansion = true;
   }
 
   const clues = window.currentLiveViewParams ? window.currentLiveViewParams.clues : "CLUES";
   const unidad = window.currentLiveViewParams ? window.currentLiveViewParams.unidad : "Unidad";
+  const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const ahora = new Date();
+
+  try {
+    return await html2canvas(modal, {
+      useCORS: true, scale: 2, logging: false, scrollX: 0, scrollY: 0,
+      onclone: (doc, clonedModal) => {
+        const cOverlay = doc.getElementById("liveViewOverlay");
+        const cBody = clonedModal.querySelector(".modalBody");
+        ["btnLiveViewRefresh", "btnLiveViewExportPDF", "btnLiveViewExportPNG", "btnLiveViewClose"].forEach(id => {
+          const b = doc.getElementById(id);
+          if (b) b.style.display = "none";
+        });
+        if (cBody) cBody.style.overflowY = "visible";
+        if (cOverlay) {
+          cOverlay.style.position = "absolute";
+          cOverlay.style.top = "0";
+          cOverlay.style.left = "0";
+          cOverlay.style.alignItems = "flex-start";
+          cOverlay.style.justifyContent = "flex-start";
+          cOverlay.style.padding = "0";
+          cOverlay.style.overflow = "visible";
+        }
+        clonedModal.style.position = "relative";
+        clonedModal.style.top = "0";
+        clonedModal.style.left = "0";
+        clonedModal.style.transform = "none";
+        clonedModal.style.margin = "0";
+        clonedModal.style.height = "auto";
+        clonedModal.style.maxHeight = "none";
+        clonedModal.style.overflow = "visible";
+        clonedModal.style.boxShadow = "none";
+        const st = doc.createElement("style");
+        st.textContent = "*{animation:none !important;transition:none !important}";
+        doc.head.appendChild(st);
+
+        if (conMembrete) {
+          clonedModal.insertAdjacentHTML("afterbegin", `
+            <div style="width: 100%; border-bottom: 2.5px solid #0284c7; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; font-family: system-ui, sans-serif;">
+              <div>
+                <div style="font-size: 18px; font-weight: 900; color: #0284c7; text-transform: uppercase; letter-spacing: 0.05em;">SIREVAQ - REPORTE DE CONTROL DE BIOLÓGICOS</div>
+                <div style="font-size: 11px; color: #64748b; font-weight: 700; margin-top: 2px;">Sistema Digital de Registro y Validación de Inventario</div>
+              </div>
+              <div style="text-align: right;">
+                <div style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase;">UNIDAD DE SALUD</div>
+                <div style="font-size: 13px; font-weight: 900; color: #0f172a;">${esc(unidad)} (${esc(clues)})</div>
+              </div>
+            </div>`);
+          clonedModal.insertAdjacentHTML("beforeend", `
+            <div style="width: 100%; border-top: 1px solid #e2e8f0; padding-top: 10px; margin-top: 24px; display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #94a3b8; font-weight: 700; font-family: system-ui, sans-serif;">
+              <div>Generado por el Sistema SIREVAQ</div>
+              <div>Fecha de Emisión: ${ahora.toLocaleDateString()} a las ${ahora.toLocaleTimeString()}</div>
+              <div>Página 1 de 1</div>
+            </div>`);
+        }
+      }
+    });
+  } finally {
+    if (forcedExpansion) {
+      window.liveViewExpandedGroups = prevExpandedGroups;
+      renderLiveViewTableContent();
+    }
+  }
+}
+
+function _liveViewNombreArchivo(ext) {
+  const clues = window.currentLiveViewParams ? window.currentLiveViewParams.clues : "CLUES";
+  const unidad = window.currentLiveViewParams ? window.currentLiveViewParams.unidad : "Unidad";
   const res = window.currentLiveViewRes;
   const fecha = (res && res.meta && res.meta.fecha) ? res.meta.fecha : todayYmdLocal();
-
   const cleanUnidad = normalizePath(unidad).replace(/[^a-zA-Z0-9]/g, '_');
   const cleanClues = normalizePath(clues).replace(/[^a-zA-Z0-9]/g, '_');
-  const filename = `reporte_${cleanUnidad}_${cleanClues}_${fecha}.pdf`;
+  return `reporte_${cleanUnidad}_${cleanClues}_${fecha}.${ext}`;
+}
 
-  // Construir e inyectar membrete corporativo premium
-  const headerHtml = `
-    <div id="tempPdfHeader" style="width: 100%; border-bottom: 2.5px solid #0284c7; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; font-family: system-ui, sans-serif;">
-      <div>
-        <div style="font-size: 18px; font-weight: 900; color: #0284c7; text-transform: uppercase; letter-spacing: 0.05em;">SIREVAQ - REPORTE DE CONTROL DE BIOLÓGICOS</div>
-        <div style="font-size: 11px; color: #64748b; font-weight: 700; margin-top: 2px;">Sistema Digital de Registro y Validación de Inventario</div>
-      </div>
-      <div style="text-align: right;">
-        <div style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase;">UNIDAD DE SALUD</div>
-        <div style="font-size: 13px; font-weight: 900; color: #0f172a;">${unidad} (${clues})</div>
-      </div>
-    </div>
-  `;
-  modal.insertAdjacentHTML('afterbegin', headerHtml);
-
-  // Construir e inyectar pie de página
-  const footerHtml = `
-    <div id="tempPdfFooter" style="width: 100%; border-top: 1px solid #e2e8f0; padding-top: 10px; margin-top: 24px; display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #94a3b8; font-weight: 700; font-family: system-ui, sans-serif;">
-      <div>Generado por el Sistema SIREVAQ</div>
-      <div>Fecha de Emisión: ${new Date().toLocaleDateString()} a las ${new Date().toLocaleTimeString()}</div>
-      <div>Página 1 de 1</div>
-    </div>
-  `;
-  modal.insertAdjacentHTML('beforeend', footerHtml);
-
-  const originalOverlayPosition = overlay.style.position;
-  const originalOverlayTop = overlay.style.top;
-  const originalOverlayLeft = overlay.style.left;
-  const originalOverlayAlign = overlay.style.alignItems;
-  const originalOverlayJustify = overlay.style.justifyContent;
-  const originalOverlayPadding = overlay.style.padding;
-
-  const originalHeight = modal.style.height;
-  const originalMaxHeight = modal.style.maxHeight;
-  const originalOverflow = modal.style.overflow;
-  const originalTransform = modal.style.transform;
-  const originalMargin = modal.style.margin;
-  const originalPosition = modal.style.position;
-  const originalTop = modal.style.top;
-  const originalLeft = modal.style.left;
-  const originalBoxShadow = modal.style.boxShadow;
-
-  let originalBodyOverflow = "";
-  if (modalBody) {
-    originalBodyOverflow = modalBody.style.overflowY;
-    modalBody.style.overflowY = "visible";
-  }
-
-  overlay.style.position = "absolute";
-  overlay.style.top = "0";
-  overlay.style.left = "0";
-  overlay.style.alignItems = "flex-start";
-  overlay.style.justifyContent = "flex-start";
-  overlay.style.padding = "0";
-
-  modal.style.position = "relative";
-  modal.style.top = "0";
-  modal.style.left = "0";
-  modal.style.transform = "none";
-  modal.style.margin = "0";
-  modal.style.height = "auto";
-  modal.style.maxHeight = "none";
-  modal.style.overflow = "visible";
-  modal.style.boxShadow = "none";
-
-  const originalScrollTop = window.scrollY;
-  window.scrollTo(0, 0);
-
-  html2canvas(modal, { useCORS: true, scale: 2, logging: false, scrollY: 0 }).then(canvas => {
+window.exportLiveViewPDF = async function() {
+  try {
+    if (window.ensureLibsLoaded) await window.ensureLibsLoaded('jspdf');
+    const canvas = await _liveViewCapturar({ conMembrete: true });
+    if (!canvas) return;
     const imgData = canvas.toDataURL('image/jpeg', 1.0);
     const pdfWidth = canvas.width / 2;
     const pdfHeight = canvas.height / 2;
@@ -24660,242 +24659,27 @@ window.exportLiveViewPDF = function() {
       unit: 'px',
       format: [pdfWidth, pdfHeight]
     });
-
     pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
-    pdf.save(filename);
-
-    document.getElementById("tempPdfHeader")?.remove();
-    document.getElementById("tempPdfFooter")?.remove();
-
-    overlay.style.position = originalOverlayPosition;
-    overlay.style.top = originalOverlayTop;
-    overlay.style.left = originalOverlayLeft;
-    overlay.style.alignItems = originalOverlayAlign;
-    overlay.style.justifyContent = originalOverlayJustify;
-    overlay.style.padding = originalOverlayPadding;
-
-    modal.style.position = originalPosition;
-    modal.style.top = originalTop;
-    modal.style.left = originalLeft;
-    modal.style.transform = originalTransform;
-    modal.style.margin = originalMargin;
-    modal.style.height = originalHeight;
-    modal.style.maxHeight = originalMaxHeight;
-    modal.style.overflow = originalOverflow;
-    modal.style.boxShadow = originalBoxShadow;
-
-    if (modalBody) {
-      modalBody.style.overflowY = originalBodyOverflow;
-    }
-
-    window.scrollTo(0, originalScrollTop);
-
-    if (forcedExpansionForPdf) {
-      window.liveViewExpandedGroups = prevExpandedGroupsForPdf;
-      renderLiveViewTableContent();
-    }
-
-    if (refreshBtn) refreshBtn.style.display = "flex";
-    if (pdfBtn) pdfBtn.style.display = "flex";
-    if (pngBtn) pngBtn.style.display = "flex";
-    if (closeBtn) closeBtn.style.display = "flex";
-  }).catch(err => {
+    pdf.save(_liveViewNombreArchivo('pdf'));
+  } catch (err) {
     console.error("PDF Export error:", err);
-    document.getElementById("tempPdfHeader")?.remove();
-    document.getElementById("tempPdfFooter")?.remove();
-
-    overlay.style.position = originalOverlayPosition;
-    overlay.style.top = originalOverlayTop;
-    overlay.style.left = originalOverlayLeft;
-    overlay.style.alignItems = originalOverlayAlign;
-    overlay.style.justifyContent = originalOverlayJustify;
-    overlay.style.padding = originalOverlayPadding;
-
-    modal.style.position = originalPosition;
-    modal.style.top = originalTop;
-    modal.style.left = originalLeft;
-    modal.style.transform = originalTransform;
-    modal.style.margin = originalMargin;
-    modal.style.height = originalHeight;
-    modal.style.maxHeight = originalMaxHeight;
-    modal.style.overflow = originalOverflow;
-    modal.style.boxShadow = originalBoxShadow;
-
-    if (modalBody) {
-      modalBody.style.overflowY = originalBodyOverflow;
-    }
-
-    window.scrollTo(0, originalScrollTop);
-
-    if (forcedExpansionForPdf) {
-      window.liveViewExpandedGroups = prevExpandedGroupsForPdf;
-      renderLiveViewTableContent();
-    }
-
-    if (refreshBtn) refreshBtn.style.display = "flex";
-    if (pdfBtn) pdfBtn.style.display = "flex";
-    if (pngBtn) pngBtn.style.display = "flex";
-    if (closeBtn) closeBtn.style.display = "flex";
     showToast("Error al exportar PDF: " + err.message, false);
-  });
+  }
 };
 
 // ✅ EXPORTAR LIVE VIEW A IMAGEN PNG (SIN CORTES)
-window.exportLiveViewPNG = function() {
-  const overlay = document.getElementById("liveViewOverlay");
-  const modal = document.querySelector("#liveViewOverlay .modal");
-  const modalBody = document.querySelector("#liveViewOverlay .modalBody");
-  if (!modal || !overlay) return;
-
-  const refreshBtn = document.getElementById("btnLiveViewRefresh");
-  const pdfBtn = document.getElementById("btnLiveViewExportPDF");
-  const pngBtn = document.getElementById("btnLiveViewExportPNG");
-  const closeBtn = document.getElementById("btnLiveViewClose");
-
-  if (refreshBtn) refreshBtn.style.display = "none";
-  if (pdfBtn) pdfBtn.style.display = "none";
-  if (pngBtn) pngBtn.style.display = "none";
-  if (closeBtn) closeBtn.style.display = "none";
-
-  // Reporte formal: forzar detalle completo por lote, sin importar el estado de expansión en pantalla
-  const liveViewTbodyForPng = document.getElementById("liveViewTbody");
-  const groupKeysForPng = liveViewTbodyForPng
-    ? Array.from(liveViewTbodyForPng.querySelectorAll('.live-view-group-row')).map(r => r.dataset.groupKey).filter(Boolean)
-    : [];
-  const prevExpandedGroupsForPng = new Set(window.liveViewExpandedGroups);
-  let forcedExpansionForPng = false;
-  if (groupKeysForPng.length && groupKeysForPng.some(k => !window.liveViewExpandedGroups.has(k))) {
-    groupKeysForPng.forEach(k => window.liveViewExpandedGroups.add(k));
-    renderLiveViewTableContent();
-    forcedExpansionForPng = true;
-  }
-
-  const clues = window.currentLiveViewParams ? window.currentLiveViewParams.clues : "CLUES";
-  const unidad = window.currentLiveViewParams ? window.currentLiveViewParams.unidad : "Unidad";
-  const res = window.currentLiveViewRes;
-  const fecha = (res && res.meta && res.meta.fecha) ? res.meta.fecha : todayYmdLocal();
-
-  const cleanUnidad = normalizePath(unidad).replace(/[^a-zA-Z0-9]/g, '_');
-  const cleanClues = normalizePath(clues).replace(/[^a-zA-Z0-9]/g, '_');
-  const filename = `reporte_${cleanUnidad}_${cleanClues}_${fecha}.png`;
-
-  const originalOverlayPosition = overlay.style.position;
-  const originalOverlayTop = overlay.style.top;
-  const originalOverlayLeft = overlay.style.left;
-  const originalOverlayAlign = overlay.style.alignItems;
-  const originalOverlayJustify = overlay.style.justifyContent;
-  const originalOverlayPadding = overlay.style.padding;
-
-  const originalHeight = modal.style.height;
-  const originalMaxHeight = modal.style.maxHeight;
-  const originalOverflow = modal.style.overflow;
-  const originalTransform = modal.style.transform;
-  const originalMargin = modal.style.margin;
-  const originalPosition = modal.style.position;
-  const originalTop = modal.style.top;
-  const originalLeft = modal.style.left;
-  const originalBoxShadow = modal.style.boxShadow;
-
-  let originalBodyOverflow = "";
-  if (modalBody) {
-    originalBodyOverflow = modalBody.style.overflowY;
-    modalBody.style.overflowY = "visible";
-  }
-
-  overlay.style.position = "absolute";
-  overlay.style.top = "0";
-  overlay.style.left = "0";
-  overlay.style.alignItems = "flex-start";
-  overlay.style.justifyContent = "flex-start";
-  overlay.style.padding = "0";
-
-  modal.style.position = "relative";
-  modal.style.top = "0";
-  modal.style.left = "0";
-  modal.style.transform = "none";
-  modal.style.margin = "0";
-  modal.style.height = "auto";
-  modal.style.maxHeight = "none";
-  modal.style.overflow = "visible";
-  modal.style.boxShadow = "none";
-
-  const originalScrollTop = window.scrollY;
-  window.scrollTo(0, 0);
-
-  html2canvas(modal, { useCORS: true, scale: 2, logging: false, scrollY: 0 }).then(canvas => {
+window.exportLiveViewPNG = async function() {
+  try {
+    const canvas = await _liveViewCapturar({ conMembrete: false });
+    if (!canvas) return;
     const link = document.createElement('a');
-    link.download = filename;
+    link.download = _liveViewNombreArchivo('png');
     link.href = canvas.toDataURL('image/png', 1.0);
     link.click();
-
-    overlay.style.position = originalOverlayPosition;
-    overlay.style.top = originalOverlayTop;
-    overlay.style.left = originalOverlayLeft;
-    overlay.style.alignItems = originalOverlayAlign;
-    overlay.style.justifyContent = originalOverlayJustify;
-    overlay.style.padding = originalOverlayPadding;
-
-    modal.style.position = originalPosition;
-    modal.style.top = originalTop;
-    modal.style.left = originalLeft;
-    modal.style.transform = originalTransform;
-    modal.style.margin = originalMargin;
-    modal.style.height = originalHeight;
-    modal.style.maxHeight = originalMaxHeight;
-    modal.style.overflow = originalOverflow;
-    modal.style.boxShadow = originalBoxShadow;
-
-    if (modalBody) {
-      modalBody.style.overflowY = originalBodyOverflow;
-    }
-
-    window.scrollTo(0, originalScrollTop);
-
-    if (forcedExpansionForPng) {
-      window.liveViewExpandedGroups = prevExpandedGroupsForPng;
-      renderLiveViewTableContent();
-    }
-
-    if (refreshBtn) refreshBtn.style.display = "flex";
-    if (pdfBtn) pdfBtn.style.display = "flex";
-    if (pngBtn) pngBtn.style.display = "flex";
-    if (closeBtn) closeBtn.style.display = "flex";
-  }).catch(err => {
+  } catch (err) {
     console.error("PNG Export error:", err);
-    overlay.style.position = originalOverlayPosition;
-    overlay.style.top = originalOverlayTop;
-    overlay.style.left = originalOverlayLeft;
-    overlay.style.alignItems = originalOverlayAlign;
-    overlay.style.justifyContent = originalOverlayJustify;
-    overlay.style.padding = originalOverlayPadding;
-
-    modal.style.position = originalPosition;
-    modal.style.top = originalTop;
-    modal.style.left = originalLeft;
-    modal.style.transform = originalTransform;
-    modal.style.margin = originalMargin;
-    modal.style.height = originalHeight;
-    modal.style.maxHeight = originalMaxHeight;
-    modal.style.overflow = originalOverflow;
-    modal.style.boxShadow = originalBoxShadow;
-
-    if (modalBody) {
-      modalBody.style.overflowY = originalBodyOverflow;
-    }
-
-    window.scrollTo(0, originalScrollTop);
-
-    if (forcedExpansionForPng) {
-      window.liveViewExpandedGroups = prevExpandedGroupsForPng;
-      renderLiveViewTableContent();
-    }
-
-    if (refreshBtn) refreshBtn.style.display = "flex";
-    if (pdfBtn) pdfBtn.style.display = "flex";
-    if (pngBtn) pngBtn.style.display = "flex";
-    if (closeBtn) closeBtn.style.display = "flex";
     showToast("Error al exportar imagen: " + err.message, false);
-  });
+  }
 };
 
 // ✅ REFRESCAR DATOS EN TIEMPO REAL

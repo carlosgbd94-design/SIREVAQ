@@ -6,6 +6,23 @@
 (function (window) {
   'use strict';
 
+  // ── 0. Texto bien puesto en TODA imagen/PDF (html2canvas y html2pdf) ───────
+  // html2canvas calcula dónde cae la línea base de cada letra midiendo, dentro de un <div> oculto, una <img> de 1×1 px
+  // «en línea». La hoja de estilos de la app trae `img { display: block }`: la imagen de medida se iba a otra línea,
+  // la base salía varios px más abajo (21 en vez de 13 con 13 px de letra) y TODO el texto se pintaba descentrado:
+  // números dentro de chips pegados al fondo, títulos cortados por abajo, tarjetas con la última línea cortada.
+  // Se corrige una sola vez aquí, en vez de parchar cada pantalla con line-height. Estilo permanente y acotado
+  // a ese elemento de medida (div oculto directo del body con una imagen de 1×1).
+  (function instalarMedidaDeTexto() {
+    try {
+      if (document.getElementById('sqMedidaTextoCaptura')) return;
+      const st = document.createElement('style');
+      st.id = 'sqMedidaTextoCaptura';
+      st.textContent = 'body > div[style*="visibility: hidden"] > img[width="1"][height="1"] { display: inline !important; vertical-align: baseline !important; margin: 0 !important; padding: 0 !important; }';
+      (document.head || document.documentElement).appendChild(st);
+    } catch (e) { /* sin DOM (pruebas en Node) */ }
+  })();
+
   // ── 1. Cargar Dinámicamente Librerías de Exportación si no están presentes ─
   function loadExportLibraries() {
     return new Promise((resolve) => {

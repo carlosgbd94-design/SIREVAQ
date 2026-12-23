@@ -363,7 +363,7 @@
     const mesHoy = hoy.getFullYear() === anio ? hoy.getMonth() + 1 : 0;
     let h = `<div class="gt"><div class="gtg" role="table" aria-label="Cronograma de actividades ${anio}"><div class="gtr gth" role="row"><span role="columnheader">Actividad</span><span role="columnheader">Responsable</span>${MES1.map((m, i) => `<span role="columnheader" class="gtm${i + 1 === mesHoy ? ' hoy' : ''}" title="${cap1(MESN[i])}">${m}</span>`).join('')}</div>`;
     plan.acts.forEach((x, i) => {
-      h += `<div class="gtr" role="row" data-i="${i}"><span class="gtt" role="rowheader"><em>${esc(x.e)}</em>${esc(x.t)}${editable ? `<button type="button" class="gtx" data-quitar="${i}" aria-label="Quitar: ${esc(x.t)}">Quitar</button>` : ''}</span><span role="cell"><input class="gtin" data-resp="${i}" value="${esc(x.r)}" placeholder="${editable ? '¿Quién?' : '—'}" aria-label="Responsable de: ${esc(x.t)}" maxlength="80"${editable ? '' : ' disabled'}></span>`;
+      h += `<div class="gtr" role="row" data-i="${i}"><span class="gtt" role="rowheader"><em>${esc(x.e)}</em>${esc(x.t)}${editable ? `<button type="button" class="gtx pdi pdi--pel pdi--s" data-quitar="${i}" data-pd-tip="Quitar" aria-label="Quitar: ${esc(x.t)}"><span class="material-symbols-rounded" aria-hidden="true">delete</span></button>` : ''}</span><span role="cell"><input class="gtin" data-resp="${i}" value="${esc(x.r)}" placeholder="${editable ? '¿Quién?' : '—'}" aria-label="Responsable de: ${esc(x.t)}" maxlength="80"${editable ? '' : ' disabled'}></span>`;
       TODOS.forEach((mes) => {
         const v = x.m[mes] || '', une = v && x.m[mes - 1] ? ' izq' : '', une2 = v && x.m[mes + 1] ? ' der' : '';
         h += `<span role="cell" class="gtc${mes === mesHoy ? ' hoy' : ''}"><button type="button" class="gtb ${v}${une}${une2}" data-mes="${mes}" data-fila="${i}" aria-label="${esc(x.t)}, ${MESN[mes - 1]}: ${ESTADO[v] || 'sin programar'}"${editable || (soloAvance && v) ? '' : ' disabled'}>${v === 'h' ? '✓' : ''}</button></span>`;
@@ -728,11 +728,11 @@
   button:focus-visible,select:focus-visible{outline:3px solid var(--info);outline-offset:2px}
   .body{flex:1;overflow:auto;padding:16px 18px 26px}
   .hero{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
-  .lectura{background:var(--nav);color:#e9eef9;border-radius:var(--r);padding:26px 28px}
-  .kick{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:#9fb0cf}
+  .lectura{background:var(--card);color:var(--ink);border-radius:var(--r);padding:26px 28px}
+  .kick{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--ink3)}
   .lectura h1{font-size:23px;line-height:1.36;font-weight:560;margin:10px 0 0;letter-spacing:-.005em}
-  .lectura h1 b{color:#fff;font-weight:700}
-  .lectura p{margin:14px 0 0;color:#b4c1da;font-size:14px}
+  .lectura h1 b{color:var(--ink);font-weight:800}
+  .lectura p{margin:14px 0 0;color:var(--ink3);font-size:14px}
   .vitals{background:var(--card);border-radius:var(--r);padding:20px 22px;display:grid;gap:16px;align-content:center}
   .vt-h{display:flex;justify-content:space-between;align-items:baseline}
   .vt-h b{font-size:13px;font-weight:650}
@@ -819,8 +819,11 @@
   .good li{padding-left:22px;position:relative;color:var(--ink2);font-size:14px}
   .good li:before{content:"";position:absolute;left:2px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--ok)}
   .good b{color:var(--ink)}
-  .dock{border-top:1px solid var(--line);background:var(--card);padding:12px 18px;display:flex;gap:12px;align-items:center}
-  .dock span{flex:1;font-size:13.5px;color:var(--ink2)}
+  .shell{position:relative}
+  .dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);z-index:6;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.92);border-radius:999px;padding:8px 10px 8px 24px;box-shadow:0 10px 30px rgba(15,23,42,.13);display:flex;gap:12px;align-items:center}
+  :host(.dark) .dock{background:rgba(20,28,51,.94);border-color:rgba(255,255,255,.1)}
+  .body{padding-bottom:104px}
+  .dock span[data-dock-txt]{flex:1 1 auto;min-width:0;max-width:340px;font-size:13px;line-height:1.3;color:var(--ink2)}
   .btn{font:inherit;border:0;background:var(--ink);color:var(--bg);border-radius:13px;padding:11px 18px;font-weight:650;cursor:pointer}
   .btn[disabled]{opacity:.35;cursor:default}
   .msg{padding:60px 20px;text-align:center;color:var(--ink2)}
@@ -830,9 +833,15 @@
 
   :host{--prog:#7fb6f5}
   .body .stack{grid-template-columns:minmax(0,1fr)} .body .stack>*,.body .stack .card,.body .stack .tw{min-width:0;max-width:100%} .body .stack .tw{overflow-x:auto}
-  :host(.pagina) .ov{padding:0;background:var(--bg);z-index:1}
+  :host(.pagina) .ov{padding:0;z-index:1;background:radial-gradient(circle at 15% 50%,rgba(15,23,42,.08) 0%,transparent 50%),radial-gradient(circle at 85% 30%,rgba(14,165,233,.08) 0%,transparent 50%),#f1f4f8}
+  :host(.pagina.dark) .ov{background:#000}
+  :host(.pagina) .shell{background:transparent}
   :host(.pagina) .shell{width:100%;border-radius:0}
-  :host(.pagina) .top{padding:12px max(18px,calc((100% - 1160px)/2))}
+  @media(min-width:900px){:host(.pagina) .top{flex-wrap:nowrap}}
+  :host(.pagina) .top{margin:14px max(18px,calc((100% - 1160px)/2)) 6px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.9);box-shadow:0 8px 26px rgba(15,23,42,.09)}
+  :host(.pagina.dark) .top{background:rgba(20,28,51,.92);border-color:rgba(255,255,255,.1)}
+  .brand img{height:32px;width:auto;display:block}
+  .brand,.badge{white-space:nowrap}
   :host(.pagina) .body,:host(.pagina) .dock{padding-left:max(18px,calc((100% - 1160px)/2));padding-right:max(18px,calc((100% - 1160px)/2))}
   .frio{flex:1;overflow-y:auto;padding:16px max(12px,calc((100% - 1160px)/2))}
   .frio[hidden]{display:none}
@@ -862,7 +871,9 @@
   .gth>.gtm{padding:4px 0;text-align:center;border-radius:99px} .gth>.gtm.hoy{background:var(--ink);color:var(--bg)}
   .gtt{font-size:12.5px;line-height:1.3;color:var(--ink);padding:0 10px 0 14px}
   .gtt em{display:block;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
-  .gtx{font:inherit;font-size:11px;border:0;background:none;color:var(--ink3);text-decoration:underline;cursor:pointer;padding:2px 0 0;display:block}
+  .material-symbols-rounded{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;font-feature-settings:'liga'}
+  .gtt{position:relative;padding-right:46px}
+  .gtx{position:absolute;right:6px;top:50%;transform:translateY(-50%)}
   .gtin{font:inherit;font-size:12px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 10px;width:120px;min-width:0}
   .gtc{display:flex;justify-content:center;padding:0 1px}
   .gtb{font:inherit;font-size:12px;font-weight:800;color:#fff;width:100%;height:28px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;padding:0}
@@ -877,10 +888,12 @@
   input:focus-visible,textarea:focus-visible{outline:3px solid var(--info);outline-offset:2px}
   .btn2{font:inherit;border:0;background:var(--soft);color:var(--ink);border-radius:99px;padding:10px 18px;font-weight:650;cursor:pointer}
   @media(max-width:600px){.tabs{order:3;flex:1 1 100%}.tab{flex:1;padding:8px 6px}.dock [data-imprimir]{display:none}}
-  .pasos{position:sticky;top:-16px;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:var(--bg);padding:12px 0 10px;margin-top:6px}
+  .pasos{position:sticky;top:-16px;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:transparent;padding:12px 0 10px;margin-top:6px}
   .pasos::-webkit-scrollbar{display:none}
   .pasos button{font:inherit;font-size:12.5px;font-weight:600;flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:99px;padding:6px 12px 6px 6px;cursor:pointer}
   .pasos button b,h2 i{width:22px;height:22px;border-radius:99px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:11.5px;font-style:normal;font-weight:750;letter-spacing:0}
+  .pasos button b{background:rgba(15,23,42,.1);color:inherit}
+  :host(.dark) .pasos button b{background:rgba(255,255,255,.16)}
   .pasos button:hover{border-color:var(--ink3)}
   [data-vista="plan"] h2{align-items:center;scroll-margin-top:58px}
   .stack{display:grid;gap:14px}
@@ -1207,11 +1220,11 @@
     const acc = root.querySelector('[data-estado]'), dev = root.querySelector('[data-devolver]');
     acc.hidden = !(enPlan && state.planOk && (p.validar || p.enviar));
     acc.dataset.accion = p.validar ? 'validar' : 'enviar';
-    acc.textContent = p.validar ? 'Dar visto bueno' : 'Enviar a mi municipio';
+    { const t = p.validar ? 'Dar visto bueno' : 'Enviar a mi municipio'; acc.dataset.pdTip = t; acc.setAttribute('aria-label', t); acc.firstElementChild.textContent = p.validar ? 'verified' : 'send'; }
     acc.disabled = !p.validar && !limpio;
     dev.hidden = !(enPlan && state.planOk && p.devolver) || state.devolviendo;
     btn.hidden = enPlan && !puedeEditar();
-    btn.textContent = enPlan ? 'Guardar plan de trabajo' : 'Guardar compromisos del mes';
+    { const t = enPlan ? 'Guardar plan de trabajo' : 'Guardar compromisos del mes'; btn.dataset.pdTip = t; btn.setAttribute('aria-label', t); }
     if (enPlan) {
       const pendiente = JSON.stringify(state.plan) !== state.planGuardado || !state.planBase;
       root.querySelector('[data-dock-txt]').textContent = !state.planOk ? 'No se pudo leer el plan guardado. Cierra y vuelve a abrir antes de editarlo.' : !puedeEditar() ? 'Plan de trabajo de la unidad (solo consulta).' : !state.planBase ? 'Plan sugerido. Ajústalo a la unidad y guárdalo.' : pendiente ? 'Tienes cambios sin guardar.' : 'Plan guardado.';
@@ -1254,7 +1267,7 @@
     const st = document.createElement('style'); st.textContent = CSS; root.append(st);
     if (pagina) { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'volver.css?v=3'; root.append(lk); }
     const tmp = document.createElement('div');
-    tmp.innerHTML = `<div class="ov"><div class="shell" role="dialog" aria-modal="true" aria-label="Diagnóstico de la unidad"><div class="top">${pagina ? '<button class="volver sq-volver" type="button" data-x>Volver a SIREVAQ</button>' : ''}<div class="brand"><div class="mark"><i></i></div>${pagina ? 'Mi unidad' : 'Diagnóstico de la unidad'}</div><div class="tabs" role="tablist"><button class="tab" type="button" role="tab" data-tab="diag" aria-selected="true">Diagnóstico</button><button class="tab" type="button" role="tab" data-tab="plan" aria-selected="false">Plan de trabajo</button>${propia ? '' : '<button class="tab" type="button" role="tab" data-tab="unidades" aria-selected="false">Planes por unidad</button>'}${pagina && pagina.frio ? '<button class="tab" type="button" role="tab" data-tab="frio" aria-selected="false">Red de frío</button>' : ''}</div><div class="sp"></div><span data-sel></span><span class="badge" data-corte></span>${pagina ? '' : '<button class="x" type="button" aria-label="Cerrar" data-x>×</button>'}</div>${pagina && pagina.frio ? '<div class="frio" data-frio hidden><div></div></div>' : ''}<div class="body"><div class="msg" role="status">Calculando el diagnóstico…</div></div><div class="dock" style="display:none"><span data-dock-txt></span><button class="btn2" type="button" data-imprimir hidden>Imprimir</button><button class="btn2" type="button" data-devolver hidden>Devolver</button><button class="btn" type="button" data-estado hidden></button><button class="btn" type="button" data-guardar disabled>Guardar compromisos del mes</button></div></div></div>`;
+    tmp.innerHTML = `<div class="ov"><div class="shell" ${pagina ? 'role="main"' : 'role="dialog" aria-modal="true"'} aria-label="Diagnóstico de la unidad"><div class="top">${pagina ? '<button class="volver sq-volver" type="button" data-x>Volver a SIREVAQ</button>' : ''}<div class="brand">${pagina ? '<img src="assets/logo_nuevo.png" alt="">' : '<div class="mark"><i></i></div>'}${pagina ? 'Mi unidad' : 'Diagnóstico de la unidad'}</div><div class="tabs" role="tablist"><button class="tab" type="button" role="tab" data-tab="diag" aria-selected="true">Diagnóstico</button><button class="tab" type="button" role="tab" data-tab="plan" aria-selected="false">Plan de trabajo</button>${propia ? '' : '<button class="tab" type="button" role="tab" data-tab="unidades" aria-selected="false">Planes por unidad</button>'}${pagina && pagina.frio ? '<button class="tab" type="button" role="tab" data-tab="frio" aria-selected="false">Red de frío</button>' : ''}</div><div class="sp"></div><span data-sel></span><span class="badge" data-corte></span>${pagina ? '' : '<button class="x" type="button" aria-label="Cerrar" data-x>×</button>'}</div>${pagina && pagina.frio ? '<div class="frio" data-frio hidden><div></div></div>' : ''}<div class="body"><div class="msg" role="status">Calculando el diagnóstico…</div></div><div class="dock" style="display:none"><span data-dock-txt></span><button class="btn2 pdb pdb--sec pd-disp" type="button" data-imprimir data-pd-tip="Imprimir" aria-label="Imprimir" hidden><span class="material-symbols-rounded" aria-hidden="true">print</span></button><button class="btn2 pdb pdb--sec pd-disp" type="button" data-devolver data-pd-tip="Devolver" aria-label="Devolver" hidden><span class="material-symbols-rounded" aria-hidden="true">undo</span></button><button class="btn pdb pdb--ok pd-disp" type="button" data-estado data-pd-tip="Enviar a mi municipio" aria-label="Enviar a mi municipio" hidden><span class="material-symbols-rounded" aria-hidden="true">send</span></button><button class="btn pdb pdb--pri pd-disp" type="button" data-guardar data-pd-tip="Guardar compromisos del mes" aria-label="Guardar compromisos del mes" disabled><span class="material-symbols-rounded" aria-hidden="true">save</span></button></div></div></div>`;
     root.append(tmp.firstElementChild);
     document.body.append(host);
     state = { token: 0, eleg: {}, guardado: '{}', vista: 'diag', pagina };

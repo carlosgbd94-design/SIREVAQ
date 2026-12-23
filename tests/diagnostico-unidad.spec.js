@@ -277,7 +277,7 @@ test.describe('Ventana', () => {
       const s = eval(S);
       s.querySelector('[data-fila="0"][data-mes="1"]').click();
       const i = s.querySelector('[data-resp="0"]'); i.value = 'Enfermería'; i.dispatchEvent(new Event('input', { bubbles: true }));
-      const out = { av: s.querySelector('[data-avance]').textContent, btn: s.querySelector('[data-guardar]').textContent };
+      const out = { av: s.querySelector('[data-avance]').textContent, btn: s.querySelector('[data-guardar]').getAttribute('aria-label') };
       s.querySelector('[data-guardar]').click();
       return out;
     }, S);
