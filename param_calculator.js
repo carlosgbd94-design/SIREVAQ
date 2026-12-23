@@ -34,7 +34,8 @@ const OFFICIAL_BIO_ORDER = [
     "HEPATITIS A",
     "TD",
     "TDPA",
-    "INFLUENZA"
+    "INFLUENZA",
+    "VSR" // Variable SIS VS001 (biologico_sis_variable_mapping); monodosis
 ];
 
 // Mapeo de variables SIS por vacuna para la Calculadora Admin: fuente única en la tabla
@@ -596,7 +597,7 @@ const SPM_PROY_EXCLUIDOS = ['INFLUENZA', 'VPH'];
 const SPM_COL_EXISTENCIA = {
     "BCG": "bcg", "HEPATITIS B": "hepatitis_b", "HEXAVALENTE": "hexavalente", "DPT": "dpt", "ROTAVIRUS": "rotavirus",
     "NEUMOCOCICA 13": "neumococica_13", "NEUMOCOCICA 20": "neumococica_20", "SRP": "srp", "SR": "sr", "VARICELA": "varicela", "HEPATITIS A": "hepatitis_a",
-    "TD": "td", "TDPA": "tdpa"
+    "TD": "td", "TDPA": "tdpa", "VSR": "vsr"
 };
 
 /** Existencia de las últimas 8 semanas por unidad: { clues: [{ fecha, bcg, ... }] } (para detectar desabasto y sobreexistencia). */

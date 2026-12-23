@@ -11,12 +11,19 @@ function cargar() {
   const ctx = { window: win, document: { addEventListener() {}, getElementById() { return null; } }, console };
   vm.createContext(ctx);
   // las const/function de nivel superior quedan en el contexto: las exponemos con un epílogo
-  vm.runInContext(src + '\n;this.__spm = { spmSenalesExistencia, spmMultiploPedido, spmRedondearAMultiplo, spmMaxConMultiplo };', ctx);
+  vm.runInContext(src + '\n;this.__spm = { OFFICIAL_BIO_ORDER, SPM_COL_EXISTENCIA, spmSenalesExistencia, spmMultiploPedido, spmRedondearAMultiplo, spmMaxConMultiplo };', ctx);
   return ctx.__spm;
 }
 
 test.describe('múltiplos de pedido y Neumo 13/20', () => {
   const S = cargar();
+
+  test('el motor calcula VSR y Hepatitis A (no se quedan en promedio 0)', () => {
+    expect(S.OFFICIAL_BIO_ORDER).toContain('VSR');
+    expect(S.OFFICIAL_BIO_ORDER).toContain('HEPATITIS A');
+    expect(S.SPM_COL_EXISTENCIA.VSR).toBe('vsr');
+    expect(S.SPM_COL_EXISTENCIA['HEPATITIS A']).toBe('hepatitis_a');
+  });
 
   test('múltiplos por biológico', () => {
     for (const b of ['HEXAVALENTE', 'NEUMOCOCICA 13', 'NEUMOCOCICA 20', 'Neumocócica 20']) expect(S.spmMultiploPedido(b)).toBe(10);
