@@ -35,7 +35,7 @@ body.con-dock { padding-bottom: 104px; }
      lo hace ver como vidrio es lo que difumina de lo que pasa por detrás
      (blur + saturación), un borde de luz fino y una sombra suave -- no un
      color propio. Sobre una zona vacía se ve tenue, como en One UI. */
-  background: rgba(255,255,255,.88);
+  background: rgba(255,255,255,.96);
   -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7);
   border: 1px solid rgba(255,255,255,.6);
   box-shadow: 0 0 0 1px rgba(15,23,42,.07), 0 12px 32px rgba(15,23,42,.18);
@@ -154,7 +154,7 @@ body.con-dock .toast { bottom: 96px; }
 .dock-sis:not(.tut-dock) > .dock-acciones {
   position: absolute; right: 0; bottom: calc(100% + 8px); margin: 0; gap: 6px; padding: 6px; border-radius: 999px;
   /* mismo vidrio que la selectora de pasos (fondo, difuminado, borde de luz y sombra) */
-  background: rgba(255,255,255,.88) !important;
+  background: rgba(255,255,255,.96) !important;
   -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7);
   border: 1px solid rgba(255,255,255,.7);
   box-shadow: 0 0 0 1px rgba(15,23,42,.07), 0 12px 32px rgba(15,23,42,.18);
@@ -165,7 +165,7 @@ html.dark .dock-sis:not(.tut-dock) > .dock-acciones { background: rgba(15,23,42,
 .dock-sis:not(.tut-dock):has(> .dock-acciones) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
 .dock-sis:not(.tut-dock):has(> .dock-acciones)::before {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: rgba(255,255,255,.88); -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7);
+  background: rgba(255,255,255,.96); -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7);
 }
 html.dark .dock-sis:not(.tut-dock):has(> .dock-acciones)::before { background: rgba(15,23,42,.9); }
 
