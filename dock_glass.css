@@ -35,8 +35,8 @@ body.con-dock { padding-bottom: 104px; }
      lo hace ver como vidrio es lo que difumina de lo que pasa por detrás
      (blur + saturación), un borde de luz fino y una sombra suave -- no un
      color propio. Sobre una zona vacía se ve tenue, como en One UI. */
-  background: rgba(255,255,255,.38);
-  -webkit-backdrop-filter: blur(6px) saturate(1.7); backdrop-filter: blur(6px) saturate(1.7);
+  background: rgba(255,255,255,.7);
+  -webkit-backdrop-filter: blur(12px) saturate(1.7); backdrop-filter: blur(12px) saturate(1.7);
   border: 1px solid rgba(255,255,255,.7);
   box-shadow: 0 8px 28px rgba(15,23,42,.08);
 }
@@ -154,8 +154,8 @@ body.con-dock .toast { bottom: 96px; }
 .dock-sis:not(.tut-dock) > .dock-acciones {
   position: absolute; right: 0; bottom: calc(100% + 8px); margin: 0; gap: 6px; padding: 6px; border-radius: 999px;
   /* mismo vidrio que la selectora de pasos (fondo, difuminado, borde de luz y sombra) */
-  background: rgba(255,255,255,.38) !important;
-  -webkit-backdrop-filter: blur(6px) saturate(1.7); backdrop-filter: blur(6px) saturate(1.7);
+  background: rgba(255,255,255,.7) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.7); backdrop-filter: blur(12px) saturate(1.7);
   border: 1px solid rgba(255,255,255,.7);
   box-shadow: 0 8px 28px rgba(15,23,42,.08);
 }
@@ -165,7 +165,7 @@ html.dark .dock-sis:not(.tut-dock) > .dock-acciones { background: rgba(15,23,42,
 .dock-sis:not(.tut-dock):has(> .dock-acciones) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
 .dock-sis:not(.tut-dock):has(> .dock-acciones)::before {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: rgba(255,255,255,.38); -webkit-backdrop-filter: blur(6px) saturate(1.7); backdrop-filter: blur(6px) saturate(1.7);
+  background: rgba(255,255,255,.7); -webkit-backdrop-filter: blur(12px) saturate(1.7); backdrop-filter: blur(12px) saturate(1.7);
 }
 html.dark .dock-sis:not(.tut-dock):has(> .dock-acciones)::before { background: rgba(15,23,42,.9); }
 

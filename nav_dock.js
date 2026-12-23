@@ -22,7 +22,7 @@
     html.nav-dock-on #desktopCaptureTitle { display:none !important; }
     #navDock { overflow:visible; }
     /* Vidrio más transparente: menos blanco y menos desenfoque, para que se adivine lo que pasa por detrás */
-    html:not(.dark) #navDock { background:rgba(255,255,255,.38); -webkit-backdrop-filter:blur(6px) saturate(1.7); backdrop-filter:blur(6px) saturate(1.7); }
+    html:not(.dark) #navDock { background:rgba(255,255,255,.7); -webkit-backdrop-filter:blur(12px) saturate(1.7); backdrop-filter:blur(12px) saturate(1.7); }
     #navDock[hidden], html.sirevaq-scroll-locked #navDock { display:none; }
     #navDock .hoja-tab { text-decoration:none; min-height:42px; }
     #navDock .hoja-tab:not(.activo) .hoja-nombre { display:none; }
@@ -120,7 +120,7 @@
     #ndBarra > * { pointer-events:auto; }
     #ndBarra > #navDock { position:relative; left:auto; bottom:auto; transform:none; max-width:100%; }
     html.sirevaq-scroll-locked #ndBarra, html.lm-abierto #ndBarra { display:none; }
-    #ndAcciones { display:flex; align-items:center; gap:6px; min-height:56px; padding:6px; border-radius:999px; position:relative; isolation:isolate; background:rgba(255,255,255,.38); -webkit-backdrop-filter:blur(6px) saturate(1.7); backdrop-filter:blur(6px) saturate(1.7); border:1px solid rgba(255,255,255,.7); box-shadow:0 8px 28px rgba(15,23,42,.08); color:#0f172a; transform-origin:left center; animation:nd-anexa .45s cubic-bezier(.2,.9,.25,1.2) both; }
+    #ndAcciones { display:flex; align-items:center; gap:6px; min-height:56px; padding:6px; border-radius:999px; position:relative; isolation:isolate; background:rgba(255,255,255,.7); -webkit-backdrop-filter:blur(12px) saturate(1.7); backdrop-filter:blur(12px) saturate(1.7); border:1px solid rgba(255,255,255,.7); box-shadow:0 8px 28px rgba(15,23,42,.08); color:#0f172a; transform-origin:left center; animation:nd-anexa .45s cubic-bezier(.2,.9,.25,1.2) both; }
     #ndAcciones[hidden] { display:none; }
     #ndAcciones::before { content:''; position:absolute; inset:1px 1px auto 1px; height:48%; border-radius:999px 999px 60% 60% / 999px 999px 24px 24px; background:linear-gradient(to bottom, rgba(255,255,255,.55), rgba(255,255,255,0)); opacity:.55; pointer-events:none; z-index:-1; }
     /* Salida de la píldora y entrada de los botones que van apareciendo */
