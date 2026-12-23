@@ -3692,13 +3692,14 @@ function instalarHerramientasDock() {
     ['btnPrellenar', 'Prellenar', '', 'format_list_numbered', 'c'],
     ['btnSyncLotes', 'Sincronizar lotes', '', 'sync', 'g']
   ];
+  const SOLO_JURIS = new Set(['btnAbrirTransferencias', 'btnRenombrarEntrega', 'btnNuevaEntrega']);   // el municipio no las tiene
   const mov = [];
   LISTA.forEach(([id, titulo, detalle, icono, tono, idPanel]) => {
     const boton = $(id);
     if (!boton) return;
     const panel = idPanel ? $(idPanel) : null;
     mov.push({
-      boton, panel, origen: boton.parentElement, sig: boton.nextSibling, origenPanel: panel && panel.parentElement, sigPanel: panel && panel.nextSibling,
+      id, titulo, icono, boton, panel, origen: boton.parentElement, sig: boton.nextSibling, origenPanel: panel && panel.parentElement, sigPanel: panel && panel.nextSibling,
       clases: boton.className, html: boton.innerHTML, etq: boton.getAttribute('title'), aria: boton.getAttribute('aria-label'),
       nuevo: `<span class="pd-op-ico ${tono}"><span class="material-symbols-rounded" aria-hidden="true">${icono}</span></span><span class="pd-op-txt"><b>${titulo}</b></span>`
     });
@@ -3710,10 +3711,20 @@ function instalarHerramientasDock() {
   // Si la barra de abajo no se muestra (p. ej. vista municipal de solo lectura), los botones se quedan en su lugar de origen.
   const ubicar = () => {
     const hay = !!dock && getComputedStyle(dock).display !== 'none';
-    if (hay === enDock) return;
-    enDock = hay;
+    // Vista municipal: solo quedan dos herramientas (Historial y Exportar); van directas en la píldora como círculos, sin menú
+    const directo = hay && document.body.classList.contains('vista-municipal');
+    const modo = hay ? (directo ? 'directo' : 'pila') : 'fuera';
+    if (modo === enDock) return;
+    enDock = modo;
     mov.forEach((m) => {
-      if (hay) {
+      if (directo) {
+        m.boton.className = 'dock-btn pd-disp';
+        m.boton.removeAttribute('title'); m.boton.setAttribute('aria-label', m.titulo); m.boton.setAttribute('data-pd-tip', m.titulo);
+        m.boton.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">${m.icono}</span>`;
+        envoltura.insertBefore(m.boton, caja);
+        if (m.panel) envoltura.appendChild(m.panel);
+      } else if (hay) {
+        m.boton.removeAttribute('data-pd-tip');
         m.boton.className = '';   // en la pila cada herramienta es una píldora de vidrio con su ícono, igual que los demás menús
         m.boton.removeAttribute('title'); m.boton.removeAttribute('aria-label');   // el nombre accesible es su texto visible
         m.boton.innerHTML = m.nuevo;
@@ -3741,14 +3752,15 @@ function instalarHerramientasDock() {
     cola = false;
     ubicar();
     if (!enDock) return;
-    mov.forEach(({ boton, origen }) => {
-      const ver = aLaVista(origen);
+    const municipal = document.body.classList.contains('vista-municipal');
+    mov.forEach(({ id, boton, origen }) => {
+      const ver = aLaVista(origen) && !(municipal && SOLO_JURIS.has(id));
       if (ver === !boton.classList.contains('nd-fuera')) return;
       boton.classList.toggle('nd-fuera', !ver);
       boton.style.display = ver ? '' : 'none';
     });
     const hay = mov.some(({ boton }) => !boton.classList.contains('nd-fuera'));
-    abrirHerr.style.display = hay ? '' : 'none';
+    abrirHerr.style.display = hay && !municipal ? '' : 'none';
   };
   // Círculo «Herramientas»: abre/cierra la pila de píldoras hacia arriba.
   abrirHerr.addEventListener('click', (ev) => {

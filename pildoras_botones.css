@@ -330,6 +330,9 @@ html.dark {
   #formINFLUENZA .ip-exp-menu[data-pd-menu] > :nth-child(2) { --i: 1; }
   #formINFLUENZA .ip-exp-menu[data-pd-menu] > :nth-child(3) { --i: 2; }
   #formINFLUENZA .ip-exp-menu[data-pd-menu] > :nth-child(4) { --i: 3; }
+  /* Solo lectura / municipal: lo que es de edición no se muestra (un display de esta capa le ganaba al display:none sin capa) */
+  [data-solo-lectura="1"] .solo-edicion, body.vista-municipal :is(#btnAbrirTransferencias, #btnNuevaEntrega, #btnRenombrarEntrega, #btnGuardarTodo, #btnCerrarMes, #btnSiguiente) { display: none !important; }
+  html body :is(#dockHerr, #herrWrap) > button.nd-fuera:not(#_v1):not(#_v2):not(#_v3) { display: none !important; }
   /* Zonas (mapa): «Más» de la cabecera baja con la misma pila */
   #mas > .menu[data-pd-menu] {
     --pd-dir: -1; position: absolute !important; top: calc(100% + var(--pd-menu-sube)) !important; bottom: auto !important; left: auto !important; right: 0 !important;

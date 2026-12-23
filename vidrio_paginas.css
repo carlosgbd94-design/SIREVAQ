@@ -21,12 +21,12 @@ html.dark.pd-on {
 html.pd-on body .dock-sis:not(#_v1):not(#_v2) {
   background: var(--vp-vidrio); border: 1px solid var(--vp-borde);
   -webkit-backdrop-filter: blur(4px) saturate(180%); backdrop-filter: blur(4px) saturate(180%);
-  animation: vp-sube .55s var(--vp-resorte) both;
+  animation: vp-sube .55s var(--vp-resorte) backwards;
 }
 html.dark.pd-on body .dock-sis:not(#_v1):not(#_v2) { box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 14px 34px rgba(0,0,0,.5); }
 /* Con píldora de acciones (Requisiciones): el difuminado de la selectora va en su ::before (dock_glass.css), porque un backdrop-filter
    dentro de otro no difumina la página y la píldora hija se veía sin vidrio. */
-html.pd-on body .dock-sis:has(> .dock-acciones):not(#_v1):not(#_v2) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.pd-on body .dock-sis:has(> .dock-acciones):not(#_v1):not(#_v2) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 @keyframes vp-sube { from { opacity: 0; transform: translate(-50%, 22px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 
 /* ── Botones de la botonera: tintes translúcidos, una sola familia ── */

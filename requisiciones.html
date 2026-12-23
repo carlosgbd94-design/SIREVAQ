@@ -23,7 +23,7 @@
 <script defer src="requisiciones_export_excel.js"></script>
 <script defer src="requisiciones_rutas_excel.js?v=3"></script>
 <script defer src="requisiciones_kardex_excel.js?v=4"></script>
-<script defer src="requisiciones_ui.js?v=55"></script>
+<script defer src="requisiciones_ui.js?v=57"></script>
 <script defer src="suave_muestra.js?v=6"></script>
 <script src="pildoras_muestra.js?v=17" defer></script>
 <style>
@@ -211,7 +211,10 @@
   body.vista-municipal .paso-tab[data-paso="1"], body.vista-municipal .paso-tab[data-paso="2"],
   body.vista-municipal #btnSiguiente, body.vista-municipal #seccionJuris, body.vista-municipal #dockEstado { display: none !important; }
   /* Municipal solo consulta un paso: la barra no ofrecía nada y tapaba la tabla */
-  body.vista-municipal[data-solo-lectura="1"] #dockPasos { display: none !important; }
+  body.vista-municipal[data-solo-lectura="1"] #dockPasos > .dock-hojas, body.vista-municipal[data-solo-lectura="1"] #dockPasos > .dock-guardado { display: none !important; }
+  body.vista-municipal[data-solo-lectura="1"] #dockPasos > .dock-acciones { position: static !important; box-shadow: none !important; background: none !important; border: 0 !important; padding: 0 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* Nombrar, Nueva entrega y Transferencias son de la jurisdicción/administración: el municipio no las tiene */
+  body.vista-municipal #btnAbrirTransferencias, body.vista-municipal #btnNuevaEntrega, body.vista-municipal #btnRenombrarEntrega { display: none !important; }
   [data-solo-lectura="1"] .solo-lectura { display: inline-block !important; }
   .badge-role { font-size: 10.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--surface-container); color: var(--muted); }
 
@@ -265,6 +268,8 @@
   #dockHerr { --pd-menu-ancho: 230px; }
   /* Los paneles de Exportar y Traer se abren al costado de la pila, sin tapar ninguna opción */
   #herrWrap > #panelExportar { top: auto; bottom: 88px; right: 242px; z-index: 45; }
+  /* Vista municipal: Historial y Exportar van directos en la píldora; el panel se abre centrado encima */
+  body.vista-municipal #herrWrap > #panelExportar { bottom: 72px; right: calc(50% - 220px); }
   #herrWrap > #menuTraerLista { width: 340px; }
   .panel-exportar {
     position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(440px, calc(100vw - 24px));
@@ -702,12 +707,12 @@
   }
 </style>
 <script>try{if(localStorage.getItem('sirevaq-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
-<link rel="stylesheet" href="oscuro_paginas.css?v=20"><link rel="stylesheet" href="vidrio_paginas.css?v=4">
+<link rel="stylesheet" href="oscuro_paginas.css?v=20"><link rel="stylesheet" href="vidrio_paginas.css?v=5">
   <script src="carga_sirevaq.js?v=2026.1"></script>
   <script src="exito_sirevaq.js?v=2026.9"></script>
 <link rel="stylesheet" href="volver.css?v=3">
-<link rel="stylesheet" href="pildoras_botones.css?v=57">
-<script src="pildoras_botones.js?v=25" defer></script>
+<link rel="stylesheet" href="pildoras_botones.css?v=60">
+<script src="pildoras_botones.js?v=26" defer></script>
 </head>
 <body data-solo-lectura="0" id="pagina">
 

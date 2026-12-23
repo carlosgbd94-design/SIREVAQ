@@ -251,7 +251,7 @@
       if (v.__pdVent) continue;
       let ov = null;
       for (let n = v.parentElement, i = 0; n && i < 4; n = n.parentElement, i++) if (getComputedStyle(n).position === 'fixed') { ov = n; break; }
-      if (!ov || ov === document.body) continue;
+      if (!ov || ov === document.body || ov.classList.contains('dock-sis')) continue;   // un panel que cuelga de la botonera (p. ej. Exportar) no vuelve velo a la botonera
       v.__pdVent = true;
       v.classList.add('pd-ventana'); ov.classList.add('pd-ov');
       let antes = visible(ov);
