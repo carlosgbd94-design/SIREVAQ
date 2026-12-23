@@ -18768,3 +18768,32 @@ html body #cardLogin #loginForm #btnForgotPassword { min-height: 0 !important; h
 #secInfluenzaValidacion .vl-pie__fila .modern-input-group { flex: 1 1 280px; max-width: 420px; margin: 0; }
 #secInfluenzaValidacion .vl-pie__botones { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
 @media (max-width: 640px) { #secInfluenzaValidacion .vl-pie__botones { width: 100%; } #secInfluenzaValidacion .vl-pie__botones > * { flex: 1; } }
+
+/* ===== Indicadores RDA: tabla de detalle y lista de deserción en píldoras (2026-12-23) =====
+   Solo presentación: ningún número ni columna cambia. */
+#rdaTableContainer { border-radius: 24px !important; background: #fff !important; padding: 0 10px 6px !important; }
+#rdaTableContainer #rdaDetailTable { border-collapse: separate !important; border-spacing: 0 6px !important; }
+#rdaTableContainer #rdaDetailTable thead tr { background: transparent !important; border: 0 !important; }
+#rdaTableContainer #rdaDetailTable thead tr th { background: #f1f5f9 !important; border: 0 !important; box-shadow: 0 8px 0 0 #fff !important; color: #475569 !important; font-size: 11px !important; letter-spacing: .04em; padding: 12px 8px !important; }
+#rdaTableContainer #rdaDetailTable thead tr th:first-child { border-radius: 999px 0 0 999px !important; padding-left: 22px !important; }
+#rdaTableContainer #rdaDetailTable thead tr th:last-child { border-radius: 0 999px 999px 0 !important; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila td { background: #f8fafc !important; border: 0 !important; box-shadow: none !important; transition: background-color .15s; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila:hover td { background: #eef6fd !important; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila td:first-child { border-radius: 999px 0 0 999px !important; padding: 16px 0 16px 12px !important; white-space: nowrap; font-size: 10.5px !important; letter-spacing: -.02em; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila td:first-child::before { margin-right: 4px !important; width: 7px !important; height: 7px !important; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila td:last-child { border-radius: 0 999px 999px 0 !important; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila td:nth-child(2) { box-shadow: none !important; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila td:nth-child(1)::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: #94a3b8; vertical-align: 1px; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila[data-nivel=critico] td:nth-child(1)::before { background: #e11d48; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila[data-nivel=regular] td:nth-child(1)::before { background: #f59e0b; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila[data-nivel=optimo] td:nth-child(1)::before { background: #10b981; }
+#rdaTableContainer #rdaDetailTable tr.rt-grupo td { background: #e0f2fe !important; color: #0c4a6e !important; border: 0 !important; border-radius: 999px !important; padding: 10px 22px !important; box-shadow: none !important; }
+#rdaTableContainer #rdaDetailTable tr.rt-grupo td::after { color: #0369a1; }
+#rdaTableContainer #rdaDetailTable tr.rda-fila-total td { background: #e2e8f0 !important; border: 0 !important; box-shadow: 0 8px 0 0 #fff !important; }
+#rdaTableContainer #rdaDetailTable tr.rda-fila-total td:first-child { border-radius: 999px 0 0 999px !important; padding-left: 22px !important; }
+#rdaTableContainer #rdaDetailTable tr.rda-fila-total td:last-child { border-radius: 0 999px 999px 0 !important; }
+/* Lista de deserción: el nombre de la unidad es un botón; el municipio va debajo, nunca encima de la columna siguiente */
+#abDesercion .ab-scroll td.ab-u > span { display: block; margin-top: 4px; padding-left: 4px; }
+#abDesercion .ab-scroll td.ab-u { vertical-align: middle; }
+#abDesercion .ab-scroll td.ab-u > button { white-space: normal !important; max-width: 100
+#abDesercion .ab-scroll td.ab-u > button { white-space: normal !important; max-width: 100% !important; height: auto !important; text-align: left !important; line-height: 1.25 !important; padding-top: 8px !important; padding-bottom: 8px !important; }
