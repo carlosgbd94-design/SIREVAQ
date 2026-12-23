@@ -1352,7 +1352,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   (() => {
     const acc = document.querySelector('.dock-acciones');
     if (!acc) return;
-    [['btnVerPdfJurisdiccional', 'PDF', true], ['btnExportarExcelJurisdiccional', 'Exportar Excel', true], ['btnCargar', 'Actualizar', false]].forEach(([id, tip, icono]) => {
+    [['btnVerPdfJurisdiccional', 'PDF', true], ['btnExportarExcelJurisdiccional', 'Exportar Excel', true], ['btnCargar', 'Actualizar', true]].forEach(([id, tip, icono]) => {
       const b = document.getElementById(id);
       if (!b) return;
       b.classList.add('dock-btn');

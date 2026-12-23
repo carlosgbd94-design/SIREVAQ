@@ -461,11 +461,13 @@
           if (b.closest('.nd-menu-puente, [role="menu"]')) return;
           const ic = b.querySelector(':scope > .material-symbols-rounded, :scope > svg');
           const c = b.cloneNode(true); c.querySelectorAll('svg, .material-symbols-rounded, .ico').forEach((x) => x.remove());
-          const txt = (c.textContent || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
-          if (!ic || !/^(exportar|descargar)/i.test(txt)) return;
+          const txt = (c.textContent || b.getAttribute('aria-label') || b.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+          if (!ic || !txt) return;   // todo botón con ícono y nombre de la píldora de acciones es un círculo (el nombre queda en tooltip y lector de pantalla)
+          const esAct = /^actualizar/i.test(txt), esExp = /^(exportar|descargar)/i.test(txt);
+          if (b.firstElementChild !== ic) b.prepend(ic);
           if (b.getAttribute('aria-haspopup') === 'menu') return;
           b.classList.add('pd-disp'); b.setAttribute('aria-label', txt); b.setAttribute('data-pd-tip', txt);
-          if (ic.tagName.toLowerCase() === 'span') ic.textContent = 'download';
+          if (ic.tagName.toLowerCase() === 'span') { if (esExp) ic.textContent = 'download'; }
         });
       };
       new MutationObserver(marcarExportar).observe(acciones, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });

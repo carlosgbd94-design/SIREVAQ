@@ -55,5 +55,19 @@
     mover(cont);
   }
 
+  // Las acciones de la píldora son círculos de ícono: su nombre (que cambia con el estado: «Guardado», «Enviar ≠»…) va como etiqueta accesible.
+  function nombrarAcciones() {
+    document.querySelectorAll('.dock-acciones .dock-btn').forEach((b) => {
+      const e = b.querySelector('.dock-etiqueta');
+      const nombre = ((e && e.textContent) || b.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+      if (nombre && (!b.hasAttribute('aria-label') || b.hasAttribute('data-nombre-auto'))) { b.setAttribute('aria-label', nombre); b.setAttribute('data-nombre-auto', ''); }
+      if (!b.getAttribute('title') && nombre) b.setAttribute('title', nombre);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    nombrarAcciones();
+    document.querySelectorAll('.dock-acciones').forEach((a) => new MutationObserver(nombrarAcciones).observe(a, { childList: true, subtree: true, characterData: true }));
+  });
+
   window.DockGlass = { instalar, mover };
 })();
