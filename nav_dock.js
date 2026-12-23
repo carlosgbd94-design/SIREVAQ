@@ -22,7 +22,7 @@
     html.nav-dock-on #desktopCaptureTitle { display:none !important; }
     #navDock { overflow:visible; }
     /* Vidrio más transparente: menos blanco y menos desenfoque, para que se adivine lo que pasa por detrás */
-    html:not(.dark) #navDock { background:rgba(255,255,255,.86); -webkit-backdrop-filter:blur(20px) saturate(190%); backdrop-filter:blur(20px) saturate(190%); }
+    html:not(.dark) #navDock { background:rgba(255,255,255,.88); -webkit-backdrop-filter:blur(20px) saturate(1.7); backdrop-filter:blur(20px) saturate(1.7); }
     #navDock[hidden], html.sirevaq-scroll-locked #navDock { display:none; }
     #navDock .hoja-tab { text-decoration:none; min-height:42px; }
     #navDock .hoja-tab:not(.activo) .hoja-nombre { display:none; }
@@ -120,7 +120,7 @@
     #ndBarra > * { pointer-events:auto; }
     #ndBarra > #navDock { position:relative; left:auto; bottom:auto; transform:none; max-width:100%; }
     html.sirevaq-scroll-locked #ndBarra, html.lm-abierto #ndBarra { display:none; }
-    #ndAcciones { display:flex; align-items:center; gap:6px; min-height:56px; padding:6px; border-radius:999px; position:relative; isolation:isolate; background:linear-gradient(135deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.78) 48%, rgba(255,255,255,.86) 100%); -webkit-backdrop-filter:blur(20px) saturate(190%) brightness(1.05); backdrop-filter:blur(20px) saturate(190%) brightness(1.05); border:1px solid rgba(255,255,255,.72); box-shadow:0 14px 36px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.05), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.4), inset 0 0 18px rgba(255,255,255,.28); color:#0f172a; transform-origin:left center; animation:nd-anexa .45s cubic-bezier(.2,.9,.25,1.2) both; }
+    #ndAcciones { display:flex; align-items:center; gap:6px; min-height:56px; padding:6px; border-radius:999px; position:relative; isolation:isolate; background:rgba(255,255,255,.88); -webkit-backdrop-filter:blur(20px) saturate(1.7); backdrop-filter:blur(20px) saturate(1.7); border:1px solid rgba(255,255,255,.72); box-shadow:0 14px 36px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.05), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.4), inset 0 0 18px rgba(255,255,255,.28); color:#0f172a; transform-origin:left center; animation:nd-anexa .45s cubic-bezier(.2,.9,.25,1.2) both; }
     #ndAcciones[hidden] { display:none; }
     #ndAcciones::before { content:''; position:absolute; inset:1px 1px auto 1px; height:48%; border-radius:999px 999px 60% 60% / 999px 999px 24px 24px; background:linear-gradient(to bottom, rgba(255,255,255,.55), rgba(255,255,255,0)); opacity:.55; pointer-events:none; z-index:-1; }
     /* Salida de la píldora y entrada de los botones que van apareciendo */
