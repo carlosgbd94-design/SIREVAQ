@@ -353,6 +353,7 @@
     const PUENTES = [
       { panel: 'panelREDFRIO', sel: '.cab button.btn' },
       { panel: 'panelZONAS', sel: '.cab button.btn' },
+      { panel: 'panelZONASUNIDAD', sel: '.cab button.btn' },
       { panel: 'panelCALENDARIO', sel: '.tools > button.btn' },
       { panel: 'panelLOTES', sel: '.lm-nuevo' },
       { panel: 'panelNOTIFS', sel: '#btnSendNotification' },
@@ -360,7 +361,7 @@
       { panel: 'panelADMIN', sel: '.adm-head-acc button, .spm-btn-group button:not([id$="InfoBtn"]), #jerExportWrap button, button.mp-accion',
         extra: (b) => /Asignador visual|A[ñn]o nuevo|Vaciar BD/i.test(b.textContent) && !b.closest('[class*="modal"], [id$="Overlay"]') }
     ];
-    const ICONO_PUENTE = [[/actualizar|refresh/i, 'refresh'], [/exportar|descargar|excel|zip/i, 'download'], [/guardar/i, 'save'], [/enviar/i, 'send'], [/sugerenc/i, 'notifications_active'], [/calcul/i, 'calculate'], [/auditor/i, 'fact_check'], [/vaciar/i, 'delete_sweep'], [/asignador/i, 'drag_indicator'], [/a[ñn]o nuevo/i, 'event_upcoming'], [/nuev[oa]|agregar|a[nñ]adir/i, 'add'], [/mapa/i, 'map']];
+    const ICONO_PUENTE = [[/mapa/i, 'map'], [/actualizar|refresh/i, 'refresh'], [/exportar|descargar|excel|zip/i, 'download'], [/guardar/i, 'save'], [/enviar/i, 'send'], [/sugerenc/i, 'notifications_active'], [/calcul/i, 'calculate'], [/auditor/i, 'fact_check'], [/vaciar/i, 'delete_sweep'], [/asignador/i, 'drag_indicator'], [/a[ñn]o nuevo/i, 'event_upcoming'], [/nuev[oa]|agregar|a[nñ]adir/i, 'add'], [/mapa/i, 'map']];
     const ETIQ_TITULO = [[/guardar/i, 'Guardar'], [/exportar/i, 'Exportar'], [/sugerenc/i, 'Sugerencias'], [/calcul|ejecutar/i, 'Calcular']];
     const limpio = (n) => {
       const c = n.cloneNode(true); c.querySelectorAll('svg, .material-symbols-rounded, .ico').forEach((x) => x.remove());

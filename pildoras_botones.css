@@ -330,6 +330,12 @@ html.dark {
   #formINFLUENZA .ip-exp-menu[data-pd-menu] > :nth-child(2) { --i: 1; }
   #formINFLUENZA .ip-exp-menu[data-pd-menu] > :nth-child(3) { --i: 2; }
   #formINFLUENZA .ip-exp-menu[data-pd-menu] > :nth-child(4) { --i: 3; }
+  /* Zonas (mapa): «Más» de la cabecera baja con la misma pila */
+  #mas > .menu[data-pd-menu] {
+    --pd-dir: -1; position: absolute !important; top: calc(100% + var(--pd-menu-sube)) !important; bottom: auto !important; left: auto !important; right: 0 !important;
+    width: 300px !important; max-width: calc(100vw - 24px) !important; flex-direction: column !important; z-index: 1400 !important;
+  }
+  #mas > .menu[data-pd-menu] > button.peligro .pd-op-txt b { color: #be123c; }
   .ip-exp-menu[data-pd-menu][hidden] { display: none !important; }
   .ip-exp-menu[data-pd-menu] > button[hidden] { display: none !important; }
   :is(#exportInfluenzaMenu > button, #rdaExportDropdown > .rda-export-opt, .nd-menu-puente > button, #navDock .nd-menu > .nd-opcion, [data-pd-menu] > button, .menu-exportar > button, .menu-traer-lista > .menu-traer-op) {
