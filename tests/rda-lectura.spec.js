@@ -228,3 +228,25 @@ test('motor: marca solo la unidad que se aleja de lo esperable para su tamaño y
   const eq = us.reduce((s, u) => s + u.dpt_4_dosis, 0), meta = us.reduce((s, u) => s + u.pob_4_anos, 0) * 0.0833 * 10;
   expect(g.avance).toBeCloseTo(eq / meta * 100, 6);
 });
+
+test('pantalla: con una sola unidad la lectura va sin párrafos ni «×», con ritmo y necesario, y una sola entrada a «Mi plan de trabajo»', async ({ page }) => {
+  await page.setContent('<div id="rdaDashboardContent"><div id="rdaKpiGrid"></div><div id="rdaAnalysisGrid"></div></div>');
+  await page.addScriptTag({ path: path.join(__dirname, '..', 'rda_analisis.js') });
+  await page.addScriptTag({ path: path.join(__dirname, '..', 'rda_lectura_ui.js') });
+  await page.evaluate(() => { window.__abierto = null; window.openDiagnosticoUnidad = (c) => { window.__abierto = c; }; });
+  await page.evaluate((u) => window.renderRdaLectura([u], 10, 2026), UNIDADES[0]);
+  const host = page.locator('#rdaLecturaCorte');
+  await expect(host.locator('.rl-card')).toHaveCount(3);
+  await expect(host.locator('.rl-tit')).toHaveCount(0);
+  await expect(host.locator('.rl-pista-txt')).toHaveCount(0);
+  await expect(host).not.toContainText('×');
+  await expect(host).not.toContainText('Proyección al cierre');
+  await expect(host.locator('.rl-ritmo').first()).toContainText('Ritmo actual');
+  await expect(host.locator('.rl-ritmo').first()).toContainText('Necesario para 100 %');
+  await expect(host.locator('[data-rl-plan]')).toHaveCount(1);
+  await host.locator('[data-rl-plan]').click();
+  expect(await page.evaluate(() => window.__abierto)).toBe('A');
+  // las cifras no cambian: mismo ritmo necesario que calcula el motor
+  const necesario = await page.evaluate((u) => window.RdaAnalisis.analiza([u], 10, { anio: 2026 }).grupos[0].ritmoNecesario, UNIDADES[0]);
+  await expect(host.locator('.rl-ritmo b').nth(1)).toHaveText(Math.round(necesario).toLocaleString('es-MX'));
+});

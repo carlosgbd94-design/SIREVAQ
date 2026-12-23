@@ -29,7 +29,7 @@
             ritmo = `
             <div class="rl-ritmo">
               <div><span class="rl-k">Ritmo actual</span><b>${n0(g.ritmo)}</b><span class="rl-u">/ mes</span></div>
-              <div><span class="rl-k">Necesario para 100 %</span><b>${n0(g.ritmoNecesario)}</b><span class="rl-u">/ mes${f && f > 1.05 ? ` · ${p1(f)}×` : ''}</span></div>
+              <div><span class="rl-k">Necesario para 100 %</span><b>${n0(g.ritmoNecesario)}</b><span class="rl-u">/ mes${f && f > 1.05 && !unica ? ` · ${p1(f)}×` : ''}</span></div>
             </div>`;
         } else if (cierre) {
             ritmo = `<div class="rl-ritmo"><div><span class="rl-k">Cierre del año</span><b>${p1(anualPct)} %</b><span class="rl-u">de la meta anual</span></div></div>`;
@@ -66,10 +66,10 @@
             <i class="rl-marca rl-m-corte" style="left:${w(cortePct)}%" title="Meta al corte"></i>
             <i class="rl-marca rl-m-100" style="left:${w(100)}%" title="Meta anual"></i>
           </div>
-          <div class="rl-pista-txt">
+          ${unica ? '' : `<div class="rl-pista-txt">
             <span><b>${p1(anualPct)} %</b> de la meta anual aplicado</span>
             ${!cierre ? `<span>Proyección al cierre: <b style="color:${sobre ? '#047857' : '#be123c'}">${p1(proyPct)} %</b></span>` : ''}
-          </div>
+          </div>`}
           ${ritmo}${sem}${top}
         </article>`;
     }
@@ -93,10 +93,14 @@
         const tit = r.titulares.slice(0, 4);
         host.innerHTML = `
           <div class="rl-head"><h3>Lectura del corte</h3>
-            <p>Corte a ${esc(MESES[r.mm - 1])} · ${r.mm} de 12 meses. La barra muestra lo aplicado contra la meta de <b>todo el año</b>; la franja clara es lo que sumaría si se mantiene el ritmo actual.</p></div>
-          ${tit.length ? `<ul class="rl-tit">${tit.map(t => `<li><span class="material-symbols-rounded" aria-hidden="true">${t.icon}</span><span>${esc(t.texto)}</span></li>`).join('')}</ul>` : ''}
+            <p>${unica ? `Corte a ${esc(MESES[r.mm - 1])}. Lo que aplicas al mes contra lo que necesitas para llegar al 100 % del año.`
+                : `Corte a ${esc(MESES[r.mm - 1])} · ${r.mm} de 12 meses. La barra muestra lo aplicado contra la meta de <b>todo el año</b>; la franja clara es lo que sumaría si se mantiene el ritmo actual.`}</p>
+            ${unica && window.openDiagnosticoUnidad && fUnits[0] && fUnits[0].clues ? `<button type="button" class="pdb pdb--sec pdb--s" data-html2canvas-ignore="true" data-rl-plan="${esc(fUnits[0].clues)}">Ver mi plan de trabajo</button>` : ''}</div>
+          ${tit.length && !unica ? `<ul class="rl-tit">${tit.map(t => `<li><span class="material-symbols-rounded" aria-hidden="true">${t.icon}</span><span>${esc(t.texto)}</span></li>`).join('')}</ul>` : ''}
           <div class="rl-grid">${r.grupos.map(g => tarjeta(g, unica)).join('')}</div>`;
         host._analisis = r;
+        const bp = host.querySelector('[data-rl-plan]');
+        if (bp) bp.addEventListener('click', () => window.openDiagnosticoUnidad(bp.dataset.rlPlan));
         cruceDesabasto(host, r, anio);
     };
     // Cruce con existencias: en las unidades que más rezago tienen, avisa si capturaron existencia en cero de los biológicos
