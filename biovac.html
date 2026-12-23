@@ -34,7 +34,7 @@ window.onunhandledrejection = function (event) {
 })();
 </script>
 <script defer src="https://unpkg.com/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
-<link rel="stylesheet" href="dock_glass.css?v=30">
+<link rel="stylesheet" href="dock_glass.css?v=31">
 <link rel="stylesheet" href="ayuda.css?v=8">
 <link rel="stylesheet" href="municipal_guiado.css?v=23">
 <script defer src="guias_contenido.js?v=12"></script>
@@ -1363,7 +1363,7 @@ window.onunhandledrejection = function (event) {
     <button type="button" class="dock-btn dock-guardar" id="btnCorreccionDock" style="display:none;" title="Reabrir este Movimiento para corregirlo"><span class="material-symbols-rounded" id="iconoCorreccionDock" aria-hidden="true">edit_note</span><span class="dock-etiqueta" id="etiquetaCorreccionDock">Reabrir y corregir</span></button>
     <button type="button" class="dock-btn" id="btnDeshacer" style="display:none;" disabled title="Nada que deshacer (Ctrl+Z)"><span class="material-symbols-rounded">undo</span><span class="dock-etiqueta">Deshacer</span></button>
     <button type="button" class="dock-btn" id="btnEliminados" style="display:none;" title="Renglones eliminados de este Movimiento: ver y restaurar"><span class="material-symbols-rounded">history</span><span class="dock-etiqueta">Eliminados</span></button>
-    <button type="button" class="dock-btn" id="btnExportarSISCompleto" title="Exportar el Excel oficial del SINBA-SIS (SIS-06-P, Movimiento de Biológico, SIS-SS-CE-H e Influenza)"><span class="material-symbols-rounded">download</span><span class="dock-etiqueta">Exportar</span></button>
+    <button type="button" class="dock-btn pd-disp" id="btnExportarSISCompleto" aria-label="Exportar el Excel oficial del SINBA-SIS" data-pd-tip="Exportar" title="Exportar el Excel oficial del SINBA-SIS (SIS-06-P, Movimiento de Biológico, SIS-SS-CE-H e Influenza)"><span class="material-symbols-rounded">download</span><span class="dock-etiqueta">Exportar</span></button>
     <!-- Solo en la hoja Movimiento: espejan (y disparan) el botón oculto de la cabecera btnCerrarMes, que conserva su
          lógica y su estado. El PDF va dentro de «Exportar». Ver sincronizarDockMovimientoExtras. -->
     <button type="button" class="dock-btn dock-enviar" id="btnCerrarMesDock" aria-label="Cerrar mes" style="display:none;" title="Cerrar el Movimiento del mes (no envía ni valida el SINBA-SIS): bloquea la edición directa y pasa la existencia al mes siguiente. Se puede reabrir con «Corregir movimiento»."><span class="material-symbols-rounded">lock</span><span class="dock-etiqueta">Cerrar mes</span></button>

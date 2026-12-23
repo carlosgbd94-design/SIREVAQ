@@ -108,6 +108,7 @@ body.con-dock { padding-bottom: 104px; }
   display: inline-flex; align-items: center; gap: 6px; background: rgba(15,23,42,.07); color: #334155; border: none; cursor: pointer;
   border-radius: 999px; padding: 10px 16px; font: 800 12.5px 'Poppins', sans-serif; white-space: nowrap; box-shadow: none;
   transition: background-color .2s ease, color .2s ease;
+  min-height: 44px; box-sizing: border-box;   /* misma altura que .pdb: Guardar, Enviar y Validar no se ven de distinto tamaño */
 }
 .dock-btn .material-symbols-rounded { font-size: 20px; }
 .dock-btn:disabled { cursor: not-allowed; }
