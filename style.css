@@ -18795,5 +18795,18 @@ html body #cardLogin #loginForm #btnForgotPassword { min-height: 0 !important; h
 /* Lista de deserción: el nombre de la unidad es un botón; el municipio va debajo, nunca encima de la columna siguiente */
 #abDesercion .ab-scroll td.ab-u > span { display: block; margin-top: 4px; padding-left: 4px; }
 #abDesercion .ab-scroll td.ab-u { vertical-align: middle; }
-#abDesercion .ab-scroll td.ab-u > button { white-space: normal !important; max-width: 100
-#abDesercion .ab-scroll td.ab-u > button { white-space: normal !important; max-width: 100% !important; height: auto !important; text-align: left !important; line-height: 1.25 !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+#abDesercion .ab-scroll td.ab-u > button.ab-uni { display: inline-block !important; max-width: 100% !important; box-sizing: border-box !important; padding: 8px 16px !important; border-radius: 22px !important; background: #eef2f7 !important; text-decoration: none !important; white-space: normal !important; text-align: left !important; line-height: 1.25 !important; font-weight: 700 !important; transition: background-color .15s; }
+#abDesercion .ab-scroll td.ab-u > button.ab-uni:hover { background: #e0f2fe !important; }
+/* Porcentaje por grupo de edad: ficha de color según el nivel (el color ya viene del nivel de cada celda) */
+#rdaDetailTable .rt-av-top { padding: 3px 12px; border-radius: 999px; background: color-mix(in srgb, currentColor 11%, #fff); }
+#rdaDetailTable .rt-av-top b { color: inherit !important; }
+#rdaDetailTable .rt-av { gap: 7px; }
+#rdaDetailTable .rt-track { width: 84px; height: 6px; border-radius: 999px; }
+#rdaDetailTable .rt-track i { border-radius: 999px; }
+#rdaTableContainer { background: #eef2f7 !important; }
+#rdaTableContainer #rdaDetailTable thead tr th { background: #fff !important; box-shadow: 0 8px 0 0 #eef2f7 !important; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila td { background: #fff !important; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila:hover td { background: #f0f9ff !important; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila td:first-child, #rdaTableContainer #rdaDetailTable tbody tr.rt-fila td:nth-child(2) { background: #fff !important; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila:hover td:first-child, #rdaTableContainer #rdaDetailTable tbody tr.rt-fila:hover td:nth-child(2) { background: #f0f9ff !important; }
+#rdaTableContainer #rdaDetailTable tr.rda-fila-total td { background: #dbeafe !important; box-shadow: 0 8px 0 0 #eef2f7 !important; }

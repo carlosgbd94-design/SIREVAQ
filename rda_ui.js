@@ -5391,7 +5391,7 @@ function _abPrioridadHtml() {
         }
         const nombre = una ? `<b>${_abEsc(e.chain)}</b>`
             : (window.openDiagnosticoUnidad
-                ? `<button type="button" class="ab-uni" data-ab-diag="${_abEsc(e.clues)}" title="Abrir el diagnóstico y plan de trabajo de la unidad">${_abEsc(e.unidad || e.clues)}</button>`
+                ? `<button type="button" class="ab-uni" data-pd="fuera" data-ab-diag="${_abEsc(e.clues)}" title="Abrir el diagnóstico y plan de trabajo de la unidad">${_abEsc(e.unidad || e.clues)}</button>`
                 : `<b>${_abEsc(e.unidad || e.clues)}</b>`);
         const sub = una ? '' : `<span>${_abEsc(e.municipio || '')}</span>`;
         const paso = una ? `<span class="ab-dot" style="background:${e.color}"></span>${_abEsc(e.from)} → ${_abEsc(e.to)}`
