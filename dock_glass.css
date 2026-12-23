@@ -35,10 +35,10 @@ body.con-dock { padding-bottom: 104px; }
      lo hace ver como vidrio es lo que difumina de lo que pasa por detrás
      (blur + saturación), un borde de luz fino y una sombra suave -- no un
      color propio. Sobre una zona vacía se ve tenue, como en One UI. */
-  background: #fff;
-  -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7);
-  border: 1px solid rgba(255,255,255,.6);
-  box-shadow: 0 0 0 1px rgba(15,23,42,.07), 0 12px 32px rgba(15,23,42,.18);
+  background: rgba(255,255,255,.38);
+  -webkit-backdrop-filter: blur(6px) saturate(1.7); backdrop-filter: blur(6px) saturate(1.7);
+  border: 1px solid rgba(255,255,255,.7);
+  box-shadow: 0 8px 28px rgba(15,23,42,.08);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .dock-sis { background: rgba(255,255,255,.94); }
@@ -154,10 +154,10 @@ body.con-dock .toast { bottom: 96px; }
 .dock-sis:not(.tut-dock) > .dock-acciones {
   position: absolute; right: 0; bottom: calc(100% + 8px); margin: 0; gap: 6px; padding: 6px; border-radius: 999px;
   /* mismo vidrio que la selectora de pasos (fondo, difuminado, borde de luz y sombra) */
-  background: #fff !important;
-  -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7);
-  border: 1px solid rgba(255,255,255,.72);
-  box-shadow: 0 14px 36px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.05), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.4), inset 0 0 18px rgba(255,255,255,.28);
+  background: rgba(255,255,255,.38) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(1.7); backdrop-filter: blur(6px) saturate(1.7);
+  border: 1px solid rgba(255,255,255,.7);
+  box-shadow: 0 8px 28px rgba(15,23,42,.08);
 }
 html.dark .dock-sis:not(.tut-dock) > .dock-acciones { background: rgba(15,23,42,.9) !important; border-color: rgba(255,255,255,.14); }
 /* Un backdrop-filter dentro de otro no difumina la página: el vidrio de la selectora va en un pseudo-elemento
@@ -165,7 +165,7 @@ html.dark .dock-sis:not(.tut-dock) > .dock-acciones { background: rgba(15,23,42,
 .dock-sis:not(.tut-dock):has(> .dock-acciones) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
 .dock-sis:not(.tut-dock):has(> .dock-acciones)::before {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: #fff; -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7);
+  background: rgba(255,255,255,.38); -webkit-backdrop-filter: blur(6px) saturate(1.7); backdrop-filter: blur(6px) saturate(1.7);
 }
 html.dark .dock-sis:not(.tut-dock):has(> .dock-acciones)::before { background: rgba(15,23,42,.9); }
 
