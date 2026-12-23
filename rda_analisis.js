@@ -35,6 +35,30 @@
         return { pob, meta, eq, avance: meta > 0 ? eq / meta * 100 : null, brecha: Math.max(0, meta - eq) };
     }
 
+    /** Unidades que quedan por debajo de lo esperable PARA SU TAMAÑO (no cambia ninguna cobertura, solo la lee).
+     *  Se compara lo aplicado (dosis, sin dividir) con lo que le tocaría a la unidad si tuviera la cobertura del
+     *  conjunto: esperado = cobertura global × meta × divisor. La diferencia se mide en desviaciones (z) de un conteo
+     *  de Poisson, y se ensancha por la variación real que ya hay entre unidades (φ, acotada en 1 como mínimo), para
+     *  que una unidad chica no salga marcada por azar y una grande no pase inadvertida.
+     *  Solo hay lectura con 6 o más unidades; una unidad necesita esperar al menos 5 dosis para entrar. */
+    function unidadesAtipicas(filas, div) {
+        const cand = filas.filter(f => f.meta * div > 0);
+        const obsT = cand.reduce((s, f) => s + f.eq * div, 0), expT = cand.reduce((s, f) => s + f.meta * div, 0);
+        if (cand.length < 6 || !(expT > 0) || !(obsT > 0)) return { lista: [], phi: null, evaluadas: 0 };
+        const p = obsT / expT;
+        const z = cand.map(f => {
+            const esperado = p * f.meta * div;
+            return { f, esperado, z: esperado >= 5 ? (f.eq * div - esperado) / Math.sqrt(esperado) : null };
+        }).filter(x => x.z != null);
+        if (z.length < 6) return { lista: [], phi: null, evaluadas: z.length };
+        // φ con z acotada a ±3 (Winsor) para que una sola unidad rara no infle la tolerancia de todas
+        const phi = Math.max(1, z.reduce((s, x) => s + Math.min(9, x.z * x.z), 0) / z.length);
+        const lista = z.map(x => ({ clues: x.f.clues, nombre: x.f.nombre, municipio: x.f.municipio, avance: x.f.avance,
+                esperadoDosis: x.esperado, dosis: x.f.eq * div, zAj: x.z / Math.sqrt(phi) }))
+            .filter(x => x.zAj <= -2).sort((a, b) => a.zAj - b.zAj);
+        return { lista, phi, evaluadas: z.length };
+    }
+
     /** unidades: filas de get_rda_indicators ya filtradas por ámbito. mm: meses del corte (1-12). */
     function analiza(unidades, mm, opciones) {
         opciones = opciones || {};
@@ -50,6 +74,12 @@
             }
             const avance = metaT > 0 ? eqT / metaT * 100 : null;
             const restantes = 12 - mm;
+            // «Cuánto falta» por unidad: ritmo de lo que lleva y ritmo que necesita para cerrar la meta anual (población × 0.0833 × 12).
+            filas.forEach(f => {
+                f.ritmoUnidad = f.eq / mm;
+                f.necesarioMes = restantes > 0 ? Math.max(0, f.pob * FACTOR * 12 - f.eq) / restantes : null;
+            });
+            const atipicas = unidadesAtipicas(filas, g.div);
             const ritmo = eqT / mm;                       // aplicadas equivalentes por mes, a la fecha
             const anual = pobT * FACTOR * 12;             // meta del año completo
             const proyeccion = eqT + ritmo * restantes;   // cierre si se mantiene el ritmo
@@ -85,7 +115,7 @@
                 brechaCorte, restantes, ritmo, anual, proyeccion, proyPct, faltanAnual, ritmoNecesario,
                 // cuántas veces hay que multiplicar el ritmo actual para cerrar en 100 %
                 factorRitmo: ritmoNecesario != null && ritmo > 0 ? ritmoNecesario / ritmo : null,
-                niveles, unidadesConMeta: filas.length,
+                niveles, unidadesConMeta: filas.length, atipicas,
                 filas, topBrecha: porBrecha.slice(0, 5), nMitadBrecha: nMitad, brechaUnidades,
                 municipios, mejores: filas.slice().sort((a, b) => b.avance - a.avance).slice(0, 3)
             };

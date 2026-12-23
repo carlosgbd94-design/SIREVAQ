@@ -48,11 +48,13 @@
         let top = '';
         if (!unica && g.topBrecha.length) {
             const max = g.topBrecha[0].brecha || 1;
+            const atip = new Set(((g.atipicas && g.atipicas.lista) || []).map(x => x.clues));
+            const marca = 'font-size:15px;vertical-align:-3px;margin-left:5px;cursor:help';
             top = `<div class="rl-sub">Donde más falta${g.nMitadBrecha > 0 && g.unidadesConMeta >= 6 ? ` · ${g.nMitadBrecha} unidades suman la mitad` : ''}</div>` +
                 g.topBrecha.slice(0, 4).map(f => `
-                <div class="rl-fila"><span class="rl-nom" title="${esc(f.nombre)} · ${esc(f.municipio)}">${esc(corto(f.nombre))}</span>
+                <div class="rl-fila"><span class="rl-nom" title="${esc(f.nombre)} · ${esc(f.municipio)}">${esc(corto(f.nombre))}${atip.has(f.clues) ? `<span class="material-symbols-rounded" style="${marca};color:#be123c" title="Está por debajo de lo esperable para una unidad de su tamaño" aria-label="Por debajo de lo esperable para su tamaño">flag</span>` : ''}<span data-desab="${esc(f.clues)}" data-g="${g.key}"></span></span>
                 <span class="rl-barra"><i style="width:${Math.max(3, f.brecha / max * 100)}%;background:${NIVEL[f.nivel].color}"></i></span>
-                <span class="rl-num">−${n0(f.brecha)}</span></div>`).join('');
+                <span class="rl-num">−${n0(f.brecha)}${!cierre && f.necesarioMes != null ? `<small class="rl-mes" style="display:block;font-size:10px;font-weight:600;color:#64748b" title="Dosis equivalentes por mes que necesita para cerrar el año en 100 % (hoy: ${n0(f.ritmoUnidad)} al mes)">${n0(f.necesarioMes)}/mes</small>` : ''}</span></div>`).join('');
         }
 
         return `
@@ -95,7 +97,45 @@
           ${tit.length ? `<ul class="rl-tit">${tit.map(t => `<li><span class="material-symbols-rounded" aria-hidden="true">${t.icon}</span><span>${esc(t.texto)}</span></li>`).join('')}</ul>` : ''}
           <div class="rl-grid">${r.grupos.map(g => tarjeta(g, unica)).join('')}</div>`;
         host._analisis = r;
+        cruceDesabasto(host, r, anio);
     };
+    // Cruce con existencias: en las unidades que más rezago tienen, avisa si capturaron existencia en cero de los biológicos
+    // de ese grupo durante el corte. Es un dato de apoyo («capturó 0»), no una prueba de que faltó vacuna todo el mes.
+    const BIOS_GRUPO = {
+        menor1: [['bcg', 'BCG'], ['hepatitis_b', 'Hepatitis B'], ['hexavalente', 'Hexavalente'], ['rotavirus', 'Rotavirus'], ['neumococica_13', 'Neumo 13'], ['neumococica_20', 'Neumo 20']],
+        uno: [['hexavalente', 'Hexavalente'], ['neumococica_13', 'Neumo 13'], ['neumococica_20', 'Neumo 20'], ['srp', 'SRP']],
+        cuatro: [['dpt', 'DPT']]
+    };
+    const MES3_MIN = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    async function cruceDesabasto(host, r, anio) {
+        try {
+            const sb = window.supabase;
+            const sitios = [...host.querySelectorAll('[data-desab]')];
+            if (!sb || !anio) { sitios.forEach(e => e.remove()); return; }
+            if (!sitios.length) return;
+            const clues = [...new Set(sitios.map(e => e.dataset.desab))];
+            const { data, error } = await sb.from('resumen_existencia_mensual').select('clues,mes,n_capturas,por_biologico')
+                .in('clues', clues).gte('mes', anio + '-01-01').lte('mes', anio + '-' + String(r.mm).padStart(2, '0') + '-28');
+            if (error || !Array.isArray(data) || host._analisis !== r) return;
+            // Solo lo que se puede atender HOY: la última captura de existencia de la unidad quedó en cero. El historial no se muestra.
+            const hoy = new Date();
+            const vigente = anio === hoy.getFullYear() && r.mm >= hoy.getMonth();   // el corte es el mes en curso o el anterior
+            sitios.forEach(el => {
+                if (!vigente) { el.remove(); return; }
+                const suyos = data.filter(x => x.clues === el.dataset.desab).sort((a, b) => String(a.mes).localeCompare(String(b.mes)));
+                const ultimo = suyos[suyos.length - 1];
+                const hallazgos = [];
+                (BIOS_GRUPO[el.dataset.g] || []).forEach(([k, nombre]) => {
+                    const tuvo = suyos.some(x => x.por_biologico && x.por_biologico[k] && Number(x.por_biologico[k].max) > 0);   // maneja ese biológico
+                    if (tuvo && ultimo && ultimo.por_biologico && ultimo.por_biologico[k] && Number(ultimo.por_biologico[k].ultima) === 0) hallazgos.push(nombre);
+                });
+                if (hallazgos.length) {
+                    const t = 'Su última captura de existencia quedó en cero: ' + hallazgos.join(', ') + '. Hay que surtirla.';
+                    el.innerHTML = `<span class="material-symbols-rounded" style="font-size:15px;vertical-align:-3px;margin-left:5px;color:#b45309;cursor:help" title="${esc(t)}" aria-label="${esc(t)}">inventory_2</span>`;
+                } else el.remove();
+            });
+        } catch (e) { console.warn('[RDA] cruce con existencias:', e); host.querySelectorAll('[data-desab]').forEach(e => e.remove()); }
+    }
     // Esquemas de solo dosis: distribución, alcance por unidad y quién concentra
     window.renderRdaLecturaDosis = function (fUnits, esquema) {
         const A = window.RdaAnalisis;
@@ -205,6 +245,56 @@
           <div class="rl-head"><h3>Lectura de la comparación</h3><p>${esc(nota)} Se comparan las unidades presentes en los dos años; "avanzan más" y "van por debajo" usan una banda de ±3 puntos.</p></div>
           ${r.titulares.length ? `<ul class="rl-tit">${r.titulares.map(t => `<li><span class="material-symbols-rounded" aria-hidden="true">${t.icon}</span><span>${esc(t.texto)}</span></li>`).join('')}</ul>` : ''}
           <div class="rl-grid">${cards}</div></section>`;
+    };
+    // Comparativa mes a mes: la cobertura federal ACUMULADA al cierre de cada mes, un año contra el otro.
+    // Es la misma fórmula del corte (get_rda_indicators a 1, 2, … n meses); no hay cálculo propio de cobertura.
+    const _serieCache = new Map();
+    async function _corte(anio, mm) {
+        const k = anio + '-' + mm;
+        if (!_serieCache.has(k)) _serieCache.set(k, Promise.resolve(window.supabase.rpc('get_rda_indicators', { p_anio: anio, p_max_mes: mm }))
+            .then(r => { if (r.error) throw r.error; return r.data || []; }).catch(e => { _serieCache.delete(k); throw e; }));
+        return _serieCache.get(k);
+    }
+    const MES3 = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    /** host: elemento donde se pinta. filtra(filas) aplica los mismos filtros (hospitales aparte, municipio, unidad) que el resto de la vista. */
+    window.rdaPintaMesAMes = async function (host, anioBase, anioComp, mmMax, filtra) {
+        const A = window.RdaAnalisis;
+        if (!host || !A || !(mmMax >= 1)) return;
+        host.innerHTML = '<p style="margin:0;color:#64748b;font-size:12px">Calculando la comparación mes a mes…</p>';
+        try {
+            const meses = Array.from({ length: mmMax }, (_, i) => i + 1);
+            const pide = async (anio) => {
+                const out = [];
+                for (let i = 0; i < meses.length; i += 4) out.push(...await Promise.all(meses.slice(i, i + 4).map(m => _corte(anio, m))));
+                return out;
+            };
+            const [filasB, filasC] = [await pide(anioBase), await pide(anioComp)];
+            const av = (filas, mm, anio) => {
+                const r = A.analiza(filtra(filas), mm, { anio });
+                const o = {};
+                r.grupos.forEach(g => { o[g.key] = g.meta > 0 && g.eq > 0 ? g.avance : null; });
+                return o;
+            };
+            const G = [['menor1', '&lt; 1 año'], ['uno', '1 año'], ['cuatro', '4 años']];
+            const f1 = (n) => n == null ? '—' : p1(n) + ' %';
+            const celda = (b, c) => {
+                const d = b != null && c != null ? c - b : null;
+                const col = d == null ? '#64748b' : d > 0.05 ? '#047857' : d < -0.05 ? '#be123c' : '#64748b';
+                return `<td style="padding:9px 8px;text-align:right;color:#475569">${f1(b)}</td><td style="padding:9px 8px;text-align:right;font-weight:800;color:#0f172a">${f1(c)}</td><td style="padding:9px 8px;text-align:right;font-weight:800;color:${col};border-right:1px solid #f1f5f9">${d == null ? '—' : (d > 0 ? '+' : '') + p1(d)}</td>`;
+            };
+            const filas = meses.map((m, i) => {
+                const b = av(filasB[i], m, anioBase), c = av(filasC[i], m, anioComp);
+                return `<tr style="border-bottom:1px solid #f1f5f9"><th scope="row" style="padding:9px 12px;text-align:left;font-weight:800;color:#0f172a;border-right:1px solid #f1f5f9">${MES3[m - 1]}</th>${G.map(([k]) => celda(b[k], c[k])).join('')}</tr>`;
+            }).join('');
+            const cab = G.map(([, t]) => `<th colspan="3" scope="colgroup" style="padding:10px 8px;text-align:center;font-weight:900;color:#334155;border-right:1px solid #f1f5f9">${t}</th>`).join('');
+            const sub = G.map(() => `<th scope="col" style="padding:6px 8px;text-align:right;font-weight:700;color:#64748b">${anioBase}</th><th scope="col" style="padding:6px 8px;text-align:right;font-weight:800;color:#0369a1">${anioComp}</th><th scope="col" style="padding:6px 8px;text-align:right;font-weight:700;color:#64748b;border-right:1px solid #f1f5f9">Dif.</th>`).join('');
+            host.innerHTML = `<div style="margin:0 0 14px"><h3 style="margin:0 0 4px;font-size:16px;font-weight:900;color:#0f172a">Mes a mes</h3><p style="margin:0;font-size:12.5px;line-height:1.5;color:#64748b">Cobertura acumulada al cierre de cada mes, con la fórmula federal de siempre. «Dif.» son puntos porcentuales de ${anioComp} contra ${anioBase} en el mismo mes.</p></div>
+              <div style="border:1px solid #e2e8f0;border-radius:20px;overflow:auto;background:#fff"><table aria-label="Cobertura acumulada mes a mes, ${anioBase} contra ${anioComp}" style="width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums">
+              <thead style="background:#f8fafc"><tr><th rowspan="2" scope="col" style="padding:10px 12px;text-align:left;font-weight:900;color:#334155;border-right:1px solid #f1f5f9">Mes</th>${cab}</tr><tr>${sub}</tr></thead><tbody>${filas}</tbody></table></div>`;
+        } catch (e) {
+            console.warn('[RDA] mes a mes:', e);
+            host.innerHTML = '<p style="margin:0;color:#b91c1c;font-size:12px">No se pudo calcular la comparación mes a mes. Intenta de nuevo.</p>';
+        }
     };
     window.removeRdaLectura = function () { document.getElementById('rdaLecturaCorte')?.remove(); };
 })();

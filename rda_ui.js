@@ -2079,10 +2079,10 @@ function renderTable(fUnits, esquema, agg) {
                 { n: 'BCG', s: 'v1' },
                 { n: 'HepB', s: 'v2' },
                 { n: 'Rota', s: 'v3' },
-                { n: 'Hexa <1A', s: 'v4' },
-                { n: 'Hexa 1A', s: 'v5' },
-                { n: 'Neumo <1A', s: 'v6' },
-                { n: 'Neumo 1A', s: 'v7' },
+                { n: 'Hexa <1 año', s: 'v4' },
+                { n: 'Hexa 1 año', s: 'v5' },
+                { n: 'Neumo <1 año', s: 'v6' },
+                { n: 'Neumo 1 año', s: 'v7' },
                 { n: 'SRP', s: 'v8' },
                 { n: 'DPT', s: 'v9' }
             ];
@@ -2118,7 +2118,7 @@ function renderTable(fUnits, esquema, agg) {
     // Proporciones fijas de columnas
     const numV = vCols.length;
     // Anchos en porcentaje: la tabla ocupa todo el ancho disponible y solo hay scroll horizontal en pantallas angostas
-    const _w = [9, 17, 12];
+    const _w = vistaBio ? [11, 16, 9] : [9, 17, 12];
     const _pesos = [...vCols.map(() => 1), ...(showFaltan ? [1] : []), ...(showMeta ? [1.3] : []), 1.55];
     const _suma = _pesos.reduce((a, b) => a + b, 0), _resto = 98 - _w.reduce((a, b) => a + b, 0);
     const _anchos = [..._w, ..._pesos.map((p) => +(p * _resto / _suma).toFixed(2))];
@@ -2130,13 +2130,13 @@ function renderTable(fUnits, esquema, agg) {
 
     const headerColsHTML = `
         <tr style="background: #f8fafc; color: #475569; font-weight: 800; border-bottom: 2px solid #e2e8f0;">
-            <th style="padding: 12px; text-align: left;" data-sort="clues">CLUES</th>
+            <th style="padding: 12px; text-align: left;white-space:normal" data-sort="clues">CLUES</th>
             <th style="padding: 12px; text-align: left;" data-sort="nombre">UNIDAD MÉDICA</th>
             <th style="padding: 12px; text-align: left;" data-sort="municipio">MUNICIPIO</th>
-            ${vCols.map(c => `<th style="padding: 12px; text-align: center;" data-sort="${c.s}">${c.n}</th>`).join('')}
+            ${vCols.map(c => `<th style="padding: 12px 6px; text-align: center;white-space:normal;line-height:1.25" data-sort="${c.s}">${c.n}</th>`).join('')}
             ${showFaltan ? `<th style="padding: 12px; text-align: center;" data-sort="brecha">FALTAN</th>` : ''}
-            ${showMeta ? `<th style="padding: 12px; text-align: center;" data-sort="meta">${vistaBio ? 'POBLACIÓN ANUAL' : 'META AL CORTE'}</th>` : ''}
-            <th style="padding: 12px; text-align: center;" data-sort="dosis">${vistaBio ? 'DOSIS REGISTRADAS' : (showMeta ? 'APLICADAS (EQUIV.)' : 'DOSIS')}</th>
+            ${showMeta ? `<th style="padding: 12px 4px; text-align: center;white-space:normal;line-height:1.25;letter-spacing:0" data-sort="meta">${vistaBio ? 'POBLACIÓN' : 'META AL CORTE'}</th>` : ''}
+            <th style="padding: 12px; text-align: center;" data-sort="dosis">${vistaBio ? 'DOSIS' : (showMeta ? 'APLICADAS (EQUIV.)' : 'DOSIS')}</th>
         </tr>
     `;
 
@@ -2297,25 +2297,18 @@ function renderTable(fUnits, esquema, agg) {
         const pct = typeof v === 'number' ? v : (parseFloat(v) || 0);
         let statusText = 'ÓPTIMO';
         let statusColor = '#15803d';
-        // Check-circle
-        let statusIcon = '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>';
         if (pct < 75) {
             statusText = 'CRÍTICO';
             statusColor = '#dc2626';
-            // Triángulo de alerta
-            statusIcon = '<path d="M12 3l9 16H3z"/><line x1="12" y1="10" x2="12" y2="14"/><circle cx="12" cy="16.6" r=".6" fill="currentColor" stroke="none"/>';
         } else if (pct < 95) {
             statusText = 'REGULAR';
             statusColor = '#d97706';
-            // Círculo con guion (estado intermedio)
-            statusIcon = '<circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><circle cx="12" cy="16.3" r=".6" fill="currentColor" stroke="none"/>';
         }
         const barPct = Math.max(0, Math.min(100, pct));
 
         return `
             <div class="rt-av" role="img" aria-label="${vName}: ${pct} por ciento, ${statusText.toLowerCase()}" title="${statusText}">
                 <div class="rt-av-top" style="color:${statusColor}">
-                    <svg viewBox="0 0 24 24" width="13" height="13" style="fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;">${statusIcon}</svg>
                     <b>${pct}%</b>
                 </div>
                 <span class="rt-track"><i style="width:${barPct}%;background:${statusColor}"></i><u style="left:75%"></u><u style="left:95%"></u></span>
@@ -3105,6 +3098,8 @@ const _applyExportFixesToRoot = (clonedContent) => {
                 visibility: hidden !important;
                 animation: none !important;
             }
+            /* html2canvas pinta la sombra con spread negativo de las tarjetas como un bloque gris: se cambia por un borde fino */
+            .rda-kpi-card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
             /* === Tablero de influenza: tablas completas (sin scroll interno) === */
             .iinf-scroll { max-height: none !important; overflow: visible !important; }
             .iinf-hero-num b { line-height: 1.35 !important; }
@@ -6001,6 +5996,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                 </div>
 
                 ${(!uniFilter && window.rdaLecturaComparativaHtml) ? window.rdaLecturaComparativaHtml(u2025, u2026, maxMes2025, maxMes2026, anioComp) : ''}
+                ${window.rdaPintaMesAMes ? '<section class="rl" id="rdaMesAMes" style="margin:0 0 32px" aria-label="Comparación mes a mes"></section>' : ''}
 
                 <!-- HISTOGRAMA GRÁFICO DUAL EN TONOS PIZARRA SOBRIOS (SLATE) -->
                 <div style="background: #ffffff; border-radius: 20px; padding: 24px; border: 1px solid #e2e8f0; box-shadow: 0 4px 20px rgba(15,23,42,0.03); margin-bottom: 32px;">
@@ -6340,6 +6336,17 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                 // (window._rdaEchartsResizeAttached), que ahora también revisa _rdaCharts.comparativa.
             }
         }, 100);
+
+        // Comparación mes a mes (misma fórmula, un corte por mes); sigue los mismos filtros que la vista
+        const hostMes = document.getElementById('rdaMesAMes');
+        if (hostMes && window.rdaPintaMesAMes && !uniFilter) {
+            const filtraMes = (filas) => {
+                let r = rdaAparteHospitales_(filas || []);
+                if (muniFilter) r = r.filter(u => matchMuni(u.municipio, muniFilter));
+                return r;
+            };
+            window.rdaPintaMesAMes(hostMes, anioBase, anioComp, maxMes2026, filtraMes);
+        } else if (hostMes) hostMes.remove();
 
     } catch (e) {
         console.error("Error cargando comparativa multianual executive:", e);

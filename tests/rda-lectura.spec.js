@@ -197,3 +197,34 @@ test('motor: Neumocócica no cuenta dos veces la 20v — neumo_2/neumo_ref ya la
   expect(por.v6.dosis).toBe(600 + 668 + 10);
   expect(por.v7.dosis).toBe(172);
 });
+
+// ── «Cuánto falta» por unidad y unidades por debajo de lo esperable para su tamaño ──
+test('motor: cada unidad trae su ritmo y el ritmo que necesita para cerrar el año al 100 %', () => {
+  const r = A.analiza(UNIDADES, 10, { anio: 2026 });
+  const g = r.grupos.find((x) => x.key === 'cuatro');
+  const a = g.filas.find((f) => f.clues === 'A');     // pob 1200, 200 dosis (divisor 1)
+  expect(a.ritmoUnidad).toBeCloseTo(200 / 10, 6);
+  expect(a.necesarioMes).toBeCloseTo((1200 * 0.0833 * 12 - 200) / 2, 6);
+  const e = g.filas.find((f) => f.clues === 'E');      // ya rebasó la meta anual: no necesita nada
+  expect(e.necesarioMes).toBeCloseTo(Math.max(0, (600 * 0.0833 * 12 - 600) / 2), 6);
+  // al cierre del año no hay meses restantes
+  const c = A.analiza(UNIDADES, 12, { anio: 2026 }).grupos.find((x) => x.key === 'cuatro');
+  expect(c.filas[0].necesarioMes).toBeNull();
+});
+
+test('motor: marca solo la unidad que se aleja de lo esperable para su tamaño y no cambia ninguna cobertura', () => {
+  const us = [];
+  for (let i = 0; i < 30; i++) {
+    const pob = 300 + i * 40, dosis = Math.round(pob * 0.0833 * 10 * (i === 3 ? 0.3 : 0.9));
+    us.push({ clues: 'C' + i, nombre: 'U' + i, municipio: 'M', pob_menor_1: pob, pob_1_ano: pob, pob_4_anos: pob,
+      bcg_dosis: 0, hepb_0_7_dosis: 0, hexa_3_dosis: 0, rota_2_dosis: 0, neumo_2_dosis: 0, hexa_ref_dosis: 0, neumo_ref_dosis: 0, srp_2_dosis: 0, dpt_4_dosis: dosis });
+  }
+  const g = A.analiza(us, 10, { anio: 2026 }).grupos.find((x) => x.key === 'cuatro');
+  expect(g.atipicas.lista.map((x) => x.clues)).toEqual(['C3']);
+  // menos de 6 unidades: no hay lectura
+  const pocas = A.analiza(us.slice(0, 5), 10, { anio: 2026 }).grupos.find((x) => x.key === 'cuatro');
+  expect(pocas.atipicas.lista).toEqual([]);
+  // la cobertura del grupo sale igual que antes: dosis ÷ meta
+  const eq = us.reduce((s, u) => s + u.dpt_4_dosis, 0), meta = us.reduce((s, u) => s + u.pob_4_anos, 0) * 0.0833 * 10;
+  expect(g.avance).toBeCloseTo(eq / meta * 100, 6);
+});
