@@ -18810,3 +18810,56 @@ html body #cardLogin #loginForm #btnForgotPassword { min-height: 0 !important; h
 #rdaTableContainer #rdaDetailTable tbody tr.rt-fila td:first-child, #rdaTableContainer #rdaDetailTable tbody tr.rt-fila td:nth-child(2) { background: #fff !important; }
 #rdaTableContainer #rdaDetailTable tbody tr.rt-fila:hover td:first-child, #rdaTableContainer #rdaDetailTable tbody tr.rt-fila:hover td:nth-child(2) { background: #f0f9ff !important; }
 #rdaTableContainer #rdaDetailTable tr.rda-fila-total td { background: #dbeafe !important; box-shadow: 0 8px 0 0 #eef2f7 !important; }
+#rdaTableContainer #rdaDetailTable td.rt-c2 { padding: 14px 10px 14px 12px !important; white-space: normal !important; line-height: 1.25; }
+#rdaTableContainer #rdaDetailTable td.rt-c3 { padding: 14px 8px !important; white-space: normal !important; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila:not([data-nivel]) td:nth-child(1)::before { display: none; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila td:not(.rt-c1):not(.rt-c2):not(.rt-c3) { padding-left: 4px !important; padding-right: 4px !important; }
+#rdaTableContainer #rdaDetailTable thead th:not(:nth-child(-n+3)) { padding-left: 3px !important; padding-right: 3px !important; }
+#rdaDetailTable .rt-av { width: 100%; }
+#rdaDetailTable .rt-track { width: calc(100% - 10px); max-width: 84px; }
+#rdaDetailTable .rt-av-top { padding: 3px 5px; }
+#rdaDetailTable .rt-av-top b { font-size: 11.5px; white-space: nowrap; letter-spacing: -.01em; }
+#rdaTableContainer #rdaDetailTable tr.rda-fila-total td:nth-child(2) { padding-left: 12px !important; }
+#rdaTableContainer #rdaDetailTable tr.rda-fila-total td:nth-child(1) { padding-left: 23px !important; }
+#rdaTableContainer #rdaDetailTable tbody tr.rt-fila:not([data-nivel]) td:first-child { padding-left: 24px !important; }
+#rdaTableContainer #rdaDetailTable td.rt-c2 { text-wrap: balance; }
+/* Tablas de Influenza/COVID: filas en píldora (mismo lenguaje que la tabla de detalle de Indicadores) */
+.iinf-scroll .iinf-tabla, .iinf-card .iinf-tabla { border-collapse: separate; border-spacing: 0 5px; }
+.iinf-card .iinf-tabla thead th { background: #f1f5f9; border: 0; box-shadow: 0 6px 0 0 #fff; }
+.iinf-card .iinf-tabla thead th:first-child { border-radius: 999px 0 0 999px; padding-left: 20px; }
+.iinf-card .iinf-tabla thead th:last-child { border-radius: 0 999px 999px 0; }
+.iinf-card .iinf-tabla tbody tr, .iinf-card .iinf-tabla tfoot tr { background: transparent; border: 0; }
+.iinf-card .iinf-tabla tbody td, .iinf-card .iinf-tabla tbody th, .iinf-card .iinf-tabla tfoot td, .iinf-card .iinf-tabla tfoot th { background: #f8fafc; border: 0; }
+.iinf-card .iinf-tabla tbody tr:hover td, .iinf-card .iinf-tabla tbody tr:hover th { background: #eef6fd; }
+.iinf-card .iinf-tabla tbody tr > :first-child, .iinf-card .iinf-tabla tfoot tr > :first-child { border-radius: 999px 0 0 999px; padding-left: 20px; }
+.iinf-card .iinf-tabla tbody tr > :last-child, .iinf-card .iinf-tabla tfoot tr > :last-child { border-radius: 0 999px 999px 0; }
+.iinf-card .iinf-tabla tfoot td, .iinf-card .iinf-tabla tfoot th { background: #e0f2fe; }
+/* Comparativa multianual: tres tablas con filas en píldora (solo presentación) */
+#rdaDashboardContent table[aria-label^="Cobertura acumulada mes a mes"],
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura 2025 contra 2026 por municipio"],
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura y dosis 2025"] { border-collapse: separate !important; border-spacing: 0 4px !important; }
+#rdaDashboardContent table[aria-label^="Cobertura acumulada mes a mes"] tbody :is(td,th):not([style*="background: #0f172a"]),
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura 2025 contra 2026 por municipio"] tbody :is(td,th):not([style*="background: #0f172a"]),
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura y dosis 2025"] tbody :is(td,th):not([style*="background: #0f172a"]) { background: #f1f5f9 !important; border: 0 !important; box-shadow: none !important; }
+#rdaDashboardContent table[aria-label^="Cobertura acumulada mes a mes"] tbody tr:hover :is(td,th):not([style*="background: #0f172a"]),
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura 2025 contra 2026 por municipio"] tbody tr:hover :is(td,th):not([style*="background: #0f172a"]),
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura y dosis 2025"] tbody tr:hover :is(td,th):not([style*="background: #0f172a"]) { background: #e0f2fe !important; }
+#rdaDashboardContent table[aria-label^="Cobertura acumulada mes a mes"] tbody tr > :first-child,
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura 2025 contra 2026 por municipio"] tbody tr > :first-child,
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura y dosis 2025"] tbody tr > :first-child { border-radius: 999px 0 0 999px !important; padding-left: 20px !important; }
+#rdaDashboardContent table[aria-label^="Cobertura acumulada mes a mes"] tbody tr > :last-child,
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura 2025 contra 2026 por municipio"] tbody tr > :last-child,
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura y dosis 2025"] tbody tr > :last-child { border-radius: 0 999px 999px 0 !important; }
+#rdaDashboardContent table[aria-label^="Cobertura acumulada mes a mes"] thead th:not([style*="background: #0f172a"]),
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura 2025 contra 2026 por municipio"] thead th:not([style*="background: #0f172a"]),
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura y dosis 2025"] thead th:not([style*="background: #0f172a"]) { background: #e2e8f0 !important; border: 0 !important; box-shadow: none !important; }
+#rdaDashboardContent table[aria-label^="Cobertura acumulada mes a mes"] thead tr > th:first-child,
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura 2025 contra 2026 por municipio"] thead tr > th:first-child,
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura y dosis 2025"] thead tr > th:first-child { border-radius: 999px 0 0 999px !important; padding-left: 20px !important; }
+#rdaDashboardContent table[aria-label^="Cobertura acumulada mes a mes"] thead tr > th:last-child,
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura 2025 contra 2026 por municipio"] thead tr > th:last-child,
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura y dosis 2025"] thead tr > th:last-child { border-radius: 0 999px 999px 0 !important; }
+#rdaDashboardContent table[aria-label^="Comparativa de cobertura y dosis 2025"] tbody td[style*="background: #0f172a"] { border-radius: 999px !important; padding-left: 20px !important; }
+#rdaDashboardContent table[aria-label^="Cobertura acumulada mes a mes"] thead tr:nth-child(2) > th:first-child { border-radius: 0 !important; padding-left: 8px !important; }
+#rdaDashboardContent table[aria-label^="Cobertura acumulada mes a mes"] thead tr:first-child > th:first-child { border-radius: 28px 0 0 28px !important; }
+#rdaDashboardContent table[aria-label^="Cobertura acumulada mes a mes"] thead tr:nth-child(2) > th:last-child, #rdaDashboardContent table[aria-label^="Cobertura acumulada mes a mes"] thead tr:first-child > th:last-child { border-radius: 0 999px 999px 0 !important; }
