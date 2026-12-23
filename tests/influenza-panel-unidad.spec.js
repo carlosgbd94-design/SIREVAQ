@@ -229,7 +229,7 @@ test.describe('Panel de Influenza (unidad)', () => {
     const menu = page.locator('#ipExpHistMenu');
     await expect(menu).toBeHidden();
     await boton.click();
-    await expect(menu.getByRole('menuitem')).toHaveText(['Lista de reportes (Excel)', 'Historial en PDF']);
+    await expect(menu.getByRole('menuitem')).toHaveText([/Lista de reportes \(Excel\)$/, /Historial en PDF$/]);   // cada opción lleva su ícono en círculo
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await boton.click();

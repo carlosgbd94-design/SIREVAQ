@@ -159,7 +159,7 @@
   <link rel="stylesheet" href="dock_glass.css?v=30">
   <link rel="stylesheet" href="ayuda.css?v=8">
   <link rel="stylesheet" href="style.css?v=2026.405" type="text/css">
-  <link rel="stylesheet" href="pildoras_botones.css?v=52" type="text/css">
+  <link rel="stylesheet" href="pildoras_botones.css?v=54" type="text/css">
   <link rel="stylesheet" href="responsivo_angosto.css?v=12" type="text/css">
   <link rel="stylesheet" href="admin_panel.css?v=6">
 
@@ -1866,11 +1866,11 @@
                     <span class="material-symbols-rounded" aria-hidden="true">table_view</span>Exportar metas (Excel)
                     <span class="material-symbols-rounded" aria-hidden="true">expand_more</span>
                   </button>
-                  <div class="ip-exp-menu" id="ipExpMetaMenu" role="menu" aria-label="Metas que vas a exportar" hidden>
-                    <button type="button" role="menuitem" data-exp="INFLUENZA">Meta de Influenza</button>
-                    <button type="button" role="menuitem" data-exp="COVID">Meta de COVID-19</button>
-                    <button type="button" role="menuitem" data-exp="AMBAS">Ambas (2 archivos)</button>
-                    <button type="button" role="menuitem" data-exp="LOGRO">Formato Meta-Logro de Influenza</button>
+                  <div class="ip-exp-menu" id="ipExpMetaMenu" data-pd-menu="libre" role="menu" aria-label="Metas que vas a exportar" hidden>
+                    <button type="button" role="menuitem" data-exp="INFLUENZA"><span class="pd-op-ico v" aria-hidden="true"><span class="material-symbols-rounded">vaccines</span></span><span class="pd-op-txt"><b>Meta de Influenza</b></span></button>
+                    <button type="button" role="menuitem" data-exp="COVID"><span class="pd-op-ico c" aria-hidden="true"><span class="material-symbols-rounded">coronavirus</span></span><span class="pd-op-txt"><b>Meta de COVID-19</b></span></button>
+                    <button type="button" role="menuitem" data-exp="AMBAS"><span class="pd-op-ico g" aria-hidden="true"><span class="material-symbols-rounded">folder_zip</span></span><span class="pd-op-txt"><b>Ambas (2 archivos)</b></span></button>
+                    <button type="button" role="menuitem" data-exp="LOGRO"><span class="pd-op-ico g" aria-hidden="true"><span class="material-symbols-rounded">table_chart</span></span><span class="pd-op-txt"><b>Formato Meta-Logro de Influenza</b></span></button>
                   </div>
                 </div>
               </section>
@@ -1940,9 +1940,9 @@
                     <span class="material-symbols-rounded" aria-hidden="true">table_view</span>Bajar esta lista
                     <span class="material-symbols-rounded" aria-hidden="true">expand_more</span>
                   </button>
-                  <div class="ip-exp-menu" id="ipExpHistMenu" role="menu" aria-label="Qué vas a exportar" hidden>
-                    <button type="button" role="menuitem" data-hist="LISTA" onclick="ExportManager.exportToExcel('Reportes_SIREVAQ', 'Capturas', ['Vacuna', 'Folio', 'Fecha', 'Dosis', 'Moderna', 'Pfizer'], historialFilasExcel())">Lista de reportes (Excel)</button>
-                    <button type="button" role="menuitem" data-hist="PDF" onclick="ExportManager.exportToPDF('secUnitHistorico', 'Historial_Reportes', 'portrait')">Historial en PDF</button>
+                  <div class="ip-exp-menu" id="ipExpHistMenu" data-pd-menu="libre" role="menu" aria-label="Qué vas a exportar" hidden>
+                    <button type="button" role="menuitem" data-hist="LISTA" onclick="ExportManager.exportToExcel('Reportes_SIREVAQ', 'Capturas', ['Vacuna', 'Folio', 'Fecha', 'Dosis', 'Moderna', 'Pfizer'], historialFilasExcel())"><span class="pd-op-ico g" aria-hidden="true"><span class="material-symbols-rounded">table_view</span></span><span class="pd-op-txt"><b>Lista de reportes (Excel)</b></span></button>
+                    <button type="button" role="menuitem" data-hist="PDF" onclick="ExportManager.exportToPDF('secUnitHistorico', 'Historial_Reportes', 'portrait')"><span class="pd-op-ico c" aria-hidden="true"><span class="material-symbols-rounded">picture_as_pdf</span></span><span class="pd-op-txt"><b>Historial en PDF</b></span></button>
                   </div>
                 </div>
               </div>

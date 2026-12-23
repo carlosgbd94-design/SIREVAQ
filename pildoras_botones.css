@@ -319,6 +319,19 @@ html.dark {
     width: var(--pd-menu-ancho) !important; max-width: calc(100vw - 24px) !important; flex-direction: column !important; z-index: 99999 !important;
   }
   #navDock .nd-menu { left: 0 !important; right: auto !important; width: 250px !important; }
+  /* Unidad: «Exportar metas» y «Bajar esta lista» están en la cabecera de una tarjeta → la pila baja (misma pila de píldoras) */
+  .ip-exp-menu[data-pd-menu] {
+    --pd-dir: -1; position: absolute !important; top: calc(100% + var(--pd-menu-sube)) !important; bottom: auto !important; left: auto !important; right: 0 !important;
+    width: 300px !important; max-width: calc(100vw - 24px) !important; flex-direction: column !important; z-index: 99999 !important;
+  }
+  .ip-exp-menu[data-pd-menu]:not([hidden]) { display: flex !important; }
+  #formINFLUENZA .ip-exp-menu[data-pd-menu] { flex-direction: column !important; }
+  #formINFLUENZA .ip-exp-menu[data-pd-menu] > :nth-child(1) { --i: 0; }
+  #formINFLUENZA .ip-exp-menu[data-pd-menu] > :nth-child(2) { --i: 1; }
+  #formINFLUENZA .ip-exp-menu[data-pd-menu] > :nth-child(3) { --i: 2; }
+  #formINFLUENZA .ip-exp-menu[data-pd-menu] > :nth-child(4) { --i: 3; }
+  .ip-exp-menu[data-pd-menu][hidden] { display: none !important; }
+  .ip-exp-menu[data-pd-menu] > button[hidden] { display: none !important; }
   :is(#exportInfluenzaMenu > button, #rdaExportDropdown > .rda-export-opt, .nd-menu-puente > button, #navDock .nd-menu > .nd-opcion, [data-pd-menu] > button, .menu-exportar > button, .menu-traer-lista > .menu-traer-op) {
     display: flex !important; box-sizing: border-box !important; width: 100% !important; min-height: 56px !important; height: auto !important; margin: 0 !important; padding: 9px 16px 9px 9px !important;
     justify-content: flex-start !important; align-items: center !important; gap: 12px !important; text-align: left !important;
