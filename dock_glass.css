@@ -171,8 +171,8 @@ html.dark .dock-sis:not(.tut-dock):has(> .dock-acciones)::before { background: r
 
 /* Requisiciones (escritorio): solo íconos (el nombre sale en el título y para el lector de pantalla) y al costado de la selectora de pasos */
 @media (min-width: 1280px) {
-  .dock-sis:not(.tut-dock):has(> .dock-acciones #btnCerrarMes) { max-width: min(1180px, calc(100vw - 340px)); }
-  .dock-sis:not(.tut-dock) > .dock-acciones:has(#btnCerrarMes) { left: calc(100% + 8px); right: auto; top: 0; bottom: 0; align-items: center; box-sizing: border-box; gap: 4px; }
+  .dock-sis:not(.tut-dock):has(> .dock-acciones) { max-width: min(1180px, calc(100vw - 340px)); }
+  .dock-sis:not(.tut-dock) > .dock-acciones { left: calc(100% + 8px); right: auto; top: 0; bottom: 0; align-items: center; box-sizing: border-box; gap: 4px; }
   .dock-sis:not(.tut-dock) > .dock-acciones .dock-etiqueta { display: none; }   /* todas las píldoras de acciones: solo círculos de ícono */
 }
 @layer pdb {
@@ -183,9 +183,9 @@ html.dark .dock-sis:not(.tut-dock):has(> .dock-acciones)::before { background: r
 }
 
 /* Requisiciones: solo el paso elegido muestra su nombre; los demás, solo ícono (con su contador como insignia) */
-.dock-sis:has(#btnCerrarMes) .hoja-tab:not(.activo) { padding: 10px 12px; position: relative; }
-.dock-sis:has(#btnCerrarMes) .hoja-tab:not(.activo) .hoja-nombre { display: none; }
-.dock-sis:has(#btnCerrarMes) .hoja-tab:not(.activo) .hoja-pildora { position: absolute; top: 2px; right: 0; font-size: 8.5px; padding: 0 5px; }
+.dock-sis:not(.tut-dock):has(> .dock-acciones) .hoja-tab:not(.activo) { padding: 10px 12px; position: relative; }
+.dock-sis:not(.tut-dock):has(> .dock-acciones) .hoja-tab:not(.activo) .hoja-nombre { display: none; }
+.dock-sis:not(.tut-dock):has(> .dock-acciones) .hoja-tab:not(.activo) .hoja-pildora { position: absolute; top: 2px; right: 0; font-size: 8.5px; padding: 0 5px; }
 
 /* Guardar y Siguiente: el mismo tinte translúcido con borde que Cerrar entrega (antes eran un celeste sólido y desentonaban del vidrio) */
 @layer pdb {
