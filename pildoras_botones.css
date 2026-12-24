@@ -125,6 +125,8 @@ html.dark {
 }
 .pdc * { -webkit-text-fill-color: currentColor !important; }
 .pdc :is(.material-symbols-rounded, svg) { font-size: 18px !important; color: inherit !important; filter: none !important; }
+/* Ícono de la ficha Influenza/COVID: sin cuadro de fondo (solo el ícono, en el color de la ficha) */
+.pdc .vx-ico { width: auto !important; height: auto !important; background: transparent !important; border-radius: 0 !important; color: inherit !important; }
 .pdc > b, .pdc > .pdc__n { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: rgba(100,116,139,.14); color: inherit; font-size: 11px; font-weight: 800; line-height: 1; }
 @media (hover: hover) and (pointer: fine) { .pdc:not(:disabled):hover { background: var(--pd-ch-hv) !important; } }
 .pdc:not(:disabled):active { scale: .96; }

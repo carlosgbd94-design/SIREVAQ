@@ -438,7 +438,25 @@ window.capturaModoEdicion = {
 };
 // Un reporte guardado «Sin movimiento» se puede reabrir mientras la semana siga abierta (la semana corre de lunes a
 // domingo, así que puede haber dosis después de haberlo marcado): aquí se recuerda esa decisión por semana.
-let _infSinMovReabierto = null;   // { fecha, valor }
+let _infSinMovReabierto = null;   // { fecha, vac, valor }
+/** COVID-19 con «Sin movimiento» marcado: casillas en ceros y bloqueadas (igual que en Influenza); al desmarcar, se liberan. */
+function covidAplicarSinMovimiento() {
+  const cont = document.getElementById("covidCapturaContainer");
+  const chk = document.getElementById("chkSinMovimientoINF");
+  if (!cont || !chk) return;
+  const fecha = document.getElementById("influenza_semana")?.value;
+  const bloqueada = capBloqueadaPorGuardado(fecha, "COVID") || !influenzaEstadoCaptura(fecha).abierta;
+  cont.querySelectorAll(".inf-input[data-m]").forEach((inp) => {
+    if (chk.checked && !chk.disabled) {
+      if (inp.disabled) return;   // ya bloqueada (calendario o semana cerrada): no se toca
+      if (inp.value !== "") { inp.value = ""; inp.dispatchEvent(new Event("input", { bubbles: true })); }
+      inp.disabled = true; inp.dataset.sinMov = "1";
+    } else if (inp.dataset.sinMov === "1") {
+      delete inp.dataset.sinMov;
+      if (!bloqueada) inp.disabled = false;
+    }
+  });
+}
 
 function updateInfluenzaSinMovimientoUI() {
   const chkINF = document.getElementById("chkSinMovimientoINF");
@@ -446,12 +464,16 @@ function updateInfluenzaSinMovimientoUI() {
   if (!chkINF || !cardINF) return;
 
   const selectedFecha = document.getElementById("influenza_semana").value;
-  const currentReport = _influenzaCapturasCache.find(r => r.fecha === selectedFecha);
+  // El interruptor sigue a la vacuna que se está capturando: guardar Influenza con dosis no lo bloquea para COVID-19 (ni al revés).
+  const vacSM = capVacunaActual();
+  const listaSM = vacSM === "COVID" ? (typeof _covidCapturasCache !== "undefined" ? _covidCapturasCache : []) : _influenzaCapturasCache;
+  const currentReport = (listaSM || []).find(r => r.fecha === selectedFecha);
 
   if (currentReport) {
     cardINF.style.display = "flex";
-    const isSinMov = !!(currentReport.sin_movimiento === true || currentReport.sin_movimiento === 'SI');
-    const reabierto = _infSinMovReabierto && _infSinMovReabierto.fecha === selectedFecha ? _infSinMovReabierto.valor : null;
+    const isSinMov = !!(currentReport.sin_movimiento === true || currentReport.sin_movimiento === 'SI'
+      || (vacSM === "COVID" && window.CovidCaptura && window.CovidCaptura.totalDosis(currentReport.valores) === 0));
+    const reabierto = _infSinMovReabierto && _infSinMovReabierto.fecha === selectedFecha && (_infSinMovReabierto.vac || "INFLUENZA") === vacSM ? _infSinMovReabierto.valor : null;
     chkINF.checked = reabierto == null ? isSinMov : reabierto;
     // Un reporte con dosis no se pone en ceros de un clic (eso borraría lo capturado): se corrigen las casillas.
     chkINF.disabled = !isSinMov;
@@ -461,14 +483,15 @@ function updateInfluenzaSinMovimientoUI() {
     chkINF.checked = SIN_MOVIMIENTO_INF;
     chkINF.disabled = false;
   }
-  if (!influenzaEstadoCaptura(selectedFecha).abierta || capBloqueadaPorGuardado(selectedFecha, "INFLUENZA")) chkINF.disabled = true;
+  if (!influenzaEstadoCaptura(selectedFecha).abierta || capBloqueadaPorGuardado(selectedFecha, vacSM)) chkINF.disabled = true;
+  if (vacSM === "COVID") covidAplicarSinMovimiento();
 
   // Update styles
   const iconBg = document.getElementById("iconSinMovimientoINFBg");
   const labelText = document.getElementById("labelSinMovimientoINF");
 
   const lblSm = document.getElementById("labelSinMovimientoINF");
-  if (lblSm) cardINF.title = (typeof _covidPanelListo !== "undefined" && _covidPanelListo) ? "Aplica a Influenza y COVID-19: al guardar, las dos quedan en ceros" : "";
+  if (lblSm) cardINF.title = (typeof _covidPanelListo !== "undefined" && _covidPanelListo && vacSM !== "COVID") ? "Aplica a Influenza y COVID-19: al guardar, las dos quedan en ceros" : "";
 
   if (chkINF.checked) {
     cardINF.style.borderColor = "var(--md-sys-color-primary)";
@@ -627,10 +650,11 @@ async function initInfluenzaCaptureFlow() {
   const chkINF = document.getElementById("chkSinMovimientoINF");
   if (chkINF) {
     chkINF.onchange = () => {
-      _infSinMovReabierto = { fecha: document.getElementById("influenza_semana").value, valor: chkINF.checked };
+      _infSinMovReabierto = { fecha: document.getElementById("influenza_semana").value, vac: capVacunaActual(), valor: chkINF.checked };
       SIN_MOVIMIENTO_INF = chkINF.checked;
       updateInfluenzaSinMovimientoUI();
       renderCaptureGrid();
+      if (capVacunaActual() === "COVID") covidAplicarSinMovimiento();
     };
   }
 
@@ -9291,7 +9315,9 @@ function aplicarVacunaCaptura() {
 }
 
 function elegirVacunaCaptura(vac) {
-  _capturaVacuna = vac === "COVID" ? "COVID" : "INFLUENZA";
+  const nueva = vac === "COVID" ? "COVID" : "INFLUENZA";
+  if (nueva !== _capturaVacuna) { SIN_MOVIMIENTO_INF = false; _infSinMovReabierto = null; }
+  _capturaVacuna = nueva;
   aplicarVacunaCaptura();
 }
 
@@ -9380,6 +9406,8 @@ async function guardarCovidDesdePanel() {
   const fecha = document.getElementById("influenza_semana").value;
   const nombre = (document.getElementById("nombreINFLUENZA")?.value || "").trim();
   if (!nombre) { showToast("Por favor ingresa el nombre de quien reporta la captura.", false, "bad"); return; }
+  const chkSM = document.getElementById("chkSinMovimientoINF");
+  if (chkSM && chkSM.checked && !chkSM.disabled) covidAplicarSinMovimiento();   // todo en ceros
   const r = window.CovidCapturaUI.recoger();
   if (!r) { showToast("Tu unidad no tiene meta de COVID-19 asignada.", false, "bad"); return; }
   if (r.error) { showToast(r.error, false, "bad"); return; }

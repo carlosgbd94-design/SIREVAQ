@@ -155,6 +155,37 @@ test.describe('Panel de Influenza (unidad)', () => {
     expect(errores).toEqual([]);
   });
 
+  test('Influenza guardada con dosis: COVID-19 de esa semana sí se puede dejar «Sin movimiento» (el interruptor sigue a la vacuna elegida)', async ({ page }) => {
+    const { errores } = await abrirPanel(page, { covid: true, fecha: '2026-10-22T12:00:00' });
+    await page.evaluate(() => {
+      const sel = document.getElementById('influenza_semana'); sel.value = '2026-10-16'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      window.__llamadas = [];
+      const orig = AppService.call.bind(AppService);
+      AppService.call = async (nombre, datos, op) => { if (nombre === 'savecovid_captura') { window.__llamadas.push(datos); return { ok: true }; } return orig(nombre, datos, op); };
+    });
+    const chk = page.locator('#chkSinMovimientoINF');
+    await expect(chk).toBeDisabled();                       // Influenza ya guardada con dosis: no se pone en ceros de un clic
+    await page.locator('#capVacunaSel [data-vac="COVID"]').click();
+    await expect(chk).toBeEnabled();                        // COVID-19 de esa semana sigue sin reporte
+    await expect(chk).not.toBeChecked();
+    await page.locator('#cardSinMovimientoINF .premium-switch-track').click();
+    await expect(chk).toBeChecked();
+    await expect(page.locator('#covidCapturaContainer .inf-input[data-sin-mov]').first()).toBeDisabled();
+    await page.evaluate(() => { document.getElementById('nombreINFLUENZA').value = 'ANA PEREZ'; });
+    await page.evaluate(() => guardarCovidDesdePanel());
+    const llamadas = await page.evaluate(() => window.__llamadas);
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0].fecha).toBe('2026-10-16');
+    expect(llamadas[0].sin_movimiento).toBe(true);
+    const total = Object.values(llamadas[0].valores).reduce((a, m) => a + Object.values(m).reduce((x, v) => x + (Number(v) || 0), 0), 0);
+    expect(total).toBe(0);
+    // Al volver a Influenza el interruptor refleja SU reporte (con dosis: bloqueado y sin marca)
+    await page.locator('#capVacunaSel [data-vac="INFLUENZA"]').click();
+    await expect(chk).toBeDisabled();
+    await expect(chk).not.toBeChecked();
+    expect(errores).toEqual([]);
+  });
+
   test('Eliminar del hub borra el reporte guardado de la semana; con el SIS del mes enviado no hay Eliminar ni Editar, solo el aviso', async ({ page }) => {
     const { errores } = await abrirPanel(page, { fecha: '2026-10-22T12:00:00' });
     await page.evaluate(() => {
