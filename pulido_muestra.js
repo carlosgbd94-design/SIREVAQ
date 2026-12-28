@@ -18,7 +18,7 @@
 
     /* ── Cabecera: una sola barra de vidrio, iconos sin caja ── */
     #mainHeader { top:12px !important; }
-    #mainHeader > div { height:62px; border-radius:999px; background:rgba(255,255,255,.38); -webkit-backdrop-filter:blur(6px) saturate(170%); backdrop-filter:blur(6px) saturate(170%); border:1px solid rgba(255,255,255,.7); box-shadow:0 8px 28px rgba(15,23,42,.08); justify-content:space-between; padding:0 10px !important; }
+    #mainHeader > div { height:62px; border-radius:999px; background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra, 0 8px 28px rgba(15,23,42,.08)); justify-content:space-between; padding:0 10px !important; }
     #mainHeader .GlassContainer, #mainHeader .GlassContainer > .GlassContent, #mainHeader .header-action-btn { background:transparent !important; border-color:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
     #mainHeader .GlassContainer::before, #mainHeader .GlassContainer::after, #mainHeader .GlassContent::before, #mainHeader .GlassContent::after { display:none !important; }
     #mainHeader #logoCluster, #mainHeader #logoCluster > .GlassContent { height:56px !important; padding-top:0 !important; padding-bottom:0 !important; }
@@ -125,8 +125,7 @@
   /* Concentrado: textos oscuros que en modo oscuro no se leían */
   html.dark #panelCONCENTRADO :is(.cn-big,.cn-hero-sub,.cn-hero-delta,dd,h4:not(.cn-ritmo h4),.cn-muni-nom,.cn-muni-tot,.cn-uni-nom strong,.cn-uni-tot) { color:#f1f5f9 !important; -webkit-text-fill-color:#f1f5f9 !important; }
   @media (min-width:320px) {
-    html.dark #mainHeader > div { background:rgba(14,14,16,.58); border-color:rgba(255,255,255,.1); }
-    html.dark #mainHeader #profileDropdownContainer > .GlassContainer { border-left-color:rgba(255,255,255,.14) !important; }
+        html.dark #mainHeader #profileDropdownContainer > .GlassContainer { border-left-color:rgba(255,255,255,.14) !important; }
     html.dark ${PANELES} :is(.premium-refresh-btn,#btnRefreshCaptureSummary) { border-color:rgba(255,255,255,.18) !important; }
   }
   `;

@@ -381,7 +381,7 @@ function estado(msg, mal) {
 
 function noCargo() {
   $('#app').hidden = true; const c = $('#cargando'); c.hidden = false;
-  c.innerHTML = '<div><p>No se pudieron cargar las colonias de la unidad. Revisa tu conexión.</p><button type="button" class="btn" id="reint">Reintentar</button> <a class="btn sec" href="index.html?zonas=1">Volver a SIREVAQ</a></div>';
+  c.innerHTML = '<div><p>No se pudieron cargar las colonias de la unidad. Revisa tu conexión.</p><button type="button" class="btn" id="reint">Reintentar</button> <a class="sq-volver" href="index.html?zonas=1">Volver a SIREVAQ</a></div>';
   $('#reint').addEventListener('click', () => location.reload());
 }
 // Si la lectura falla no se deja marcar: se vería todo vacío y se duplicarían colonias
@@ -471,7 +471,7 @@ async function arrancar() {
     [D, E] = await Promise.all([pedir('dibujo.json'), pedir('ero.json')]);
   } catch (e) { console.warn(e); fin('No se pudieron cargar los datos. Revisa tu conexión y vuelve a intentar.'); return; }
   const lista = await unidadesPermitidas();
-  if (!lista.length) { $('#cargando').innerHTML = '<div><p>La microrregionalización 2025 no asigna colonias a las unidades de tu perfil.</p><a class="btn" href="index.html?zonas=1">Volver a SIREVAQ</a></div>'; return; }
+  if (!lista.length) { $('#cargando').innerHTML = '<div><p>La microrregionalización 2025 no asigna colonias a las unidades de tu perfil.</p><a class="sq-volver" href="index.html?zonas=1">Volver a SIREVAQ</a></div>'; return; }
   initMap();
   const por = {}; lista.forEach(u => (por[u.mun] = por[u.mun] || []).push(u));
   $('#uni').innerHTML = Object.entries(por).map(([m, l]) => `<optgroup label="${esc(m)}">${l.map(u => `<option value="${u.clues}">${esc(u.unidad)}</option>`).join('')}</optgroup>`).join('');

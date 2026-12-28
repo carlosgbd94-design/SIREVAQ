@@ -11,7 +11,7 @@
     aviso.hidden = false;
     aviso.textContent = '';
     const p = document.createElement('div'); p.textContent = msg;
-    const a = document.createElement('a'); a.href = volver; a.textContent = 'Volver a SIREVAQ';
+    const a = document.createElement('a'); a.href = volver; a.textContent = 'Volver a SIREVAQ'; a.className = 'sq-volver';
     aviso.append(p, a);
   }
   function toast(msg, kind) {

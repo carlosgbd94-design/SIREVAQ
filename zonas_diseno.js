@@ -18,7 +18,7 @@
   function botonPanel() {
     if ($('.panel-tog')) return;
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'panel-tog'; b.setAttribute('aria-controls', 'zonasPanel'); b.setAttribute('aria-expanded', 'true');
+    b.type = 'button'; b.className = 'panel-tog'; b.dataset.pd = 'fuera'; b.setAttribute('aria-controls', 'zonasPanel'); b.setAttribute('aria-expanded', 'true');
     b.title = 'Ocultar el panel para ver todo el mapa';
     b.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">left_panel_close</span><span class="tx">Ocultar panel</span>';
     b.addEventListener('click', () => ponerPanel(document.body.classList.contains('sin-panel')));

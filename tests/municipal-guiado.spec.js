@@ -55,7 +55,7 @@ test('Municipal: cierre guiado en 4 pasos', async ({ page }) => {
   await page.click('#munNext');
   await expect(page.locator('#munBarraRevision .mun-rev-unidad b')).toHaveText('C.S. Beta');
   await expect(page.locator('#selUnidadRevision')).toHaveValue('un-b');
-  await page.click('#munSigPend');
+  await page.click('#munNext');   // las flechas recorren las unidades; al validar se salta solo a la siguiente
   await expect(page.locator('#munBarraRevision .mun-rev-unidad b')).toHaveText('C.S. Gamma');
   await page.selectOption('#munRevSelect', 'QTSSA000004');
   await expect(page.locator('#munBarraRevision .mun-rev-unidad b')).toHaveText('C.S. Delta');

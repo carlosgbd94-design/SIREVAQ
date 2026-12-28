@@ -2681,7 +2681,7 @@ async function generarPDFRobusto(elementoOrigenId, nombreArchivo, devolverBlob =
             
             const [logoData, watermarkData] = await Promise.all([
                 loadImgBase64('assets/Seseq_vertical_2025.png'),
-                loadImgBase64('assets/logo_nuevo.png')
+                loadImgBase64('assets/marca/flor.png')
             ]);
 
             // 4. Inicializar jsPDF en formato Carta Horizontal

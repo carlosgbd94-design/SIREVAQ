@@ -4,7 +4,7 @@
  * Versión: 2026.4
  */
 
-const CACHE_NAME = 'js1-reportes-v2026-465';
+const CACHE_NAME = 'js1-reportes-v2026-470';
 
 // IMPORTANTE: index.html YA NO carga main.js/rda_ui.js/etc. sueltos -- desde que existe
 // build-bundle.js carga dist/bundle-head.js y dist/bundle-body.js (empaquetados). Antes
@@ -17,7 +17,7 @@ const CACHE_NAME = 'js1-reportes-v2026-465';
 // a este respaldo -- vía el fallback "ignoreSearch" del fetch handler de abajo -- cuando
 // la red realmente falla.
 const STATIC_ASSETS = [
-  './carga_sirevaq.js?v=2026.1',
+  './carga_sirevaq.js?v=2026.5',
   './exito_sirevaq.js?v=2026.9',
   './',
   './index.html',
@@ -77,7 +77,10 @@ const STATIC_ASSETS = [
   './assets/zonas/escuelas.json',
   './site.webmanifest',
   './favicon.svg',
-  './assets/logo_nuevo.png',
+  './assets/marca/flor.png',
+  './assets/marca/palabra_claro.png',
+  './assets/marca/palabra_oscuro.png',
+  './marca.css?v=1',
   './assets/Seseq_vertical_2025.png',
   './assets/Google-Drive-New-Icon-2026-PNG.png',
   './favicon.ico',

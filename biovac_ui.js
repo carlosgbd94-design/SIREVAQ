@@ -4581,6 +4581,10 @@ async function aplicarEnlaceDirectoNotificacion() {
   actualizarChipPeriodo();
 
   const rol = estado.perfil ? estado.perfil.rol : null;
+  if ((rol === 'MUNICIPAL' || rol === 'JURISDICCIONAL') && window.MunicipalGuiado && window.MunicipalGuiado.activo()) {
+    await window.MunicipalGuiado.revisarPeriodo(clues);
+    return;
+  }
   if (rol === 'UNIDAD') {
     // #selUnidad ya está bloqueado en la CLUES propia -- solo falta abrir
     // la pestaña SIS-06-P con el mes/año ya resueltos.

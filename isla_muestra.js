@@ -115,6 +115,14 @@
         },
       });
     });
+    const porAutorizar = window.ProgramacionesBandeja ? window.ProgramacionesBandeja.pendientes() : [];
+    if (porAutorizar.length) lista.push({
+      peso: 2.5, tono: 'ojo', icono: 'event_upcoming', boton: 'Autorizar',
+      clave: `prog|${porAutorizar.map((p) => p.id).join(',')}`,
+      titulo: porAutorizar.length === 1 ? '1 envío por autorizar' : `${porAutorizar.length} envíos por autorizar`,
+      detalle: 'SINBA-SIS programado',
+      abrir: () => window.ProgramacionesBandeja.abrir(),
+    });
     (window.SIREVAQ_CAPACITACIONES || []).forEach((c) => lista.push({
       peso: 5, tono: 'info', icono: 'event', boton: 'Ver calendario',
       clave: `cap|${c.id}|${c.fecha}`,
@@ -369,6 +377,8 @@
       if (n) new MutationObserver(() => programar()).observe(n, { childList: true, subtree: true, characterData: true });
     });
     window.addEventListener('sirevaq:capacitaciones', () => programar());
+    window.addEventListener('sirevaq:programaciones', () => programar());
+    if (window.ProgramacionesBandeja?.pendientes().length) programar();
 
     // Cambios de ancho o del contenido de las vecinas: se vuelve a medir.
     function reacomodar() {

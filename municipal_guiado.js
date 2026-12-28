@@ -431,7 +431,7 @@
         <div class="puntos">${puntosHtml(filasOrdenadas(), null)}</div>
         <div class="mun-leyenda"><span><i class="pt vacio"></i>sin enviar</span><span><i class="pt parcial"></i>por validar</span><span><i class="pt completo"></i>validada</span>${r.omitida ? '<span><i class="pt omitida"></i>sin envío</span>' : ''}</div>
       </div>
-      <div class="mun-acciones">${cta}
+      <div class="mun-acciones"><span id="munBandejaCaja">${bandejaHtml()}</span>${cta}
         <div class="mun-chips">${copiarBtn}${chip('todas', 'Todas')}${chip('ENVIADO', 'Por validar')}${chip('SIN', 'Sin enviar')}${chip('VALIDADO', 'Validadas')}${r.omitida ? chip('OMITIDA', 'Sin envío') : ''}${conteos.PROG ? chip('PROG', 'Envío programado') : ''}${conteos.DIF ? chip('DIF', 'Con diferencias') : ''}</div>
       </div>
       <div class="mun-grid">${visibles.map((f) => `
@@ -442,6 +442,12 @@
         </button>`).join('') || '<div class="mun-vacio">Ninguna unidad en este filtro.</div>'}</div>`;
     pintarRuta();
     pintarDock();
+    window.ProgramacionesBandeja?.cargar();
+  }
+  // Acceso a la bandeja de programaciones (todas las unidades y meses pendientes, ver programaciones_bandeja.js).
+  function bandejaHtml() {
+    const n = window.ProgramacionesBandeja ? window.ProgramacionesBandeja.pendientes().length : 0;
+    return n ? `<button type="button" class="pdb pdb--pri" id="munBandeja"><span class="material-symbols-rounded" aria-hidden="true">event_upcoming</span> Envíos por autorizar (${n})</button>` : '';
   }
 
   // ------------------------------------------------------------ paso 2
@@ -476,24 +482,26 @@
     if (!cont || st.paso !== 2) return;
     const lista = unidadesNav();
     const f = lista.find((x) => x.clues === st.clues) || lista[0];
-    const r = resumen(st.filas);
     const idx = lista.findIndex((x) => x.clues === (f && f.clues));
     const e = f ? estadoDe(f) : 'SIN';
     cont.innerHTML = `
       <div class="mun-rev-fila">
         <button type="button" class="sq-volver" id="munVolverLista"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Volver a unidades</button>
-        <button type="button" class="mun-nav" id="munPrev" title="Unidad anterior" aria-label="Unidad anterior"><span class="material-symbols-rounded">chevron_left</span></button>
-        <div class="mun-rev-unidad">
-          <b>${esc(f ? (f.unidad || f.clues) : '')}</b>
-          <small>${esc(f ? f.clues : '')} · unidad ${idx + 1} de ${lista.length} <span class="mun-pill ${CLASE_EST[e]}">${ETIQUETA[e]}</span></small>
+        <div class="mun-rev-selector">
+          <button type="button" class="mun-nav" id="munPrev" title="Unidad anterior" aria-label="Unidad anterior"><span class="material-symbols-rounded">chevron_left</span></button>
+          <div class="mun-rev-unidad" title="Elegir unidad">
+            <b>${esc(f ? (f.unidad || f.clues) : '')}</b>
+            <small>${esc(f ? f.clues : '')} · unidad ${idx + 1} de ${lista.length} <span class="mun-pill ${CLASE_EST[e]}">${ETIQUETA[e]}</span></small>
+            <select id="munRevSelect" data-pd="fuera" aria-label="Elegir unidad">${lista.map((x) => `<option value="${esc(x.clues)}" ${f && x.clues === f.clues ? 'selected' : ''}>${esc(x.unidad || x.clues)}</option>`).join('')}</select>
+          </div>
+          <button type="button" class="mun-nav" id="munNext" title="Unidad siguiente" aria-label="Unidad siguiente"><span class="material-symbols-rounded">chevron_right</span></button>
         </div>
-        <button type="button" class="mun-nav" id="munNext" title="Unidad siguiente" aria-label="Unidad siguiente"><span class="material-symbols-rounded">chevron_right</span></button>
-        <select id="munRevSelect" class="mun-select" aria-label="Elegir unidad">${lista.map((x) => `<option value="${esc(x.clues)}" ${f && x.clues === f.clues ? 'selected' : ''}>${esc(x.unidad || x.clues)}</option>`).join('')}</select>
-        <button type="button" class="btn-secundario btn-mini" id="munSigPend" ${r.enviado - (e === 'ENVIADO' ? 1 : 0) > 0 ? '' : 'disabled'}><span class="material-symbols-rounded">skip_next</span> Siguiente por validar (${r.enviado})</button>
+        <div class="mun-rev-acciones">
         ${e === 'SIN' ? '<button type="button" class="btn-secundario btn-mini" id="munSinEnvio" title="Esta unidad no va a enviar este mes: se continúa sin ella (queda registrado y se puede deshacer)"><span class="material-symbols-rounded" aria-hidden="true">event_busy</span> Continuar sin esta unidad</button>' : ''}
         ${f && programada(f) && !f.prog_aut ? `<button type="button" class="btn-primario btn-mini" id="munAutorizarProg" title="La unidad cerró su SINBA-SIS (${esc(textoAnticipo(f))}) y pidió enviarlo el ${esc(fechaDia(f.prog_para))}. Al autorizar, se enviará sola ese día."><span class="material-symbols-rounded" aria-hidden="true">task_alt</span> Autorizar envío programado</button>` : ''}
         ${f && programada(f) ? `<button type="button" class="btn-secundario btn-mini" id="munRevocarProg" title="${f.prog_aut ? 'Ya autorizaste este envío. Revócalo para que la unidad vuelva a poder capturar.' : 'Rechaza la programación para que la unidad vuelva a poder capturar (debes escribir el motivo).'}"><span class="material-symbols-rounded" aria-hidden="true">event_repeat</span> ${f.prog_aut ? 'Revocar programación' : 'Rechazar programación'}</button>` : ''}
         ${e === 'OMITIDA' ? '<button type="button" class="btn-secundario btn-mini" id="munQuitarSinEnvio" title="Volver a esperar el envío de esta unidad"><span class="material-symbols-rounded" aria-hidden="true">undo</span> Volver a esperarla</button>' : ''}
+        </div>
       </div>
       <div class="puntos mun-rev-puntos">${puntosHtml(lista, f && f.clues)}</div>
       <div class="mun-hojas"><div class="mun-hojas-tabs" role="tablist" aria-label="Hojas de revisión de la unidad">${HOJAS.map((h) => `
@@ -544,6 +552,12 @@
     if (hoja) st.hojaActual = hoja;
     if (st.paso === 2) return cambiarUnidad(clues);
     return irAPaso(2, { clues });
+  }
+
+  // Desde la bandeja o un enlace directo: las filas pueden ser de otro mes, se leen antes de abrir la unidad.
+  async function revisarPeriodo(clues) {
+    await refrescarFilas();
+    if (st.filas.some((f) => f.clues === clues)) await revisar(clues);
   }
 
   async function alValidar() {
@@ -1081,6 +1095,7 @@
     if (error) { toast('No se pudo revocar: ' + error.message, 'error'); return; }
     toast('Programación revocada: la unidad vuelve a poder capturar.', 'ok');
     await refrescarFilas();
+    window.ProgramacionesBandeja?.cargar();
   }
   // Autorizar la programación que pidió la unidad: solo entonces el sistema la envía el día elegido.
   async function autorizarProgramacion(clues) {
@@ -1097,6 +1112,7 @@
     if (error) { toast('No se pudo autorizar: ' + error.message, 'error'); return; }
     toast('Envío programado autorizado: la unidad lo enviará sola el ' + fechaDia(f.prog_para) + '.', 'ok');
     await refrescarFilas();
+    window.ProgramacionesBandeja?.cargar();
   }
   async function capturaId(clues, mes, anio) {
     const { data } = await estado.db.from('sis06p_capturas').select('id').eq('clues', clues).eq('mes', mes).eq('anio', anio).maybeSingle();
@@ -1154,7 +1170,7 @@
       if (pi) { irAPendiente(pi.dataset.pendIr); return; }
       if (t.closest('#munPrev')) moverUnidad(-1);
       else if (t.closest('#munNext')) moverUnidad(1);
-      else if (t.closest('#munSigPend')) { const s = siguientePendiente(st.clues); if (s) cambiarUnidad(s.clues); }
+      else if (t.closest('#munBandeja')) window.ProgramacionesBandeja.abrir();
       else if (t.closest('#munCtaSiguiente')) { const s = siguientePendiente(null); if (s) revisar(s.clues); }
       else if (t.closest('#munCopiarPendientes')) copiarPendientes(t.closest('#munCopiarPendientes'));
       else if (t.closest('[data-qs]')) {
@@ -1195,6 +1211,8 @@
     ['btnCerrarMes', 'btnAbrirCorreccion', 'btnAplicarCorreccion'].forEach((id) => { const b = $(id); if (b) obsMov.observe(b, { attributes: true, attributeFilter: ['style'] }); });
     const bannerMov = $('bannerMovimiento'); if (bannerMov) obsMov.observe(bannerMov, { childList: true });
     document.addEventListener('bv:movimiento-pintado', () => { if (st.activo && st.vista3 === 'movimiento') estadoMovEnBarra(); });
+    window.addEventListener('sirevaq:programaciones', () => { const c = $('munBandejaCaja'); if (c) c.innerHTML = bandejaHtml(); });
+    window.addEventListener('sirevaq:programaciones-resueltas', () => { if (st.activo) refrescarFilas(); });
     document.addEventListener('sis06p:validado', () => { if (st.activo) alValidar(); });
     // La publicación automática termina después de la validación: repinta el estado en el paso de entrega.
     document.addEventListener('sis06p:publicado', (ev) => {
@@ -1337,5 +1355,5 @@
     iniciarVivo();
   }
 
-  window.MunicipalGuiado = { init, activo, paso: () => st.paso, pintarEnvios, revisar, irAPaso, refrescarFilas };
+  window.MunicipalGuiado = { init, activo, paso: () => st.paso, pintarEnvios, revisar, revisarPeriodo, irAPaso, refrescarFilas };
 })();

@@ -951,7 +951,7 @@ const CENSIA_EXT_URL = "https://chromewebstore.google.com/detail/noofpbkapekpjcf
 const CENSIA_VIDEO_URL = "assets/guia_censia/activar-complemento.mp4";
 const censiaExtInstalada = () => document.documentElement.hasAttribute("data-sirevaq-censia-ext");
 // Última versión publicada del complemento (debe coincidir con extension-censia/manifest.json; lo vigila una prueba).
-const CENSIA_EXT_VERSION_ACTUAL = "1.1.5";
+const CENSIA_EXT_VERSION_ACTUAL = "1.1.6";
 /** ¿La versión instalada es anterior a la última? Solo con versión legible («1.1.1»); si no se puede leer, no se avisa nada. */
 function censiaExtDesactualizada() {
   const v = document.documentElement.getAttribute("data-sirevaq-censia-ext") || "";
@@ -1023,7 +1023,7 @@ function censiaAbrirGuiaVisual(disparador) {
   if (document.getElementById("cgFondo")) return;
   const pasos = CENSIA_GUIA_PASOS;
   let i = censiaExtInstalada() ? 5 : 0; // con el complemento ya instalado se salta la instalación
-  const marca = `<span class="cg-marca">SIREVA<img src="assets/logo_nuevo.png" alt="Q"></span>`;
+  const marca = `<span class="cg-marca"><span class="marca-sq" role="img" aria-label="SIREVAQ"></span></span>`;
   const fondo = document.createElement("div");
   fondo.id = "cgFondo";
   fondo.className = "cg-fondo";

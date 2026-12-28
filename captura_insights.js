@@ -616,59 +616,11 @@
     return { cobertura: cob, tipo: null, texto: "" };
   }
 
-  /* ───────────────────────────── texto y CSV ───────────────────────────── */
-  function textoResumen(tipo, data, avanceMuni, resumen) {
-    const nombre = { SR: "Existencia de biológicos", CONS: "Consumibles", BIO: "Pedido de biológico", INF: "Influenza" }[tipo] || tipo;
-    const periodo = data && data.fIniStr && data.fFinStr && data.fIniStr !== data.fFinStr ? `${fechaCorta(data.fIniStr)} al ${fechaCorta(data.fFinStr)}` : fechaCorta(data && data.fecha);
-    const L = [`*RESUMEN DE CAPTURA · ${nombre.toUpperCase()}*`, `Periodo: ${periodo}`];
-    const cap = data.total_capturadas || 0, tot = data.total_unidades || 0;
-    L.push(data.es_extraordinario ? `Capturaron: ${cap} unidades (pedido extraordinario)` : `Avance: ${cap} de ${tot} unidades (${pct(cap, tot)} %)`);
-    if (avanceMuni && avanceMuni.length > 1) {
-      L.push("", "*Por municipio*");
-      avanceMuni.forEach((m) => L.push(`• ${m.etiqueta}: ${m.cap}/${m.total} (${m.pct} %)${m.falta ? ` — faltan ${m.falta}` : ""}`));
-    }
-    if (resumen && resumen.texto && resumen.texto.length) L.push("", "*Hallazgos*", ...resumen.texto);
-    const fal = (data.faltantes || []).length;
-    if (fal && !data.es_extraordinario) L.push("", `Pendientes (${fal}): ` + data.faltantes.slice(0, 12).map((f) => String(f.unidad || "").toUpperCase()).join(", ") + (fal > 12 ? ` y ${fal - 12} más` : ""));
-    return L.join("\n");
-  }
-
-  function csvCelda(v) {
-    const s = String(v == null ? "" : v);
-    return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-  }
-  /** Una fila por unidad (capturó o falta) con las columnas del tipo. */
-  function construirCsv(tipo, data, an, rachas) {
-    const cabeceras = ["Municipio", "CLUES", "Unidad", "Estatus", "Capturó", "Fecha captura", "Hora"];
-    const extra = {
-      SR: ["Frascos", "Dosis estimadas", "Biológicos en cero", "Lotes caducan ≤3 m", "Frascos caducan ≤3 m", "Lotes caducados", "Frascos abiertos vencidos", "Lotes >90 días", "Préstamos"],
-      CONS: ["SRP (dosis)", "SR (dosis)", "Jeringa 5 ml", "Jeringa 0.5 ml", "Aguja", "Insumos en cero", "Cobertura de insumos %"],
-      BIO: ["Pedido (frascos)", "Pedido (dosis)", "Existencia (frascos)", "Biológicos solicitados", "Renglones por revisar", "Fuera de ventana"],
-      INF: ["Dosis semana", "Acumulado", "Meta", "Avance %", "Por debajo del ritmo"]
-    }[tipo] || [];
-    const L = [[...cabeceras, ...extra, "Semanas/meses previos sin capturar"].map(csvCelda).join(",")];
-    const fila = (r, cap) => {
-      const u = an && an.unidades.get(String(r.clues || "").toUpperCase());
-      const base = [r.municipio, r.clues, r.unidad, cap ? "Capturó" : "Pendiente", cap ? (r.capturado_por || "") : "", u && u.fechaCaptura || "", u && u.timestamp ? hora(u.timestamp) : ""];
-      let e = extra.map(() => "");
-      if (u) {
-        if (tipo === "SR") e = [u.frascos, u.dosis, u.ceros.join(" / "), u.cad.lotes, u.cad.frascos, u.caducados.lotes, u.abiertos.vencidos, u.permanencia.excedida, u.prestamos];
-        if (tipo === "CONS") e = [u.srp, u.sr, u.j5, u.j05, u.ag, u.ceros.join(" / "), u.cobertura == null ? "" : Math.round(u.cobertura * 100)];
-        if (tipo === "BIO") e = [u.pedido, u.dosisPedido, u.existencia, u.pedidos, u.alertas.length, u.fueraVentana ? "Sí" : "No"];
-        if (tipo === "INF") e = [u.semana, u.acumulado, u.meta, u.avance == null ? "" : u.avance, u.bajoRitmo ? "Sí" : "No"];
-      }
-      L.push([...base, ...e, !cap && rachas ? rachas(r.clues) : ""].map(csvCelda).join(","));
-    };
-    (data.capturadas || []).forEach((r) => fila(r, true));
-    (data.faltantes || []).forEach((r) => fila(r, false));
-    return "﻿" + L.join("\r\n");
-  }
-
   const API = {
     // puras (probadas en Node)
     mesesA, mmmaa, lunesDe, ymdAdd, dosisFrasco, muniKey, muniEtiqueta,
     analizarSR, analizarCons, analizarBio, analizarInf, rachaSemanal, rachaMensual,
-    construirResumen, avancePorMunicipio, kpisVivo, revisionRenglonBio, esNeumoFamilia, sinNeumoCubierta, textoResumen, construirCsv,
+    construirResumen, avancePorMunicipio, kpisVivo, revisionRenglonBio, esNeumoFamilia, sinNeumoCubierta,
     _util: { esc, norm, num, fmt, pct, hora, diaCorto, fechaCorta, ymdLocalDeTs, ultimoPorClues, muniOrden, ETIQ_MUNI }
   };
   root.CapturaInsights = API;

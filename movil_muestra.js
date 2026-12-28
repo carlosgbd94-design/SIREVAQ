@@ -16,7 +16,7 @@
 
   const CSS = `
   /* ── Cabecera: una sola barra de vidrio que se queda arriba ── */
-  html.mm #mainApp > header { position:sticky; top:calc(8px + env(safe-area-inset-top, 0px)); z-index:900; width:auto; max-width:424px; align-self:stretch; margin:8px 12px 0; padding:5px 6px 5px 8px; gap:6px; border-radius:999px; background:rgba(255,255,255,.55); -webkit-backdrop-filter:blur(14px) saturate(170%); backdrop-filter:blur(14px) saturate(170%); border:1px solid rgba(255,255,255,.75); box-shadow:0 0 0 .5px rgba(15,23,42,.07), 0 8px 24px rgba(20,30,50,.12); }
+  html.mm #mainApp > header { position:sticky; top:calc(8px + env(safe-area-inset-top, 0px)); z-index:900; width:auto; max-width:424px; align-self:stretch; margin:8px 12px 0; padding:5px 6px 5px 8px; gap:6px; border-radius:999px; background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra, 0 8px 28px rgba(15,23,42,.08)); }
   @media (min-width:448px) { html.mm #mainApp > header { align-self:center; width:424px; } }
   html.mm #mainApp > header .liquid-glass { background:transparent !important; border-color:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
   html.mm #mainApp > header > div:first-child { padding:2px 6px; gap:9px; max-width:none; min-width:0; }
@@ -75,7 +75,7 @@
   html.mm #mobileCaptureDock .dock-item .dock-label { font-size:12.5px; font-weight:800; font-family:'Poppins',sans-serif; white-space:nowrap; overflow-wrap:normal; letter-spacing:0; }
   html.mm #mobileCaptureDock .dock-item .material-symbols-rounded { font-size:23px !important; }
   html.mm #mobileCaptureDock .dock-indicator { top:5px; bottom:5px; border-radius:999px; box-shadow:none; }
-  html.mm .dock-container { background:rgba(255,255,255,.5); -webkit-backdrop-filter:blur(12px) saturate(180%); backdrop-filter:blur(12px) saturate(180%); }
+  html.mm .dock-container { background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra, 0 8px 28px rgba(15,23,42,.08)); }
 
   /* ── Menús: salen de su botón y quedan debajo de la barra ── */
   html.mm :is(#profileDropdown, #topNotifDropdown, #archivosDropdown) { top:var(--mm-bajo, 70px); align-items:flex-start; justify-content:flex-end; padding:8px 12px 16px; background:rgba(15,23,42,.18); -webkit-backdrop-filter:none; backdrop-filter:none; animation:none; }
@@ -178,13 +178,13 @@
   @media (max-width:340px) { html.mm .sv-barra-accion:has(#svMxGuardar) { position:static; } }
 
   /* ── Oscuro ── */
-  html.mm.dark #mainApp > header { background:rgba(24,24,28,.62); border-color:rgba(255,255,255,.12); box-shadow:0 8px 24px rgba(0,0,0,.5); }
+  html.mm.dark #mainApp > header { background:var(--vd-bg, rgba(14,14,16,.58)); border-color:var(--vd-bd, rgba(255,255,255,.1)); }
   html.mm.dark #mainApp > header button:is(:active, [aria-expanded="true"]) { background:rgba(255,255,255,.12) !important; }
   html.mm.dark #lblCumplimientoIcon { background:conic-gradient(#34d399 calc(var(--mm-pct, 0) * 1%), rgba(255,255,255,.14) 0); }
   html.mm.dark #lblCumplimientoIcon::before { background:#0f1115; }
   html.mm.dark .kpi-chip[data-cielo] { background:var(--oui-glass) !important; }
   html.mm.dark .kpi-chip[data-cielo] #hdrClima { color:#f1f5f9 !important; }
-  html.mm.dark .dock-container { background:rgba(28,30,36,.82); }
+  html.mm.dark .dock-container { background:var(--vd-bg, rgba(14,14,16,.58)); border-color:var(--vd-bd, rgba(255,255,255,.1)); }
 
   @media (max-width:340px) { html.mm .mis-indicadores-txt { display:none; } html.mm #mainApp .mis-indicadores { flex:0 0 48px; } }
   @media (prefers-reduced-motion:reduce) { html.mm .dropdown-card { animation:none !important; } }

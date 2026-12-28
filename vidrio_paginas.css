@@ -19,11 +19,10 @@ html.dark.pd-on {
 
 /* ── Botonera: el mismo vidrio que la de la app ── */
 html.pd-on body .dock-sis:not(#_v1):not(#_v2) {
-  background: var(--vp-vidrio); border: 1px solid var(--vp-borde);
-  -webkit-backdrop-filter: blur(4px) saturate(180%); backdrop-filter: blur(4px) saturate(180%);
+  background: var(--vd-bg); border: 1px solid var(--vd-bd); box-shadow: var(--vd-sombra);
+  -webkit-backdrop-filter: var(--vd-filtro); backdrop-filter: var(--vd-filtro);
   animation: vp-sube .55s var(--vp-resorte) backwards;
 }
-html.dark.pd-on body .dock-sis:not(#_v1):not(#_v2) { box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 14px 34px rgba(0,0,0,.5); }
 /* Con píldora de acciones (Requisiciones): el difuminado de la selectora va en su ::before (dock_glass.css), porque un backdrop-filter
    dentro de otro no difumina la página y la píldora hija se veía sin vidrio. */
 html.pd-on body .dock-sis:has(> .dock-acciones):not(#_v1):not(#_v2) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }

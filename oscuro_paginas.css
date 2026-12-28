@@ -36,7 +36,7 @@ html.dark:not(#_a):not(#_b) .pill-presentacion.multidosis { background:rgba(167,
 html.dark:not(#_a):not(#_b) .hoja-pildora { background:rgba(255,255,255,.07) !important; color:#cbd5e1 !important; }
 html.dark:not(#_a):not(#_b) .hoja-pildora.ok { background:rgba(74,222,128,.16) !important; color:#86efac !important; }
 html.dark:not(#_a):not(#_b) .chip-bio b { background:rgba(255,255,255,.14) !important; color:#f1f5f9 !important; }
-html.dark:not(#_a):not(#_b) .dock-sis { background:rgba(24,24,27,.72) !important; border-color:rgba(255,255,255,.14) !important; }
+html.dark:not(#_a):not(#_b) .dock-sis:not(:has(> .dock-acciones)) { background:var(--vd-bg) !important; border-color:var(--vd-bd) !important; }
 html.dark:not(#_a):not(#_b) .dock-sis .dg-txt, html.dark:not(#_a):not(#_b) .dock-sis .dg-txt * { color:#e2e8f0 !important; }
 html.dark:not(#_a):not(#_b) .dock-sis .pe-tab { color:#cbd5e1 !important; }
 html.dark:not(#_a):not(#_b) .saldo-chip.completo { background:rgba(74,222,128,.16) !important; color:#86efac !important; border-color:rgba(74,222,128,.4) !important; }

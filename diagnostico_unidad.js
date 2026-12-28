@@ -498,7 +498,7 @@
       <p>Punto de partida: SIS de enero a ${MESN[D.M - 1]} de ${D.y}. Coberturas al corte: ${pct(c.m1)}% en menores de 1 año, ${pct(c.a1)}% en 1 año y ${pct(c.a4)}% en 4 años${dH != null ? `. Deserción de hexavalente 1ª a 3ª: ${pct(dH)}%` : ''}.</p></div>
       <div class="vitals"><div class="lbl">Prioridades</div>${a.G.filter((g) => g.falta > 0).slice(0, 3).map((g, i) => `<div class="pri"><b>${i + 1}</b><span>${g.nombre}<small>${fmt(g.falta)} dosis por debajo de lo esperado</small></span></div>`).join('') || '<p class="read">Sin grupos por debajo de lo esperado.</p>'}</div></section>`;
     const PASOS = ['Situación', 'Mapa epidemiológico', 'Metas', 'Estrategias', 'Recursos', 'Cronograma', 'Evaluación'];
-    h += `<nav class="pasos" aria-label="Pasos del plan de trabajo">${PASOS.map((t, i) => `<button type="button" data-paso="${i + 1}"><b>${i + 1}</b>${t}</button>`).join('')}</nav>`;
+    h += `<nav class="pasos" aria-label="Pasos del plan de trabajo">${PASOS.map((t, i) => `<button type="button" data-pd="fuera" data-paso="${i + 1}"><b>${i + 1}</b>${t}</button>`).join('')}</nav>`;
 
     // 1. Situación
     const P0 = [['Menores de 1 año', 0], ['1 año', 1], ['4 años', 2]];
@@ -521,7 +521,7 @@
     const cuenta = { a: 0, m: 0, b: 0 }; areas.forEach((x) => { if (R[x.nombre]) cuenta[R[x.nombre]]++; });
     h += paso(2, 'Mapa epidemiológico', editable ? 'marca el riesgo que determinó Epidemiología: toca la colonia o el mapa' : 'riesgo determinado por Epidemiología');
     h += `<div class="stack"><div class="card">${X.ero === undefined ? '<p class="read" style="margin:0">Cargando las colonias de la unidad…</p>' : `<div class="mapabox"><div>${mapaHtml(areas, R, editable)}</div>
-      <div><div class="lbl">${areas.length} colonias y localidades</div><div class="areas">${areas.map((x, i) => { const rr = RIESGO[R[x.nombre]] || SIN_VALORAR; return `<button type="button" class="ar" data-riesgo="${esc(x.nombre)}"${dis}><i style="background:${rr[1]}">${i + 1}</i><span>${esc(x.nombre)}<small>${rr[0]}</small></span></button>`; }).join('') || '<p class="read" style="margin:0">Sin colonias asignadas en la microrregionalización.</p>'}</div></div></div>
+      <div><div class="lbl">${areas.length} colonias y localidades</div><div class="areas">${areas.map((x, i) => { const rr = RIESGO[R[x.nombre]] || SIN_VALORAR; return `<button type="button" class="ar" data-pd="fuera" data-riesgo="${esc(x.nombre)}"${dis}><i style="background:${rr[1]}">${i + 1}</i><span>${esc(x.nombre)}<small>${rr[0]}</small></span></button>`; }).join('') || '<p class="read" style="margin:0">Sin colonias asignadas en la microrregionalización.</p>'}</div></div></div>
       <div class="lg2"><span><i style="background:${RIESGO.a[1]}"></i>alto: ${cuenta.a}</span><span><i style="background:${RIESGO.m[1]}"></i>medio: ${cuenta.m}</span><span><i style="background:${RIESGO.b[1]}"></i>bajo: ${cuenta.b}</span><span><i style="background:${SIN_VALORAR[1]}"></i>sin valorar: ${areas.length - cuenta.a - cuenta.m - cuenta.b}</span></div>
       <div class="foot">El nivel de riesgo lo determina Epidemiología conforme al mapa epidemiológico. Si todavía no lo tienes, solicítalo. Los contornos vienen del panel Zonas y varios son aproximados.</div>
       <label class="cp" style="margin-top:14px"><span>Mapa epidemiológico de referencia</span><input data-campo="epi_fuente" maxlength="160" placeholder="${editable ? 'Fecha o semana epidemiológica, y quién lo proporcionó' : '—'}" value="${esc(C.epi_fuente || '')}"${dis}></label>`}</div>
@@ -819,11 +819,74 @@
   .good li{padding-left:22px;position:relative;color:var(--ink2);font-size:14px}
   .good li:before{content:"";position:absolute;left:2px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--ok)}
   .good b{color:var(--ink)}
-  .shell{position:relative}
-  .dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);z-index:6;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.92);border-radius:999px;padding:8px 10px 8px 24px;box-shadow:0 10px 30px rgba(15,23,42,.13);display:flex;gap:12px;align-items:center}
-  :host(.dark) .dock{background:rgba(20,28,51,.94);border-color:rgba(255,255,255,.1)}
+  .shell > .dock{border-top:1px solid var(--line);background:var(--card);padding:12px 18px;display:flex;gap:12px;align-items:center}
   .body{padding-bottom:104px}
-  .dock span[data-dock-txt]{flex:1 1 auto;min-width:0;max-width:340px;font-size:13px;line-height:1.3;color:var(--ink2)}
+  .shell > .dock span[data-dock-txt]{flex:1;font-size:13.5px;color:var(--ink2)}
+  .dock-acciones [data-dock-txt]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .dock-btn[hidden]{display:none !important}
+  .dock-sis .tabs{background:none;padding:0}
+  .dock-sis .dock-btn .material-symbols-rounded{display:inline-block !important;font-size:22px !important;line-height:1;width:auto;overflow:visible;color:inherit !important;opacity:1 !important;visibility:visible !important}
+  .dock-sis .dock-btn.pdb--sec{color:#334155 !important}
+  .dock-sis .dock-btn.pdb--pri{color:#0369a1 !important}
+  .dock-sis .dock-btn.pdb--ok{color:#047857 !important}
+  .dock-sis .hoja-tab,.dock-sis .dock-btn,.pasos button,.tab{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .dock-sis .hoja-tab:focus,.dock-sis .dock-btn:focus{outline:none}
+  .dock-sis .dock-btn{width:44px;height:44px;min-height:44px;padding:0 !important;border-radius:999px !important;justify-content:center;flex:none}
+  .dock-sis > .dock-acciones{display:flex;flex-direction:row;align-items:center;width:max-content;height:auto}
+  @media(max-width:700px){
+    :host(.pagina) .top{position:static !important;border-radius:26px !important;margin:10px 10px 6px !important;padding:10px 12px !important;gap:8px;flex-wrap:wrap !important}
+    .lectura h1{font-size:21px !important;line-height:1.25}
+    .lectura{padding:18px !important}
+    :host(.pagina) .top [data-sel]{flex:1 1 100%;order:3}
+    :host(.pagina) .top .badge{order:4}
+    .shell .dock-sis:not(.tut-dock) > .dock-acciones{position:static !important;background:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important;border:0 !important;padding:0 0 0 4px !important;margin:0 !important;border-left:1px solid rgba(15,23,42,.12) !important;border-radius:0 !important;gap:4px}
+    .dock-sis .tabs{flex:0 0 auto !important;order:0 !important;gap:4px}
+    .dock-sis .hoja-tab{flex:none !important;min-width:48px;height:44px;padding:0 14px !important;justify-content:center}
+    .dock-sis .hoja-tab[aria-selected="true"]{padding:0 16px !important}
+    .body{padding-left:10px;padding-right:10px}
+  }
+  :host(.dark) .dock-sis{color:#eaf0fb}
+  :host(.dark) .dock-sis:not(.tut-dock):has(> .dock-acciones)::before{background:var(--vd-bg, rgba(255,255,255,.38)) !important}
+  :host(.dark) .dock-sis .hoja-tab{color:#cbd5e1}
+  :host(.dark) .dock-sis .hoja-tab[aria-selected="true"]{color:#fff;background:rgba(56,189,248,.22);box-shadow:inset 0 0 0 1px rgba(56,189,248,.5)}
+  :host(.dark) .dock-sis .hoja-tab[aria-selected="true"] .material-symbols-rounded{color:#7dd3fc}
+  :host(.dark) .dock-sis .dock-btn{color:#eaf0fb}
+  :host(.dark) .dock-sis .dock-btn:not(:disabled).pdb--pri{background:rgba(56,189,248,.22) !important;border:1px solid rgba(56,189,248,.5) !important}
+  :host(.dark) .dock-sis > .dock-acciones{background:var(--vd-bg, rgba(255,255,255,.38)) !important}
+  :host(.dark) .brand img{filter:brightness(0) invert(1)}
+  :host(.dark) .top{background:rgba(15,23,42,.55);color:#eaf0fb}
+  .dock-sis .hoja-tab{min-height:44px}
+  .shell .dock-sis:not(.tut-dock):has(> .dock-acciones)::before{background:var(--vd-bg, rgba(255,255,255,.38));-webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7));backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7))}
+  .shell .dock-sis:not(.tut-dock) > .dock-acciones{background:var(--vd-bg, rgba(255,255,255,.38)) !important;-webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7));backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7))}
+    :host(.pagina) h2{width:fit-content;max-width:100%;margin-left:0;padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.82);box-shadow:0 0 0 1px rgba(15,23,42,.06)}
+  :host(.pagina.dark) h2{background:rgba(20,28,51,.85)}
+  .pasos button{background:rgba(255,255,255,.94);border:1px solid rgba(15,23,42,.1);box-shadow:0 2px 8px rgba(15,23,42,.06)}
+  :host(.dark) .pasos button{background:rgba(20,28,51,.92);border-color:rgba(255,255,255,.12)}
+  @keyframes pd-sube{from{transform:translate(-50%,26px) scale(.96)}to{transform:translate(-50%,0) scale(1)}}
+  @keyframes pd-baja{from{transform:translateY(-22px) scale(.98)}to{transform:none}}
+  @keyframes pd-entra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes pd-pop{0%{transform:scale(.88)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
+  @media(prefers-reduced-motion:no-preference){
+    :host(.pagina) .top{animation:pd-baja .55s cubic-bezier(.3,1.35,.5,1) backwards}
+    .dock-sis{animation:pd-sube .6s cubic-bezier(.3,1.35,.5,1) .12s backwards}
+    .body > *{animation:pd-entra .5s cubic-bezier(.2,.9,.25,1) both}
+    .body > *:nth-child(2){animation-delay:.06s}.body > *:nth-child(3){animation-delay:.12s}.body > *:nth-child(4){animation-delay:.18s}.body > *:nth-child(n+5){animation-delay:.22s}
+    .dock-sis .hoja-tab[aria-selected="true"]{animation:pd-pop .42s cubic-bezier(.3,1.35,.5,1)}
+    .dock-btn{transition:transform .35s cubic-bezier(.3,1.35,.5,1),background-color .2s ease}
+    .dock-btn:active:not(:disabled){transform:scale(.9)}
+    .dock-sis .hoja-tab{transition:transform .3s cubic-bezier(.3,1.35,.5,1),color .2s,background-color .25s}
+    .dock-sis .hoja-tab:active{transform:scale(.93)}
+  }
+  @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+    .dock-sis .dock-btn:hover:not(:disabled){transform:translateY(-2px) scale(1.07)}
+    .dock-sis .hoja-tab:hover{transform:translateY(-1px)}
+  }
+  .dock-sis .hoja-tab:focus-visible{outline:none;box-shadow:inset 0 0 0 1px rgba(15,23,42,.35)}
+  @media(min-width:700px){.shell .dock-sis:not(.tut-dock) > .dock-acciones{left:calc(100% + 8px);right:auto;top:0;bottom:0;align-items:center;box-sizing:border-box}}
+  .dock-sis .hoja-tab[aria-selected="true"]{color:#0f172a;font-weight:800;background:rgba(14,165,233,.17);box-shadow:inset 0 0 0 1px rgba(14,165,233,.4)}
+  .dock-sis .hoja-tab[aria-selected="true"] .material-symbols-rounded{color:#0284c7;font-variation-settings:'FILL' 1}
+  .dock-sis .hoja-tab:not([aria-selected="true"]) .hoja-nombre{display:none}
+  .dock-sis .hoja-tab:not([aria-selected="true"]){padding:10px 14px}
   .btn{font:inherit;border:0;background:var(--ink);color:var(--bg);border-radius:13px;padding:11px 18px;font-weight:650;cursor:pointer}
   .btn[disabled]{opacity:.35;cursor:default}
   .msg{padding:60px 20px;text-align:center;color:var(--ink2)}
@@ -833,13 +896,12 @@
 
   :host{--prog:#7fb6f5}
   .body .stack{grid-template-columns:minmax(0,1fr)} .body .stack>*,.body .stack .card,.body .stack .tw{min-width:0;max-width:100%} .body .stack .tw{overflow-x:auto}
-  :host(.pagina) .ov{padding:0;z-index:1;background:radial-gradient(circle at 15% 50%,rgba(15,23,42,.08) 0%,transparent 50%),radial-gradient(circle at 85% 30%,rgba(14,165,233,.08) 0%,transparent 50%),#f1f4f8}
-  :host(.pagina.dark) .ov{background:#000}
+  :host(.pagina) .ov{padding:0;z-index:1;background:none}
   :host(.pagina) .shell{background:transparent}
   :host(.pagina) .shell{width:100%;border-radius:0}
   @media(min-width:900px){:host(.pagina) .top{flex-wrap:nowrap}}
-  :host(.pagina) .top{margin:14px max(18px,calc((100% - 1160px)/2)) 6px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.9);box-shadow:0 8px 26px rgba(15,23,42,.09)}
-  :host(.pagina.dark) .top{background:rgba(20,28,51,.92);border-color:rgba(255,255,255,.1)}
+  :host(.pagina) .top{margin:14px max(18px,calc((100% - 1160px)/2)) 6px;padding:8px 14px;border-radius:999px;color:#0f172a;background:var(--vd-bg, rgba(255,255,255,.38));-webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7));backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7));border:1px solid rgba(255,255,255,.6);box-shadow:0 0 0 1px rgba(15,23,42,.07),0 12px 32px rgba(15,23,42,.18);position:sticky;top:12px;z-index:8}
+  :host(.pagina.dark) .top{background:var(--vd-bg, rgba(255,255,255,.38));color:#eaf0fb;border-color:var(--vd-bd, rgba(255,255,255,.7))}
   .brand img{height:32px;width:auto;display:block}
   .brand,.badge{white-space:nowrap}
   :host(.pagina) .body,:host(.pagina) .dock{padding-left:max(18px,calc((100% - 1160px)/2));padding-right:max(18px,calc((100% - 1160px)/2))}
@@ -888,7 +950,8 @@
   input:focus-visible,textarea:focus-visible{outline:3px solid var(--info);outline-offset:2px}
   .btn2{font:inherit;border:0;background:var(--soft);color:var(--ink);border-radius:99px;padding:10px 18px;font-weight:650;cursor:pointer}
   @media(max-width:600px){.tabs{order:3;flex:1 1 100%}.tab{flex:1;padding:8px 6px}.dock [data-imprimir]{display:none}}
-  .pasos{position:sticky;top:-16px;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:transparent;padding:12px 0 10px;margin-top:6px}
+  .pasos{position:sticky;top:-16px;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:rgba(241,244,248,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:10px 4px;margin-top:6px;border-radius:999px}
+  :host(.dark) .pasos{background:rgba(0,0,0,.7)}
   .pasos::-webkit-scrollbar{display:none}
   .pasos button{font:inherit;font-size:12.5px;font-weight:600;flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:99px;padding:6px 12px 6px 6px;cursor:pointer}
   .pasos button b,h2 i{width:22px;height:22px;border-radius:99px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:11.5px;font-style:normal;font-weight:750;letter-spacing:0}
@@ -929,7 +992,7 @@
   .edo>span{font-size:13.5px;color:var(--ink2)} .edo strong{color:var(--ink)}
   .edo .cp{margin-top:8px}
   .edob{display:flex;gap:8px;flex-wrap:wrap}
-  .pres{display:grid;gap:4px;padding:6px 6px 0} .pres .lbl{margin:0} .pres .lg2{margin-top:4px} .pres b{color:var(--ink)}
+  .pres{display:grid;gap:4px;padding:14px 20px;background:var(--card);border-radius:var(--r)} .pres .lbl{margin:0} .pres .lg2{margin-top:4px} .pres b{color:var(--ink)}
   .plista{display:grid;gap:6px;padding:12px}
   .pu{font:inherit;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;border:0;background:var(--soft);color:var(--ink);border-radius:99px;padding:9px 18px;cursor:pointer}
   .pu span{font-size:13.5px;font-weight:600;min-width:0} .pu small{display:block;font-size:11px;font-weight:500;color:var(--ink3)}
@@ -1220,11 +1283,11 @@
     const acc = root.querySelector('[data-estado]'), dev = root.querySelector('[data-devolver]');
     acc.hidden = !(enPlan && state.planOk && (p.validar || p.enviar));
     acc.dataset.accion = p.validar ? 'validar' : 'enviar';
-    { const t = p.validar ? 'Dar visto bueno' : 'Enviar a mi municipio'; acc.dataset.pdTip = t; acc.setAttribute('aria-label', t); acc.firstElementChild.textContent = p.validar ? 'verified' : 'send'; }
+    { const t = p.validar ? 'Dar visto bueno' : 'Enviar a mi municipio'; acc.title = t; acc.setAttribute('aria-label', t); acc.firstElementChild.textContent = p.validar ? 'verified' : 'send'; }
     acc.disabled = !p.validar && !limpio;
     dev.hidden = !(enPlan && state.planOk && p.devolver) || state.devolviendo;
     btn.hidden = enPlan && !puedeEditar();
-    { const t = enPlan ? 'Guardar plan de trabajo' : 'Guardar compromisos del mes'; btn.dataset.pdTip = t; btn.setAttribute('aria-label', t); }
+    { const t = enPlan ? 'Guardar plan de trabajo' : 'Guardar compromisos del mes'; btn.title = t; btn.setAttribute('aria-label', t); }
     if (enPlan) {
       const pendiente = JSON.stringify(state.plan) !== state.planGuardado || !state.planBase;
       root.querySelector('[data-dock-txt]').textContent = !state.planOk ? 'No se pudo leer el plan guardado. Cierra y vuelve a abrir antes de editarlo.' : !puedeEditar() ? 'Plan de trabajo de la unidad (solo consulta).' : !state.planBase ? 'Plan sugerido. Ajústalo a la unidad y guárdalo.' : pendiente ? 'Tienes cambios sin guardar.' : 'Plan guardado.';
@@ -1265,9 +1328,16 @@
     host.classList.toggle('pagina', !!pagina);
     const root = host.attachShadow({ mode: 'open' });
     const st = document.createElement('style'); st.textContent = CSS; root.append(st);
-    if (pagina) { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'volver.css?v=3'; root.append(lk); }
+    { const dg = document.createElement('link'); dg.rel = 'stylesheet'; dg.href = 'dock_glass.css?v=43'; root.append(dg); }
+    if (pagina) { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'volver.css?v=4'; root.append(lk); }
     const tmp = document.createElement('div');
-    tmp.innerHTML = `<div class="ov"><div class="shell" ${pagina ? 'role="main"' : 'role="dialog" aria-modal="true"'} aria-label="Diagnóstico de la unidad"><div class="top">${pagina ? '<button class="volver sq-volver" type="button" data-x>Volver a SIREVAQ</button>' : ''}<div class="brand">${pagina ? '<img src="assets/logo_nuevo.png" alt="">' : '<div class="mark"><i></i></div>'}${pagina ? 'Mi unidad' : 'Diagnóstico de la unidad'}</div><div class="tabs" role="tablist"><button class="tab" type="button" role="tab" data-tab="diag" aria-selected="true">Diagnóstico</button><button class="tab" type="button" role="tab" data-tab="plan" aria-selected="false">Plan de trabajo</button>${propia ? '' : '<button class="tab" type="button" role="tab" data-tab="unidades" aria-selected="false">Planes por unidad</button>'}${pagina && pagina.frio ? '<button class="tab" type="button" role="tab" data-tab="frio" aria-selected="false">Red de frío</button>' : ''}</div><div class="sp"></div><span data-sel></span><span class="badge" data-corte></span>${pagina ? '' : '<button class="x" type="button" aria-label="Cerrar" data-x>×</button>'}</div>${pagina && pagina.frio ? '<div class="frio" data-frio hidden><div></div></div>' : ''}<div class="body"><div class="msg" role="status">Calculando el diagnóstico…</div></div><div class="dock" style="display:none"><span data-dock-txt></span><button class="btn2 pdb pdb--sec pd-disp" type="button" data-imprimir data-pd-tip="Imprimir" aria-label="Imprimir" hidden><span class="material-symbols-rounded" aria-hidden="true">print</span></button><button class="btn2 pdb pdb--sec pd-disp" type="button" data-devolver data-pd-tip="Devolver" aria-label="Devolver" hidden><span class="material-symbols-rounded" aria-hidden="true">undo</span></button><button class="btn pdb pdb--ok pd-disp" type="button" data-estado data-pd-tip="Enviar a mi municipio" aria-label="Enviar a mi municipio" hidden><span class="material-symbols-rounded" aria-hidden="true">send</span></button><button class="btn pdb pdb--pri pd-disp" type="button" data-guardar data-pd-tip="Guardar compromisos del mes" aria-label="Guardar compromisos del mes" disabled><span class="material-symbols-rounded" aria-hidden="true">save</span></button></div></div></div>`;
+    const tab = (t, txt, ico, sel) => pagina
+      ? `<button class="tab hoja-tab" type="button" role="tab" data-tab="${t}" aria-selected="${sel}"><span class="material-symbols-rounded" aria-hidden="true">${ico}</span><span class="hoja-nombre">${txt}</span></button>`
+      : `<button class="tab" type="button" role="tab" data-tab="${t}" aria-selected="${sel}">${txt}</button>`;
+    const tabsHtml = `<div class="tabs${pagina ? ' dock-hojas' : ''}" role="tablist">${tab('diag', 'Diagnóstico', 'monitoring', true)}${tab('plan', 'Plan de trabajo', 'assignment', false)}${propia ? '' : tab('unidades', 'Planes por unidad', 'groups', false)}${pagina && pagina.frio ? tab('frio', 'Red de frío', 'ac_unit', false) : ''}</div>`;
+    const ico = (n) => `<span class="material-symbols-rounded" aria-hidden="true">${n}</span>`;
+    const dockHtml = `<div class="dock${pagina ? ' dock-acciones' : ''}" style="display:none"><span data-dock-txt></span><button class="dock-btn pdb pdb--sec" type="button" data-imprimir title="Imprimir" aria-label="Imprimir" hidden>${ico('print')}</button><button class="dock-btn pdb pdb--sec" type="button" data-devolver title="Devolver" aria-label="Devolver" hidden>${ico('undo')}</button><button class="dock-btn dock-enviar pdb pdb--ok" type="button" data-estado title="Enviar a mi municipio" aria-label="Enviar a mi municipio" hidden>${ico('send')}</button><button class="dock-btn dock-guardar pdb pdb--pri" type="button" data-guardar title="Guardar compromisos del mes" aria-label="Guardar compromisos del mes" disabled>${ico('save')}</button></div>`;
+    tmp.innerHTML = `<div class="ov"><div class="shell" ${pagina ? 'role="main"' : 'role="dialog" aria-modal="true"'} aria-label="Diagnóstico de la unidad"><div class="top">${pagina ? '<button class="volver sq-volver" type="button" data-x>Volver a SIREVAQ</button>' : ''}<div class="brand">${pagina ? '<img src="assets/marca/flor.png" alt="">' : '<div class="mark"><i></i></div>'}${pagina ? 'Mi unidad' : 'Diagnóstico de la unidad'}</div>${pagina ? '' : tabsHtml}<div class="sp"></div><span data-sel></span><span class="badge" data-corte></span>${pagina ? '' : '<button class="x" type="button" aria-label="Cerrar" data-x>×</button>'}</div>${pagina && pagina.frio ? '<div class="frio" data-frio hidden><div></div></div>' : ''}<div class="body"><div class="msg" role="status">Calculando el diagnóstico…</div></div>${pagina ? `<nav class="dock-sis" aria-label="Secciones y acciones">${tabsHtml}${dockHtml}</nav>` : dockHtml}</div></div>`;
     root.append(tmp.firstElementChild);
     document.body.append(host);
     state = { token: 0, eleg: {}, guardado: '{}', vista: 'diag', pagina };

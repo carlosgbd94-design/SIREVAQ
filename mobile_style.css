@@ -1407,7 +1407,7 @@ html {
 .particle-logo-mobile {
     position: absolute;
     bottom: -100px;
-    background-image: url('assets/logo_nuevo.png');
+    background-image: url('assets/marca/flor.png');
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;

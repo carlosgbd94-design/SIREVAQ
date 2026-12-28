@@ -21,7 +21,7 @@ test('Validar sigue visible al pasar por Movimiento y volver a SIS-06-P con otra
   await expect(page.locator('#btnMarcarValidado')).toBeVisible();
   // Se revisa el Movimiento de Alfa y, estando ahí, se salta a la siguiente por validar
   await page.click('#munBarraRevision .mun-hoja[data-hoja="btnSeccionMovimiento"]');
-  await page.click('#munSigPend');
+  await page.selectOption('#munRevSelect', 'QTSSA000003');                    // Gamma: la otra por validar (la barra ya no tiene «Siguiente»)
   await expect(page.locator('#munBarraRevision .mun-rev-unidad b')).toHaveText('C.S. Gamma');
   await page.click('#munBarraRevision .mun-hoja[data-hoja="btnSeccionSIS06P"]');
   await expect(page.locator('#btnMarcarValidado')).toBeVisible();

@@ -64,14 +64,11 @@ test('un solo menú a la vez, Escape regresa el foco y la ventana recoge el men�
   await expect(perfil).toBeHidden();
 });
 
-test('la marca sigue a la pestaña activa y el botón de cerrar cierra el perfil', async ({ page }) => {
+test('las pestañas del perfil no llevan un segundo indicador y el botón de cerrar lo cierra', async ({ page }) => {
   await abrir(page, '?dock=1');
   await page.click('#btnProfileToggle');
-  const marca = page.locator('#profileCardTabSwitcher .pd-marca');
-  await expect(marca).toHaveClass(/pd-lista/);
-  const antes = (await marca.boundingBox()).x;
   await page.click('.profile-card-tab:has-text("Cuenta")');
-  await expect.poll(async () => Math.round((await marca.boundingBox()).x - antes)).toBeGreaterThan(80);
+  await expect(page.locator('#profileCardTabSwitcher .pd-marca')).toHaveCount(0);   // la pestaña elegida la pinta el sistema de pestañas
 
   await page.click('.pd-cerrar');
   await expect(page.locator('#profileDropdown')).toBeHidden();

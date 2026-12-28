@@ -21,8 +21,8 @@
     html.nav-dock-on #panelAdminOpsTabs { margin:0 !important; padding:0 !important; min-height:0 !important; }
     html.nav-dock-on #desktopCaptureTitle { display:none !important; }
     #navDock { overflow:visible; }
-    /* Vidrio más transparente: menos blanco y menos desenfoque, para que se adivine lo que pasa por detrás */
-    html:not(.dark) #navDock { background:rgba(255,255,255,.7); -webkit-backdrop-filter:blur(12px) saturate(1.7); backdrop-filter:blur(12px) saturate(1.7); }
+    /* El mismo vidrio que la cabecera (--vd-*, dock_glass.css) */
+    #navDock { background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra, 0 8px 28px rgba(15,23,42,.08)); }
     #navDock[hidden], html.sirevaq-scroll-locked #navDock { display:none; }
     #navDock .hoja-tab { text-decoration:none; min-height:42px; }
     #navDock .hoja-tab:not(.activo) .hoja-nombre { display:none; }
@@ -38,7 +38,7 @@
     #navDock .nd-opcion.activo { background:rgba(2,132,199,.14); color:#0f172a; }
     #navDock .nd-opcion .material-symbols-rounded { font-size:20px; }
     @media (hover:hover) and (pointer:fine) { #navDock .nd-seccion:hover { background:rgba(15,23,42,.14); } #navDock .nd-opcion:hover { background:rgba(15,23,42,.07); } }
-    html.dark #navDock { background:rgba(24,24,28,.86); border-color:rgba(255,255,255,.12); color:#e2e8f0; }
+    html.dark #navDock { color:#e2e8f0; }
     html.dark #navDock .hoja-tab { color:#a8b3c2; }
     html.dark #navDock .hoja-tab.activo, html.dark #navDock .hoja-tab:hover { color:#fff; }
     html.dark #navDock .hoja-tinta { background:rgba(56,189,248,.22); }
@@ -120,9 +120,8 @@
     #ndBarra > * { pointer-events:auto; }
     #ndBarra > #navDock { position:relative; left:auto; bottom:auto; transform:none; max-width:100%; }
     html.sirevaq-scroll-locked #ndBarra, html.lm-abierto #ndBarra { display:none; }
-    #ndAcciones { display:flex; align-items:center; gap:6px; min-height:56px; padding:6px; border-radius:999px; position:relative; isolation:isolate; background:rgba(255,255,255,.7); -webkit-backdrop-filter:blur(12px) saturate(1.7); backdrop-filter:blur(12px) saturate(1.7); border:1px solid rgba(255,255,255,.7); box-shadow:0 8px 28px rgba(15,23,42,.08); color:#0f172a; transform-origin:left center; animation:nd-anexa .45s cubic-bezier(.2,.9,.25,1.2) both; }
+    #ndAcciones { display:flex; align-items:center; gap:6px; min-height:56px; padding:6px; border-radius:999px; position:relative; isolation:isolate; background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra, 0 8px 28px rgba(15,23,42,.08)); color:#0f172a; transform-origin:left center; animation:nd-anexa .45s cubic-bezier(.2,.9,.25,1.2) both; }
     #ndAcciones[hidden] { display:none; }
-    #ndAcciones::before { content:''; position:absolute; inset:1px 1px auto 1px; height:48%; border-radius:999px 999px 60% 60% / 999px 999px 24px 24px; background:linear-gradient(to bottom, rgba(255,255,255,.55), rgba(255,255,255,0)); opacity:.55; pointer-events:none; z-index:-1; }
     /* Salida de la píldora y entrada de los botones que van apareciendo */
     #ndAcciones.nd-sale { pointer-events:none; animation:nd-despide .24s cubic-bezier(.4,0,1,1) forwards; }
     @keyframes nd-despide { to { opacity:0; transform:translateX(-22px) scale(.82); } }
@@ -201,8 +200,7 @@
     #ndAcciones .frs-pill[data-estado="falta"] { background:rgba(217,119,6,.14); color:#854d0e; }
     #ndAcciones .frs-pill[data-estado="excede"] { background:rgba(220,38,38,.13); color:#991b1b; }
 
-    html.dark #ndAcciones { background:linear-gradient(135deg, rgba(60,60,66,.9) 0%, rgba(24,24,28,.84) 50%, rgba(40,40,46,.88) 100%); border-color:rgba(255,255,255,.16); color:#f1f5f9; box-shadow:0 14px 36px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.04), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.06); }
-    html.dark #ndAcciones::before { opacity:.18; }
+    html.dark #ndAcciones { color:#f1f5f9; }
     html.dark #ndAcciones .hub-dosis { background:rgba(56,189,248,.16) !important; }
     html.dark #ndAcciones .hub-dosis b { color:#fff; }
     html.dark #ndAcciones .hub-dosis__txt, html.dark #ndAcciones .hub-marca small { color:#cbd5e1; }

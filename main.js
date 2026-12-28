@@ -5491,7 +5491,7 @@ function cargarDiagnosticoUnidad() {
   if (window.DiagnosticoUnidad) return Promise.resolve();
   return new Promise((ok, mal) => {
     const s = document.createElement("script");
-    s.src = "diagnostico_unidad.js?v=2026.14";
+    s.src = "diagnostico_unidad.js?v=2027.32";
     s.onload = () => ok();
     s.onerror = () => { s.remove(); mal(new Error("No se pudo cargar diagnostico_unidad.js")); };
     document.head.appendChild(s);
@@ -9913,7 +9913,7 @@ function initStaticAssets() {
   const assetB = String(`<?= LOGO_B ?>` || "").trim();
 
   const fallbackA = "assets/Seseq_vertical_2025.png";
-  const fallbackB = "assets/logo_nuevo.png";
+  const fallbackB = "assets/marca/flor.png";
 
   const safeA = assetA.startsWith("data:image/") ? assetA : fallbackA;
   const safeB = assetB.startsWith("data:image/") ? assetB : fallbackB;
@@ -27795,7 +27795,7 @@ function updateSearchableSelectOptions(selectEl) {
 
 // ===== CELEBRACIÓN CON CONFETTI PREMIUM (OPCIÓN 3 - CON PARCHADO DE CSP) =====
 const confettiLogoImg = new Image();
-fetch("assets/logo_nuevo.png")
+fetch("assets/marca/flor.png")
   .then(res => {
     if (!res.ok) throw new Error("Network response was not ok");
     return res.blob();
@@ -28915,35 +28915,17 @@ document.addEventListener("click", (e) => {
 
 window.switchProfileCardTab = function(tab) {
   const contents = ['datos', 'cuenta', 'mas'];
-  const tabsConfig = {
-    datos: { activeBg: '#f0f9ff', activeColor: '#0ea5e9' },
-    cuenta: { activeBg: '#f5f3ff', activeColor: '#8b5cf6' },
-    mas: { activeBg: '#fffbeb', activeColor: '#f59e0b' }
-  };
 
   contents.forEach(c => {
     const el = document.getElementById(`profileTabContent_${c}`);
     const btn = document.getElementById(`profileTabBtn_${c}`);
     if (el) {
-      if (c === tab) {
-        el.style.display = 'block';
-        if (btn) {
-          btn.setAttribute('aria-selected', 'true');
-          btn.tabIndex = 0;
-          btn.style.background = tabsConfig[c].activeBg;
-          btn.style.color = tabsConfig[c].activeColor;
-          btn.style.boxShadow = '0 3px 8px rgba(0, 0, 0, 0.04)';
-        }
-      } else {
-        el.style.display = 'none';
-        if (btn) {
-          btn.setAttribute('aria-selected', 'false');
-          btn.tabIndex = -1;
-          btn.style.background = 'transparent';
-          btn.style.color = 'var(--md-sys-color-on-surface-variant, #64748b)';
-          btn.style.boxShadow = 'none';
-        }
-      }
+      const elegida = c === tab;
+      el.style.display = elegida ? 'block' : 'none';
+      if (!btn) return;
+      btn.classList.toggle('active', elegida);
+      btn.setAttribute('aria-selected', String(elegida));
+      btn.tabIndex = elegida ? 0 : -1;
     }
   });
 };

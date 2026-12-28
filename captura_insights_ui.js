@@ -30,15 +30,10 @@
   #captureInsights button.ci-chip small{font-weight:700;color:#475569;font-size:11px}
   #captureInsights button.ci-chip[aria-pressed="true"]{background:#bae6fd!important;color:#075985!important;border-color:#bae6fd!important}
   #captureInsights button.ci-chip[aria-pressed="true"] small{color:#075985}
-  .ci-acts{display:flex;gap:2px;margin-left:auto}
-  #captureInsights button.ci-ib{min-height:0!important;width:36px!important;height:36px!important;padding:0!important;border:none!important;border-radius:10px!important;background:transparent!important;color:#0c4a6e!important;display:inline-flex!important;align-items:center;justify-content:center;cursor:pointer;box-shadow:none!important}
-  .ci-ib .material-symbols-rounded{font-size:22px}
   #captureInsights button:focus-visible{outline:3px solid #0369a1!important;outline-offset:2px}
   @media (hover:hover) and (pointer:fine){
     #captureInsights button.ci-chip:hover{background:#f1f5f9!important}
     #captureInsights button.ci-chip[aria-pressed="true"]:hover{background:#7dd3fc!important}
-    #captureInsights button.ci-ib{transition:transform .2s,filter .2s}
-    #captureInsights button.ci-ib:hover{transform:translateY(-2px);filter:drop-shadow(0 3px 4px rgba(12,74,110,.35))}
     #captureInsights button.ci-tile:hover{border-color:#475569!important}
   }
   .ci-active{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:4px 6px 4px 12px;border-radius:10px;background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a;font-size:12px;font-weight:700}
@@ -215,10 +210,7 @@
     return `<div class="ci-bar" role="search">
       <div class="ci-search">${ICO("search")}<input id="ciBuscar" class="ci-input" type="search" placeholder="Buscar unidad o CLUES" aria-label="Buscar en las tablas por unidad, CLUES o municipio" value="${esc(f.texto)}" autocomplete="off"></div>
       <div class="ci-chips" role="group" aria-label="Filtrar por municipio">${chips.join("")}</div>
-      <div class="ci-acts">
-        <button type="button" class="ci-ib" data-ci="copiar" aria-label="Copiar resumen para WhatsApp" title="Copiar resumen para WhatsApp">${ICO("content_copy")}</button>
-        <button type="button" class="ci-ib" data-ci="csv" aria-label="Descargar tabla por unidad en CSV (abre en Excel)" title="Descargar tabla por unidad (CSV)">${ICO("download")}</button>
-      </div></div>
+    </div>
       ${f.set ? `<div class="ci-active" role="status"><span class="t">Mostrando solo: <strong>${esc(f.etiqueta)}</strong></span><button type="button" data-ci="quitar">${ICO("close")}Quitar</button></div>` : ""}`;
   }
 
@@ -254,21 +246,6 @@
 
   /* ───────────────────────────── acciones ───────────────────────────── */
   function toast(msg, ok) { if (typeof root.showToast === "function") root.showToast(msg, ok !== false, ok === false ? "bad" : "good"); }
-  function copiar() {
-    const txt = CI.textoResumen(S.tipo, S.data, CI.avancePorMunicipio(S.data.capturadas, S.data.faltantes), S.resumen);
-    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Resumen copiado. Pégalo en WhatsApp.", true)).catch(() => toast("No se pudo copiar el resumen.", false));
-  }
-  function descargarCsv() {
-    const csv = CI.construirCsv(S.tipo, S.data, S.an, S.racha);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    const ref = (S.data.fIniStr || S.data.fecha || "").slice(0, 10);
-    a.href = URL.createObjectURL(blob);
-    a.download = `resumen_captura_${S.tipo}_${ref}.csv`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
-
   function enlazar() {
     const c = contenedor();
     if (!c || c.dataset.ciBound === "1") return;
@@ -280,8 +257,6 @@
       if (a === "muni") { S.filtro.muni = b.dataset.v && S.filtro.muni !== b.dataset.v ? b.dataset.v : null; refrescar(); }
       else if (a === "tile") { const t = S.resumen && S.resumen.tiles.find((x) => x.id === b.dataset.id); if (t) aplicarFiltro(t.set, t.etiquetaFiltro); }
       else if (a === "quitar") { S.filtro.set = null; S.filtro.etiqueta = ""; refrescar(); }
-      else if (a === "copiar") copiar();
-      else if (a === "csv") descargarCsv();
     });
     let t = null;
     c.addEventListener("input", (e) => {

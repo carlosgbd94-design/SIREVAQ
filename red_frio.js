@@ -404,9 +404,8 @@
 
     /* Barra flotante (misma que el SINBA-SIS: cápsula de vidrio esmerilado, botones de píldora) */
     .dock{position:sticky;bottom:var(--rf-dock-b,14px);z-index:8;width:max-content;max-width:100%;margin:28px auto 0;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 20px;border-radius:999px;color:var(--fg);
-      background:var(--glass);border:1px solid var(--glass-line);
-      box-shadow:0 0 0 1px rgba(15,23,42,.07),0 12px 32px rgba(15,23,42,.18);animation:up .5s var(--ease) backwards}
-    @media (min-width:1280px){.dock{background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(4px) saturate(180%);backdrop-filter:blur(4px) saturate(180%);border-color:rgba(255,255,255,.6)}:host(.dark) .dock{background:rgba(20,20,22,.38);border-color:rgba(255,255,255,.12)}}
+      background:var(--vd-bg, rgba(255,255,255,.38));-webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7));backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7));border:1px solid var(--vd-bd, rgba(255,255,255,.7));
+      box-shadow:var(--vd-sombra, 0 8px 28px rgba(15,23,42,.08));animation:up .5s var(--ease) backwards}
     :host([data-kb]) .dock{opacity:0;pointer-events:none;transform:translateY(24px);transition:opacity .15s,transform .15s}
     .dock-estado{min-width:0;max-width:300px;display:flex;flex-direction:column;gap:1px;padding-right:8px}
     .dock-estado b{display:flex;align-items:center;gap:7px;font-size:12.5px;font-family:'Poppins','Inter',sans-serif;white-space:nowrap}

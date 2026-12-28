@@ -323,7 +323,8 @@
         I('timelapse', '#f59e0b', 'Ámbar · por validar', 'Ya envió y espera tu revisión.'),
         I('check_circle', '#16a34a', 'Verde · validada', 'Ya la validaste. Un punto es una unidad: tócalo para abrirla.'),
         T('Para ir más rápido'),
-        I('skip_next', '#0284c7', 'Siguiente por validar', 'Te lleva a la próxima unidad que espera tu revisión, sin volver a la lista.'),
+        I('skip_next', '#0284c7', 'Al validar', 'Pasas solo a la siguiente unidad que espera tu revisión; con las flechas recorres todas.'),
+        I('event_upcoming', '#0284c7', 'Envíos por autorizar', 'En «Envíos del mes» (o en el aviso de la cabecera) autorizas o rechazas las programaciones sin abrir cada unidad.'),
         I('auto_awesome', '#d97706', 'Al validar, pasa sola', 'Cuando validas una unidad, se abre la siguiente por validar.'),
         N('Los tres círculos de arriba también son botones. Las hojas de cada unidad funcionan igual que siempre: lo que cambia es el orden en que llegas a ellas.')
       ]

@@ -385,7 +385,6 @@
         cerrar: cerrarPerfil,
         piezas: (x) => [...x.querySelectorAll('.pf-head, .pf-tabs, .pf-body .pf-row, #profileActionsRow')],
       });
-      marca($('profileCardTabSwitcher'), '.profile-card-tab', (b) => b.getAttribute('aria-selected') === 'true');
     }
 
     const avisos = $('topNotifDropdown');

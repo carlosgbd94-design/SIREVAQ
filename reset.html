@@ -5,7 +5,8 @@
   <meta charset="UTF-8">
   <script src="reloj_servidor.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Restablecer contraseña — SIREVAQ</title>
+  <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+<title>Restablecer contraseña — SIREVAQ</title>
   <meta name="theme-color" content="#0f172a">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,29 +54,44 @@
     }
     /* Logotipos flotantes, igual que en el inicio de sesión */
     .particulas { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
-    .particulas i { position:absolute; bottom:-150px; background:url('assets/logo_nuevo.png') center/contain no-repeat; opacity:0; filter:grayscale(100%) brightness(10); animation:flotar linear infinite; }
+    .particulas i { position:absolute; bottom:-150px; background:url('assets/marca/flor.png') center/contain no-repeat; opacity:0; animation:flotar linear infinite; }
     @keyframes flotar { 0% { transform:translateY(0) rotate(0); opacity:0; } 10%, 90% { opacity:.15; } 100% { transform:translateY(-120vh) rotate(360deg); opacity:0; } }
     @media (prefers-reduced-motion:reduce) { * { transition:none !important; } .particulas { display:none; } }
   </style>
 
   <script src="vendor/supabase-js-2.117.2.js"></script>
+<link rel="stylesheet" href="marca.css?v=1">
 </head>
 
 <body>
   <aside class="lado">
     <div class="particulas" aria-hidden="true">
-      <i style="width:45px;height:45px;left:10%;animation-duration:18s;animation-delay:-5s;filter:grayscale(100%) brightness(10) blur(2px)"></i>
+      <i style="width:45px;height:45px;left:10%;animation-duration:18s;animation-delay:-5s;blur(2px)"></i>
       <i style="width:30px;height:30px;left:25%;animation-duration:22s;animation-delay:-15s"></i>
-      <i style="width:55px;height:55px;left:40%;animation-duration:15s;animation-delay:-2s;filter:grayscale(100%) brightness(10) blur(4px)"></i>
+      <i style="width:55px;height:55px;left:40%;animation-duration:15s;animation-delay:-2s;blur(4px)"></i>
       <i style="width:25px;height:25px;left:55%;animation-duration:25s;animation-delay:-18s"></i>
-      <i style="width:65px;height:65px;left:70%;animation-duration:14s;animation-delay:-8s;filter:grayscale(100%) brightness(10) blur(1px)"></i>
+      <i style="width:65px;height:65px;left:70%;animation-duration:14s;animation-delay:-8s;blur(1px)"></i>
       <i style="width:35px;height:35px;left:85%;animation-duration:20s;animation-delay:-12s"></i>
       <i style="width:50px;height:50px;left:15%;animation-duration:17s;animation-delay:-10s"></i>
-      <i style="width:40px;height:40px;left:65%;animation-duration:19s;animation-delay:-4s;filter:grayscale(100%) brightness(10) blur(3px)"></i>
+      <i style="width:40px;height:40px;left:65%;animation-duration:19s;animation-delay:-4s;blur(3px)"></i>
       <i style="width:60px;height:60px;left:90%;animation-duration:16s;animation-delay:-20s"></i>
-      <i style="width:28px;height:28px;left:5%;animation-duration:23s;animation-delay:-1s;filter:grayscale(100%) brightness(10) blur(2px)"></i>
+      <i style="width:28px;height:28px;left:5%;animation-duration:23s;animation-delay:-1s;blur(2px)"></i>
       <i style="width:48px;height:48px;left:45%;animation-duration:16s;animation-delay:-11s"></i>
-      <i style="width:33px;height:33px;left:80%;animation-duration:21s;animation-delay:-7s;filter:grayscale(100%) brightness(10) blur(1px)"></i>
+      <i style="width:33px;height:33px;left:80%;animation-duration:21s;animation-delay:-7s;blur(1px)"></i>
+      <i style="width:38px;height:38px;left:2%;animation-duration:19s;animation-delay:-2.5s"></i>
+      <i style="width:22px;height:22px;left:33%;animation-duration:24s;animation-delay:-18.0s"></i>
+      <i style="width:52px;height:52px;left:60%;animation-duration:15s;animation-delay:-5.5s"></i>
+      <i style="width:30px;height:30px;left:18%;animation-duration:21s;animation-delay:-20.7s"></i>
+      <i style="width:44px;height:44px;left:77%;animation-duration:17s;animation-delay:-10.2s"></i>
+      <i style="width:26px;height:26px;left:48%;animation-duration:26s;animation-delay:-5.7s"></i>
+      <i style="width:58px;height:58px;left:93%;animation-duration:14s;animation-delay:-11.7s"></i>
+      <i style="width:38px;height:38px;left:8%;animation-duration:19s;animation-delay:-8.7s"></i>
+      <i style="width:22px;height:22px;left:52%;animation-duration:24s;animation-delay:-1.8s"></i>
+      <i style="width:52px;height:52px;left:28%;animation-duration:15s;animation-delay:-10.4s"></i>
+      <i style="width:30px;height:30px;left:72%;animation-duration:21s;animation-delay:-6.5s"></i>
+      <i style="width:44px;height:44px;left:38%;animation-duration:17s;animation-delay:-15.8s"></i>
+      <i style="width:26px;height:26px;left:87%;animation-duration:26s;animation-delay:-14.2s"></i>
+      <i style="width:58px;height:58px;left:12%;animation-duration:14s;animation-delay:-2.3s"></i>
     </div>
     <h2>Plataforma Jurisdiccional</h2>
     <p><strong>SIREVAQ</strong> (Sistema de Reportes y Evaluación en Vacunación de Querétaro) es la plataforma institucional diseñada para centralizar la inteligencia operativa y el análisis de datos en salud pública, dentro de la Jurisdicción Sanitaria No. 1.</p>
@@ -83,7 +99,7 @@
 
   <main>
     <div class="caja">
-      <div class="marca"><img src="assets/logo_nuevo.png" alt=""> SIREVAQ</div>
+      <div class="marca"><img src="assets/marca/flor.png" alt=""> <span class="marca-sq" role="img" aria-label="SIREVAQ"></span></div>
 
       <section id="sectionReset">
         <h1>Crea tu contraseña nueva</h1>

@@ -183,7 +183,7 @@ test.describe('Cálculo de indicadores (sin navegador)', () => {
     expect(inf[2].valor).toBe('−2 pts');
   });
 
-  test('Texto para WhatsApp y CSV (con comillas y acentos)', () => {
+  test('Avance por municipio', () => {
     const data = {
       fecha: HOY, fIniStr: '2026-10-12', fFinStr: '2026-10-18', total_capturadas: 2, total_unidades: 3,
       capturadas: [{ municipio: 'CORREGIDORA', clues: 'C1', unidad: 'Centro "Uno"', capturado_por: 'Ana' }, { municipio: 'EL MARQUÉS', clues: 'C2', unidad: 'Dos', capturado_por: 'Luis' }],
@@ -191,17 +191,7 @@ test.describe('Cálculo de indicadores (sin navegador)', () => {
     };
     const muni = CI.avancePorMunicipio(data.capturadas, data.faltantes);
     expect(muni.map((m) => [m.etiqueta, m.cap, m.total])).toEqual([['Corregidora', 1, 1], ['Huimilpan', 0, 1], ['El Marqués', 1, 1]]);
-    const txt = CI.textoResumen('SR', data, muni, { texto: ['• algo'] });
-    expect(txt).toContain('Avance: 2 de 3 unidades (67 %)');
-    expect(txt).toContain('• Huimilpan: 0/1 (0 %) — faltan 1');
-    expect(txt).toContain('Pendientes (1): TRES');
-    const an = CI.analizarSR(det, [{ clues: 'C1', fecha: '2026-10-13', bcg: 0, tiene_ceros: true }], HOY, [{ clues: 'C1', fecha: '2026-10-06', bcg: 3 }]);
-    const csv = CI.construirCsv('SR', data, an, () => 2);
-    const lineas = csv.replace('\ufeff', '').split('\r\n');
-    expect(lineas[0]).toContain('Biológicos en cero');
-    expect(lineas[1]).toContain('"Centro ""Uno"""');
-    expect(lineas[1]).toContain('BCG');
-    expect(lineas[3].endsWith(',2')).toBe(true); // el pendiente trae su racha
+
   });
 });
 
@@ -405,16 +395,11 @@ test.describe('Resumen de captura con indicadores', () => {
     expect(errores).toEqual([]);
   });
 
-  test('Existencia: copiar resumen y accesibilidad del panel', async ({ page }) => {
+  test('Existencia: sin botones de copiar ni descargar y panel accesible', async ({ page }) => {
     const { errores } = await preparar(page, estadoBase());
     await pintarResumen(page, 'SR', HOY);
-    await page.evaluate(() => { window.__copiado = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__copiado = t; return Promise.resolve(); } }, configurable: true }); });
-    await page.locator('#captureInsights [data-ci="copiar"]').click();
-    const txt = await page.evaluate(() => window.__copiado);
-    expect(txt).toContain('RESUMEN DE CAPTURA · EXISTENCIA DE BIOLÓGICOS');
-    expect(txt).toContain('Avance: 3 de 4 unidades (75 %)');
-    expect(txt).toContain('• Corregidora: 2/2 (100 %)');
-    expect(txt).toContain('1 unidad capturó biológicos en cero');
+    await expect(page.locator('#captureInsights .ci-tiles')).toBeVisible();
+    await expect(page.locator('#captureInsights [data-ci="copiar"], #captureInsights [data-ci="csv"]')).toHaveCount(0);
     expect(await axe(page, '#panelCaptureSummary')).toEqual([]);
     expect(errores).toEqual([]);
   });

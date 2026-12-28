@@ -22,6 +22,10 @@
    brillos ni biseles -- vidrio ligero, una sola sombra suave.
    =========================================================================== */
 
+/* Vidrio de TODAS las píldoras flotantes (cabecera, selectora, acciones): un solo juego de valores. Se cambia aquí, nunca por píldora. */
+:root { --vd-bg: rgba(255,255,255,.38); --vd-filtro: blur(6px) saturate(1.7); --vd-bd: rgba(255,255,255,.7); --vd-sombra: 0 8px 28px rgba(15,23,42,.08); }
+html.dark { --vd-bg: rgba(14,14,16,.58); --vd-bd: rgba(255,255,255,.1); }
+
 body.con-dock { padding-bottom: 104px; }
 
 .dock-sis {
@@ -35,10 +39,10 @@ body.con-dock { padding-bottom: 104px; }
      lo hace ver como vidrio es lo que difumina de lo que pasa por detrás
      (blur + saturación), un borde de luz fino y una sombra suave -- no un
      color propio. Sobre una zona vacía se ve tenue, como en One UI. */
-  background: rgba(255,255,255,.7);
-  -webkit-backdrop-filter: blur(12px) saturate(1.7); backdrop-filter: blur(12px) saturate(1.7);
-  border: 1px solid rgba(255,255,255,.7);
-  box-shadow: 0 8px 28px rgba(15,23,42,.08);
+  background: var(--vd-bg);
+  -webkit-backdrop-filter: var(--vd-filtro); backdrop-filter: var(--vd-filtro);
+  border: 1px solid var(--vd-bd);
+  box-shadow: var(--vd-sombra);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .dock-sis { background: rgba(255,255,255,.94); }
@@ -154,20 +158,18 @@ body.con-dock .toast { bottom: 96px; }
 .dock-sis:not(.tut-dock) > .dock-acciones {
   position: absolute; right: 0; bottom: calc(100% + 8px); margin: 0; gap: 6px; padding: 6px; border-radius: 999px;
   /* mismo vidrio que la selectora de pasos (fondo, difuminado, borde de luz y sombra) */
-  background: rgba(255,255,255,.7) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(1.7); backdrop-filter: blur(12px) saturate(1.7);
-  border: 1px solid rgba(255,255,255,.7);
-  box-shadow: 0 8px 28px rgba(15,23,42,.08);
+  background: var(--vd-bg) !important;
+  -webkit-backdrop-filter: var(--vd-filtro); backdrop-filter: var(--vd-filtro);
+  border: 1px solid var(--vd-bd);
+  box-shadow: var(--vd-sombra);
 }
-html.dark .dock-sis:not(.tut-dock) > .dock-acciones { background: rgba(15,23,42,.9) !important; border-color: rgba(255,255,255,.14); }
 /* Un backdrop-filter dentro de otro no difumina la página: el vidrio de la selectora va en un pseudo-elemento
    para que la píldora de acciones (hija) también sea vidrio de verdad. */
 .dock-sis:not(.tut-dock):has(> .dock-acciones) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
 .dock-sis:not(.tut-dock):has(> .dock-acciones)::before {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: rgba(255,255,255,.7); -webkit-backdrop-filter: blur(12px) saturate(1.7); backdrop-filter: blur(12px) saturate(1.7);
+  background: var(--vd-bg); -webkit-backdrop-filter: var(--vd-filtro); backdrop-filter: var(--vd-filtro);
 }
-html.dark .dock-sis:not(.tut-dock):has(> .dock-acciones)::before { background: rgba(15,23,42,.9); }
 
 /* Requisiciones (escritorio): solo íconos (el nombre sale en el título y para el lector de pantalla) y al costado de la selectora de pasos */
 @media (min-width: 1280px) {

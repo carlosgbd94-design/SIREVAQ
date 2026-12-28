@@ -1,0 +1,5 @@
+/* Nombre SIREVAQ dibujado (logo). Se escala con el texto: alto = 0.8em. */
+.marca-sq{display:inline-block;flex:none;height:var(--marca-h,.8em);width:calc(var(--marca-h,.8em) * 5.625);background:url(assets/marca/palabra_claro.png) center/contain no-repeat;vertical-align:-.02em}
+html.dark .marca-sq{background-image:url(assets/marca/palabra_oscuro.png)}
+/* la guía de CeNSIA es blanca también en modo oscuro */
+html.dark .cg-modal .marca-sq{background-image:url(assets/marca/palabra_claro.png)}

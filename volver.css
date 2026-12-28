@@ -8,11 +8,11 @@
   box-sizing: border-box !important; align-items: center !important; justify-content: center !important; gap: 8px !important;
   width: auto !important; min-width: 0 !important; height: 44px !important; min-height: 44px !important; flex: none !important;
   padding: 0 20px 0 14px !important; border-radius: 999px !important;
-  border: 0 !important; background: var(--pd-sec-bg, #f1f5f9) !important; background-image: none !important;
+  border: 1px solid var(--sqv-bd, #dbe3ee) !important; background: var(--sqv-bg, #ffffff) !important; background-image: none !important;
   color: var(--pd-sec-fg, #334155) !important; -webkit-text-fill-color: currentColor !important;
   font-family: Inter, system-ui, -apple-system, sans-serif !important; font-size: 14px !important; font-weight: 700 !important;
   line-height: 1 !important; letter-spacing: 0 !important; text-transform: none !important; text-decoration: none !important;
-  box-shadow: none !important; filter: none !important; cursor: pointer !important; align-self: flex-start; white-space: nowrap;
+  box-shadow: var(--sqv-sombra, 0 4px 14px rgba(15, 23, 42, .10)) !important; filter: none !important; cursor: pointer !important; align-self: flex-start; white-space: nowrap;
   transition: background-color .2s ease, scale .2s ease;
 }
 :is(a, button).sq-volver:not(#_sqv)::before {
@@ -24,7 +24,7 @@
 }
 :is(a, button).sq-volver:not(#_sqv) > :is(.material-symbols-rounded, svg) { display: none !important; }
 @media (hover: hover) and (pointer: fine) {
-  :is(a, button).sq-volver:not(#_sqv):hover { background: var(--pd-sec-hv, #e2e8f0) !important; color: var(--pd-sec-fg, #334155) !important; }
+  :is(a, button).sq-volver:not(#_sqv):hover { background: var(--sqv-hv, #eef4fb) !important; color: var(--pd-sec-fg, #334155) !important; }
 }
 :is(a, button).sq-volver:not(#_sqv):active { scale: .96; }
 :is(a, button).sq-volver:not(#_sqv):focus-visible { outline: 3px solid var(--pd-aro, #0f172a) !important; outline-offset: 2px !important; }
@@ -32,3 +32,5 @@
 /* Sin la hoja de píldoras (páginas que solo cargan esta) el modo oscuro usa estos valores */
 html.dark :is(a, button).sq-volver:not(#_sqv), :host(.dark) :is(a, button).sq-volver:not(#_sqv) { background: var(--pd-sec-bg, rgba(255,255,255,.09)) !important; color: var(--pd-sec-fg, #e2e8f0) !important; }
 html.dark :is(a, button).sq-volver:not(#_sqv):hover, :host(.dark) :is(a, button).sq-volver:not(#_sqv):hover { background: var(--pd-sec-hv, rgba(255,255,255,.16)) !important; }
+/* Sobre fondos claros la píldora gris se perdía: va en blanco con borde y sombra suave. En oscuro, gris elevado. */
+html.dark { --sqv-bg: #1e293b; --sqv-bd: #334155; --sqv-hv: #273449; --sqv-sombra: 0 4px 14px rgba(0, 0, 0, .35); }

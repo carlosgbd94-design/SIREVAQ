@@ -10318,13 +10318,12 @@ html body .modern-input-group input[type="date"]:focus,
 .particle-logo {
   position: absolute;
   bottom: -150px;
-  background-image: url('assets/logo_nuevo.png');
+  background-image: url('assets/marca/flor.png');
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
   opacity: 0.1;
   animation: floatUp linear infinite;
-  filter: grayscale(100%) brightness(10);
   pointer-events: none;
 }
 
@@ -16027,8 +16026,8 @@ html body .modern-input-group input[type="date"]:not(.evd-date) {
 .cg-demo__x { flex:none; border:1px solid #e2e8f0; border-radius:8px; padding:5px 12px; color:#475569; font-size:13px; font-weight:600; }
 /* Marca SIREVAQ: «SIREVA» en gris y el logo como Q */
 .cg-marca { color:#43474e; font-weight:700; white-space:nowrap; }
-.cg-marca img { height:.8em; width:auto; display:inline-block; vertical-align:-.03em; margin-left:0; }
-.cg-demo__p .cg-marca img { height:.78em; vertical-align:-.01em; margin-left:.05em; }
+.cg-marca .marca-sq { vertical-align:-.02em; }
+.cg-demo__p .cg-marca .marca-sq { margin-left:.05em; }
 @media (max-width:640px) {
   .cg-escena { height:230px; }
   .cg-modal { padding:14px 14px 12px; }
