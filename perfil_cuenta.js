@@ -84,7 +84,7 @@
   // ── Shadow DOM base ───────────────────────────────────────────────────────
   const CSS = `
     :host{all:initial}
-    *{box-sizing:border-box;font-family:'Inter','Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+    *{box-sizing:border-box;font-family:var(--sq-fuente,Inter,sans-serif)}
     .ov{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.5);animation:fade .18s ease-out}
     .card{width:100%;max-width:440px;max-height:calc(100dvh - 32px);overflow:auto;background:var(--bg);color:var(--fg);border-radius:28px;padding:24px;box-shadow:0 16px 48px rgba(0,0,0,.22);animation:rise .22s ease-out}
     :host{--bg:#fff;--fg:#0f172a;--muted:#64748b;--line:#e2e8f0;--field:#f1f5f9;--accent:#0284c7;--accent-fg:#fff;--ok:#059669;--bad:#dc2626}

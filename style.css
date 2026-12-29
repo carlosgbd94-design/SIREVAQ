@@ -24,7 +24,7 @@
 .text-indigo-700 { color: #4338ca; }
 .border-indigo-200 { border-color: #c7d2fe; }
 
-.font-mono { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace; }
+.font-mono { font-family: var(--sq-fuente-codigo); }
 /* ============================================================================ */
 
 /* ============================================================================
@@ -170,7 +170,7 @@ html.dark {
 
 body {
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--sq-fuente);
   background-color: var(--md-sys-color-surface-container); /* Adaptable */
   color: var(--md-sys-color-on-surface);
   min-height: 100vh;
@@ -276,7 +276,7 @@ html.dark .light-only { display: none !important; }
 
 
 .brandText h1 {
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--sq-fuente-titulo);
   font-size: 1.8rem;
   margin: 0;
   font-weight: 900;
@@ -771,7 +771,7 @@ button {
   padding: 12px 32px;
   font-size: 15px;
   font-weight: 700;
-  font-family: 'Poppins';
+  font-family: var(--sq-fuente-titulo);
   transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   cursor: pointer;
   border: none;
@@ -788,7 +788,7 @@ button {
   padding: 14px;
   background-color: var(--md-sys-color-primary) !important;
   color: #FFFFFF !important;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--sq-fuente-titulo);
   font-weight: 800;
   border-radius: 12px;
   box-shadow: var(--md-shadow-1);
@@ -827,7 +827,7 @@ button {
 /* --- GLOBAL PREMIUM DATE INPUTS --- */
 input[type="date"]:not(.evd-date) {
   position: relative;
-  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  font-family: var(--sq-fuente);
   font-size: 15px !important;
   font-weight: 700 !important;
   color: var(--md-sys-color-on-surface) !important;
@@ -1066,7 +1066,7 @@ option {
 .btn {
   background-color: var(--md-sys-color-primary);
   color: #FFFFFF !important;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--sq-fuente-titulo);
   font-weight: 800;
   border: none;
   box-shadow: var(--md-shadow-1);
@@ -5097,7 +5097,7 @@ html.dark button.notifDigestOpenBtn { color: #fb7185; }
 
 /* ===== HEADER MINIMALISTA ===== */
 #formBIO .bioSummaryTable thead th {
-  font-family: 'Poppins';
+  font-family: var(--sq-fuente-titulo);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -6386,7 +6386,7 @@ html.dark button.notifDigestOpenBtn { color: #fb7185; }
     box-shadow: 0 4px 15px rgba(0, 51, 102, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
     border: 1px solid rgba(255, 255, 255, 0.05) !important;
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease !important;
-    font-family: 'Poppins', sans-serif !important;
+    font-family: var(--sq-fuente-titulo) !important;
     cursor: pointer !important;
     padding: 12px 24px !important;
     height: 52px !important;
@@ -7022,7 +7022,7 @@ html.dark #srCaptureTable .sr-cad-nota { color: #fca5a5; }
 }
 
 .toast-title {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--sq-fuente) !important;
   font-size: 14px !important;
   font-weight: 800 !important;
   color: #1e293b !important;
@@ -7033,7 +7033,7 @@ html.dark #srCaptureTable .sr-cad-nota { color: #fca5a5; }
 }
 
 .toast-message {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--sq-fuente) !important;
   font-size: 12px !important;
   font-weight: 500 !important;
   color: #64748b !important;
@@ -7616,7 +7616,7 @@ input, textarea, select, [contenteditable] {
     box-shadow: 0 4px 15px rgba(0, 51, 102, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
     border: 1px solid rgba(255, 255, 255, 0.05) !important;
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease !important;
-    font-family: 'Poppins', sans-serif !important;
+    font-family: var(--sq-fuente-titulo) !important;
     cursor: pointer !important;
     padding: 12px 24px !important;
     height: 52px !important;
@@ -8598,7 +8598,7 @@ body[data-role="UNIDAD"] .panelCaptureSummary {
   border-radius: 8px;
   background-color: var(--md-sys-color-tertiary-container, #ffd8e4);
   color: var(--md-sys-color-on-tertiary-container, #31111d);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--sq-fuente-titulo);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.1px;
@@ -12925,7 +12925,7 @@ input[type="number"] {
 }
 
 .pinol-acuse-page {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: var(--sq-fuente);
   color: #0f172a;
   background: #ffffff;
   max-width: 800px;
@@ -14338,16 +14338,16 @@ button.pn-pure-obs:hover span.material-symbols-rounded { color: #0369a1 !importa
   .inf-hist-card .inf-hist-borrar:hover:not(:disabled) { color: #dc2626; transform: translateY(-1px); filter: drop-shadow(0 3px 6px rgba(220, 38, 38, .35)); }
 }
 @media (max-width: 560px) { .inf-hist-card .inf-hist-borrar { margin-left: auto; order: 2; } }
-.inf-hist-card .inf-hist-editar { flex: 0 0 auto; min-height: 36px; height: 36px; padding: 0 10px; border-radius: 999px; background: transparent; color: #1d4ed8; gap: 4px; font: 700 12px Inter, system-ui, sans-serif; transition: color .2s, transform .2s, filter .2s; }
+.inf-hist-card .inf-hist-editar { flex: 0 0 auto; min-height: 36px; height: 36px; padding: 0 10px; border-radius: 999px; background: transparent; color: #1d4ed8; gap: 4px; font: 700 12px var(--sq-fuente); transition: color .2s, transform .2s, filter .2s; }
 .inf-hist-card .inf-hist-editar .material-symbols-rounded { font-size: 20px; }
 .inf-hist-card .inf-hist-editar:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
-.inf-hist-card .inf-hist-borrar { width: auto; flex: 0 0 auto; padding: 0 10px; border-radius: 999px; gap: 4px; font: 700 12px Inter, system-ui, sans-serif; }
+.inf-hist-card .inf-hist-borrar { width: auto; flex: 0 0 auto; padding: 0 10px; border-radius: 999px; gap: 4px; font: 700 12px var(--sq-fuente); }
 @media (hover: hover) and (pointer: fine) { .inf-hist-card .inf-hist-editar:hover:not(:disabled) { transform: translateY(-1px); filter: drop-shadow(0 3px 6px rgba(29, 78, 216, .35)); } }
 @media (max-width: 560px) { .inf-hist-card .inf-hist-btn-txt { display: none; } .inf-hist-card .inf-hist-editar, .inf-hist-card .inf-hist-borrar { width: 40px; padding: 0; } .inf-hist-card .inf-hist-editar { order: 2; } }
 /* Historial de reportes: cada reporte dice de qué vacuna es (Influenza terracota, COVID-19 cian) */
 .inf-hist-vacuna { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 999px; background: #f1f5f9; }
 .inf-hist-vacuna[hidden] { display: none; }
-.inf-hist-vacuna button { display: inline-flex; align-items: center; gap: 5px; border: none; background: transparent; padding: 7px 14px; border-radius: 999px; font: 700 12px Inter, system-ui, sans-serif; color: #475569; cursor: pointer; }
+.inf-hist-vacuna button { display: inline-flex; align-items: center; gap: 5px; border: none; background: transparent; padding: 7px 14px; border-radius: 999px; font: 700 12px var(--sq-fuente); color: #475569; cursor: pointer; }
 .inf-hist-vacuna button .material-symbols-rounded { font-size: 16px; }
 .inf-hist-vacuna .hv-n { font-weight: 700; font-size: 11px; opacity: .75; }
 .inf-hist-vacuna button[aria-pressed="true"] { background: #fff; color: #0f172a; box-shadow: 0 1px 4px rgba(15, 23, 42, .15); }
@@ -15584,7 +15584,7 @@ html.dark .live-legend-chip { background: #1e293b; color: #f1f5f9; border-color:
 #secInfluenzaFrascos .frs-ambito-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; max-width: 100%; border-radius: 999px; background: #f1f5f9; border: 1px solid #e2e8f0; }
 #secInfluenzaFrascos .frs-ambito-btn {
   min-height: 38px; padding: 7px 16px !important; border: 0 !important; border-radius: 999px !important;
-  background: transparent !important; color: #475569 !important; font: 700 12.5px 'Poppins', sans-serif !important;
+  background: transparent !important; color: #475569 !important; font: 700 12.5px var(--sq-fuente-titulo) !important;
   cursor: pointer; box-shadow: none !important; transform: none !important;
 }
 #secInfluenzaFrascos .frs-ambito-btn[aria-pressed="true"] { background: #ffffff !important; color: #0f172a !important; box-shadow: 0 1px 2px rgba(15, 23, 42, .12), 0 0 0 1px #e2e8f0 !important; }
@@ -15766,7 +15766,7 @@ html.dark #secUnitHistorico .ip-rep select.ip-rep-mes { background-color:#000 !i
 .cob-unidad { position: sticky; left: 0; z-index: 1; background: #ffffff; text-align: left; padding: 8px 14px; min-width: 230px; max-width: 280px; border-right: 1px solid #cbd5e1; }
 .cob-unidad--th { z-index: 3 !important; background: #f1f5f9 !important; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #334155; }
 .cob-unidad__n { display: block; font-weight: 800; color: #0f172a; font-size: 12px; line-height: 1.25; }
-.cob-unidad__c { display: block; font-family: ui-monospace, monospace; font-size: 11px; color: #475569; }
+.cob-unidad__c { display: block; font-family: var(--sq-fuente-codigo); font-size: 11px; color: #475569; }
 .cob-th { padding: 6px 4px; text-align: center; min-width: 44px; font-weight: 800; color: #0f172a; }
 .cob-th__s { display: block; font-size: 12px; }
 .cob-th__s sup { font-size: 9px; margin-left: 1px; color: #9a3412; }
@@ -15804,11 +15804,11 @@ button.cob-c:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(15,
 .rs-fila:hover { background: #f8fafc; }
 .rs-celda-unidad { text-align: left; font-weight: 400; min-width: 240px; }
 .rs-unidad-n { display: block; font-weight: 800; color: #0f172a; line-height: 1.25; }
-.rs-unidad-c { display: inline; font-family: ui-monospace, monospace; font-size: 11px; color: #475569; }
+.rs-unidad-c { display: inline; font-family: var(--sq-fuente-codigo); font-size: 11px; color: #475569; }
 .rs-unidad-nota { display: block; font-size: 12px; font-weight: 600; color: #475569; }
 .rs-tabla .rs-num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; white-space: nowrap; }
 .rs-quien { max-width: 200px; overflow-wrap: anywhere; font-weight: 600; }
-.rs-folio { font-family: ui-monospace, monospace; font-size: 11px; color: #475569; white-space: nowrap; }
+.rs-folio { font-family: var(--sq-fuente-codigo); font-size: 11px; color: #475569; white-space: nowrap; }
 .rs-acc { text-align: right; white-space: nowrap; }
 .rs-btn-fila { display: inline-flex; align-items: center; gap: 6px; height: 34px; min-height: 0 !important; padding: 0 12px !important; border-radius: 10px; border: 0; font-size: 12px; font-weight: 800; }
 .rs-btn-fila .material-symbols-rounded { font-size: 18px; }
@@ -16133,7 +16133,7 @@ html body .modern-input-group input[type="date"]:not(.evd-date)::-webkit-datetim
 /* ── Temporada invernal: Influenza + COVID-19 (pestañas y piezas propias; el resto reusa .iinf-*) ── */
 .tinv { display: flex; flex-direction: column; gap: 20px; }
 .tinv-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: #f1f5f9; align-self: flex-start; }
-.tinv-tab { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; min-height: 0; height: auto; padding: 8px 16px; border-radius: 999px; font: 700 13px Inter, system-ui, sans-serif; color: #475569; cursor: pointer; }
+.tinv-tab { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; min-height: 0; height: auto; padding: 8px 16px; border-radius: 999px; font: 700 13px var(--sq-fuente); color: #475569; cursor: pointer; }
 .tinv-tab .material-symbols-rounded { font-size: 18px; width: 18px; height: 18px; overflow: hidden; }
 .tinv-tab[aria-selected="true"] { background: #fff; color: #0f172a; box-shadow: 0 1px 4px rgba(15, 23, 42, .15); }
 .tinv-tab--influenza[aria-selected="true"] { color: #b4452b; }
@@ -16188,7 +16188,7 @@ html body .modern-input-group input[type="date"]:not(.evd-date)::-webkit-datetim
 @media (prefers-reduced-motion: reduce) { .cvc-ab-bar i { transition: none; } }
 
 .tinv-cabeza { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.tinv-copiar { display: inline-flex; align-items: center; gap: 4px; border: none; background: transparent; min-height: 0; height: auto; padding: 2px 4px; border-radius: 6px; font: 700 12px Inter, system-ui, sans-serif; color: #6d28d9; cursor: pointer; }
+.tinv-copiar { display: inline-flex; align-items: center; gap: 4px; border: none; background: transparent; min-height: 0; height: auto; padding: 2px 4px; border-radius: 6px; font: 700 12px var(--sq-fuente); color: #6d28d9; cursor: pointer; }
 .tinv-copiar .material-symbols-rounded { font-size: 16px; width: 16px; height: 16px; overflow: hidden; }
 .tinv-copiar:focus-visible { outline: 2px solid #6d28d9; outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .tinv-copiar:hover { text-decoration: underline; } }
@@ -17347,7 +17347,7 @@ th.text-slate-500, #panelINFLUENZAADMIN .vac-seg .vac-btn:not(.activo) { color: 
 #panelCONCENTRADO .cn-det-v { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
 #panelCONCENTRADO .cn-det-prev { grid-column: 1 / -1; font-size: 11.5px; }
 #panelCONCENTRADO .cn-claves { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--cn-ink2); font-weight: 600; }
-#panelCONCENTRADO .cn-claves code { font-family: ui-monospace, Consolas, monospace; font-size: 11px; background: var(--cn-soft2); padding: 1px 5px; border-radius: 5px; color: var(--cn-ink2); }
+#panelCONCENTRADO .cn-claves code { font-family: var(--sq-fuente-codigo); font-size: 11px; background: var(--cn-soft2); padding: 1px 5px; border-radius: 5px; color: var(--cn-ink2); }
 #panelCONCENTRADO .cn-det-pie { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11.5px; }
 #panelCONCENTRADO .cn .cn-mas { justify-self: start; padding: 8px 14px !important; border: 1px solid var(--cn-line); border-radius: 12px !important; background: var(--cn-card, #fff); font-size: 12.5px; font-weight: 800; width: auto; }
 @media (hover: hover) and (pointer: fine) { #panelCONCENTRADO .cn .cn-mas:hover { border-color: #94a3b8; } }
@@ -18220,7 +18220,7 @@ html.dark .ulp-num--ped b { color: #c4b5fd; }
 #formINFLUENZA .inf-ctl-msg.is-over { border-radius: 24px; }
 /* Siguiente paso: CeNSIA es lo principal una vez guardado el reporte */
 #formINFLUENZA .inf-censia { border: 2px solid #38bdf8; background: linear-gradient(135deg, #f0f9ff, #ffffff 70%); border-radius: 28px; padding: 22px 24px; font-size: 14.5px; }
-#formINFLUENZA .inf-censia__tit { font-family: Poppins, Inter, sans-serif; font-size: 18px; font-weight: 700; gap: 10px; }
+#formINFLUENZA .inf-censia__tit { font-family: var(--sq-fuente-titulo); font-size: 18px; font-weight: 700; gap: 10px; }
 #formINFLUENZA .inf-censia__tit .material-symbols-rounded { color: #0284c7; font-size: 26px; width: 26px; height: 26px; }
 #formINFLUENZA .inf-censia > p { margin: 6px 0 14px; color: #475569; }
 #formINFLUENZA .inf-censia__instala { background: transparent; border: 0; padding: 0; color: inherit; }
@@ -18242,7 +18242,7 @@ html.dark #formINFLUENZA .inf-censia__instala-tit { color: #f1f5f9; }
 html.dark #formINFLUENZA .inf-censia__btn.is-sec { background: #1a1a1d; color: #f1f5f9; border-color: rgba(255,255,255,.18); }
 /* Historial: el reporte mensual primero y grande; «Bajar esta lista» chico */
 #secUnitHistorico .ip-rep.ip-rep--hero { border: 2px solid #8b5cf6; background: linear-gradient(135deg, #faf5ff, #ffffff 70%); padding: 20px 22px 20px 26px; margin-bottom: 22px; gap: 14px; }
-#secUnitHistorico .ip-rep--hero .ip-rep-txt b { font-family: Poppins, Inter, sans-serif; font-size: 18px; }
+#secUnitHistorico .ip-rep--hero .ip-rep-txt b { font-family: var(--sq-fuente-titulo); font-size: 18px; }
 #secUnitHistorico .ip-rep--hero .ip-rep-txt span { font-size: 14px; }
 #secUnitHistorico .ip-rep--hero .ip-btn { min-height: 48px !important; background: #7c3aed !important; }
 #secUnitHistorico .ip-btn.ip-btn--chico { min-height: 38px !important; padding: 0 16px !important; font-size: 13px !important; background: #ffffff !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; border-radius: 999px !important; }
@@ -18575,7 +18575,7 @@ html body #cardLogin #loginAltOptions .lga-tile {
   border: 1.5px solid #e2e8f0 !important; border-radius: 999px !important;
   background: #ffffff !important; color: #0f172a !important;
   box-shadow: none !important; text-transform: none; letter-spacing: 0;
-  font-family: 'Poppins', 'Inter', system-ui, sans-serif; cursor: pointer;
+  font-family: var(--sq-fuente-titulo); cursor: pointer;
   transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
   -webkit-tap-highlight-color: transparent;
 }
@@ -18621,7 +18621,7 @@ html.dark body #loginAltOptions .lga-icon::after { border-color: #7dd3fc; }
 /* ===== Login (escritorio): campos planos en píldora, casilla propia y ENTRAR sólido =====
    El contenedor .modern-input-group es el campo; el input va transparente dentro (antes tenía doble borde
    y el relleno azul del autocompletado). Todo cuelga de #loginForm para ganarle a los resets globales. */
-html body #desktopWelcome h1 { font-family: 'Poppins', 'Inter', sans-serif !important; font-size: 1.7rem !important; font-weight: 600 !important; letter-spacing: -.01em !important; }
+html body #desktopWelcome h1 { font-family: var(--sq-fuente-titulo) !important; font-size: 1.7rem !important; font-weight: 600 !important; letter-spacing: -.01em !important; }
 html body #desktopWelcome p { font-size: .95rem !important; font-weight: 400 !important; color: #64748b !important; }
 html body #cardLogin #loginForm .modern-input-group {
   height: 54px; background: #f1f5f9 !important; border: 1.5px solid transparent !important; border-radius: 999px !important;
@@ -18633,7 +18633,7 @@ html body #cardLogin #loginForm .modern-input-group:focus-within {
 }
 html body #cardLogin #loginForm .modern-input-group input {
   background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: none !important;
-  font-family: 'Inter', system-ui, sans-serif !important; font-size: 15px !important; font-weight: 500 !important; color: #0f172a !important;
+  font-family: var(--sq-fuente) !important; font-size: 15px !important; font-weight: 500 !important; color: #0f172a !important;
 }
 html body #cardLogin #loginForm .modern-input-group input::placeholder { color: #94a3b8 !important; font-weight: 400 !important; }
 html body #cardLogin #loginForm .modern-input-group input:-webkit-autofill,
@@ -18652,7 +18652,7 @@ html body #cardLogin #loginForm #passwordOptionsContainer { margin-top: 2px !imp
 }
 html body #cardLogin #loginForm #btnForgotPassword { font-size: 13px !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; color: #0369a1 !important; }
 html body #cardLogin #loginForm #btnForgotPassword:hover { text-decoration: underline; text-underline-offset: 3px; }
-html body #cardLogin #loginForm #btnLogin { height: 54px !important; font-family: 'Poppins', 'Inter', sans-serif !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: .08em !important; transition: transform .2s ease, box-shadow .2s ease; }
+html body #cardLogin #loginForm #btnLogin { height: 54px !important; font-family: var(--sq-fuente-titulo) !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: .08em !important; transition: transform .2s ease, box-shadow .2s ease; }
 html body #cardLogin #loginForm #btnLogin .material-symbols-rounded { transition: transform .2s ease; }
 @media (hover: hover) and (pointer: fine) {
   html body #cardLogin #loginForm #btnLogin:hover:not(:disabled) { transform: translateY(-1px); }

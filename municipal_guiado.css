@@ -22,9 +22,9 @@ button.pt { cursor: pointer; }
 /* --- Paso 1: envíos --- */
 .mun-avance { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 20px; padding: 16px 20px; margin-bottom: 14px; box-shadow: var(--shadow-1); }
 .mun-avance-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.mun-avance-cab b { font: 800 14px 'Poppins', sans-serif; color: var(--primary); }
+.mun-avance-cab b { font: 800 14px var(--sq-fuente-titulo); color: var(--primary); }
 .mun-avance-cab small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; font-weight: 600; }
-.mun-pct { font: 800 15px 'Poppins', sans-serif; color: var(--primary); white-space: nowrap; }
+.mun-pct { font: 800 15px var(--sq-fuente-titulo); color: var(--primary); white-space: nowrap; }
 .mun-barra { height: 6px; border-radius: 6px; background: #e2e8f0; margin: 12px 0 0; overflow: hidden; }
 .mun-barra i { display: block; height: 100%; background: #16a34a; border-radius: 6px; transition: width .35s ease; }
 .mun-leyenda { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 11px; color: var(--muted); font-weight: 600; }
@@ -89,7 +89,7 @@ button.pt { cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .mun-nav:hover { border-color: var(--secondary); color: var(--secondary); } }
 .mun-rev-selector { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .mun-rev-unidad { position: relative; min-width: 0; padding: 4px 14px; border-radius: 999px; }
-.mun-rev-unidad b { display: flex; align-items: center; gap: 2px; font: 800 14px 'Poppins', sans-serif; color: var(--primary); white-space: nowrap; }
+.mun-rev-unidad b { display: flex; align-items: center; gap: 2px; font: 800 14px var(--sq-fuente-titulo); color: var(--primary); white-space: nowrap; }
 .mun-rev-unidad b::after { content: 'expand_more'; font: 400 18px/1 'Material Symbols Rounded'; color: var(--muted); }
 .mun-rev-unidad small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; font-weight: 600; }
 /* El nombre es el selector: la lista nativa queda encima, invisible (teclado y lector de pantalla la usan igual). */
@@ -102,7 +102,7 @@ button.pt { cursor: pointer; }
 .mun-hojas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--outline-variant); }
 .mun-hoja {
   display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid transparent; background: var(--surface-container); color: #4b5b70;
-  border-radius: 999px; padding: 8px 14px; font: 700 12.5px 'Poppins', sans-serif; cursor: pointer; box-shadow: none;
+  border-radius: 999px; padding: 8px 14px; font: 700 12.5px var(--sq-fuente-titulo); cursor: pointer; box-shadow: none;
 }
 .mun-hoja .material-symbols-rounded { font-size: 18px; }
 .mun-hoja.activo { color: var(--primary); background: #fff; border-color: var(--hoja); }
@@ -170,7 +170,7 @@ button.pt { cursor: pointer; }
 
 /* Jurisdicción: avance informativo de los municipios sobre el de los hospitales */
 .mun-otros { margin-bottom: 4px; }
-.mun-otros-tit { font: 800 12px 'Poppins', sans-serif; color: var(--primary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .04em; }
+.mun-otros-tit { font: 800 12px var(--sq-fuente-titulo); color: var(--primary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .04em; }
 .mun-otros-tit small { font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
 .mun-otros-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .mun-otro { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 16px; padding: 12px 14px; }
@@ -204,10 +204,10 @@ body.mun-guiado button.pt:focus-visible,
 .mun-fase-cab { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
 .mun-fase-num {
   width: 32px; height: 32px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center;
-  font: 800 14px 'Poppins', sans-serif; color: var(--primary); background: var(--surface-container); border: 1.5px solid var(--outline-variant);
+  font: 800 14px var(--sq-fuente-titulo); color: var(--primary); background: var(--surface-container); border: 1.5px solid var(--outline-variant);
 }
 .mun-fase-tit { flex: 1; min-width: 220px; }
-.mun-fase-tit h3 { margin: 0; font: 800 15px 'Poppins', sans-serif; color: var(--primary); }
+.mun-fase-tit h3 { margin: 0; font: 800 15px var(--sq-fuente-titulo); color: var(--primary); }
 .mun-fase-tit p { margin: 3px 0 0; font-size: 12px; color: var(--muted); font-weight: 600; line-height: 1.45; }
 .mun-fase-cuerpo { margin: 12px 0 0 46px; }
 .mun-fase-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -252,10 +252,10 @@ body.mun-guiado button.pt:focus-visible,
 /* Barra del Movimiento (BIOVAC) del municipio: estado, descarga y los tres pasos para cerrarlo */
 .mun-mov-barra { padding: 14px 18px; }
 .mun-mov-fila { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.mun-mov-tit { flex: 1; min-width: 200px; margin: 0; font: 800 15px 'Poppins', sans-serif; color: var(--primary); }
+.mun-mov-tit { flex: 1; min-width: 200px; margin: 0; font: 800 15px var(--sq-fuente-titulo); color: var(--primary); }
 .mun-guia { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--outline-variant); display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .mun-guia li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--surface-container); font-size: 12px; }
-.mun-guia li i { font: 800 11px 'Poppins', sans-serif; font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 1.5px solid var(--outline-variant); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; flex: none; transition: background .3s ease, color .3s ease, border-color .3s ease; }
+.mun-guia li i { font: 800 11px var(--sq-fuente-titulo); font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 1.5px solid var(--outline-variant); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; flex: none; transition: background .3s ease, color .3s ease, border-color .3s ease; }
 .mun-guia li.hecho i { background: var(--success); border-color: var(--success); color: #fff; }
 .mun-guia li b { display: block; color: var(--primary); font-size: 12.5px; }
 .mun-guia li small { display: block; color: var(--muted); font-weight: 600; margin-top: 2px; line-height: 1.4; }

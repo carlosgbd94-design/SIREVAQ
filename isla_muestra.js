@@ -24,7 +24,7 @@
   @media (min-width:320px) {
     #mainHeader .hm-centro > .hm-pill { flex:none; }
     #mainHeader #hmCum { z-index:2; }
-    #hmIsla { position:relative; z-index:1; flex:none; box-sizing:border-box; height:52px; width:52px; border-radius:999px; overflow:hidden; white-space:nowrap; background:rgba(255,255,255,.62); border:1px solid rgba(15,23,42,.1); color:#0f172a; font-family:'Inter',sans-serif; }
+    #hmIsla { position:relative; z-index:1; flex:none; box-sizing:border-box; height:52px; width:52px; border-radius:999px; overflow:hidden; white-space:nowrap; background:rgba(255,255,255,.62); border:1px solid rgba(15,23,42,.1); color:#0f172a; font-family:var(--sq-fuente,Inter,sans-serif); }
     #hmIsla[hidden] { display:none; }
     #hmIsla button { margin:0; min-height:0; min-width:0; box-shadow:none !important; transform:none !important; font-family:inherit; cursor:pointer; }
     #hmIsla .isla-abre { position:absolute; inset:0; width:100%; height:100%; padding:0; border:0 !important; border-radius:999px !important; background:transparent !important; }
@@ -64,7 +64,7 @@
     #topNotifDropdown .topNotifHeadActions button { border-radius:999px !important; }
     #topNotifDropdown #btnTopNotifOnlyUnread { width:auto !important; min-width:0 !important; padding:0 14px !important; background:rgba(15,23,42,.06) !important; }
     #topNotifDropdown #btnTopNotifOnlyUnread > * { display:none !important; }
-    #topNotifDropdown #btnTopNotifOnlyUnread::after { content:'Sin leer'; font:700 12px 'Inter',sans-serif; color:#334155; white-space:nowrap; }
+    #topNotifDropdown #btnTopNotifOnlyUnread::after { content:'Sin leer'; font:700 12px var(--sq-fuente,Inter,sans-serif); color:#334155; white-space:nowrap; }
     #topNotifDropdown #btnTopNotifOnlyUnread[aria-pressed="true"] { background:#bae6fd !important; }
     #topNotifDropdown .notifGroup { border:0 !important; background:transparent !important; box-shadow:none !important; border-radius:0 !important; }
     #topNotifDropdown .notifGroupHead { border-radius:999px !important; border:0 !important; background:transparent !important; box-shadow:none !important; }

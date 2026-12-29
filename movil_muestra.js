@@ -72,7 +72,7 @@
   html.mm #mobileCaptureDock .dock-item { flex:1 1 0; min-width:44px; min-height:48px; flex-direction:row; gap:7px; padding:0; }
   html.mm #mobileCaptureDock .dock-item.active { flex:0 0 auto; padding:0 18px 0 15px; }
   html.mm #mobileCaptureDock .dock-item:not(.active) .dock-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-  html.mm #mobileCaptureDock .dock-item .dock-label { font-size:12.5px; font-weight:800; font-family:'Poppins',sans-serif; white-space:nowrap; overflow-wrap:normal; letter-spacing:0; }
+  html.mm #mobileCaptureDock .dock-item .dock-label { font-size:12.5px; font-weight:800; font-family:var(--sq-fuente-titulo,Poppins,sans-serif); white-space:nowrap; overflow-wrap:normal; letter-spacing:0; }
   html.mm #mobileCaptureDock .dock-item .material-symbols-rounded { font-size:23px !important; }
   html.mm #mobileCaptureDock .dock-indicator { top:5px; bottom:5px; border-radius:999px; box-shadow:none; }
   html.mm .dock-container { background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra-baja, 0 0 0 1px rgba(15,23,42,.035), 0 3px 10px rgba(15,23,42,.10), 0 12px 36px rgba(15,23,42,.18), 0 22px 90px 12px rgba(15,23,42,.23)); }
@@ -139,7 +139,7 @@
   html.mm .mm-resumen span.ok { background:#d1fae5; color:#065f46; }
   html.mm .dynamic-sr-card.mm-titulada .card-header > span.uppercase { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   html.mm .mm-titulo { display:flex; flex-direction:column; min-width:0; line-height:1.2; }
-  html.mm .mm-titulo b { font-size:16px; font-weight:800; color:#0f172a; font-family:'Poppins','Inter',sans-serif; }
+  html.mm .mm-titulo b { font-size:16px; font-weight:800; color:#0f172a; font-family:var(--sq-fuente-titulo,Poppins,sans-serif); }
   html.mm .mm-titulo small { font-size:12px; font-weight:700; color:#475569; }
   html.mm .dynamic-sr-card .cascade-inputs { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 10px; }
   html.mm .dynamic-sr-card .cascade-field { display:flex; flex-direction:column; align-items:stretch; gap:4px; margin:0; min-width:0; }

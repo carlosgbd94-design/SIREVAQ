@@ -70,8 +70,8 @@
     #pvTarjeta .pv-mapa i { position:absolute; border-radius:46% 54% 40% 60%; background:#bae6fd; width:42%; height:56%; left:6%; top:8%; }
     #pvTarjeta .pv-mapa i:nth-child(2) { left:44%; top:30%; background:#ddd6fe; }
     #pvTarjeta .pv-mapa i:nth-child(3) { left:22%; top:48%; background:#bbf7d0; height:46%; }
-    #pvTarjeta h4 { margin:10px 2px 2px; font:800 14px/1.25 'Poppins',sans-serif; color:inherit; }
-    #pvTarjeta p { margin:0 2px; font:500 12px/1.45 'Inter',sans-serif; color:#475569; }
+    #pvTarjeta h4 { margin:10px 2px 2px; font:800 14px/1.25 var(--sq-fuente-titulo,Poppins,sans-serif); color:inherit; }
+    #pvTarjeta p { margin:0 2px; font:500 12px/1.45 var(--sq-fuente,Inter,sans-serif); color:#475569; }
     html.dark #pvTarjeta { background:#141416; border-color:rgba(255,255,255,.12); color:#f1f5f9; }
     html.dark #pvTarjeta p { color:#cbd5e1; }
     html.dark #pvTarjeta .pv-boceto { background:rgba(255,255,255,.06); }

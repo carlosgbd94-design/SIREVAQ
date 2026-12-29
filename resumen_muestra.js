@@ -28,8 +28,8 @@
     ${R}.rm-hero tbody td:first-child { width: 112px; }
     ${R}.rm-hero tbody td:first-child > div:first-child:not(:only-child) { display: none; }
     ${R}.rm-hero tbody td:first-child > div:last-child { margin: 0 !important; font-size: 11px !important; }
-    ${R}.rm-hero tbody tr.rm-grupo th { position: sticky; top: 0; z-index: 3; text-align: left; padding: 9px 10px 6px; font: 800 13px 'Poppins', sans-serif; color: #0f172a; background: #fff; border-bottom: 2px solid #e2e8f0; }
-    ${R}.rm-hero tbody tr.rm-grupo th span { font: 700 12px 'Inter', sans-serif; color: #475569; margin-left: 8px; }
+    ${R}.rm-hero tbody tr.rm-grupo th { position: sticky; top: 0; z-index: 3; text-align: left; padding: 9px 10px 6px; font: 800 13px var(--sq-fuente-titulo,Poppins,sans-serif); color: #0f172a; background: #fff; border-bottom: 2px solid #e2e8f0; }
+    ${R}.rm-hero tbody tr.rm-grupo th span { font: 700 12px var(--sq-fuente,Inter,sans-serif); color: #475569; margin-left: 8px; }
     ${R} .rm-estado { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; white-space: nowrap; margin-left: 6px; }
     ${R} .rm-estado.pend { background: #fef3c7; color: #78350f; }
     ${R} .rm-estado.bien { background: #d1fae5; color: #064e3b; }
@@ -38,9 +38,9 @@
 
     /* ---- Métricas ---- */
     ${M}.rm-activo .dashboardKpis { display: none !important; }
-    #rmFiltro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; font-family: 'Inter', sans-serif; }
+    #rmFiltro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; font-family: var(--sq-fuente,Inter,sans-serif); }
     #rmFiltro .rm-sep { width: 1px; height: 24px; background: #cbd5e1; margin: 0 4px; }
-    #rmFiltro button { margin: 0 !important; min-height: 0 !important; width: auto !important; height: 38px !important; display: inline-flex !important; align-items: center; gap: 8px; padding: 0 14px !important; border-radius: 99px !important; border: 1.500px solid transparent !important; background: #f1f5f9 !important; color: #1e293b !important; font: 700 12.500px 'Inter', sans-serif !important; text-transform: none !important; letter-spacing: 0 !important; box-shadow: none !important; cursor: pointer; transform: none !important; transition: background-color .15s ease !important; }
+    #rmFiltro button { margin: 0 !important; min-height: 0 !important; width: auto !important; height: 38px !important; display: inline-flex !important; align-items: center; gap: 8px; padding: 0 14px !important; border-radius: 99px !important; border: 1.500px solid transparent !important; background: #f1f5f9 !important; color: #1e293b !important; font: 700 12.500px var(--sq-fuente,Inter,sans-serif) !important; text-transform: none !important; letter-spacing: 0 !important; box-shadow: none !important; cursor: pointer; transform: none !important; transition: background-color .15s ease !important; }
     #rmFiltro button b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
     #rmFiltro button[aria-pressed="true"] { background: #e0f2fe !important; border-color: #7dd3fc !important; color: #0c4a6e !important; }
     #rmFiltro button:focus-visible { outline: 3px solid #0369a1 !important; outline-offset: 2px; }

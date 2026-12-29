@@ -18,7 +18,7 @@
     const t = document.createElement('div');
     t.setAttribute('role', 'status');
     t.textContent = msg;
-    t.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483600;padding:11px 20px;border-radius:999px;font:600 14px Inter,system-ui,sans-serif;color:#fff;max-width:calc(100% - 32px);background:' + (kind === 'bad' ? '#b42318' : '#0f172a');
+    t.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483600;padding:11px 20px;border-radius:999px;font:600 14px var(--sq-fuente,Inter,sans-serif);color:#fff;max-width:calc(100% - 32px);background:' + (kind === 'bad' ? '#b42318' : '#0f172a');
     document.body.append(t);
     setTimeout(() => t.remove(), kind === 'bad' ? 5000 : 2800);
   }

@@ -154,7 +154,7 @@
           <th style="${TH}">Requisición (frascos)</th><th style="${TH}">Suma unidades (frascos)</th>
         </tr></thead>
         <tbody>${lista.map((f) => `<tr>
-          <td style="${TD}">${esc(limpiar(f.biologico))}</td><td style="${TD} font-family:monospace;">${esc(f.numero_lote)}</td>
+          <td style="${TD}">${esc(limpiar(f.biologico))}</td><td style="${TD} font-family:var(--sq-fuente-codigo,monospace);">${esc(f.numero_lote)}</td>
           <td style="${TD} text-align:center;">${fecha(f.caducidad_requisicion)}</td><td style="${TD} text-align:center;">${fecha(f.caducidad_unidades)}</td>
           <td style="${TD} text-align:center; font-weight:700;">${fmt(f.requisicion)}</td><td style="${TD} text-align:center; font-weight:700;">${fmt(f.unidades)}</td>
         </tr><tr><td colspan="6" style="padding:2px 8px 10px; border-bottom:1px solid #e2e8f0; font-size:11.5px; color:#475569; white-space:normal;">${explicarRecibido(f)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -193,7 +193,7 @@
       }).join('');
       return `<tr${primeraDelGrupo ? ' style="border-top:2px solid var(--outline-variant);"' : ''}>
         <td style="${TD} font-weight:700; position:sticky; left:0; background:#fff;">${primeraDelGrupo ? esc(limpiar(v.biologico)) : ''}</td>
-        <td style="${TD} font-family:monospace; color:#64748b;">${esc(v.clave_general || '')}</td>
+        <td style="${TD} font-family:var(--sq-fuente-codigo,monospace); color:#64748b;">${esc(v.clave_general || '')}</td>
         <td style="${TD}">${esc(limpiar([v.grupo_poblacional, v.dosis !== v.grupo_poblacional ? v.dosis : '', v.edad].filter(Boolean).join(' · ')))}</td>
         ${celdas}
         <td style="${TD} text-align:center; font-weight:800; background:#f8fafc;">${total}</td>

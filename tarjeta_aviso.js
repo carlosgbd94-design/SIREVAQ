@@ -20,7 +20,7 @@
   #modalNotifDetail .notif-top { display:contents; }
   #modalNotifDetail .notif-icon-badge { grid-column:1; grid-row:1 / span 2; align-self:center; width:44px; height:44px; border-radius:50%; border:0; box-shadow:none; background:color-mix(in srgb, var(--notif-accent) 14%, transparent); }
   #modalNotifDetail .notif-close-btn { grid-column:3; grid-row:1 / span 2; align-self:center; width:40px; height:40px; border:0; box-shadow:none; background:rgba(100,116,139,.14); color:#334155; }
-  #modalNotifDetail .notif-title { grid-column:2; grid-row:1; align-self:end; margin:0; font:800 17px/1.3 'Poppins',sans-serif; color:inherit; }
+  #modalNotifDetail .notif-title { grid-column:2; grid-row:1; align-self:end; margin:0; font:800 17px/1.3 var(--sq-fuente-titulo,Poppins,sans-serif); color:inherit; }
   #modalNotifDetail .notif-meta { grid-column:2; grid-row:2; align-self:start; margin:2px 0 0; font-size:12px; font-weight:600; color:#64748b; }
   #modalNotifDetail .notif-message { border-radius:28px; padding:14px 18px; box-shadow:none; background:rgba(15,23,42,.045); font-size:13.5px; font-weight:500; color:inherit; }
   #modalNotifDetail .notif-modal-footer { flex-wrap:wrap; margin-top:14px; }
@@ -45,7 +45,7 @@
     .ov .card, .ov .card.sm { border-radius:32px; border:1px solid rgba(15,23,42,.1); box-shadow:${SOMBRA}; }
     :host(.dark) { --bg:#111418; --field:rgba(255,255,255,.07); --line:rgba(255,255,255,.12); }
     :host(.dark) .ov .card { border-color:rgba(255,255,255,.12); }
-    .ov h2 { font:800 17px/1.3 'Poppins',sans-serif; letter-spacing:0; }
+    .ov h2 { font:800 17px/1.3 var(--sq-fuente-titulo,Poppins,sans-serif); letter-spacing:0; }
     .ov .sub { margin-top:2px; font-size:12px; font-weight:600; }
   `;
   const PROPIOS = {

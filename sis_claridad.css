@@ -29,7 +29,7 @@ tr.mg-negativa .material-symbols-rounded { font-size: 18px; flex: none; }
 /* ---- Pendientes del Movimiento ---- */
 #movPendientes { margin: 0 0 14px; background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; overflow: hidden; }
 #movPendientes .mg-cab { display: flex; align-items: center; gap: 10px; padding: 14px 18px; }
-#movPendientes h3 { margin: 0; font: 800 15px 'Poppins', sans-serif; color: #0f172a; }
+#movPendientes h3 { margin: 0; font: 800 15px var(--sq-fuente-titulo); color: #0f172a; }
 #movPendientes .mg-cab .material-symbols-rounded { font-size: 24px; }
 #movPendientes .mg-cab.ok .material-symbols-rounded { color: #047857; }
 #movPendientes .mg-cab.falta .material-symbols-rounded { color: #0369a1; }
@@ -88,7 +88,7 @@ tr.mg-negativa .material-symbols-rounded { font-size: 18px; flex: none; }
 /* ---- Editores de semanas: qué va al Movimiento (izquierda) y meta de campaña (derecha) ---- */
 .edp { margin: 12px 0; position: sticky; left: 0; color: #0f172a; }
 .edp-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-.edp-cab h4 { margin: 0; font: 800 14px 'Poppins', sans-serif; }
+.edp-cab h4 { margin: 0; font: 800 14px var(--sq-fuente-titulo); }
 .edp-camp { font-size: 11.5px; font-weight: 700; color: #64748b; }
 .edp-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; align-items: start; }
 .edp-mover { background: #f1f5f9; border-radius: 16px; padding: 12px 14px; }

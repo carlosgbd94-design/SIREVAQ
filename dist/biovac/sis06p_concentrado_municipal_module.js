@@ -6,13 +6,13 @@
           <th style="${_}">Requisición (frascos)</th><th style="${_}">Suma unidades (frascos)</th>
         </tr></thead>
         <tbody>${c.map(o=>`<tr>
-          <td style="${O}">${x(N(o.biologico))}</td><td style="${O} font-family:monospace;">${x(o.numero_lote)}</td>
+          <td style="${O}">${x(N(o.biologico))}</td><td style="${O} font-family:var(--sq-fuente-codigo,monospace);">${x(o.numero_lote)}</td>
           <td style="${O} text-align:center;">${s(o.caducidad_requisicion)}</td><td style="${O} text-align:center;">${s(o.caducidad_unidades)}</td>
           <td style="${O} text-align:center; font-weight:700;">${C(o.requisicion)}</td><td style="${O} text-align:center; font-weight:700;">${C(o.unidades)}</td>
         </tr><tr><td colspan="6" style="padding:2px 8px 10px; border-bottom:1px solid #e2e8f0; font-size:11.5px; color:#475569; white-space:normal;">${fe(o)}</td></tr>`).join("")}</tbody></table></div>`;return i+r}function ne(e,t,a,i){const s=e.capturaPorClues.get(t);if(!s)return null;const c=(s.valores||{})[String(a.fila_excel)];return I(c&&c[i])}function ge(e){const{unidades:t,variables:a}=e;if(a.length===0)return'<div style="color:var(--muted);">Sin catálogo de variables.</div>';const i=t.map(r=>{const o=e.capturaPorClues.get(r.clues),n=o?ae[o.estado]||ae.BORRADOR:null;return`<th style="${_} text-align:center;" title="${x(r.nombre)} (${x(r.clues)})${n?" -- "+n.titulo:" -- sin captura"}">
         ${x(oe(r.nombre))}<br><span style="color:${n?n.color:"#cbd5e1"}; font-weight:900;">${n?n.txt:"—"}</span></th>`}).join("");let s=null;const c=a.map(r=>{const o=r.biologico!==s;s=r.biologico;let n=0;const b=t.map(p=>{const f=ne(e,p.clues,r,"total");return f===null?`<td style="${O} text-align:center; color:#cbd5e1;">·</td>`:(n+=f,`<td style="${O} text-align:center;">${f||""}</td>`)}).join("");return`<tr${o?' style="border-top:2px solid var(--outline-variant);"':""}>
         <td style="${O} font-weight:700; position:sticky; left:0; background:#fff;">${o?x(N(r.biologico)):""}</td>
-        <td style="${O} font-family:monospace; color:#64748b;">${x(r.clave_general||"")}</td>
+        <td style="${O} font-family:var(--sq-fuente-codigo,monospace); color:#64748b;">${x(r.clave_general||"")}</td>
         <td style="${O}">${x(N([r.grupo_poblacional,r.dosis!==r.grupo_poblacional?r.dosis:"",r.edad].filter(Boolean).join(" · ")))}</td>
         ${b}
         <td style="${O} text-align:center; font-weight:800; background:#f8fafc;">${n}</td>

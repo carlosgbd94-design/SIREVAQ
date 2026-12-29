@@ -158,7 +158,7 @@
         const obs = String(x.observaciones || "").trim();
         filas += `<tr style="page-break-inside:avoid;height:74px;">
           <td style="${td}text-align:center;font-weight:800;">${n}</td>
-          <td style="${td}font-family:monospace;font-weight:700;">${esc(x.clues || "")}</td>
+          <td style="${td}font-family:var(--sq-fuente-codigo,monospace);font-weight:700;">${esc(x.clues || "")}</td>
           <td style="${td}font-weight:800;">${esc(x.unidad || "")}${esCritica(x) ? ' <span style="font-size:9px;font-weight:900;color:#991b1b;">· SIN EXISTENCIA</span>' : ""}${obs ? `<div style="font-weight:600;font-size:9.5px;color:#475569;">${esc(obs.length > 90 ? obs.slice(0, 87) + "…" : obs)}</div>` : ""}</td>
           <td style="${td}text-align:center;font-weight:700;">${num(x.existencia_actual_botellas)}</td>
           <td style="${td}text-align:center;font-weight:900;">${cant(x)} pz</td>
@@ -267,7 +267,7 @@
   #pinolRutaOverlay .pr-row input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:#0c4a6e}
   #pinolRutaOverlay .pr-name{min-width:0;flex:1}
   #pinolRutaOverlay .pr-name b{display:block;font-size:13px;font-weight:800}
-  #pinolRutaOverlay .pr-name small{font-size:10.5px;font-weight:700;color:#475569;font-family:monospace}
+  #pinolRutaOverlay .pr-name small{font-size:10.5px;font-weight:700;color:#475569;font-family:var(--sq-fuente-codigo,monospace)}
   #pinolRutaOverlay .pr-tags{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
   #pinolRutaOverlay .pr-t{display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:99px;font-size:10.5px;font-weight:800;border:1px solid transparent;white-space:nowrap}
   #pinolRutaOverlay .pr-t.rojo{background:#fee2e2;color:#7f1d1d;border-color:#fca5a5}#pinolRutaOverlay .pr-t.ambar{background:#fef3c7;color:#78350f;border-color:#fcd34d}#pinolRutaOverlay .pr-t.gris{background:#f1f5f9;color:#334155;border-color:#cbd5e1}
@@ -574,7 +574,7 @@
   .pl-acc{display:flex;gap:8px;flex:none;align-items:center}
   .pl-acc .pl-btn{white-space:nowrap}
   @media (max-width:640px){.pl-fila{flex-wrap:wrap}.pl-acc{width:100%;justify-content:flex-end}}
-  .pl-folio{font-family:monospace;font-size:13px;font-weight:900;background:#0f172a;color:#fff;border-radius:8px;padding:3px 9px}
+  .pl-folio{font-family:var(--sq-fuente-codigo,monospace);font-size:13px;font-weight:900;background:#0f172a;color:#fff;border-radius:8px;padding:3px 9px}
   .pl-main{flex:1 1 0;min-width:0}
   .pl-main b{display:block;font-size:13.5px;font-weight:800}
   .pl-main small{font-size:11.5px;font-weight:600;color:#475569}

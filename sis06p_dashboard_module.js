@@ -293,7 +293,7 @@
       return `
         <tr style="border-bottom:1px solid #f1f5f9; cursor:pointer;" data-clues="${f.clues}" tabindex="0" role="button" aria-label="Revisar ${String(f.unidad || f.clues).replace(/"/g, '')}">
           <td style="padding:9px;">${MUNICIPIO_LABEL[f.municipio] || f.municipio || ''}</td>
-          <td style="padding:9px; font-family:monospace;">${f.clues}</td>
+          <td style="padding:9px; font-family:var(--sq-fuente-codigo,monospace);">${f.clues}</td>
           <td style="padding:9px;">${f.unidad || ''}</td>
           <td style="padding:9px; text-align:center;">
             <span style="font-size:10px; font-weight:800; background:${color.bg}; color:${color.text}; padding:2px 10px; border-radius:20px;">${ESTADO_LABEL[claveEstado(f)] || f.estado}</span>
@@ -373,7 +373,7 @@
               const color = ESTADO_COLOR[claveEstado(f)] || ESTADO_COLOR.SIN_INICIAR;
               return `
                 <tr style="border-bottom:1px solid #f1f5f9;${ES_HOSPITAL[municipio] ? ' cursor:pointer;' : ''}" ${ES_HOSPITAL[municipio] ? `data-hospital-clues="${f.clues}"` : ''}>
-                  <td style="padding:8px 12px; font-family:monospace; color:#64748b; width:110px;">${f.clues}</td>
+                  <td style="padding:8px 12px; font-family:var(--sq-fuente-codigo,monospace); color:#64748b; width:110px;">${f.clues}</td>
                   <td style="padding:8px 12px; color:#334155;">${f.unidad || ''}</td>
                   <td style="padding:8px 12px; text-align:right; width:120px;">
                     <span style="font-size:10px; font-weight:800; background:${color.bg}; color:${color.text}; padding:2px 10px; border-radius:20px;">${ESTADO_LABEL[claveEstado(f)] || f.estado}</span>
@@ -592,7 +592,7 @@
           return `
           <div style="margin-bottom:10px; border:1px solid var(--warning-border); border-radius:12px; overflow:hidden; background:#fff;">
             <div style="padding:8px 12px; background:var(--warning-bg); color:var(--warning); font-size:12px; font-weight:800; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-              <span>${u.unidad || ''} <span style="font-family:monospace; font-weight:600;">${clues}</span></span>
+              <span>${u.unidad || ''} <span style="font-family:var(--sq-fuente-codigo,monospace); font-weight:600;">${clues}</span></span>
               <span>${dif.length === 1 ? '1 biológico no coincide' : dif.length + ' biológicos no coinciden'}</span>
             </div>
             <div style="overflow-x:auto;">

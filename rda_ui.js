@@ -2861,7 +2861,7 @@ const _applyExportFixesToRoot = (clonedContent) => {
                 background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
                 border-radius: 16px;
                 color: #ffffff;
-                font-family: Inter, system-ui, -apple-system, sans-serif;
+                font-family: var(--sq-fuente,Inter,sans-serif);
                 box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.2);
                 box-sizing: border-box;
                 display: flex;
@@ -3242,7 +3242,7 @@ async function exportMasivoZIP(mode = 'pdf') {
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+                font-family: var(--sq-fuente,Inter,sans-serif);
                 animation: fadeInOverlay 0.25s ease-out forwards;
             `;
             
@@ -5650,7 +5650,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
 
         // Generar HTML Executive con paleta Slate Sobria y Alineación a la Izquierda estricta
         container.innerHTML = `
-            <div style="background: #ffffff; border-radius: 24px; padding: 32px; border: 1px solid #e2e8f0; box-shadow: 0 10px 30px rgba(15,23,42,0.04); font-family: Inter, system-ui, sans-serif;">
+            <div style="background: #ffffff; border-radius: 24px; padding: 32px; border: 1px solid #e2e8f0; box-shadow: 0 10px 30px rgba(15,23,42,0.04); font-family: var(--sq-fuente,Inter,sans-serif);">
                 
                 <!-- HEADER EXECUTIVE -->
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 2px solid #f1f5f9;">
@@ -5920,7 +5920,7 @@ async function renderComparativaMultianual(muniFilter, uniFilter) {
                     });
                     window._rdaEchartsResizeAttached = true;
                 }
-                const fontModern = "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif";
+                const fontModern = "Inter, system-ui, sans-serif";
                 const _dk = document.documentElement.classList.contains('dark');
                 const _t1 = _dk ? '#f1f5f9' : '#0f172a', _t2 = _dk ? '#cbd5e1' : '#475569';
                 

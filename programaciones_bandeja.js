@@ -70,11 +70,11 @@
 
   // ------------------------------------------------------------------ ventana
   const CSS = `
-  #pbFondo { position:fixed; inset:0; z-index:10050; display:grid; place-items:center; padding:16px; background:rgba(15,23,42,.42); font-family:'Inter',sans-serif; }
+  #pbFondo { position:fixed; inset:0; z-index:10050; display:grid; place-items:center; padding:16px; background:rgba(15,23,42,.42); font-family:var(--sq-fuente,Inter,sans-serif); }
   #pbFondo .pb-caja { width:min(720px,100%); max-height:min(86vh,800px); display:flex; flex-direction:column; border-radius:34px; background:#fff; color:#0f172a; box-shadow:0 18px 50px rgba(15,23,42,.18); overflow:hidden; }
   #pbFondo .pb-cab { display:flex; align-items:flex-start; gap:12px; padding:22px 24px 12px; }
   #pbFondo .pb-cab > div { flex:1; min-width:0; }
-  #pbFondo h2 { margin:0; font:800 17px 'Poppins',sans-serif; }
+  #pbFondo h2 { margin:0; font:800 17px var(--sq-fuente-titulo,Poppins,sans-serif); }
   #pbFondo p { margin:4px 0 0; font-size:12.5px; font-weight:600; color:#64748b; }
   #pbFondo .pb-lista { overflow:auto; padding:4px 16px 12px; display:flex; flex-direction:column; gap:8px; }
   #pbFondo .pb-fila { border-radius:28px; background:rgba(15,23,42,.045); padding:12px 18px; }
@@ -83,7 +83,7 @@
   #pbFondo .pb-txt b { display:block; font-size:13.5px; font-weight:800; }
   #pbFondo .pb-txt small { display:block; margin-top:2px; font-size:11.5px; font-weight:600; color:#64748b; }
   #pbFondo .pb-acciones { display:flex; gap:6px; flex-wrap:wrap; }
-  #pbFondo textarea { display:block; width:100%; box-sizing:border-box; margin:10px 0 8px; min-height:60px; border-radius:18px; border:1px solid rgba(15,23,42,.18); padding:10px 14px; font:500 13px 'Inter',sans-serif; background:#fff; color:inherit; resize:vertical; }
+  #pbFondo textarea { display:block; width:100%; box-sizing:border-box; margin:10px 0 8px; min-height:60px; border-radius:18px; border:1px solid rgba(15,23,42,.18); padding:10px 14px; font:500 13px var(--sq-fuente,Inter,sans-serif); background:#fff; color:inherit; resize:vertical; }
   #pbFondo .pb-error { margin:6px 0 0; font-size:12px; font-weight:700; color:#b91c1c; }
   #pbFondo .pb-vacio { padding:34px 12px; text-align:center; font-size:13px; font-weight:700; color:#64748b; }
   #pbFondo .pb-pie { display:flex; justify-content:flex-end; padding:8px 24px 20px; }

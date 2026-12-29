@@ -58,7 +58,7 @@
   .sq-velo .sq-peligro .sq-ico { background: var(--sq-pel-bg) !important; color: var(--sq-pel-fg) !important; }
   .sq-velo .sq-ok .sq-ico { background: var(--sq-ok-bg) !important; color: var(--sq-ok-fg) !important; }
   .sq-velo .sq-tit {
-    font-family: 'Poppins', sans-serif !important; font-size: 17px !important; font-weight: 800 !important; line-height: 1.3 !important;
+    font-family: var(--sq-fuente-titulo) !important; font-size: 17px !important; font-weight: 800 !important; line-height: 1.3 !important;
     letter-spacing: 0 !important; text-transform: none !important; color: var(--sq-tx) !important; -webkit-text-fill-color: currentColor !important;
     background: none !important; padding: 0 !important; text-align: left !important;
   }
@@ -106,8 +106,8 @@
   }
 
   /* ── Cuadros propios (SqDialogo, en lugar de confirm/prompt/alert del navegador) ── */
-  .sq-propio { position: fixed; inset: 0; z-index: 2147483600; display: flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif; }
+  .sq-propio { position: fixed; inset: 0; z-index: 2147483600; display: flex; align-items: center; justify-content: center; font-family: var(--sq-fuente); }
   .sq-propio .sq-dlg { width: min(420px, 100%); display: flex; flex-direction: column; }
   .sq-propio .sq-cuerpo { overflow: auto; white-space: pre-line; font-size: 13.5px; font-weight: 600; line-height: 1.55; color: var(--sq-tx2); }
-  .sq-propio input { display: block; box-sizing: border-box; width: 100%; height: 44px; margin-top: 8px; padding: 0 18px; border: 1px solid var(--sq-linea); background: var(--sq-sup); color: var(--sq-tx); font: 600 14px 'Inter', sans-serif; }
+  .sq-propio input { display: block; box-sizing: border-box; width: 100%; height: 44px; margin-top: 8px; padding: 0 18px; border: 1px solid var(--sq-linea); background: var(--sq-sup); color: var(--sq-tx); font: 600 14px var(--sq-fuente); }
 }

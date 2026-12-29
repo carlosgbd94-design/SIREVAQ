@@ -56,7 +56,7 @@ body {
 }
 
 body, html, input, select, textarea, button, p, label, div, span:not(.material-symbols-rounded) {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-family: var(--sq-fuente) !important;
 }
 
 .material-symbols-rounded {
@@ -78,7 +78,7 @@ html.icons-pending .material-symbols-rounded {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-family: var(--sq-fuente-titulo) !important;
 }
 
 /* ===========================================================================
@@ -1257,7 +1257,7 @@ html.dark .bounce-logo-mobile {
 }
 
 .loading-title {
-    font-family: 'Poppins', sans-serif;
+    font-family: var(--sq-fuente-titulo);
     font-size: 20px;
     font-weight: 900;
     letter-spacing: 0.05em;

@@ -368,8 +368,8 @@ html.dark {
   .pd-op-ico.v { background: rgba(139,92,246,.16); color: #7c3aed !important; } .pd-op-ico.g { background: rgba(16,185,129,.16); color: #059669 !important; } .pd-op-ico.c { background: rgba(14,165,233,.16); color: #0284c7 !important; }
   html.dark .pd-op-ico.v { color: #c4b5fd !important; } html.dark .pd-op-ico.g { color: #6ee7b7 !important; } html.dark .pd-op-ico.c { color: #7dd3fc !important; }
   .pd-op-txt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
-  .pd-op-txt b { font: 700 13px/1.2 Poppins, Inter, sans-serif; color: inherit; }
-  .pd-op-txt small { font: 500 11px/1.3 Inter, sans-serif; color: var(--sub, #64748b); white-space: normal; }
+  .pd-op-txt b { font: 700 13px/1.2 var(--sq-fuente-titulo); color: inherit; }
+  .pd-op-txt small { font: 500 11px/1.3 var(--sq-fuente); color: var(--sub, #64748b); white-space: normal; }
   :is(.menu-exportar > button, .menu-traer-lista > .menu-traer-op) > .material-symbols-rounded { flex: none; display: grid !important; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(14,165,233,.16); font-size: 20px !important; color: #0284c7 !important; }
   html.dark :is(.menu-exportar > button, .menu-traer-lista > .menu-traer-op) > .material-symbols-rounded { color: #7dd3fc !important; }
   :is(.menu-exportar > button, .menu-traer-lista > .menu-traer-op) > span:not(.material-symbols-rounded) { flex: 1; min-width: 0; font-weight: 700; white-space: normal; text-align: left; }
@@ -394,7 +394,7 @@ html.dark {
   :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp)::before {
     content: attr(data-pd-tip); position: absolute; bottom: calc(100% + 12px); left: 50%; translate: -50% 4px; opacity: 0; pointer-events: none; z-index: 5;
     padding: 6px 14px; border-radius: 999px; background: var(--pd-menu-bg); box-shadow: var(--pd-menu-sombra); color: var(--pd-aro);
-    font: 700 11px/1 Poppins, Inter, sans-serif; white-space: nowrap; transition: opacity .16s ease, translate .22s ease;
+    font: 700 11px/1 var(--sq-fuente-titulo); white-space: nowrap; transition: opacity .16s ease, translate .22s ease;
   }
   :is(#btnExportInfluenzaDropdownTrigger, #btnExportRdaToggle, .nd-puente > button[aria-haspopup="menu"], .pd-disp)[aria-expanded="true"]::before { display: none; }
   @media (hover: hover) and (pointer: fine) {
@@ -404,4 +404,18 @@ html.dark {
 }
 @media (prefers-reduced-motion: reduce) {
   :is(#exportInfluenzaMenu, #rdaExportDropdown, .nd-menu-puente, #navDock .nd-menu, [data-pd-menu], .menu-exportar, .menu-traer-lista) > * { animation: none !important; }
+}
+
+/* ═════════ TARJETAS: un solo borde para todos los bloques blancos (.pdk; la pone pildoras_botones.js) ═════════
+   El mismo trazo discreto que en celular. Se cambia solo aquí. En celular no aplica: allá ya es así. */
+@layer pdb {
+  :root { --pd-card-bd: #e2e8f0; --pd-card-bw: 1px; --pd-card-sombra: 0 1px 2px rgba(15,23,42,.05), 0 4px 10px -2px rgba(15,23,42,.07), 0 14px 32px -8px rgba(15,23,42,.14);
+    --pd-card-sombra-s: 0 1px 2px rgba(15,23,42,.05), 0 3px 8px -3px rgba(15,23,42,.09); --pd-card-radio: 28px; --pd-card-radio-s: 22px; }
+  html.dark { --pd-card-bd: rgba(255,255,255,.1); --pd-card-sombra: inset 0 1px 0 rgba(255,255,255,.05), 0 6px 14px -4px rgba(0,0,0,.7), 0 18px 36px -10px rgba(0,0,0,.8); --pd-card-sombra-s: inset 0 1px 0 rgba(255,255,255,.04), 0 4px 10px -4px rgba(0,0,0,.6); }
+  @media (min-width: 768px) {
+    .pdk { border: var(--pd-card-bw) solid var(--pd-card-bd) !important; box-shadow: var(--pd-card-sombra) !important; }
+    .pdk .pdk { box-shadow: var(--pd-card-sombra-s) !important; }   /* dentro de otra tarjeta: apenas, para que no se amontonen */
+    .pdk--g { border-radius: var(--pd-card-radio) !important; }
+    .pdk--s { border-radius: var(--pd-card-radio-s) !important; }
+  }
 }

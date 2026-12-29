@@ -146,12 +146,12 @@
   const PLANTILLA = `
     <style>
       :host { all: initial; }
-      * { box-sizing: border-box; font-family: Inter, system-ui, sans-serif; }
+      * { box-sizing: border-box; font-family: var(--sq-fuente,Inter,sans-serif); }
       .velo { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.4); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: entra .3s ease both; }
       .caja { width: 100%; max-width: 440px; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--fondo); color: var(--texto); border-radius: 24px; box-shadow: 0 30px 70px -30px rgba(15,23,42,.6); animation: sube .55s cubic-bezier(.2,.9,.25,1.15) both; animation-timing-function: ${RESORTE}; --fondo: #fff; --texto: #0f172a; --suave: #64748b; --linea: #e2e8f0; --campo: #f8fafc; }
       :host(.oscuro) .caja { --fondo: #0b0b0d; --texto: #f1f5f9; --suave: #94a3b8; --linea: #26272b; --campo: #141518; border: 1px solid #26272b; }
       header { padding: 20px 24px 14px; border-bottom: 1px solid var(--linea); }
-      h2 { margin: 0; font: 800 17px Poppins, Inter, sans-serif; }
+      h2 { margin: 0; font: 800 17px var(--sq-fuente-titulo,Poppins,sans-serif); }
       header p { margin: 3px 0 0; font-size: 12px; color: var(--suave); }
       form { display: grid; gap: 14px; padding: 18px 24px 22px; }
       label { display: grid; gap: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }

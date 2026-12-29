@@ -98,7 +98,7 @@
   #pmOverlay .pm-head{padding:18px 22px 14px;border-bottom:1px solid #e2e8f0;display:flex;gap:12px;align-items:flex-start}
   #pmOverlay .pm-head h2{margin:0;font-size:17px;font-weight:900;line-height:1.25;color:#0f172a}
   #pmOverlay .pm-sub{margin-top:3px;font-size:12px;font-weight:700;color:#475569;display:flex;flex-wrap:wrap;gap:4px 10px}
-  #pmOverlay .pm-sub code{font-family:monospace;font-size:11.5px}
+  #pmOverlay .pm-sub code{font-family:var(--sq-fuente-codigo,monospace);font-size:11.5px}
   #pmOverlay .pm-x{margin-left:auto;flex:none}
   #pmOverlay button.pm-ib{min-height:0!important;width:36px!important;height:36px!important;padding:0!important;border:none!important;border-radius:10px!important;background:transparent!important;color:#334155!important;display:inline-flex!important;align-items:center;justify-content:center;cursor:pointer;box-shadow:none!important}
   #pmOverlay .pm-aviso{margin:12px 22px 0;padding:10px 12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12.5px;font-weight:700;line-height:1.4;display:flex;gap:8px;align-items:flex-start}

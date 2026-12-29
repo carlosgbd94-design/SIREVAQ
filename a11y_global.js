@@ -18,7 +18,7 @@
     '@media (prefers-reduced-motion: reduce) {',
     '  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }',
     '}',
-    '.saltar-contenido { position: fixed; left: 12px; top: -64px; z-index: 2147483000; background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 12px; font: 700 13px/1.2 Inter, system-ui, sans-serif; text-decoration: none; transition: top .18s ease; }',
+    '.saltar-contenido { position: fixed; left: 12px; top: -64px; z-index: 2147483000; background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 12px; font: 700 13px/1.2 var(--sq-fuente,Inter,sans-serif); text-decoration: none; transition: top .18s ease; }',
     '.saltar-contenido:focus { top: 12px; }'
   ].join('\n');
   var estilo = document.createElement('style');

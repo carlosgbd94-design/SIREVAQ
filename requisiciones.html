@@ -3,21 +3,22 @@
 <head>
 <meta charset="UTF-8">
   <script src="reloj_servidor.js?v=1"></script>
-  <link rel="stylesheet" href="dialogos.css?v=1">
+  <link rel="stylesheet" href="dialogos.css?v=2">
+  <link rel="stylesheet" href="fuentes.css?v=1">
   <script src="dialogos.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Requisiciones — SIREVAQ</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:FILL@0..1">
 <script defer src="https://unpkg.com/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
-<link rel="stylesheet" href="dock_glass.css?v=46">
-<link rel="stylesheet" href="ayuda.css?v=8">
+<link rel="stylesheet" href="dock_glass.css?v=47">
+<link rel="stylesheet" href="ayuda.css?v=9">
 <script defer src="guias_contenido.js?v=12"></script>
 <script defer src="ayuda.js?v=33"></script>
-<script defer src="a11y_global.js?v=7"></script>
+<script defer src="a11y_global.js?v=8"></script>
 <script defer src="dock_glass.js?v=7"></script>
 <script defer src="requi_engine.js?v=3"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -26,7 +27,7 @@
 <script defer src="requisiciones_rutas_excel.js?v=3"></script>
 <script defer src="requisiciones_kardex_excel.js?v=4"></script>
 <script defer src="requisiciones_ui.js?v=57"></script>
-<script defer src="suave_muestra.js?v=6"></script>
+<script defer src="suave_muestra.js?v=7"></script>
 <script src="pildoras_muestra.js?v=19" defer></script>
 <style>
   :root {
@@ -42,12 +43,12 @@
   * { box-sizing: border-box; }
   body {
     margin: 0; padding: 24px; background: var(--surface-container);
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: var(--sq-fuente);
     color: var(--text); font-size: 14px; letter-spacing: -.01em;
   }
   .material-symbols-rounded { font-variation-settings: 'FILL' 0; font-size: 19px; line-height: 1; vertical-align: middle; }
-  h1 { font-size: 19px; margin: 0; color: var(--primary); font-weight: 800; font-family: 'Poppins', sans-serif; }
-  h2 { font-size: 15.5px; margin: 0 0 12px; color: var(--primary); font-weight: 800; font-family: 'Poppins', sans-serif; display: flex; align-items: center; gap: 8px; }
+  h1 { font-size: 19px; margin: 0; color: var(--primary); font-weight: 800; font-family: var(--sq-fuente-titulo); }
+  h2 { font-size: 15.5px; margin: 0 0 12px; color: var(--primary); font-weight: 800; font-family: var(--sq-fuente-titulo); display: flex; align-items: center; gap: 8px; }
   .subtitulo { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
 
   .volver {
@@ -279,7 +280,7 @@
     background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 18px; box-shadow: var(--shadow-2);
   }
   .pe-cabecera { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 8px 18px; flex: none; }
-  .pe-cabecera h2 { margin: 0; font: 800 15px 'Poppins', sans-serif; color: var(--primary); }
+  .pe-cabecera h2 { margin: 0; font: 800 15px var(--sq-fuente-titulo); color: var(--primary); }
   /* Qué se exporta: la entrega activa y el mes, siempre a la vista. */
   .pe-contexto { margin: 0 18px 10px; padding: 8px 12px; border-radius: 12px; background: var(--surface-container); font-size: 12px; color: var(--muted); line-height: 1.4; flex: none; }
   .pe-contexto b { color: var(--text); }
@@ -294,7 +295,7 @@
   @media (hover: hover) and (pointer: fine) { .pe-tab:hover { color: var(--primary); } }
   .pe-cuerpo { overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 18px; }
   .pe-seccion[hidden] { display: none !important; }
-  .pe-seccion h3 { margin: 0; font: 800 14px 'Poppins', sans-serif; color: var(--primary); }
+  .pe-seccion h3 { margin: 0; font: 800 14px var(--sq-fuente-titulo); color: var(--primary); }
   .pe-formatos { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
   .pe-formato { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; }
   .pe-formato.zip { background: #e0f2fe; color: #075985; }
@@ -328,7 +329,7 @@
   .vacio-requi { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border: 2px dashed var(--outline-variant); }
   .vacio-requi .vacio-icono { font-size: 34px; color: var(--secondary); }
   .vacio-texto { flex: 1; min-width: 220px; }
-  .vacio-texto b { font: 800 15px 'Poppins', sans-serif; color: var(--primary); }
+  .vacio-texto b { font: 800 15px var(--sq-fuente-titulo); color: var(--primary); }
   .vacio-texto p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
 
   /* Avance general (puntos de los 3 pasos): gris = sin empezar, ámbar = en
@@ -341,7 +342,7 @@
   }
   .st-circulo {
     width: 34px; height: 34px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    font: 800 14px 'Poppins', sans-serif; background: #e2e8f0; color: #64748b; border: 2px solid transparent; transition: all .25s ease;
+    font: 800 14px var(--sq-fuente-titulo); background: #e2e8f0; color: #64748b; border: 2px solid transparent; transition: all .25s ease;
   }
   .st-circulo .material-symbols-rounded { font-size: 20px; }
   .st-nodo.iniciado .st-circulo { background: #fef3c7; color: var(--warning); border-color: #fcd34d; }
@@ -349,7 +350,7 @@
   .st-nodo.activo .st-circulo { box-shadow: 0 0 0 4px rgba(14,165,233,.22); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hoja, #0284c7) 26%, transparent); }
   .st-nodo.activo:not(.hecho):not(.iniciado) .st-circulo { border-color: var(--hoja, #0284c7); color: var(--primary); }
   .st-txt { min-width: 0; }
-  .st-txt b { display: block; font: 800 13px 'Poppins', sans-serif; color: var(--primary); white-space: nowrap; }
+  .st-txt b { display: block; font: 800 13px var(--sq-fuente-titulo); color: var(--primary); white-space: nowrap; }
   .st-txt small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .st-linea { flex: 1; height: 3px; min-width: 18px; border-radius: 3px; background: #e2e8f0; margin: 0 2px; transition: background-color .3s ease; }
   .st-linea.hecho { background: #16a34a; }
@@ -370,7 +371,7 @@
   .avance:empty { display: none; }
   .avance-fila { display: flex; align-items: center; gap: 14px; }
   .avance-etiqueta { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); white-space: nowrap; }
-  .avance-pct { font: 800 16px 'Poppins', sans-serif; color: var(--primary); min-width: 44px; text-align: right; }
+  .avance-pct { font: 800 16px var(--sq-fuente-titulo); color: var(--primary); min-width: 44px; text-align: right; }
   .avance-barra { flex: 1; height: 6px; border-radius: 6px; background: #e2e8f0; overflow: hidden; }
   .avance-barra i { display: block; height: 100%; background: #16a34a; border-radius: 6px; transition: width .35s ease; }
   .avance-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-top: 8px; }
@@ -453,7 +454,7 @@
   table.matriz .col-num { min-width: 92px; }
   table.matriz th.col-lote-h { min-width: 104px; }
   table.matriz th.col-lote-h .barra-color { display: block; height: 4px; border-radius: 4px; background: var(--c, #64748b); margin: 0 auto 6px; width: 100%; }
-  table.matriz th.col-lote-h b { display: block; font: 800 11px 'Poppins', sans-serif; text-transform: none; letter-spacing: 0; color: var(--text); }
+  table.matriz th.col-lote-h b { display: block; font: 800 11px var(--sq-fuente-titulo); text-transform: none; letter-spacing: 0; color: var(--text); }
   table.matriz th.col-lote-h small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; text-transform: none; letter-spacing: 0; }
   /* Encabezado de reparto a unidades: todas las columnas a la misma altura. La barra de color arriba, el nombre
      en un bloque de dos renglones (aunque ocupe uno), lote y caducidad sin partirse y el saldo en línea. */
@@ -499,10 +500,10 @@
   @media (prefers-reduced-motion: reduce) { .export-spinner { animation-duration: 2.4s; } .export-barra > i { transition: none; } }
   .modal-hoja { background: var(--surface); border-radius: 22px; width: 100%; max-width: 760px; max-height: min(88vh, 760px); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 16px 48px rgba(15,23,42,.28); }
   .modal-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 18px 20px 6px; }
-  .modal-cab h3 { margin: 0; font: 800 16px/1.3 'Poppins', sans-serif; color: var(--primary); }
+  .modal-cab h3 { margin: 0; font: 800 16px/1.3 var(--sq-fuente-titulo); color: var(--primary); }
   .modal-cab p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
   .modal-cuerpo { padding: 8px 20px 12px; overflow-y: auto; flex: 1 1 auto; }
-  .modal-cuerpo textarea { width: 100%; border: 1.5px dashed var(--outline-variant); border-radius: 12px; padding: 10px 12px; font: 12.5px/1.5 ui-monospace, Consolas, monospace; resize: vertical; background: #fff; color: var(--text); }
+  .modal-cuerpo textarea { width: 100%; border: 1.5px dashed var(--outline-variant); border-radius: 12px; padding: 10px 12px; font: 12.5px/1.5 var(--sq-fuente-codigo); resize: vertical; background: #fff; color: var(--text); }
   .modal-cuerpo textarea:focus { outline: none; border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(14,165,233,.15); }
   .modal-pie { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--outline-variant); }
   .modal-resumen { margin-right: auto; font-size: 12px; color: var(--muted); font-weight: 700; }
@@ -575,7 +576,7 @@
   .fecha-recepcion input[type=date]:focus { box-shadow: none; }
   .fecha-recepcion input[type=date]:disabled { opacity: .7; cursor: default; }
     .confirmar-cuerpo { display: flex; gap: 14px; align-items: flex-start; padding: 22px 22px 14px; }
-  .confirmar-cuerpo h3 { margin: 0; font: 800 16px/1.3 'Poppins', sans-serif; color: var(--primary); }
+  .confirmar-cuerpo h3 { margin: 0; font: 800 16px/1.3 var(--sq-fuente-titulo); color: var(--primary); }
   .confirmar-cuerpo p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); white-space: pre-line; }
   .confirmar-icono { width: 42px; height: 42px; border-radius: 14px; flex: none; display: flex; align-items: center; justify-content: center; background: #fef3c7; color: #b45309; }
   .confirmar-hoja[data-tono="peligro"] .confirmar-icono { background: #fee2e2; color: #b91c1c; }
@@ -601,11 +602,11 @@
   .dock-guardado.sucio .dg-ico { background: #fef3c7; color: #b45309; }
   .dock-guardado.error .dg-ico { background: #fee2e2; color: #b91c1c; }
   .dg-txt { display: flex; flex-direction: column; min-width: 0; }
-  .dg-txt b { font: 800 12px 'Poppins', sans-serif; white-space: nowrap; }
+  .dg-txt b { font: 800 12px var(--sq-fuente-titulo); white-space: nowrap; }
   .dg-txt small { font-size: 11px; font-weight: 600; color: #5b6b80; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
   .dock-guardado.error .dg-txt b { color: #b91c1c; }
   .dock-guardado.sucio .dg-txt b { color: #b45309; }
-  .dg-pend { min-width: 18px; height: 18px; border-radius: 9px; padding: 0 5px; background: #f59e0b; color: #fff; font: 800 10.5px 'Poppins', sans-serif; align-items: center; justify-content: center; }
+  .dg-pend { min-width: 18px; height: 18px; border-radius: 9px; padding: 0 5px; background: #f59e0b; color: #fff; font: 800 10.5px var(--sq-fuente-titulo); align-items: center; justify-content: center; }
   .dock-guardado.pulso .dg-ico { animation: dg-pulso .9s ease-out; }
   @keyframes dg-gira { to { transform: rotate(360deg); } }
   @keyframes dg-pulso { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,.45); } 100% { box-shadow: 0 0 0 11px rgba(22,163,74,0); } }
@@ -619,7 +620,7 @@
   .pp-cab.guardando { background: #f0f9ff; } .pp-cab.guardando > .material-symbols-rounded { color: #0369a1; }
   .pp-cab.sucio { background: #fffbeb; } .pp-cab.sucio > .material-symbols-rounded { color: #b45309; }
   .pp-cab.error { background: #fef2f2; } .pp-cab.error > .material-symbols-rounded { color: #b91c1c; }
-  .pp-cab b { display: block; font: 800 14px 'Poppins', sans-serif; color: var(--primary); }
+  .pp-cab b { display: block; font: 800 14px var(--sq-fuente-titulo); color: var(--primary); }
   .pp-cab small { font-size: 12px; color: var(--muted); }
   .pp-sec { padding: 12px 14px 4px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
   .pp-lista { list-style: none; margin: 0; padding: 0 6px; }
@@ -631,7 +632,7 @@
   .pp-item small { font-size: 11.5px; color: var(--muted); font-weight: 600; }
   .pp-vacio { display: flex; align-items: center; gap: 8px; padding: 14px; font-size: 12.5px; font-weight: 700; color: #15803d; }
   .pp-pie { padding: 8px 14px 0; font-size: 11px; color: var(--muted); }
-  .pp-pie kbd { font: 700 10.5px ui-monospace, Consolas, monospace; padding: 1px 5px; border: 1px solid var(--outline-variant); border-radius: 5px; background: #f8fafc; }
+  .pp-pie kbd { font: 700 10.5px var(--sq-fuente-codigo); padding: 1px 5px; border: 1px solid var(--outline-variant); border-radius: 5px; background: #f8fafc; }
   .sugerencias-texto { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
   .cad-tip { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
   /* La vista previa de la caducidad (= JUL-29) flota debajo del campo: no le suma altura, así
@@ -665,10 +666,10 @@
   .ap-cab { display: flex; align-items: center; gap: 12px; }
   .ap-ico { width: 38px; height: 38px; border-radius: 12px; background: #fef3c7; color: #b45309; display: flex; align-items: center; justify-content: center; flex: none; }
   .ap-txt { min-width: 0; }
-  .ap-txt b { display: block; font: 800 14px 'Poppins', sans-serif; color: var(--primary); }
+  .ap-txt b { display: block; font: 800 14px var(--sq-fuente-titulo); color: var(--primary); }
   .ap-txt small { font-size: 12px; color: var(--muted); }
   .ap-cuenta { margin-left: auto; text-align: right; font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
-  .ap-cuenta b { display: block; font: 800 20px 'Poppins', sans-serif; color: var(--primary); line-height: 1.1; }
+  .ap-cuenta b { display: block; font: 800 20px var(--sq-fuente-titulo); color: var(--primary); line-height: 1.1; }
   .ap-barra { display: flex; gap: 3px; height: 8px; margin: 14px 0; }
   .ap-barra .seg { flex: 1; border-radius: 4px; background: var(--c); }
   .ap-barra .seg.pend { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 40%, #fff) 0 4px, color-mix(in srgb, var(--c) 13%, #fff) 4px 8px); }
@@ -699,7 +700,7 @@
   .trans-selects .campo { flex: 1 1 120px; }
   .trans-selects select { width: 100%; }
   .trans-archivo-fila { align-items: center; }
-  .trans-nombre { font: 800 12.5px 'Poppins', sans-serif; color: var(--primary); }
+  .trans-nombre { font: 800 12.5px var(--sq-fuente-titulo); color: var(--primary); }
   .trans-ver { display: inline-flex; align-items: center; gap: 6px; color: var(--secondary); font-weight: 700; text-decoration: none; }
   .trans-ver:hover { text-decoration: underline; }
   .trans-archivo { font-size: 12px; color: var(--muted); align-self: center; }
@@ -710,11 +711,11 @@
 </style>
 <script>try{if(localStorage.getItem('sirevaq-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
 <link rel="stylesheet" href="oscuro_paginas.css?v=21"><link rel="stylesheet" href="vidrio_paginas.css?v=7">
-  <script src="carga_sirevaq.js?v=2026.5"></script>
-  <script src="exito_sirevaq.js?v=2026.9"></script>
-<link rel="stylesheet" href="volver.css?v=4">
-<link rel="stylesheet" href="pildoras_botones.css?v=63">
-<script src="pildoras_botones.js?v=26" defer></script>
+  <script src="carga_sirevaq.js?v=2026.6"></script>
+  <script src="exito_sirevaq.js?v=2026.10"></script>
+<link rel="stylesheet" href="volver.css?v=5">
+<link rel="stylesheet" href="pildoras_botones.css?v=65">
+<script src="pildoras_botones.js?v=27" defer></script>
 </head>
 <body data-solo-lectura="0" id="pagina">
   <!-- Fondo único de SIREVAQ (pétalos del logo) -->

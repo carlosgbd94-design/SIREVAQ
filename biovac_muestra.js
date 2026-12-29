@@ -59,7 +59,7 @@
     #sis06pBannerVentana > .material-symbols-rounded { width:28px; height:28px; margin-right:8px; font-size:17px !important; }
     #sis06pConciliacion > div:first-child > div:first-child > .material-symbols-rounded:first-child { float:left; margin:0 12px 4px 0; }
 
-    .sis-dif-cab b, #sisListoEnviar > div > b, .banner-mov .texto > b:first-child, .aviso-caducidad > div > b { color:#0f172a !important; font-family:'Poppins',sans-serif; }
+    .sis-dif-cab b, #sisListoEnviar > div > b, .banner-mov .texto > b:first-child, .aviso-caducidad > div > b { color:#0f172a !important; font-family:var(--sq-fuente-titulo,Poppins,sans-serif); }
     .sis-dif-cab p, #sisListoEnviar p, .banner-mov .texto, .aviso-caducidad small { color:#475569 !important; font-weight:500; }
     .aviso-caducidad > div > b { font-size:13.5px; }
     .aviso-caducidad small { font-size:12px !important; }
@@ -85,7 +85,7 @@
     #sis06pConciliacion tbody td:first-child > div { margin-top:2px !important; color:var(--tono); font-size:12px !important; font-weight:600 !important; opacity:1 !important; }
     #sis06pConciliacion tbody td:nth-child(2), #sis06pConciliacion tbody td:nth-child(3) { font-size:17px; color:#0f172a; }
     #sis06pConciliacion tbody td:nth-child(4) { color:var(--tono); font-size:15px; }
-    #sis06pConciliacion tbody .tut-enlace { margin-top:6px; min-height:32px; padding:4px 14px; border-radius:999px; background:#fff; border:1px solid #cbd5e1; color:#0f172a; font:600 12.5px/1 'Poppins','Inter',sans-serif; letter-spacing:0; text-decoration:none; -webkit-font-smoothing:antialiased; }
+    #sis06pConciliacion tbody .tut-enlace { margin-top:6px; min-height:32px; padding:4px 14px; border-radius:999px; background:#fff; border:1px solid #cbd5e1; color:#0f172a; font:600 12.5px/1 var(--sq-fuente-titulo,Poppins,sans-serif); letter-spacing:0; text-decoration:none; -webkit-font-smoothing:antialiased; }
 
     /* Influenza: «Detalle por semana» es un botón, no una tarjeta: no se estira a la altura de las cifras */
     .detalle-kpis > #infVerSemanas { align-self:center; justify-self:stretch; min-height:46px; }

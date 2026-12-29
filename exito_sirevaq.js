@@ -20,7 +20,7 @@
 
   var CSS = '' +
     '#exitoSirevaq{position:fixed;left:50%;top:18px;z-index:2147483000;pointer-events:none;display:flex;align-items:center;gap:11px;max-width:calc(100vw - 24px);' +
-    'padding:6px 20px 6px 7px;border-radius:999px;color:#1e293b;font:700 13.5px/1.2 Inter,system-ui,sans-serif;' +
+    'padding:6px 20px 6px 7px;border-radius:999px;color:#1e293b;font:700 13.5px/1.2 var(--sq-fuente,Inter,sans-serif);' +
     '--tinte:color-mix(in srgb,var(--ex-c) 20%,#fff);' +
     'background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,0)),color-mix(in srgb,var(--tinte) 96%,transparent);' +
     'box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 1px rgba(255,255,255,.45),0 10px 28px -8px rgba(15,23,42,.3);' +

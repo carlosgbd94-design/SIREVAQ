@@ -1,0 +1,19 @@
+/* La tipografía de SIREVAQ se define SOLO aquí (la misma del login).
+   Texto y controles: Inter. Títulos y botón principal: Poppins. Los módulos con Shadow DOM heredan estas variables.
+   Nada de escribir nombres de fuente en las pantallas: usa las variables (tests/fuentes.spec.js).
+   Exportaciones e impresión (Excel, PDF, guías) tienen sus propias fuentes y no usan este archivo. */
+:root {
+  --sq-fuente: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --sq-fuente-titulo: 'Poppins', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Claves y folios (CLUES, claves SIS): la misma fuente, con cifras de ancho fijo abajo. */
+  --sq-fuente-codigo: var(--sq-fuente);
+}
+
+/* Sin esto el navegador pone Arial o monoespaciada en campos, botones y claves. Especificidad cero: no pisa nada. */
+:where(button, input, select, textarea, optgroup) { font-family: inherit; }
+:where(code, kbd, pre, samp) { font-family: var(--sq-fuente-codigo); font-variant-numeric: tabular-nums; }
+
+/* El mapa de Zonas trae sus propias fuentes (vendor/leaflet). */
+.leaflet-container.leaflet-container { font-family: var(--sq-fuente); }
+.leaflet-container .leaflet-control-zoom-in,
+.leaflet-container .leaflet-control-zoom-out { font-family: var(--sq-fuente); }

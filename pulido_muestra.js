@@ -36,7 +36,7 @@
     /* ── Paneles: mismo contorno, mismo título, mismos botones ── */
     ${PANELES} { border-radius:26px !important; box-shadow:0 6px 24px rgba(15,23,42,.05) !important; }
     ${CON_TITULO} { padding:22px 24px !important; }
-    ${CON_TITULO} > div > h3, ${CON_TITULO} > div > div > h3, #panelLOTES h2, #panelLOTES h3, #panelNOTIFS .av-cabeza h2 { font-family:'Poppins',sans-serif !important; font-size:19px !important; font-weight:800 !important; letter-spacing:-.01em !important; text-transform:none !important; }
+    ${CON_TITULO} > div > h3, ${CON_TITULO} > div > div > h3, #panelLOTES h2, #panelLOTES h3, #panelNOTIFS .av-cabeza h2 { font-family:var(--sq-fuente-titulo,Poppins,sans-serif) !important; font-size:19px !important; font-weight:800 !important; letter-spacing:-.01em !important; text-transform:none !important; }
     ${CON_TITULO} > div.border-b { border-bottom:none !important; padding-bottom:0 !important; }
     ${PANELES} :is(.premium-refresh-btn,#btnRefreshCaptureSummary) { height:40px !important; min-height:0 !important; border-radius:999px !important; box-shadow:none !important; background:transparent !important; border:1px solid rgba(15,23,42,.14) !important; }
 
@@ -46,7 +46,7 @@
 
     /* ── Historial de la unidad: filtro por vacuna en fichas nítidas, el número en su propia insignia ── */
     #influenzaHistorialVacuna.inf-hist-vacuna { gap:8px; padding:0; background:transparent; border-radius:0; }
-    #influenzaHistorialVacuna button { min-height:40px; gap:8px; padding:0 8px 0 16px !important; border:1px solid #cbd5e1 !important; border-radius:999px; background:#fff !important; color:#334155 !important; box-shadow:none !important; font:700 12.5px 'Poppins',sans-serif; }
+    #influenzaHistorialVacuna button { min-height:40px; gap:8px; padding:0 8px 0 16px !important; border:1px solid #cbd5e1 !important; border-radius:999px; background:#fff !important; color:#334155 !important; box-shadow:none !important; font:700 12.5px var(--sq-fuente-titulo,Poppins,sans-serif); }
     #influenzaHistorialVacuna button .material-symbols-rounded { font-size:18px; }
     #influenzaHistorialVacuna .hv-n { display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:24px; padding:0 6px; border-radius:999px; background:#f1f5f9; color:#334155; opacity:1; font-size:11.5px; font-variant-numeric:tabular-nums; }
     #influenzaHistorialVacuna button[aria-pressed="true"] { border-color:#0284c7 !important; background:#e0f2fe !important; color:#075985 !important; }

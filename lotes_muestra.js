@@ -16,10 +16,10 @@
     #panelLOTES .lm-barra .modern-input-group { margin:0 !important; width:300px; max-width:100%; }
     #panelLOTES .lm-barra input { height:42px !important; }
     #panelLOTES .lm-chips { display:flex; flex-wrap:wrap; gap:6px; }
-    #panelLOTES .lm-chip { min-height:36px; padding:6px 14px; border-radius:999px; border:1px solid rgba(15,23,42,.12); background:transparent; color:#475569; font:700 12px 'Poppins',sans-serif; cursor:pointer; box-shadow:none; }
+    #panelLOTES .lm-chip { min-height:36px; padding:6px 14px; border-radius:999px; border:1px solid rgba(15,23,42,.12); background:transparent; color:#475569; font:700 12px var(--sq-fuente-titulo,Poppins,sans-serif); cursor:pointer; box-shadow:none; }
     #panelLOTES .lm-chip[aria-pressed="true"] { background:rgba(2,132,199,.14); border-color:transparent; color:#0c4a6e; }
     #panelLOTES .lm-chip b { margin-left:6px; font-weight:900; }
-    #panelLOTES .lm-nuevo { margin-left:auto; display:inline-flex; align-items:center; gap:6px; min-height:42px; padding:8px 18px; border:none; border-radius:999px; background:#0f172a; color:#fff; font:800 12.5px 'Poppins',sans-serif; cursor:pointer; box-shadow:none; }
+    #panelLOTES .lm-nuevo { margin-left:auto; display:inline-flex; align-items:center; gap:6px; min-height:42px; padding:8px 18px; border:none; border-radius:999px; background:#0f172a; color:#fff; font:800 12.5px var(--sq-fuente-titulo,Poppins,sans-serif); cursor:pointer; box-shadow:none; }
     #panelLOTES .summaryTable td { padding-top:8px !important; padding-bottom:8px !important; }
     #panelLOTES .summaryTable .status-pill { box-shadow:none; }
     #loteCajon, #loteVelo { display:none; }
@@ -27,7 +27,7 @@
     html.lm-abierto #loteCajon { display:flex; flex-direction:column; position:fixed; z-index:1110; top:12px; right:12px; bottom:12px; width:min(520px, calc(100vw - 24px)); border-radius:28px; background:rgba(255,255,255,.88); -webkit-backdrop-filter:blur(18px) saturate(140%); backdrop-filter:blur(18px) saturate(140%); border:1px solid rgba(255,255,255,.7); box-shadow:0 20px 60px rgba(15,23,42,.25); }
     html.lm-abierto #navDock, html.lm-abierto .feedback-fab { display:none !important; }
     #loteCajon .lm-cabeza { display:flex; align-items:center; justify-content:space-between; padding:10px 14px 2px 20px; }
-    #loteCajon .lm-cabeza h3 { margin:0; font:800 17px 'Poppins',sans-serif; color:#0f172a; }
+    #loteCajon .lm-cabeza h3 { margin:0; font:800 17px var(--sq-fuente-titulo,Poppins,sans-serif); color:#0f172a; }
     #loteCajon .lm-cerrar { background:none; border:none; box-shadow:none; cursor:pointer; color:#475569; padding:6px; }
     #loteCajon .lm-cuerpo { overflow:auto; padding:0 20px 20px; }
     #loteCajon .loteEntryRow { margin:0 !important; padding:0 !important; border:none !important; background:transparent !important; box-shadow:none !important; display:block !important; }

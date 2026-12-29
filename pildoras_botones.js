@@ -179,6 +179,50 @@
   const mirarClases = new MutationObserver((muts) => { for (const m of muts) if (m.target.classList && m.target.classList.contains('pdt-tab')) marcarElegida(m.target); });
   function vigilarPestanas(raiz) { mirarClases.observe(raiz, { attributes: true, subtree: true, attributeFilter: ['class', 'aria-selected'] }); }
 
+  /* ── Tarjetas: todo bloque blanco (o gris neutro) redondeado lleva el mismo borde, sombra y radio (.pdk, medidas --pd-card-*).
+        Las de color (avisos, estados), lo flotante (menús, cuadros, botonera), lo que se puede tocar y data-pd="fuera" no se tocan. ── */
+  const BLOQUE = 'div, section, article, aside, ul, li, details, fieldset';
+  const BLOQUE_FUERA = '[data-pd="fuera"], header, header *, td *, #navDock, #navDock *, .dock-sis, .dock-sis *, .dock-container, #ndAcciones, [data-pd-menu], [data-pd-menu] *, [role="menu"], [role="listbox"], [role="button"], [class*="dropdown"], [class*="dropdown"] *, [id*="Dropdown"] *, .hm-pop, .hm-pop *, .topNotifCard, .toast, .sq-dlg, .sq-velo, .modal, .modern-input-group, [class*="leaflet-"], .pdt-pista';
+  const vistas = new WeakMap();   // bloque → su class sin .pdk: si el código la cambia (elegida, alerta…), se vuelve a mirar
+  const claseBase = (e) => (e.getAttribute('class') || '').replace(/(^|\s)pdk(--[gs])?(?=\s|$)/g, ' ').trim().replace(/\s+/g, ' ');
+  const colores = (s) => { const m = (s.match(/[\d.]+/g) || []).map(Number); return { min: Math.min(m[0], m[1], m[2]), max: Math.max(m[0], m[1], m[2]), a: m.length > 3 ? m[3] : 1 }; };
+  function esTarjeta(e) {
+    if (e.matches(BLOQUE_FUERA)) return null;
+    const c = getComputedStyle(e);
+    const r = parseFloat(c.borderTopLeftRadius) || 0;
+    if (r < 12 || r >= 100 || c.borderTopRightRadius !== c.borderTopLeftRadius || c.borderBottomLeftRadius !== c.borderTopLeftRadius) return null;
+    if (c.position === 'fixed' || c.position === 'absolute' || c.cursor === 'pointer') return null;
+    if ((c.backdropFilter || 'none') !== 'none') return null;
+    const sombra = c.boxShadow.match(/rgba?\(([^)]+)\)\s+-?[\d.]+px\s+-?[\d.]+px\s+([\d.]+)px/);
+    if (sombra && Number(sombra[2]) >= 16 && colores(sombra[1]).a >= 0.14) return null;   // flota: es un menú o una ventana
+    const fondo = colores(c.backgroundColor), sinFondo = fondo.a < 0.05;
+    const neutro = sinFondo || (fondo.max - fondo.min <= 12 && (fondo.min >= 240 || fondo.max <= 40));
+    if (!neutro) return null;
+    const bw = parseFloat(c.borderTopWidth) || 0;
+    const borde = colores(c.borderTopColor);
+    if (bw && borde.a > 0.05) {
+      if (c.borderTopStyle !== 'solid' || c.borderLeftWidth !== c.borderTopWidth || c.borderBottomWidth !== c.borderTopWidth) return null;   // punteado o con franja de color
+      if (!(borde.a <= 0.45 || (borde.max - borde.min <= 32 && (borde.min >= 140 || borde.max <= 90)))) return null;                        // borde de color: es un estado
+    } else {   // sin borde: solo un bloque blanco con contenido dentro
+      if (sinFondo || fondo.a < 0.9 || !(fondo.min >= 248 || fondo.max <= 40) || r < 16 || parseFloat(c.paddingTop) < 8 || !e.firstElementChild) return null;
+    }
+    return { r };
+  }
+  function tarjeta(e) {
+    const base = claseBase(e);
+    if (vistas.get(e) === base) return;
+    vistas.set(e, base);
+    e.classList.remove('pdk', 'pdk--g', 'pdk--s');
+    const t = esTarjeta(e);
+    if (!t) return;
+    e.classList.add('pdk');
+    if (t.r >= 18) e.classList.add(t.r >= 20 && !(e.parentElement && e.parentElement.closest('.pdk')) ? 'pdk--g' : 'pdk--s');
+  }
+  function tarjetas(raiz) {
+    if (raiz.matches && raiz.matches(BLOQUE)) tarjeta(raiz);
+    raiz.querySelectorAll(BLOQUE).forEach(tarjeta);
+  }
+
   function adoptar(raiz) {
     if (!raiz || !raiz.querySelectorAll) return;
     const lista = (sel) => [...(raiz.matches && raiz.matches(sel) ? [raiz] : []), ...raiz.querySelectorAll(sel)];
@@ -197,6 +241,7 @@
     ventanas(raiz);
     lista('button, [role="button"], input[type="button"], input[type="submit"]').forEach(clasificar);
     limpiarEnLinea(raiz);
+    tarjetas(raiz);
   }
 
   /* ── Hoja del sistema para un shadow root: se enlaza el mismo archivo (copiar cssText perdía los background con var()) ── */
@@ -212,6 +257,20 @@
     } catch (e) { hojaComun = null; }
     return hojaComun;
   }
+  // Las reglas de tarjeta van además adosadas al shadow root: el <link> se pierde cuando el módulo reescribe su innerHTML
+  let hojaCard = null;
+  function hojaTarjetas() {
+    if (hojaCard) return hojaCard;
+    for (const h of document.styleSheets) {
+      let reglas;
+      try { reglas = [...h.cssRules].map((r) => r.cssText).filter((x) => x.includes('.pdk')); } catch (e) { continue; }   // hoja de otro dominio
+      if (!reglas.length) continue;
+      hojaCard = new CSSStyleSheet();
+      hojaCard.replaceSync(reglas.join('\n'));
+      return hojaCard;
+    }
+    return null;
+  }
   function observar(raiz) {
     if (!raiz || raiz.__pdObs) return;
     raiz.__pdObs = true;
@@ -222,6 +281,8 @@
       const o = document.querySelector('link[href*="pildoras_botones.css"]'); l.href = o ? o.href : 'pildoras_botones.css';
       raiz.prepend(l);
     }
+    const tc = hojaTarjetas();
+    if (tc && raiz.adoptedStyleSheets) raiz.adoptedStyleSheets = [...raiz.adoptedStyleSheets, tc];
     adoptar(raiz);
     vigilarPestanas(raiz);
     new MutationObserver((muts) => { for (const m of muts) m.addedNodes.forEach((n) => { if (n.nodeType === 1) adoptar(n); }); recuperar(muts); }).observe(raiz, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
@@ -233,6 +294,7 @@
     for (const m of muts) {
       if (m.type !== 'attributes') continue;
       const t = m.target;
+      if (t.nodeType === 1 && vistas.has(t)) tarjeta(t);
       if (t.nodeType !== 1 || !hechos.has(t) || !/^(BUTTON|INPUT|SELECT|TEXTAREA|A)$/.test(t.tagName) && t.getAttribute('role') !== 'button') continue;
       if (TIENE_PD.test(t.getAttribute('class') || '')) continue;
       if (t.matches(FUERA) || t.closest(FUERA)) continue;

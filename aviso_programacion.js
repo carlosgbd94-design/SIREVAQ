@@ -74,15 +74,15 @@
   }
 
   const CSS = `
-  #apFondo { position:fixed; inset:0; z-index:10060; display:grid; place-items:center; padding:16px; background:rgba(15,23,42,.42); font-family:'Inter',sans-serif; }
+  #apFondo { position:fixed; inset:0; z-index:10060; display:grid; place-items:center; padding:16px; background:rgba(15,23,42,.42); font-family:var(--sq-fuente,Inter,sans-serif); }
   #apFondo .ap-caja { width:min(480px,100%); max-height:calc(100dvh - 32px); overflow:auto; box-sizing:border-box; padding:26px; border-radius:34px; background:#fff; color:#0f172a; box-shadow:0 18px 50px rgba(15,23,42,.3); text-align:center; }
   #apFondo .ap-ico { display:inline-grid; place-items:center; width:64px; height:64px; border-radius:50%; background:#fef3c7; color:#92400e; font-size:34px; }
-  #apFondo h2 { margin:14px 0 6px; font:800 19px 'Poppins',sans-serif; line-height:1.3; }
+  #apFondo h2 { margin:14px 0 6px; font:800 19px var(--sq-fuente-titulo,Poppins,sans-serif); line-height:1.3; }
   #apFondo p { margin:6px 0 0; font-size:13.5px; font-weight:600; line-height:1.5; color:#475569; }
   #apFondo .ap-no { margin-top:12px; padding:12px 16px; border-radius:22px; background:#fef3c7; color:#78350f; font-weight:800; }
   #apFondo label { display:flex; gap:10px; align-items:flex-start; text-align:left; margin:16px 0 14px; padding:12px 16px; border-radius:22px; background:rgba(15,23,42,.05); font-size:13px; font-weight:700; cursor:pointer; }
   #apFondo input { width:20px; height:20px; flex-shrink:0; margin:0; }
-  #apFondo button { min-height:44px; padding:0 28px; border:0; border-radius:999px; background:#0284c7; color:#fff; font:800 14px 'Inter',sans-serif; cursor:pointer; }  /* móvil: ahí no carga .pdb */
+  #apFondo button { min-height:44px; padding:0 28px; border:0; border-radius:999px; background:#0284c7; color:#fff; font:800 14px var(--sq-fuente,Inter,sans-serif); cursor:pointer; }  /* móvil: ahí no carga .pdb */
   #apFondo button:disabled { opacity:.4; cursor:default; }
   html.dark #apFondo .ap-caja { background:#111418; color:#f1f5f9; }
   html.dark #apFondo p { color:#cbd5e1; }

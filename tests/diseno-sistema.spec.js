@@ -163,3 +163,23 @@ test('desplegables de SIS (Exportar del dock) y Requisiciones (Traer) usan tambi
   expect(d.e2.bottom).toBeLessThanOrEqual(d.e1.top + 1);   // SIS sube: la primera opción queda abajo, junto al botón
   expect(d.p2.top).toBeGreaterThanOrEqual(d.p1.bottom - 1); // Requisiciones baja: la primera opción queda arriba
 });
+
+test('las tarjetas blancas llevan el mismo borde y sombra (también en shadow root); las de color y las excluidas no', async ({ page }) => {
+  await abrir(page);
+  await page.evaluate(() => {
+    const t = (id, css, extra = '') => `<div id="${id}" ${extra} style="padding:16px;margin:8px;background:#fff;${css}"><p>x</p></div>`;
+    document.getElementById('app').insertAdjacentHTML('beforeend', t('k1', 'border:1px solid #c3c7cf;border-radius:24px') + t('k2', 'border-radius:20px;box-shadow:0 6px 24px rgba(15,23,42,.05)')
+      + t('k3', 'border:1px solid #fde68a;border-radius:24px;background:#fffbeb') + t('k4', 'border:1px solid #c3c7cf;border-radius:24px', 'data-pd="fuera"'));
+    const host = document.createElement('div'); host.id = 'host'; document.getElementById('app').appendChild(host);
+    host.attachShadow({ mode: 'open' }).innerHTML = t('k5', 'border:1px solid #cbd5e1;border-radius:16px');
+  });
+  await page.waitForTimeout(400);
+  const estilo = (id) => page.locator('#' + id).evaluate((e) => ({ borde: getComputedStyle(e).borderTopColor, sombra: getComputedStyle(e).boxShadow }));
+  for (const id of ['k1', 'k2', 'k5']) {
+    const m = await estilo(id);
+    expect(m.borde, id).toBe('rgb(226, 232, 240)');
+    expect(m.sombra, id).toContain('32px');
+  }
+  expect((await estilo('k3')).borde).toBe('rgb(253, 230, 138)');
+  expect((await estilo('k4')).borde).toBe('rgb(195, 199, 207)');
+});

@@ -44,7 +44,7 @@
         if (!nota) {
           nota = document.createElement('p');
           nota.className = 'sv-empate';
-          nota.style.cssText = 'margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#f1f5f9;color:#334155;font:600 13px Inter,sans-serif';
+          nota.style.cssText = 'margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#f1f5f9;color:#334155;font:600 13px var(--sq-fuente,Inter,sans-serif)';
           podio.after(nota);
         }
         nota.textContent = `Todavía no hay podio: los primeros van empatados con ${cifras[0]}. Aparece en cuanto alguien se adelante.`;

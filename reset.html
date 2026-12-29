@@ -3,6 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
+  <link rel="stylesheet" href="fuentes.css?v=1">
   <script src="reloj_servidor.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
@@ -11,32 +12,32 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Página independiente a propósito: sin style.css ni tailwind, para que sus reglas globales no la alteren -->
   <style>
     :root { --carbon:#0f172a; --celeste:#0ea5e9; --texto:#1a1c20; --suave:#64748b; --borde:#cbd5e1; --rojo:#b91c1c; --verde:#047857; }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { min-height:100vh; min-height:100dvh; display:flex; align-items:stretch; background:#fff; color:var(--texto); font-family:Inter,system-ui,sans-serif; }
+    body { min-height:100vh; min-height:100dvh; display:flex; align-items:stretch; background:#fff; color:var(--texto); font-family:var(--sq-fuente); }
     [hidden] { display:none !important; }
     .lado { display:none; }
     main { flex:1; display:flex; align-items:center; justify-content:center; padding:24px 20px; }
     .caja { width:100%; max-width:400px; text-align:center; }
-    .marca { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:26px; font:700 26px Poppins,sans-serif; color:var(--carbon); letter-spacing:-.5px; }
+    .marca { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:26px; font:700 26px var(--sq-fuente-titulo); color:var(--carbon); letter-spacing:-.5px; }
     .marca img { height:38px; width:auto; }
-    h1 { font:700 24px Poppins,sans-serif; color:var(--carbon); margin-bottom:6px; }
+    h1 { font:700 24px var(--sq-fuente-titulo); color:var(--carbon); margin-bottom:6px; }
     .sub { font-size:14px; color:var(--suave); line-height:1.55; margin-bottom:24px; }
     form { text-align:left; }
     label { display:block; font-size:13px; font-weight:600; margin:0 0 6px 16px; }
     .campo { position:relative; margin-bottom:16px; }
-    input { width:100%; height:52px; border-radius:999px; border:1.5px solid var(--borde); padding:0 96px 0 20px; font:500 16px Inter,sans-serif; color:var(--texto); background:#fff; outline:none; transition:border-color .15s, box-shadow .15s; }
+    input { width:100%; height:52px; border-radius:999px; border:1.5px solid var(--borde); padding:0 96px 0 20px; font:500 16px var(--sq-fuente); color:var(--texto); background:#fff; outline:none; transition:border-color .15s, box-shadow .15s; }
     input:focus { border-color:var(--celeste); box-shadow:0 0 0 4px rgba(14,165,233,.18); }
     input[aria-invalid="true"] { border-color:var(--rojo); }
-    .ver { position:absolute; right:6px; top:6px; height:40px; padding:0 14px; border:0; border-radius:999px; background:#f1f4f8; color:var(--carbon); font:600 13px Inter,sans-serif; cursor:pointer; }
+    .ver { position:absolute; right:6px; top:6px; height:40px; padding:0 14px; border:0; border-radius:999px; background:#f1f4f8; color:var(--carbon); font:600 13px var(--sq-fuente); cursor:pointer; }
     .ayuda { font-size:13px; line-height:1.5; color:var(--suave); min-height:20px; margin:-6px 16px 14px; }
     .ayuda.mal { color:var(--rojo); font-weight:600; }
     .ayuda.bien { color:var(--verde); font-weight:600; }
-    .boton { display:flex; align-items:center; justify-content:center; width:100%; height:52px; border:0; border-radius:999px; background:var(--carbon); color:#fff; font:700 15px Inter,sans-serif; text-decoration:none; cursor:pointer; transition:transform .15s, opacity .15s; }
+    .boton { display:flex; align-items:center; justify-content:center; width:100%; height:52px; border:0; border-radius:999px; background:var(--carbon); color:#fff; font:700 15px var(--sq-fuente); text-decoration:none; cursor:pointer; transition:transform .15s, opacity .15s; }
     .boton:active { transform:scale(.98); }
     .boton:disabled { opacity:.6; cursor:progress; }
     .boton:focus-visible, .ver:focus-visible { outline:3px solid var(--celeste); outline-offset:2px; }
@@ -48,7 +49,7 @@
     .soporte a { color:#0369a1; font-weight:600; }
     @media (min-width:1024px) {
       .lado { display:flex; flex-direction:column; justify-content:flex-end; position:relative; overflow:hidden; width:55%; padding:64px; color:#fff; background:var(--carbon); }
-      .lado h2 { position:relative; font:600 44px/1.12 Poppins,sans-serif; margin-bottom:18px; }
+      .lado h2 { position:relative; font:600 44px/1.12 var(--sq-fuente-titulo); margin-bottom:18px; }
       .lado p { position:relative; max-width:620px; font-size:17px; font-weight:400; line-height:1.6; color:#cbd5e1; padding-bottom:18px; }
       .lado p strong { color:#fff; }
     }

@@ -134,7 +134,7 @@
   const CSS = `
     :host{all:initial;display:block;--bg:#fff;--fg:#0f172a;--muted:#475569;--line:#e2e8f0;--field:#f1f5f9;--accent:#0b5cad;--accent-fg:#fff;--accent-soft:rgba(11,92,173,.09);--ok:#059669;--warn:#92400e;--warn-bg:rgba(245,158,11,.16);--bad:#dc2626}
     :host(.dark){--bg:#1e293b;--fg:#f1f5f9;--muted:#cbd5e1;--line:#334155;--field:#0f172a;--accent:#38bdf8;--accent-fg:#082f49;--accent-soft:rgba(56,189,248,.14);--ok:#34d399;--warn:#fbbf24;--warn-bg:rgba(251,191,36,.16);--bad:#f87171}
-    *{box-sizing:border-box;font-family:'Inter','Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+    *{box-sizing:border-box;font-family:var(--sq-fuente,Inter,sans-serif)}
     .ov{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.5);animation:fade .18s ease-out}
     .card{width:100%;max-width:900px;max-height:calc(100dvh - 32px);overflow:auto;background:var(--bg);color:var(--fg);border-radius:28px;padding:20px 22px;box-shadow:0 16px 48px rgba(0,0,0,.22);animation:rise .22s ease-out}
     .card.sm{max-width:520px}

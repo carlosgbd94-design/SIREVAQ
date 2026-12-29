@@ -99,7 +99,7 @@ if (!window.supabase || typeof window.supabase.createClient !== 'function') {
     // Construir overlay con DOM API (no innerHTML) para evitar falsos positivos de antivirus
     const overlay = document.createElement('div');
     overlay.id = 'supabase-error-overlay';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f8fafc;font-family:Inter,sans-serif;gap:16px;padding:24px;text-align:center';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f8fafc;font-family:var(--sq-fuente,Inter,sans-serif);gap:16px;padding:24px;text-align:center';
 
     const icon = document.createElement('div');
     icon.textContent = '⚠️';
@@ -5533,7 +5533,7 @@ function cargarDiagnosticoUnidad() {
   if (window.DiagnosticoUnidad) return Promise.resolve();
   return new Promise((ok, mal) => {
     const s = document.createElement("script");
-    s.src = "diagnostico_unidad.js?v=2027.35";
+    s.src = "diagnostico_unidad.js?v=2027.36";
     s.onload = () => ok();
     s.onerror = () => { s.remove(); mal(new Error("No se pudo cargar diagnostico_unidad.js")); };
     document.head.appendChild(s);
@@ -10949,7 +10949,7 @@ function renderLotesAdmin() {
             <div style="font-weight:900; color:var(--md-sys-color-primary);">${escapeHtml(g.biologico)}</div>
             <div style="font-size:10px; opacity:0.72; font-weight:600;">${escapeHtml(g.fecha_recepcion || "—")}</div>
           </td>
-          <td style="font-family:monospace; font-weight:700; font-size:14px;">${escapeHtml(g.lote)}</td>
+          <td style="font-family:var(--sq-fuente-codigo,monospace); font-weight:700; font-size:14px;">${escapeHtml(g.lote)}</td>
           <td>
              <div style="font-weight:900;">${escapeHtml(formatToMmmAa(g.caducidad))}</div>
              <div class="lote-life-container">
@@ -15343,7 +15343,7 @@ function renderCaptureSummary(data) {
         <tr style="background:${rowBg}; box-shadow:0 1px 4px rgba(15,23,42,0.06); border:1px solid #e2e8f0;">
           <td data-label="Municipio / CLUES" style="padding:12px 14px; vertical-align:middle; background:${rowBg}; border-top-left-radius:14px; border-bottom-left-radius:14px;">
             <div style="font-weight:800; color:#0f172a; font-size:12px; line-height:1.3;">${escapeHtml(r.municipio || '')}</div>
-            <div style="font-family:monospace; font-size:10px; color:#475569; margin-top:2px;">${escapeHtml(r.clues || '')}</div>
+            <div style="font-family:var(--sq-fuente-codigo,monospace); font-size:10px; color:#475569; margin-top:2px;">${escapeHtml(r.clues || '')}</div>
           </td>
           <td data-label="Unidad" style="padding:12px 14px; font-weight:700; color:#1e293b; font-size:12px; vertical-align:middle; background:${rowBg};">${escapeHtml(r.unidad || '')}${fichasIndicadores(r, "cap")}</td>
           <td data-label="Estatus" style="padding:12px 14px; text-align:center; vertical-align:middle; width:70px; background:${rowBg};">
@@ -15390,7 +15390,7 @@ function renderCaptureSummary(data) {
         <tr style="background:#ffffff; box-shadow:0 1px 4px rgba(15,23,42,0.06); border:1px solid #e2e8f0;">
           <td data-label="Municipio / CLUES" style="padding:12px 14px; vertical-align:middle; background:#ffffff; border-top-left-radius:14px; border-bottom-left-radius:14px;">
             <div style="font-weight:800; color:#0f172a; font-size:12px; line-height:1.3;">${escapeHtml(r.municipio || "")}</div>
-            <div style="font-family:monospace; font-size:10px; color:#475569; margin-top:2px;">${escapeHtml(r.clues || "")}</div>
+            <div style="font-family:var(--sq-fuente-codigo,monospace); font-size:10px; color:#475569; margin-top:2px;">${escapeHtml(r.clues || "")}</div>
           </td>
           <td data-label="Unidad" style="padding:12px 14px; font-weight:700; color:#1e293b; font-size:12px; vertical-align:middle; background:#ffffff;">${escapeHtml(r.unidad || "")}${fichasIndicadores(r, "fal")}</td>
           <td data-label="Estatus" style="padding:12px 14px; text-align:center; vertical-align:middle; width:90px; background:#ffffff; border-top-right-radius:14px; border-bottom-right-radius:14px;">
@@ -21402,7 +21402,7 @@ function imprimirGuiaEmbarquePinol(items, extra) {
             return `
               <tr>
                 <td style="padding: 8px; border: 1px solid #cbd5e1; text-align: center; font-weight: 800;">${idx + 1}</td>
-                <td style="padding: 8px; border: 1px solid #cbd5e1; font-family: monospace; font-weight: 700;">${escapeHtml(x?.clues || "")}</td>
+                <td style="padding: 8px; border: 1px solid #cbd5e1; font-family: var(--sq-fuente-codigo,monospace); font-weight: 700;">${escapeHtml(x?.clues || "")}</td>
                 <td style="padding: 8px; border: 1px solid #cbd5e1; font-weight: 800;">${escapeHtml(x?.unidad || "")}</td>
                 <td style="padding: 8px; border: 1px solid #cbd5e1; text-align: center; font-weight: 700;">${Number(x?.existencia_actual_botellas || 0)}</td>
                 <td style="padding: 8px; border: 1px solid #cbd5e1; text-align: center; font-weight: 900; color: #166534;">${bot} pz</td>

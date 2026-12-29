@@ -1280,7 +1280,7 @@
         // largo saliera ese texto (se encimaba o se iba a una línea rara
         // cuando la descripción era larga, ver VPH).
         const claveBadge = v.clave_general
-          ? `<span style="display:inline-block;font-size:9px;font-weight:700;font-family:monospace;background:#f1f5f9;color:#475569;padding:2px 7px;border-radius:6px;white-space:nowrap;">${v.clave_general}</span>`
+          ? `<span style="display:inline-block;font-size:9px;font-weight:700;font-family:var(--sq-fuente-codigo,monospace);background:#f1f5f9;color:#475569;padding:2px 7px;border-radius:6px;white-space:nowrap;">${v.clave_general}</span>`
           : `<span style="display:inline-block;font-size:9px;font-weight:700;text-transform:uppercase;background:#e2e8f0;color:#475569;padding:2px 7px;border-radius:20px;" title="Esta fila no tiene clave en RDA: se captura pero no se sube">No RDA</span>`;
 
         // Grupo poblacional y Dosis son columnas reales en la hoja
@@ -1873,8 +1873,8 @@
     }
     tbody.innerHTML = rows.map((r) => `
       <tr style="border-bottom:1px solid #f1f5f9;">
-        <td style="padding:8px 9px; font-family:monospace; color:var(--muted);">${r.CLUES}</td>
-        <td style="padding:8px 9px; font-family:monospace; font-weight:700; color:var(--primary);">${r.VARIABLE_SIS}</td>
+        <td style="padding:8px 9px; font-family:var(--sq-fuente-codigo,monospace); color:var(--muted);">${r.CLUES}</td>
+        <td style="padding:8px 9px; font-family:var(--sq-fuente-codigo,monospace); font-weight:700; color:var(--primary);">${r.VARIABLE_SIS}</td>
         <td style="padding:8px 9px;">${mesNombre(r.MES)}</td>
         <td style="padding:8px 9px;">${r.ANIO}</td>
         <td style="padding:8px 9px; text-align:center; font-weight:800;">${r.VALOR}</td>
@@ -2729,7 +2729,7 @@
       }
       html += `<tr class="fila-tocable" data-inf="${f.id}" tabindex="0" style="border-bottom:1px solid #f1f5f9;">
         <td style="padding:4px 8px 4px 18px; font-size:11.5px; color:#475569;">${_esc(f.edad)}</td>
-        <td style="padding:2px 4px; text-align:center;"><span style="display:inline-block;font-size:8.5px;font-weight:700;font-family:monospace;background:#f1f5f9;color:#64748b;padding:1px 5px;border-radius:5px;">${f.clave}</span></td>
+        <td style="padding:2px 4px; text-align:center;"><span style="display:inline-block;font-size:8.5px;font-weight:700;font-family:var(--sq-fuente-codigo,monospace);background:#f1f5f9;color:#64748b;padding:1px 5px;border-radius:5px;">${f.clave}</span></td>
         ${celdas(f)}
       </tr>`;
     });
@@ -2805,7 +2805,7 @@
       if (!grupos.has(v.biologico)) grupos.set(v.biologico, []);
       grupos.get(v.biologico).push(v);
     });
-    const chip = (c) => `<span style="display:inline-block;font-size:8.5px;font-weight:700;font-family:monospace;background:#f1f5f9;color:#64748b;padding:1px 4px;border-radius:5px;">${c}</span>`;
+    const chip = (c) => `<span style="display:inline-block;font-size:8.5px;font-weight:700;font-family:var(--sq-fuente-codigo,monospace);background:#f1f5f9;color:#64748b;padding:1px 4px;border-radius:5px;">${c}</span>`;
     const claveTd = (c, sub) => `<td class="${sub ? 'ceh-sub' : ''}" style="padding:3px 2px; text-align:center;">${c ? chip(c) : '<span style="color:#e2e8f0;">·</span>'}</td>`;
     const _TH_C = 'padding:5px 2px; text-align:center; font-size:8.5px; text-transform:uppercase; color:var(--muted); font-weight:700; letter-spacing:.02em;';
 
@@ -3113,7 +3113,7 @@
   // ---------------------------------------------------------------------------
 
   const frascosDe = (dosis) => Math.round((Number(dosis) / 10) * 100) / 100;
-  const _chipClave = (c) => `<span style="display:inline-block;font-size:9px;font-weight:700;font-family:monospace;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:6px;">${_esc(c)}</span>`;
+  const _chipClave = (c) => `<span style="display:inline-block;font-size:9px;font-weight:700;font-family:var(--sq-fuente-codigo,monospace);background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:6px;">${_esc(c)}</span>`;
 
   // Contenedor desplegable (<details>) con cabecera coloreada + resumen.
   function acordeonSIS(llave, titulo, tint, hex, resumen, cuerpo, abiertos) {

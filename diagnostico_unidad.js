@@ -711,7 +711,7 @@
 
   /* ───────────────────────────── estilos (Shadow DOM) ───────────────────────────── */
   const CSS = `
-  :host{all:initial;--bg:#eef1f6;--card:#fff;--soft:#f4f6fa;--ink:#0f172a;--ink2:#3b4658;--ink3:#667389;--line:#e3e8f0;--ok:#0f9d8a;--okbg:#e3f6f2;--mid:#b87c00;--midbg:#fcf1d6;--bad:#d9463e;--badbg:#fde7e5;--worst:#8f1a14;--info:#2f6fed;--violet:#7c5ce6;--nav:#0f172a;--r:22px;--r2:14px;font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+  :host{all:initial;--bg:#eef1f6;--card:#fff;--soft:#f4f6fa;--ink:#0f172a;--ink2:#3b4658;--ink3:#667389;--line:#e3e8f0;--ok:#0f9d8a;--okbg:#e3f6f2;--mid:#b87c00;--midbg:#fcf1d6;--bad:#d9463e;--badbg:#fde7e5;--worst:#8f1a14;--info:#2f6fed;--violet:#7c5ce6;--nav:#0f172a;--r:22px;--r2:14px;font:15px/1.5 var(--sq-fuente,Inter,sans-serif);color:var(--ink)}
   :host(.dark){--bg:#0b1020;--card:#141c33;--soft:#1c2646;--ink:#eaf0fb;--ink2:#b7c3d9;--ink3:#93a1bb;--line:#26314f;--ok:#2fc4ae;--mid:#e0a526;--bad:#f0706a;--okbg:#0f3a35;--midbg:#40320c;--badbg:#451a1a;--nav:#1f2c52;--violet:#9d83f2}
   *{box-sizing:border-box}
   .ov{position:fixed;inset:0;z-index:2147483000;background:rgba(8,12,24,.55);display:flex;align-items:stretch;justify-content:center;padding:clamp(0px,2vw,22px)}
@@ -1349,8 +1349,8 @@
     host.classList.toggle('panel', enPanel);
     const root = host.attachShadow({ mode: 'open' });
     const st = document.createElement('style'); st.textContent = CSS; root.append(st);
-    { const dg = document.createElement('link'); dg.rel = 'stylesheet'; dg.href = 'dock_glass.css?v=46'; root.append(dg); }
-    if (enPagina) { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'volver.css?v=4'; root.append(lk); }
+    { const dg = document.createElement('link'); dg.rel = 'stylesheet'; dg.href = 'dock_glass.css?v=47'; root.append(dg); }
+    if (enPagina) { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'volver.css?v=5'; root.append(lk); }
     const tmp = document.createElement('div');
     const tab = (t, txt, ico, sel) => enPagina
       ? `<button class="tab hoja-tab" type="button" role="tab" data-tab="${t}" aria-selected="${sel}"><span class="material-symbols-rounded" aria-hidden="true">${ico}</span><span class="hoja-nombre">${txt}</span></button>`

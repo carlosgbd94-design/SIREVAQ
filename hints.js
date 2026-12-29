@@ -21,7 +21,7 @@
     const st = document.createElement('style');
     st.textContent = `
       .hint-burbuja { position: fixed; z-index: 2400; max-width: 290px; padding: 9px 12px; border-radius: 12px; background: #0f172a; color: #f8fafc;
-        font: 600 12.5px/1.45 'Nunito Sans', 'Inter', sans-serif; box-shadow: 0 10px 28px rgba(15,23,42,.35); pointer-events: none;
+        font: 600 12.5px/1.45 var(--sq-fuente,Inter,sans-serif); box-shadow: 0 10px 28px rgba(15,23,42,.35); pointer-events: none;
         opacity: 0; transform: translateY(4px); transition: opacity .14s ease, transform .14s ease; }
       .hint-burbuja.visible { opacity: 1; transform: none; }
       .hint-burbuja::after { content: ''; position: absolute; left: var(--flecha, 50%); width: 10px; height: 10px; background: #0f172a; transform: translateX(-50%) rotate(45deg); }

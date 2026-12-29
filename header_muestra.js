@@ -13,7 +13,7 @@
   const escritorio = window.matchMedia('(min-width:320px)');
 
   const CSS = `
-  .hm-pill, .hm-pop { font-family:'Inter',sans-serif; }
+  .hm-pill, .hm-pop { font-family:var(--sq-fuente,Inter,sans-serif); }
   @media (max-width:699.98px) { .hm-pill, .hm-pop { display:none !important; } }
   @media (min-width:320px) {
     html.hm-activo #welcomeBlock, html.hm-activo .hm-hueco { display:none !important; }
@@ -89,7 +89,7 @@
     #hmPopCum, html.dark #hmPopCum { width:400px; padding:0; background:none; border:none; box-shadow:none; }
     #hmPopCum #bCumplimiento { width:100% !important; box-shadow:0 22px 50px rgba(15,23,42,.28) !important; }
     #hmPopClima { width:280px; padding:16px; }
-    #hmPopClima h3 { margin:0; font:800 19px 'Poppins',sans-serif; }
+    #hmPopClima h3 { margin:0; font:800 19px var(--sq-fuente-titulo,Poppins,sans-serif); }
     #hmPopClima p { margin:4px 0 0; font-size:12.5px; font-weight:600; color:#475569; }
     #hmPopClima .hm-fila { display:flex; align-items:center; gap:10px; margin-top:12px; padding-top:12px; border-top:1px solid rgba(15,23,42,.08); }
     #hmPopClima .hm-fila img { width:52px; height:52px; }
@@ -134,7 +134,7 @@
     @keyframes hm-brotar { from { opacity:0; translate:0 -14px; scale:.85; } }
     .hm-agua { position:fixed; z-index:2099999; pointer-events:none; overflow:visible; fill:var(--hm-tinte); opacity:.72; will-change:transform; contain:layout style; }
     .toast-stack-container .toast-new.hm-gota, .hm-agua { --hm-tinte:color-mix(in srgb, var(--toast-accent,#0284c7) 20%, #fff); }
-    #mainHeader #topNotifBadge:not(:empty) { position:absolute !important; top:-10px !important; right:-13px !important; left:auto !important; bottom:auto !important; min-width:17px !important; width:auto !important; height:17px !important; padding:0 4px !important; border-radius:99px !important; background:#dc2626 !important; color:#fff !important; font:800 10px/17px 'Inter',sans-serif !important; text-align:center; border:2px solid #fff !important; box-sizing:content-box; animation:none !important; box-shadow:none !important; }
+    #mainHeader #topNotifBadge:not(:empty) { position:absolute !important; top:-10px !important; right:-13px !important; left:auto !important; bottom:auto !important; min-width:17px !important; width:auto !important; height:17px !important; padding:0 4px !important; border-radius:99px !important; background:#dc2626 !important; color:#fff !important; font:800 10px/17px var(--sq-fuente,Inter,sans-serif) !important; text-align:center; border:2px solid #fff !important; box-sizing:content-box; animation:none !important; box-shadow:none !important; }
 
     /* Perfil */
     #mainHeader #btnProfileToggle { height:48px !important; padding:0 14px 0 10px !important; gap:10px !important; border-radius:999px !important; background:transparent !important; }

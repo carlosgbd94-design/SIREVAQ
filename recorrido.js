@@ -73,7 +73,7 @@
 
   /* ───────── Pantalla ───────── */
   const CSS = `
-  #recorridoCapa { position:fixed; inset:0; z-index:100000; font-family:'Inter',sans-serif; }
+  #recorridoCapa { position:fixed; inset:0; z-index:100000; font-family:var(--sq-fuente,Inter,sans-serif); }
   #recorridoCapa .rc-fondo { position:absolute; inset:0; background:rgba(15,23,42,.64); }
   #recorridoCapa.rc-con-foco .rc-fondo { display:none; }
   #recorridoCapa .rc-foco { position:absolute; display:none; border-radius:999px; box-shadow:0 0 0 3px #7dd3fc, 0 0 0 9999px rgba(15,23,42,.64); pointer-events:none; transition:left .45s cubic-bezier(.3,1.2,.4,1), top .45s cubic-bezier(.3,1.2,.4,1), width .45s, height .45s; }
@@ -85,13 +85,13 @@
   @keyframes rc-toca { from { translate:0 0; } to { translate:0 var(--rc-dir, 12px); } }
   #recorridoCapa .rc-tarjeta { position:absolute; box-sizing:border-box; width:min(380px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; padding:20px 22px 16px; border-radius:28px; background:#fff; color:#0f172a; box-shadow:0 20px 50px rgba(0,0,0,.35); animation:rc-entra .35s cubic-bezier(.2,.9,.25,1.2) both; }
   @keyframes rc-entra { from { opacity:0; transform:translateY(10px) scale(.96); } }
-  #recorridoCapa h2 { margin:0 0 6px; font:800 18px/1.25 'Poppins',sans-serif; color:inherit; }
-  #recorridoCapa p { margin:0; font:500 13.5px/1.5 'Inter',sans-serif; color:#334155; }
+  #recorridoCapa h2 { margin:0 0 6px; font:800 18px/1.25 var(--sq-fuente-titulo,Poppins,sans-serif); color:inherit; }
+  #recorridoCapa p { margin:0; font:500 13.5px/1.5 var(--sq-fuente,Inter,sans-serif); color:#334155; }
   #recorridoCapa .rc-pie { display:flex; align-items:center; gap:8px; margin-top:16px; }
   #recorridoCapa .rc-puntos { display:flex; gap:5px; margin-right:auto; }
   #recorridoCapa .rc-puntos i { width:7px; height:7px; border-radius:99px; background:#cbd5e1; transition:width .3s; }
   #recorridoCapa .rc-puntos i.si { width:20px; background:#0284c7; }
-  #recorridoCapa .rc-pie button { width:auto !important; min-height:0 !important; height:38px !important; margin:0 !important; padding:0 16px !important; display:inline-flex !important; align-items:center; justify-content:center; line-height:1 !important; border:0 !important; border-radius:999px !important; box-shadow:none !important; font:800 12.5px 'Poppins',sans-serif !important; text-transform:none !important; letter-spacing:0 !important; cursor:pointer; background:#f1f5f9 !important; color:#334155 !important; }
+  #recorridoCapa .rc-pie button { width:auto !important; min-height:0 !important; height:38px !important; margin:0 !important; padding:0 16px !important; display:inline-flex !important; align-items:center; justify-content:center; line-height:1 !important; border:0 !important; border-radius:999px !important; box-shadow:none !important; font:800 12.5px var(--sq-fuente-titulo,Poppins,sans-serif) !important; text-transform:none !important; letter-spacing:0 !important; cursor:pointer; background:#f1f5f9 !important; color:#334155 !important; }
   #recorridoCapa .rc-pie button.rc-sig { background:#e0f2fe !important; color:#075985 !important; }
   #recorridoCapa .rc-pie button:focus-visible { outline:3px solid #0284c7 !important; outline-offset:2px; }
 
