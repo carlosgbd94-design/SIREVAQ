@@ -273,12 +273,12 @@ test.describe('Sin movimiento y fechas (móvil)', () => {
     await page.evaluate(() => { const c = document.getElementById('chkSinMovimientoSR'); c.checked = true; c.dispatchEvent(new Event('change')); });
     await expect(page.locator('.sr-qty-input').first()).toHaveValue('4');
     await page.evaluate(() => document.getElementById('hubSaveBtn').click());
-    await expect.poll(() => idx(srv.reqs, 'existencia_detalle', 'POST').length).toBeGreaterThan(0);
-    // El guardado manda dos peticiones seguidas: con la máquina cargada la segunda tarda, así que se espera también
-    await expect.poll(() => idx(srv.reqs, 'biologicos_existencia', 'POST').length).toBeGreaterThan(0);
-    const det = idx(srv.reqs, 'existencia_detalle', 'POST')[0].body;
+    // Un solo guardado atómico, sin borrar antes por separado
+    await expect.poll(() => idx(srv.reqs, 'rpc/guardar_existencia', 'POST').length).toBe(1);
+    expect(idx(srv.reqs, 'existencia_detalle', 'DELETE')).toHaveLength(0);
+    expect(idx(srv.reqs, 'biologicos_existencia', 'DELETE')).toHaveLength(0);
+    const { p_detalle: det, p_resumen: resumen } = idx(srv.reqs, 'rpc/guardar_existencia', 'POST')[0].body;
     expect(det[0].cantidad).toBe(4);
-    const resumen = idx(srv.reqs, 'biologicos_existencia', 'POST')[0].body;
     expect(resumen.sin_movimiento).toBe(true);
     expect(resumen.td).toBe(4);
   });
@@ -294,7 +294,7 @@ test.describe('Sin movimiento y fechas (móvil)', () => {
     // El aviso puede estar en la fila (detrás del de bienvenida): se comprueba que se emitió
     await expect(page.locator('#toastContainer')).toContainText('el lote L1 caducó el 05-OCT-26. Desmarca «Sin movimiento»');
     await page.waitForTimeout(800);
-    expect(idx(srv.reqs, 'existencia_detalle', 'POST')).toHaveLength(0);
+    expect(idx(srv.reqs, 'rpc/guardar_existencia', 'POST')).toHaveLength(0);
     expect(idx(srv.reqs, 'existencia_detalle', 'DELETE')).toHaveLength(0);
   });
 
@@ -304,8 +304,22 @@ test.describe('Sin movimiento y fechas (móvil)', () => {
     await page.click('.dock-item[data-panel="SR"]');
     await page.waitForTimeout(500);
     await page.evaluate(() => document.getElementById('hubSaveBtn').click());
-    await expect.poll(() => idx(srv.reqs, 'biologicos_existencia', 'POST').length).toBeGreaterThan(0);
-    expect(idx(srv.reqs, 'biologicos_existencia', 'POST')[0].body.fecha).toBe('2026-10-22');
+    await expect.poll(() => idx(srv.reqs, 'rpc/guardar_existencia', 'POST').length).toBeGreaterThan(0);
+    expect(idx(srv.reqs, 'rpc/guardar_existencia', 'POST')[0].body.p_fecha).toBe('2026-10-22');
+  });
+
+  test('si se corta la señal al guardar, no se borra nada de lo que ya estaba', async ({ page }) => {
+    const e = estadoConExistencia(false);
+    const { srv } = await abrirMovil(page, e, '2026-10-22T12:00:00');
+    await page.route(/rpc\/guardar_existencia/, (r) => (r.request().method() === 'POST' ? r.abort('internetdisconnected') : r.fallback()));
+    await page.click('.dock-item[data-panel="SR"]');
+    await page.waitForTimeout(500);
+    await page.evaluate(() => document.getElementById('hubSaveBtn').click());
+    await expect(page.locator('#toastContainer .toast-msg.error').first()).toBeVisible();
+    expect(idx(srv.reqs, 'existencia_detalle', 'DELETE')).toHaveLength(0);
+    expect(idx(srv.reqs, 'biologicos_existencia', 'DELETE')).toHaveLength(0);
+    expect(e.db.existencia_detalle).toHaveLength(1);
+    expect(e.db.biologicos_existencia).toHaveLength(1);
   });
 
   test('la barra no brinca cuando el navegador muestra u oculta su barra de direcciones', async ({ page }) => {

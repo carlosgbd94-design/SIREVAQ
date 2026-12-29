@@ -3360,12 +3360,6 @@
                     }
                 }
 
-                // Delete existing first to avoid duplicate keys (desktop parity)
-                await Promise.all([
-                    supabaseClient.from('biologicos_existencia').delete().eq('clues', cluesFilter).eq('fecha', dataObject.fecha_captura),
-                    supabaseClient.from('existencia_detalle').delete().eq('clues', cluesFilter).eq('fecha', dataObject.fecha_captura)
-                ]);
-
                 // Consultar reporte previo para validar transiciones
                 const { data: prevReport } = await supabaseClient
                     .from('biologicos_existencia')
@@ -3385,7 +3379,8 @@
                     clues: cluesFilter,
                     unidad: currentProfile.unidad || "UNIDAD",
                     capturado_por: nombreSR.toUpperCase(),
-                    sin_movimiento: sinMovimiento
+                    sin_movimiento: sinMovimiento,
+                    tiene_ceros: false
                 };
 
                 const BIOS = ["bcg", "hepatitis_b", "hexavalente", "dpt", "rotavirus", "neumococica_13", "neumococica_20", "srp", "sr", "vph", "varicela", "hepatitis_a", "td", "tdpa", "covid_19", "influenza", "vsr"];
@@ -3436,14 +3431,16 @@
                     });
                 });
 
-                // Insert into both tables (sequential guard to prevent orphan summary records)
-                if (detailRecords.length > 0) {
-                    const resDetail = await supabaseClient.from('existencia_detalle').insert(detailRecords);
-                    if (resDetail.error) throw resDetail.error;
-                }
-
-                const resSummary = await supabaseClient.from('biologicos_existencia').insert(summaryRecord);
-                if (resSummary.error) throw resSummary.error;
+                // Mismo guardado atómico que en computadora: reemplaza el día en una sola transacción. Antes se borraba
+                // primero y se escribía después, y un corte de señal a la mitad dejaba a la unidad sin su reporte.
+                const { error: errGuardar } = await supabaseClient.rpc('guardar_existencia', {
+                    p_clues: cluesFilter,
+                    p_fecha: dataObject.fecha_captura,
+                    p_resumen: summaryRecord,
+                    p_detalle: detailRecords,
+                    p_editor: String(currentProfile.usuario || nombreSR)
+                });
+                if (errGuardar) throw errGuardar;
 
                 // Neumocócica 13 y 20 son una sola familia: con existencia de cualquiera, la otra en cero no es desabasto.
                 const hayNeumo = Number(summaryRecord.neumococica_13 || 0) + Number(summaryRecord.neumococica_20 || 0) > 0;
