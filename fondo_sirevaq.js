@@ -42,7 +42,7 @@
   /* Inicios de sesión: los pétalos se mecen. Dentro de la app quedan quietos. */
   [data-sq-petalos] .sqf-p,body:has(>#loginScreen:not(.hidden)) #sqFondo .sqf-p{animation:sqf-mece var(--t) ease-in-out var(--r) infinite alternate}
   @keyframes sqf-mece{from{transform:translate(-6px,8px) rotate(calc(var(--g) - 9deg))}to{transform:translate(6px,-10px) rotate(calc(var(--g) + 9deg))}}
-  html.perf-lite .sqf-p{animation-play-state:paused!important}
+  html.perf-lite .sqf-p{animation:none!important}
   @media (prefers-reduced-motion:reduce){.sqf-p{animation:none!important}}
   @media print{#sqFondo,[data-sq-petalos]{display:none}}`;
 
