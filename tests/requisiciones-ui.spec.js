@@ -1004,6 +1004,9 @@ test('Requisiciones: la confirmación de reemplazar se ve por encima del modal d
   await page.click('#btnTraerInfluenza');
   await page.click('#infTraer');
   await expect(page.locator('#modalInfluenza')).toBeHidden();
+  // el aviso «Reparto traído» sale después de cerrarse el modal: esperar a que se acepte antes de apagar el automático
+  // (el botón vuelve a habilitarse cuando el aviso ya se cerró)
+  await expect(page.locator('#infTraer')).toBeEnabled();
   await page.evaluate(() => { window.__AUTO_CONFIRMAR__ = false; });
   // Segunda vez: ya hay influenza, así que pide confirmar el reemplazo con el modal todavía abierto
   await page.click('#btnMenuTraer');
