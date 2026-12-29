@@ -347,6 +347,7 @@ test.describe('Pinol: candado y avisos (móvil)', () => {
     await expect(page.locator('#pinolRuleNote')).toBeHidden();
     await expect(page.locator('#pinol_solicitud')).toBeDisabled();
     await page.locator('#btnPinolConfirmarRecepcionMobile').click();
+    await page.getByRole('button', { name: 'Sí, lo recibí' }).click();
     await expect(banner).toBeHidden({ timeout: 10000 });
     const patch = srv.reqs.filter((r) => r.nombre === 'pinol_solicitudes' && r.m === 'PATCH')[0];
     expect(patch.body.estatus).toBe('RECIBIDO');

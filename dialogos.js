@@ -105,6 +105,7 @@
       x = document.createElement('button');
       x.type = 'button';
       x.dataset.sqX = '1';
+      x.tabIndex = -1;                    // repite a Cancelar (y a Escape): no cambia el recorrido con Tab
       x.setAttribute('aria-label', 'Cerrar');
       x.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">close</span>';
       x.addEventListener('click', (ev) => { ev.stopPropagation(); const c = cancelarDe(caja); if (c) c.click(); });
@@ -205,11 +206,14 @@
       // nuestras propias clases no vuelven a disparar la revisión: clase() solo escribe si algo cambia
       if (!muts.length) return;
       if (muts.some((m) => m.target === velo && m.type === 'attributes')) velo.__sqCambios = (velo.__sqCambios || 0) + 1;
+      // reescribir una clase sin cambiarla también cuenta como mutación (la marca de las pestañas lo hace en cada
+      // cuadro): revisar por eso dejaba la página de celular sin terminar de cargar
+      if (muts.every((m) => m.type === 'attributes' && m.oldValue === m.target.getAttribute(m.attributeName))) return;
       revisar(velo);
       // con transition en visibility, al cambiar la clase todavía «no se ve»: se vuelve a mirar al terminar
       clearTimeout(velo.__sqLuego);
       velo.__sqLuego = setTimeout(() => revisar(velo), 360);
-    }).observe(velo, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'data-tono'], childList: true, subtree: true });
+    }).observe(velo, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'data-tono'], attributeOldValue: true, childList: true, subtree: true });
     revisar(velo);
   }
 
@@ -267,7 +271,7 @@
       if (obligatorio(v)) return;
       siNadieRespondio(v);
     } else if (e.key === 'Tab' && !e.defaultPrevented) {
-      const f = [...v.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter((n) => !n.disabled && n.offsetParent !== null);
+      const f = [...v.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter((n) => n.tabIndex >= 0 && !n.disabled && n.offsetParent !== null);
       if (!f.length) return;
       const a = activo(), i = f.indexOf(a);
       if (i < 0 && !v.contains(a)) { e.preventDefault(); f[0].focus(); }

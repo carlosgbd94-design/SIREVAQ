@@ -633,6 +633,7 @@ test.describe('página zonas.html', () => {
     // «Volver al dato de la SEP»
     await page.locator('.leaflet-popup [data-esc-edit]').click();
     await page.locator('.leaflet-popup [data-esc-reset]').click();
+    await page.getByRole('button', { name: 'Quitar corrección' }).click();
     await expect.poll(() => page.evaluate(() => (window.__w || []).some((w) => w[0] === 'aj-delete'))).toBe(true);
     await expect(page.locator('.leaflet-popup .pe-aj')).toHaveCount(0);
     expect(errores).toEqual([]);
