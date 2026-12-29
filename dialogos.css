@@ -1,0 +1,113 @@
+/* SIREVAQ — un solo cuadro de diálogo. dialogos.js pone las clases .sq-*; aquí solo se define cómo se ven.
+   Va en la capa pdb: un !important de capa gana a los estilos viejos de cada ventana, con o sin !important. */
+@layer pdb {
+  .sq-velo {
+    --sq-sup: #fff; --sq-tx: #0f172a; --sq-tx2: #475569; --sq-bloque: rgba(15,23,42,.05); --sq-linea: rgba(15,23,42,.14);
+    --sq-borde: rgba(15,23,42,.08);
+    --sq-pri-bg: var(--pd-pri-bg, #bae6fd); --sq-pri-fg: var(--pd-pri-fg, #075985);
+    --sq-pel-bg: var(--pd-pel-bg, #ffe4e6); --sq-pel-fg: var(--pd-pel-fg, #9f1239);
+    --sq-ok-bg: var(--pd-ok-bg, #dcfce7); --sq-ok-fg: var(--pd-ok-fg, #14532d);
+    --sq-avi-bg: #fef3c7; --sq-avi-fg: #92400e;
+    background: rgba(15,23,42,.42) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    padding: 16px !important; box-sizing: border-box !important;
+  }
+  :is(html.dark, :host-context(html.dark)) .sq-velo, .sq-velo.sq-oscuro {
+    --sq-sup: #111418; --sq-tx: #f1f5f9; --sq-tx2: #cbd5e1; --sq-bloque: rgba(255,255,255,.07); --sq-linea: rgba(255,255,255,.14);
+    --sq-borde: rgba(255,255,255,.1);
+    --sq-pri-bg: rgba(56,189,248,.24); --sq-pri-fg: #e0f2fe;
+    --sq-pel-bg: rgba(244,63,94,.2); --sq-pel-fg: #fecdd3;
+    --sq-ok-bg: rgba(52,211,153,.2); --sq-ok-fg: #d1fae5;
+    --sq-avi-bg: rgba(245,158,11,.22); --sq-avi-fg: #fde68a;
+  }
+
+  /* ── Carcasa ── */
+  .sq-velo .sq-dlg {
+    background: var(--sq-sup) !important; background-image: none !important; color: var(--sq-tx) !important;
+    border: 1px solid var(--sq-borde) !important; border-radius: 32px !important;
+    box-shadow: 0 18px 50px rgba(15,23,42,.24) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;   /* sólidos: un solo material y sin costo sin GPU */
+    max-height: calc(100dvh - 32px); box-sizing: border-box !important;
+  }
+  #csvUploadConfirmOverlay .sq-dlg { width: min(460px, 100%) !important; }
+
+  /* ── Encabezado: ícono en círculo, título, «×» ── */
+  .sq-velo .sq-cab {
+    display: grid !important; grid-template-columns: auto minmax(0,1fr) auto; grid-auto-flow: row dense;
+    column-gap: 14px; row-gap: 2px; align-items: center; align-content: start; text-align: left !important;
+    margin: 0 !important; padding: 20px 20px 0 24px !important;
+    background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; flex: none;
+  }
+  .sq-velo .sq-cab::before, .sq-velo .sq-cab::after { display: none !important; }   /* el ícono es .sq-ico */
+  .sq-velo .sq-cab > * { grid-column: 2; min-width: 0; margin: 0 !important; }
+  .sq-velo .sq-dlg.sq-plano { display: grid !important; grid-template-columns: auto minmax(0,1fr) auto; column-gap: 14px; align-content: start; padding: 20px 24px !important; overflow: auto !important; text-align: left !important; }
+  .sq-velo .sq-dlg.sq-plano > * { grid-column: 1 / -1; min-width: 0; }
+  .sq-velo :is(.sq-cab, .sq-plano) > .sq-ico {
+    grid-column: 1; grid-row: 1 / span 2; align-self: center;
+    display: grid !important; place-items: center; width: 44px !important; height: 44px !important; min-width: 0; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; border-radius: 50% !important; box-shadow: none !important;
+    background: var(--sq-pri-bg) !important; background-image: none !important; color: var(--sq-pri-fg) !important; font-size: 24px !important;
+  }
+  .sq-velo .sq-dlg .material-symbols-rounded, .sq-velo .sq-dlg .material-symbols-outlined {   /* los Shadow DOM no heredan la clase de la página */
+    font-family: 'Material Symbols Rounded' !important; font-weight: normal; font-style: normal; line-height: 1; text-transform: none !important;
+    letter-spacing: normal !important; white-space: nowrap; direction: ltr; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
+  }
+  .sq-velo :is(.sq-cab, .sq-plano) > .sq-ico * { color: inherit !important; font-size: 24px !important; margin: 0 !important; }
+  .sq-velo :is(.sq-cab, .sq-plano) > .sq-ico[hidden], .sq-velo .sq-ceja, .sq-velo .sq-x[hidden] { display: none !important; }
+  .sq-velo .sq-aviso .sq-ico { background: var(--sq-avi-bg) !important; color: var(--sq-avi-fg) !important; }
+  .sq-velo .sq-peligro .sq-ico { background: var(--sq-pel-bg) !important; color: var(--sq-pel-fg) !important; }
+  .sq-velo .sq-ok .sq-ico { background: var(--sq-ok-bg) !important; color: var(--sq-ok-fg) !important; }
+  .sq-velo .sq-tit {
+    font-family: 'Poppins', sans-serif !important; font-size: 17px !important; font-weight: 800 !important; line-height: 1.3 !important;
+    letter-spacing: 0 !important; text-transform: none !important; color: var(--sq-tx) !important; -webkit-text-fill-color: currentColor !important;
+    background: none !important; padding: 0 !important; text-align: left !important;
+  }
+  .sq-velo .sq-sub {
+    font-size: 12.5px !important; font-weight: 600 !important; line-height: 1.45 !important; text-transform: none !important; letter-spacing: 0 !important;
+    color: var(--sq-tx2) !important; -webkit-text-fill-color: currentColor !important; text-align: left !important;
+  }
+  .sq-velo .sq-plano > .sq-tit { grid-column: 2; align-self: center; margin: 0 !important; }
+  .sq-velo .sq-dlg .sq-x {
+    grid-column: 3; grid-row: 1; align-self: start; justify-self: end; position: static !important; inset: auto !important; margin: 0 !important;
+    display: grid; place-items: center; width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; padding: 0 !important;
+    border: 0 !important; border-radius: 50% !important; background: var(--sq-bloque) !important; color: var(--sq-tx) !important; box-shadow: none !important; cursor: pointer; transform: none !important;
+  }
+
+  /* ── Cuerpo, bloques y campos ── */
+  .sq-velo .sq-cuerpo { padding: 14px 24px 0 !important; background: transparent !important; border: 0 !important; text-align: left; min-height: 0; }
+  .sq-velo .sq-dlg:not(.sq-plano) > .sq-cuerpo:last-child { padding-bottom: 20px !important; }
+  .sq-velo .sq-dlg :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select) { border-radius: 999px !important; }
+  .sq-velo .sq-dlg textarea { border-radius: 22px !important; }
+
+  /* ── Pie: píldoras a la derecha ── */
+  .sq-velo .sq-pie {
+    display: flex !important; flex-direction: row !important; flex-wrap: wrap; justify-content: flex-end !important; align-items: center; gap: 8px !important;
+    margin: 0 !important; padding: 16px 20px 20px !important;
+    background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; flex-shrink: 0;
+  }
+  .sq-velo .sq-plano > .sq-pie { padding: 16px 0 0 !important; }
+  .sq-velo .sq-pie button, .sq-velo .sq-btn {
+    min-height: 44px !important; height: auto !important; margin: 0 !important; padding: 8px 20px !important; border-radius: 999px !important;
+    text-transform: none !important; letter-spacing: 0 !important; font-size: 13.5px !important; font-weight: 800 !important;
+    box-shadow: none !important; background-image: none !important; cursor: pointer;
+  }
+  .sq-velo .sq-btn { border: 0 !important; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .sq-velo .sq-btn--pri { width: auto; background-color: var(--sq-pri-bg) !important; color: var(--sq-pri-fg) !important; }
+  .sq-velo .sq-btn--sec { background-color: var(--sq-bloque) !important; color: var(--sq-tx) !important; }
+  .sq-velo .sq-btn--pel { background-color: var(--sq-pel-bg) !important; color: var(--sq-pel-fg) !important; }
+  .sq-velo .sq-btn * { color: inherit !important; }
+  .sq-velo .sq-btn:disabled, .sq-velo .sq-pie button:disabled { opacity: .45; cursor: default; }
+
+  /* ── Celular: hoja que sube desde abajo ── */
+  @media (max-width: 640px) {
+    .sq-velo { align-items: flex-end !important; place-items: end stretch !important; padding: 0 !important; }
+    .sq-velo .sq-dlg { width: 100% !important; max-width: none !important; margin: 0 !important; max-height: 92dvh !important; border-radius: 32px 32px 0 0 !important; padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .sq-velo .sq-pie > * { flex: 1 1 0; justify-content: center; }
+  }
+
+  /* ── Cuadros propios (SqDialogo, en lugar de confirm/prompt/alert del navegador) ── */
+  .sq-propio { position: fixed; inset: 0; z-index: 2147483600; display: flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif; }
+  .sq-propio .sq-dlg { width: min(420px, 100%); display: flex; flex-direction: column; }
+  .sq-propio .sq-cuerpo { overflow: auto; white-space: pre-line; font-size: 13.5px; font-weight: 600; line-height: 1.55; color: var(--sq-tx2); }
+  .sq-propio input { display: block; box-sizing: border-box; width: 100%; height: 44px; margin-top: 8px; padding: 0 18px; border: 1px solid var(--sq-linea); background: var(--sq-sup); color: var(--sq-tx); font: 600 14px 'Inter', sans-serif; }
+}
