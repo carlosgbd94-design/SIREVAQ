@@ -183,3 +183,26 @@ test('las tarjetas blancas llevan el mismo borde y sombra (también en shadow ro
   expect((await estilo('k3')).borde).toBe('rgb(253, 230, 138)');
   expect((await estilo('k4')).borde).toBe('rgb(195, 199, 207)');
 });
+
+test('el estilo del sistema sobrevive a que un módulo reescriba su shadow root; data-pd-propio conserva su diseño', async ({ page }) => {
+  await abrir(page);
+  await page.route('http://diseno.test/pildoras_botones.css', (r) => r.fulfill({ contentType: 'text/css', path: path.join(__dirname, '..', 'pildoras_botones.css') }));
+  await page.evaluate(() => {
+    const crear = (id, propio, escribir) => {
+      const host = document.createElement('div'); host.id = id; if (propio) host.setAttribute('data-pd-propio', '');
+      document.getElementById('app').appendChild(host);
+      escribir(host.attachShadow({ mode: 'open' }));
+    };
+    const html = '<style>button{height:21px;border:0;padding:0 8px}</style><button id="s">Guardar</button>';
+    crear('porHtml', false, (r) => { r.innerHTML = html; });
+    crear('porNodos', false, (r) => { const b = document.createElement('button'); b.textContent = 'Guardar'; r.replaceChildren(b); });
+    crear('propio', true, (r) => { r.innerHTML = html; });
+  });
+  // en un shadow root el botón se mide antes de que cargue la hoja, así que nace en la medida chica (36)
+  for (const id of ['#porHtml', '#porNodos']) await expect.poll(async () => (await medir(page, id + ' button')).h, { message: id }).toBe(36);
+  expect(parseFloat((await medir(page, '#porHtml button')).radio)).toBeGreaterThanOrEqual(18);
+  // una segunda reescritura también se repone
+  await page.evaluate(() => { document.getElementById('porHtml').shadowRoot.innerHTML = '<button>Cancelar</button>'; });
+  await expect.poll(async () => (await medir(page, '#porHtml button')).h).toBe(36);
+  expect((await medir(page, '#propio button')).h).toBe(21);
+});

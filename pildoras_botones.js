@@ -7,7 +7,8 @@
      cualquier otro <button> con texto → .pdb  (+ tono .pdb--pri/.pdb--sec/.pdb--pel/.pdb--ok y tamaño .pdb--s)
    Lo que no declare otra cosa es un .pdb gris: así un botón nuevo nace ya con el diseño correcto y ninguna pantalla se
    queda «al aire». Para dejar fuera un control con diseño propio (pestañas, renglones, calendario…): data-pd="fuera".
-   En un shadow root: SireVaqBotones.observar(raiz) (adopta la hoja del sistema y clasifica lo que entre). */
+   En un shadow root: SireVaqBotones.observar(raiz) (adopta la hoja del sistema y clasifica lo que entre); si el módulo dibuja
+   sus propios controles, pone data-pd-propio en el host. */
 (function () {
   'use strict';
   if (window.SireVaqBotones) return;
@@ -271,21 +272,25 @@
     }
     return null;
   }
+  // Si el módulo reescribe su shadow root (innerHTML, replaceChildren) el <link> se va con lo demás: se vuelve a poner.
+  // Un módulo con CSS propio para sus controles lo declara con data-pd-propio en el host y se queda con su diseño.
+  function ponerHoja(raiz) {
+    if ((raiz.host && raiz.host.hasAttribute('data-pd-propio')) || raiz.querySelector('link[data-pd-css]')) return;
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.pdCss = '1';
+    const o = document.querySelector('link[href*="pildoras_botones.css"]'); l.href = o ? o.href : 'pildoras_botones.css';
+    raiz.prepend(l);
+  }
   function observar(raiz) {
     if (!raiz || raiz.__pdObs) return;
     raiz.__pdObs = true;
     const h = hoja();
     if (false && h && 'adoptedStyleSheets' in raiz) { if (!raiz.adoptedStyleSheets.includes(h)) raiz.adoptedStyleSheets = [...raiz.adoptedStyleSheets, h]; }
-    else if (!raiz.querySelector('link[data-pd-css]')) {
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.pdCss = '1';
-      const o = document.querySelector('link[href*="pildoras_botones.css"]'); l.href = o ? o.href : 'pildoras_botones.css';
-      raiz.prepend(l);
-    }
+    else ponerHoja(raiz);
     const tc = hojaTarjetas();
     if (tc && raiz.adoptedStyleSheets) raiz.adoptedStyleSheets = [...raiz.adoptedStyleSheets, tc];
     adoptar(raiz);
     vigilarPestanas(raiz);
-    new MutationObserver((muts) => { for (const m of muts) m.addedNodes.forEach((n) => { if (n.nodeType === 1) adoptar(n); }); recuperar(muts); }).observe(raiz, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    new MutationObserver((muts) => { ponerHoja(raiz); for (const m of muts) m.addedNodes.forEach((n) => { if (n.nodeType === 1) adoptar(n); }); recuperar(muts); }).observe(raiz, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   }
 
   // Si la página reescribe el atributo class de un control (className = …), pierde su clase del sistema: se vuelve a clasificar.

@@ -580,7 +580,7 @@
     const host = el('div', { class: modal ? 'modal' : 'embedded', role: modal ? 'dialog' : 'region', 'aria-modal': modal ? 'true' : null, 'aria-label': 'Diagnóstico de la red de frío' });
     const vivo = el('div', { class: 'sr', role: 'status', 'aria-live': 'polite' });
     raiz.replaceChildren(el('style', { text: CSS }), modal ? el('div', { class: 'ov', onclick: (e) => { if (e.target.classList.contains('ov') && onClose) onClose(); } }, host) : host, vivo);
-    if (raiz.host) raiz.host.classList.toggle('dark', isDark());
+    if (raiz.host) { raiz.host.setAttribute('data-pd-propio', ''); raiz.host.classList.toggle('dark', isDark()); }   // controles de diseño propio
     // Teclado del teléfono abierto: la barra flotante se esconde (si no, quedaría detrás del teclado o tapando el campo que se escribe)
     const vv = window.visualViewport;
     const sincronizaTeclado = () => {

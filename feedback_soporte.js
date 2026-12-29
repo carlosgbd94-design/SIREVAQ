@@ -209,6 +209,7 @@
     host.id = 'soporteWhatsApp';
     host.style.cssText = 'position:fixed; inset:0; z-index:100001;';
     if (document.documentElement.classList.contains('dark')) host.classList.add('oscuro');
+    host.setAttribute('data-pd-propio', '');   // sus campos y botones son de diseño propio (pildoras_botones.js)
     const raiz = host.attachShadow({ mode: 'open' });
     raiz.innerHTML = PLANTILLA;
     document.body.appendChild(host);

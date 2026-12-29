@@ -214,6 +214,7 @@
     root.innerHTML = '';
     root.append(el('style', { text: CSS }));
     const host = root.host;
+    host.setAttribute('data-pd-propio', '');   // controles de diseño propio (pildoras_botones.js)
     const sincTema = () => host.classList.toggle('dark', document.documentElement.classList.contains('dark'));
     sincTema();
     if (!host.__zonasObs) { host.__zonasObs = new MutationObserver(sincTema); host.__zonasObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); }
