@@ -1,4 +1,5 @@
 // Fondo único de SIREVAQ: los pétalos del logo sueltos, iguales en todas las pantallas.
+// En los inicios de sesión además se mecen.
 // Se carga justo después de <body>. Es quieto (la PC no tiene GPU y el vidrio de las píldoras se
 // recalcula si algo se mueve detrás); los pétalos solo se acomodan una vez, al abrir la app.
 // Un panel con color propio (p. ej. el azul del inicio de sesión) pide los mismos pétalos con
@@ -38,13 +39,18 @@
   @keyframes sqf-entra{from{opacity:0;transform:translate(-4vw,5vh) rotate(calc(var(--g) - 28deg))}}
   @media (max-width:640px){#sqFondo .sqf-p{opacity:calc(var(--o) * .8)}}
   @media (prefers-reduced-motion:reduce){.sqf-entra .sqf-p{animation:none}}
+  /* Inicios de sesión: los pétalos se mecen. Dentro de la app quedan quietos. */
+  [data-sq-petalos] .sqf-p,body:has(>#loginScreen:not(.hidden)) #sqFondo .sqf-p{animation:sqf-mece var(--t) ease-in-out var(--r) infinite alternate}
+  @keyframes sqf-mece{from{transform:translate(-6px,8px) rotate(calc(var(--g) - 9deg))}to{transform:translate(6px,-10px) rotate(calc(var(--g) + 9deg))}}
+  html.perf-lite .sqf-p{animation-play-state:paused!important}
+  @media (prefers-reduced-motion:reduce){.sqf-p{animation:none!important}}
   @media print{#sqFondo,[data-sq-petalos]{display:none}}`;
 
   // Cada pétalo lleva su propio degradado: uno compartido fallaría si vive en un panel oculto
   let serie = 0;
   const petalo = ([k, x, y, alto, giro, op], i) => {
     const [d, caja, a, b] = FORMAS[k], [, , w, h] = caja.split(' ').map(Number), id = 'sqf' + (serie++);
-    return `<svg class="sqf-p" viewBox="${caja}" style="left:${x}%;top:${y}%;width:${(alto * w / h).toFixed(2)}vmax;height:${alto}vmax;--g:${giro}deg;--o:${op};--d:${i * 30}ms">` +
+    return `<svg class="sqf-p" viewBox="${caja}" style="left:${x}%;top:${y}%;width:${(alto * w / h).toFixed(2)}vmax;height:${alto}vmax;--g:${giro}deg;--o:${op};--d:${i * 30}ms;--t:${(3.5 + (i * 7 % 10) * .3).toFixed(1)}s;--r:-${(i * 13 % 17) * .4}s">` +
       `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>` +
       `<path d="${d}" transform="translate(-7,-9)" fill="#1d4e74" opacity=".07"/>` +
       `<path class="sqf-filo" d="${d}" fill="url(#${id})" opacity=".92" stroke="#fff" stroke-opacity=".75" stroke-width="2.5"/></svg>`;
