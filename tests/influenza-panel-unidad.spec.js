@@ -264,9 +264,16 @@ test.describe('Panel de Influenza (unidad)', () => {
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await boton.click();
-    await page.evaluate(() => { ExportManager.exportToExcel = (nombre, hoja, cols, filas) => { window.__lista = [nombre, filas.length, filas[0][3]]; }; });
+    await page.evaluate(() => {
+      window.descargarLibroXlsx = async (buffer, nombre) => {
+        const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buffer);
+        const ws = wb.getWorksheet('Influenza');
+        window.__lista = [nombre.slice(0, 13), ws.pageSetup.paperSize, ws.rowCount - 4, ws.getRow(ws.rowCount).getCell(4).value];
+      };
+    });
     await menu.locator('[data-hist=LISTA]').click();
-    expect(await page.evaluate(() => window.__lista)).toEqual(['Reportes_SIREVAQ', 2, 30]);   // 2 reportes; el del 9-oct suma 20 + 10
+    // carta, 2 reportes más título, subtítulo, encabezado y total (20 + 10 del 9-oct + los del otro)
+    await expect.poll(() => page.evaluate(() => window.__lista)).toEqual(['Mis_reportes_', 1, 2, 60]);
     await expect(menu).toBeHidden();
     await expect(boton).toHaveAttribute('aria-expanded', 'false');
     expect(errores).toEqual([]);

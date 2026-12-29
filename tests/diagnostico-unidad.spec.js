@@ -198,6 +198,12 @@ test.describe('Mi unidad', () => {
     const unidad = (estado) => ({ from: () => ({ select: () => ({ eq: () => ({ eq: async () => ({ data: [{ estado }] }) }) }) }) });
     const muni = (estados) => ({ rpc: async () => ({ data: estados.map((estado) => ({ estado })) }) });
     expect(await DU.pendiente(unidad('devuelto'), 'UNIDAD', 'X', hoy)).toBe('Te devolvieron tu plan de trabajo');
+    // el año del plan llega bien a la consulta (de octubre en adelante es el siguiente)
+    const pedidos = [];
+    const espia = { from: () => ({ select: () => ({ eq: () => ({ eq: async (_c, anio) => { pedidos.push(anio); return { data: [] }; } }) }) }) };
+    await DU.pendiente(espia, 'UNIDAD', 'X', hoy);
+    await DU.pendiente(espia, 'UNIDAD', 'X', new Date(2026, 2, 10));
+    expect(pedidos).toEqual([2027, 2026]);
     expect(await DU.pendiente(unidad('validado'), 'UNIDAD', 'X', hoy)).toBeNull();
     expect(await DU.pendiente(muni(['enviado', 'enviado', 'validado']), 'MUNICIPAL', null, hoy)).toBe('2 planes de trabajo por validar');
     expect(await DU.pendiente(muni([null]), 'MUNICIPAL', null, hoy)).toBeNull();

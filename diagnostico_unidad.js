@@ -1065,7 +1065,7 @@
   const temporadaFrio = (hoy) => [5, 11].includes((hoy || new Date()).getMonth());
   // Lo que alguien tiene pendiente con los planes de trabajo, en una frase (o null)
   async function pendiente(client, rol, clues, hoy) {
-    const anio = anioPlan(hoy || new Date());
+    const d = hoy || new Date(), anio = anioPlan({ M: d.getMonth() + 1, y: d.getFullYear() });
     if (rol === 'UNIDAD' && clues) {
       const { data } = await client.from('diagnostico_plan').select('estado').eq('clues', clues).eq('anio', anio);
       return data && data[0] && data[0].estado === 'devuelto' ? 'Te devolvieron tu plan de trabajo' : null;

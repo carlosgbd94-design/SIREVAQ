@@ -426,10 +426,15 @@ function initRDADashboard() {
     document.querySelectorAll('.rda-export-opt').forEach(btn => {
         btn.addEventListener('mouseenter', () => btn.style.background = '#f1f5f9');
         btn.addEventListener('mouseleave', () => btn.style.background = 'transparent');
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
             expDrop.style.display = 'none';
             expBtn?.setAttribute('aria-expanded', 'false');
             const type = btn.dataset.export;
+            // exportar con la vista a medio cargar sacaba las cifras del esquema anterior
+            if (_rdaEnCurso || _rdaEnCola) {
+                if (typeof showToast === 'function') showToast('Termina de cargar la vista y sale tu archivo…', true, 'good');
+                await _rdaVistaLista();
+            }
             if (type === 'individual') exportIndividualPDF();
             else if (type === 'excel') { if (typeof exportInfluenzaIndicadoresExcel === 'function') exportInfluenzaIndicadoresExcel(); }
             else if (type === 'meta_logro_plantilla') { if (typeof exportInfluenzaMetaLogroPlantilla === 'function') exportInfluenzaMetaLogroPlantilla(); }
@@ -741,7 +746,18 @@ function populateUnidadFilter() {
 }
 
 // Renderización Principal del Tablero
-async function renderDashboard() {
+// Un pintado a la vez: si uno lento terminaba después, dejaba en pantalla (y en lo exportado) el esquema anterior
+let _rdaEnCurso = null, _rdaEnCola = null;
+function renderDashboard() {
+    if (!_rdaEnCurso) { _rdaEnCurso = _rdaPintar().finally(() => { _rdaEnCurso = null; }); return _rdaEnCurso; }
+    if (!_rdaEnCola) _rdaEnCola = _rdaEnCurso.catch(() => {}).then(() => { _rdaEnCola = null; return renderDashboard(); });
+    return _rdaEnCola;
+}
+async function _rdaVistaLista() {
+    while (_rdaEnCurso || _rdaEnCola) await (_rdaEnCola || _rdaEnCurso).catch(() => {});
+}
+
+async function _rdaPintar() {
     _rdaState.lastRenderAt = Date.now();
     if (window.updateTemporalidadOptions) window.updateTemporalidadOptions();
     const { unidades, maxMes } = _rdaCache;
@@ -2417,6 +2433,11 @@ function renderTable(fUnits, esquema, agg) {
 
 // ══════════ EXPORT ══════════
 function _tLabel() { return `Cierre_${MONTH_NAMES[_rdaCache.maxMes-1] || 'Final'}`; }
+// El nombre del archivo dice qué reporte es: antes todos los esquemas bajaban igual y se pisaban
+function _rdaTipo() {
+    return ({ basico: 'Esquema_Basico', adultos: 'Adolescentes_Adultos', mayores: 'Adultos_Mayores', embarazadas: 'Embarazadas', adicionales: 'Adicionales',
+        meta_logro_influenza: 'Temporada_Invernal', abandono_esquema: 'Desercion' })[_rdaState.esquema] || 'Indicadores';
+}
 function _dateStr() { return new Date().toISOString().slice(0,10).replace(/-/g,''); }
 function _safeName(n) { return (n||'').replace(/[^a-zA-Z0-9]/g,'_').substring(0,40); }
 
@@ -2451,11 +2472,181 @@ async function _rdaPdfDesdeCaptura(jsPDF, nombreArchivo, devolverBlob) {
     return true;
 }
 
+async function _rdaModeloPdf(tabla, esquemaTexto, muni, mesLabel) {
+    const celda = (el) => (el.innerText || '').trim().split('\n')[0].trim();
+    const cab = Array.from(tabla.querySelectorAll('thead th')).map((th) => th.innerText.replace(/[↕↑↓▲▼]/g, '').replace(/\s+/g, ' ').trim());
+    const columnas = cab.slice(3);
+    const trs = Array.from(tabla.querySelectorAll('tbody tr')).map((tr) => ({ tr, c: Array.from(tr.querySelectorAll('td')).map(celda) }));
+    const unidades = trs.filter((f) => f.c.length > 1 && !f.tr.dataset.rdaTotal);
+    const total = trs.find((f) => f.tr.dataset.rdaTotal);
+    const conGrupos = trs.some((f) => f.c.length === 1);
+    const variosMuni = new Set(unidades.map((f) => f.c[2])).size > 1;
+    const filas = [];
+    trs.forEach((f) => {
+        if (f.c.length === 1) { if (unidades.length) filas.push({ grupo: f.c[0] }); return; }
+        if (f.tr.dataset.rdaTotal) return;
+        // sin rótulos de municipio (tabla ordenada por una columna) el municipio va como columna
+        filas.push({ clues: f.c[0], nombre: f.c[1], municipio: !conGrupos && variosMuni ? f.c[2] : '', celdas: f.c.slice(3) });
+    });
+    if (total && unidades.length > 1) filas.push({ clues: total.c[0], nombre: total.c[1], celdas: total.c.slice(3), total: true });
+
+    // Cifras de portada: las del renglón TOTAL (o de la única unidad), sin recalcular ni promediar nada
+    const ref = total || (unidades.length === 1 ? unidades[0] : null);
+    const esDeApoyo = (n) => /^(meta|poblaci|faltan|aplicadas|dosis)/i.test(n);
+    const tarjetas = [], tira = [];
+    columnas.forEach((n, i) => {
+        if (!ref) return;
+        const valor = ref.c[3 + i];
+        if (!valor) return;
+        (esDeApoyo(n) ? tarjetas : tira).push({ etiqueta: n, valor });
+    });
+    const orden = [/^meta|^poblaci/i, /^aplicadas|^dosis/i, /^faltan/i];
+    tarjetas.sort((x, y) => orden.findIndex((r) => r.test(x.etiqueta)) - orden.findIndex((r) => r.test(y.etiqueta)));
+    tarjetas.push({ etiqueta: 'Unidades en el reporte', valor: String(unidades.length) });
+
+    const unica = unidades.length === 1;
+    const muniSel = document.getElementById('rdaFilterMunicipio')?.value || '';
+    const ambito = muniSel ? `Municipio: ${muniSel}` : (muni && muni !== 'JURISDICCIÓN SANITARIA 1' ? `Municipio: ${muni}` : 'Jurisdicción Sanitaria 1');
+    const anio = _rdaCache.anio || new Date().getFullYear();
+    const titulo1 = unica ? 'Distribución de avance'
+        : muniSel ? (muniSel.toUpperCase() === 'HOSPITALES' ? 'Avance acumulado de hospitales' : `Avance municipal: ${muniSel}`) : 'Avance jurisdiccional total';
+    const titulo2 = unica ? `Avance ${anio}` : muniSel ? 'Unidades del municipio' : 'Top 10 unidades';
+    const graficas = [
+        unica ? null : window.RdaPdf.deEcharts(_rdaCharts.total, titulo1),  // con una sola unidad el pastel repetía las fichas
+        window.RdaPdf.deEcharts(_rdaCharts.b, titulo2)
+    ].filter(Boolean);
+
+    const { logo, marca, palabra } = await window.RdaPdf.logos();
+    return {
+        titulo: unica ? unidades[0].c[1] : 'Indicadores de cobertura',
+        subtitulo: unica ? `${unidades[0].c[0]}  |  ${unidades[0].c[2]}  |  ${esquemaTexto}` : `${esquemaTexto}  |  ${ambito}`,
+        corte: _rdaCache.maxMes ? `${mesLabel} ${anio}` : '',
+        logo, marca, palabra, tarjetas, tira, graficas, columnas, filas
+    };
+}
+
+// Texto de una celda en una sola línea (los subtítulos en <small> se separan con un espacio)
+const _rdaTexto = (el) => {
+    if (!el) return '';
+    let t = el.innerText || '';
+    // los íconos son texto («child_care», «groups»...): no van al PDF
+    el.querySelectorAll('[class*="material"]').forEach((ic) => { t = t.replace(ic.textContent.trim(), ''); });
+    return t.replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
+};
+
+// Una tabla de la pantalla como bloque del PDF
+function _rdaBloqueTabla(tabla, titulo, sub, izquierda) {
+    const cols = Array.from(tabla.querySelectorAll('thead tr:last-child th')).map((th, i) => {
+        const esTexto = izquierda.includes(i);
+        const t = _rdaTexto(th).replace(/[↕↑↓▲▼]/g, '');
+        return { t, peso: esTexto ? 2.2 : /^comparativa/i.test(t) ? 2 : 1, al: esTexto ? 'izq' : 'centro' };
+    });
+    const filas = Array.from(tabla.querySelectorAll('tbody tr')).map((tr) => {
+        const tds = Array.from(tr.querySelectorAll('td'));
+        if (tds.length === 1) return { grupo: _rdaTexto(tds[0]) };
+        const tonos = {};
+        tds.forEach((td, i) => { const t = /abt-(ok|warn|bad|crit)/.exec(td.innerHTML + ' ' + td.className); if (t) tonos[i] = t[1] === 'crit' ? 'bad' : t[1]; });
+        return { c: tds.map(_rdaTexto), tonos, total: tr.classList.contains('tot') };
+    });
+    return cols.length && filas.length ? { tipo: 'tabla', titulo, sub, cols, filas } : null;
+}
+
+async function _rdaModeloComparativa(cont, mesLabel) {
+    const { base, comp } = rdaAniosComparados_();
+    const muni = document.getElementById('rdaFilterMunicipio')?.value || '';
+    const uni = document.getElementById('rdaFilterUnidad')?.value || '';
+    const unidad = uni ? (_rdaCache.unidades || []).find((x) => x.clues === uni) : null;
+    const chartDom = document.getElementById('chartComparativeMulti');
+    const chart = chartDom && typeof echarts !== 'undefined' ? echarts.getInstanceByDom(chartDom) : null;
+    const grafica = window.RdaPdf.deEcharts(chart, `Cobertura ${base} vs ${comp}`);
+    const tablas = Array.from(cont.querySelectorAll('table')).map((t) => _rdaBloqueTabla(t, '', '', [0]));
+    return {
+        ...(await window.RdaPdf.logos()),
+        titulo: `Comparativa de cobertura ${base} vs ${comp}`,
+        subtitulo: unidad ? `${unidad.nombre}  |  ${unidad.clues}` : muni ? `Municipio: ${muni}` : 'Jurisdicción Sanitaria 1',
+        corte: `${mesLabel} ${comp}`,
+        bloques: [grafica && { tipo: 'graficas', porFila: 1, alto: 72, graficas: [grafica] }, ...tablas]
+    };
+}
+
+async function _rdaModeloDesercion(cont) {
+    const c = _abCtx;
+    const raiz = cont.querySelector('#abDesercion');
+    const tarjetas = Array.from(raiz.querySelectorAll('.ab-kpi')).map((k) => ({
+        etiqueta: _rdaTexto(k.querySelector('span')), valor: _rdaTexto(k.querySelector('strong'))
+    }));
+    const conDatos = ABANDONO_CHAINS.filter((ch) => _abResumir(c.rows, ch).base > 0 && (_abState.cadena === 'todas' || _abState.cadena === ch.label));
+    const escaleras = conDatos.map((ch) => {
+        const x = _abResumir(c.rows, ch);
+        return {
+            titulo: `${ch.label}: ${x.acum == null ? 's/d' : x.acum.toFixed(1) + '%'}`,
+            categorias: x.pasos.map((p) => p.label),
+            series: [{ nombre: ch.label, color: '#0284c7', datos: x.pasos.map((p) => p.total) }],
+            tonosNota: x.pasos.map((p, i) => (!i || p.drop == null ? null : _abTono(p.drop) === 'crit' ? 'bad' : _abTono(p.drop))),
+            notas: x.pasos.map((p, i) => (!i ? 'Base' : p.drop == null ? '' : `-${p.drop.toFixed(1)}%`))
+        };
+    });
+    const muniT = raiz.querySelector('.ab-muni table');
+    const prio = raiz.querySelector('#abPrioridad table');
+    const lecturas = Array.from(raiz.querySelectorAll('.ab-lectura li')).map(_rdaTexto);
+    const nota = _rdaTexto(raiz.querySelector('.ab-nota p')) || (raiz.querySelector('.ab-nota p')?.textContent || '').replace(/\s+/g, ' ').trim();
+    return {
+        ...(await window.RdaPdf.logos()),
+        rotulo: 'CONTINUIDAD DE ESQUEMAS',
+        titulo: 'Deserción de esquema',
+        subtitulo: `${c.scopeLabel}  |  Enero a ${String(c.mesNombre).toLowerCase()} de ${c.anio}`,
+        corte: `${c.mesNombre} ${c.anio}`,
+        tarjetas,
+        bloques: [
+            lecturas.length && { tipo: 'texto', textos: lecturas },
+            escaleras.length && { tipo: 'graficas', titulo: 'Cuánto de la Dosis 1 llega a cada paso', porFila: Math.min(4, escaleras.length), alto: 60, graficas: escaleras },
+            nota && { tipo: 'texto', titulo: 'Cómo leerlo', textos: [nota] },
+            muniT && _rdaBloqueTabla(muniT, 'Deserción acumulada por municipio', 'Porcentaje de la Dosis 1 que no llegó al último paso', [0]),
+            prio && _rdaBloqueTabla(prio, c.uniFilter ? 'La unidad, paso por paso' : 'Unidades donde conviene intervenir primero', '', [1, 2])
+        ].filter(Boolean)
+    };
+}
+
+// Las imágenes salen del mismo PDF (hojas carta a 200 ppp): mismo diseño, sin capturar la pantalla
+let _rdaPdfJs = null;
+function _rdaCargarPdfJs() {
+    const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/';
+    if (!_rdaPdfJs) _rdaPdfJs = new Promise((resolve, reject) => {
+        const listo = () => { const lib = window['pdfjs-dist/build/pdf']; lib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf_worker.js', document.baseURI).href; resolve(lib); };
+        if (window['pdfjs-dist/build/pdf']) return listo();
+        const s = document.createElement('script');
+        s.src = base + 'pdf.min.js';
+        s.onload = listo;
+        s.onerror = () => { _rdaPdfJs = null; reject(new Error('No se pudo cargar pdf.js')); };
+        document.head.appendChild(s);
+    });
+    return _rdaPdfJs;
+}
+
+async function _rdaHojasComoImagen(blob, mime) {
+    const lib = await _rdaCargarPdfJs();
+    const pdf = await lib.getDocument({ data: await blob.arrayBuffer() }).promise;
+    const hojas = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+        const pagina = await pdf.getPage(i);
+        const vista = pagina.getViewport({ scale: 200 / 72 });
+        const c = document.createElement('canvas');
+        c.width = Math.round(vista.width); c.height = Math.round(vista.height);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+        await pagina.render({ canvasContext: ctx, viewport: vista, intent: 'print' }).promise;
+        hojas.push(await new Promise((r) => c.toBlob(r, mime, 0.92)));
+    }
+    await pdf.destroy();
+    return hojas;
+}
+
 async function generarPDFRobusto(elementoOrigenId, nombreArchivo, devolverBlob = false) {
     return new Promise(async (resolve, reject) => {
         try {
             console.log("[RDA PDF] Iniciando exportación nativa vectorial premium con patrón corporativo...");
-            if (typeof updateOverlayProgress === 'function') {
+            // el ZIP masivo y las imágenes llevan su propio avance: este aviso lo tapaba y lo dejaba fijo en 30 %
+            if (!window._isBatchExporting && !devolverBlob && typeof updateOverlayProgress === 'function') {
                 updateOverlayProgress(30, 100, "Construyendo plantilla vectorial y encabezados...", "Procesando Documento", "EXPORTACIÓN PDF");
             }
             
@@ -2471,107 +2662,17 @@ async function generarPDFRobusto(elementoOrigenId, nombreArchivo, devolverBlob =
             
             // 2. Extraer estructura y datos de la tabla real
             const tablaOriginal = document.querySelector('#rdaDetailTable');
-            if (!tablaOriginal && _rdaState.esquema === 'comparativa_multianual') {
-                const container = document.getElementById('rdaDashboardContent');
-                if (!container) return reject("Contenido comparativo no encontrado.");
-                
-                const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'letter' });
-                const marginX = 15;
-                let currentY = 18;
-
-                // Encabezado Corporativo
-                doc.setFillColor(15, 23, 42); doc.rect(0, 0, 279.4, 6, 'F');
-                doc.setFillColor(2, 132, 199); doc.rect(0, 6, 279.4, 1.5, 'F');
-
-                const activeScopeVal = document.getElementById('rdaFilterMunicipio')?.value || '';
-                const scopeDisplay = activeScopeVal ? `MUNICIPIO: ${activeScopeVal.toUpperCase()}` : (document.getElementById('rdaScopeLabel')?.textContent || 'JURISDICCIÓN SANITARIA 1');
-
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(8); doc.setTextColor(2, 132, 199);
-                doc.text("SECRETARÍA DE SALUD DEL ESTADO DE QUERÉTARO — JURISDICCIÓN SANITARIA NO. 1", marginX, currentY + 2);
-
-                doc.setFontSize(18); doc.setTextColor(15, 23, 42);
-                doc.text(`Comparativa Multianual de Cobertura Vacunal (${rdaAniosComparados_().base} vs ${rdaAniosComparados_().comp})`, marginX, currentY + 10);
-
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(9.5); doc.setTextColor(2, 132, 199);
-                doc.text(`ÁMBITO DE EVALUACIÓN: ${scopeDisplay}   |   CIERRE MES: ${maxMesLabel.toUpperCase()}`, marginX, currentY + 16);
-
-                currentY = 44;
-
-                // Captura del Histograma ECharts Comparativo
-                const chartDom = document.getElementById('chartComparativeMulti');
-                let chartImgBase64 = '';
-                if (chartDom && typeof echarts !== 'undefined') {
-                    const chartInst = echarts.getInstanceByDom(chartDom);
-                    if (chartInst) {
-                        chartImgBase64 = chartInst.getDataURL({ type: 'png', backgroundColor: '#ffffff', pixelRatio: 2 });
-                    }
-                }
-
-                if (chartImgBase64) {
-                    doc.setFillColor(248, 250, 252); doc.setDrawColor(226, 232, 240);
-                    doc.roundedRect(marginX, currentY, 249.4, 75, 4, 4, 'FD');
-                    doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(100, 116, 139);
-                    doc.text(`HISTOGRAMA DE COBERTURA (${rdaAniosComparados_().base} vs ${rdaAniosComparados_().comp})`, marginX + 6, currentY + 7);
-                    doc.addImage(chartImgBase64, 'PNG', marginX + 6, currentY + 10, 237.4, 60, undefined, 'FAST');
-                    currentY += 82;
-                }
-
-                // Extracción e Inyección de Tablas Comparativas del DOM con sanitización de iconos
-                const cleanCellText = (str) => {
-                    if (!str) return '';
-                    return str
-                        .replace(/\b(child_care|groups|elderly|pregnant_woman|ac_unit|new_releases|location_city|local_hospital|domain|bookmark|vaccines|location_on|trending_up|trending_down|verified)\b/gi, '')
-                        .replace(/[↕\n\r]/g, ' ')
-                        .replace(/\s+/g, ' ')
-                        .trim();
-                };
-
-                const tables = Array.from(container.querySelectorAll('table'));
-                tables.forEach((tbl, tIdx) => {
-                    const headers = Array.from(tbl.querySelectorAll('thead tr')).map(tr => {
-                        return Array.from(tr.querySelectorAll('th')).map(th => cleanCellText(th.innerText));
-                    });
-                    const rows = Array.from(tbl.querySelectorAll('tbody tr')).map(tr => {
-                        return Array.from(tr.querySelectorAll('td')).map(td => cleanCellText(td.innerText));
-                    });
-
-                    if (currentY > 160) {
-                        doc.addPage();
-                        currentY = 20;
-                    }
-
-                    if (headers.length > 0 && rows.length > 0) {
-                        doc.autoTable({
-                            head: headers,
-                            body: rows,
-                            startY: currentY,
-                            margin: { left: marginX, right: marginX },
-                            theme: 'grid',
-                            styles: { fontSize: 7.5, font: 'helvetica', valign: 'middle', halign: 'center' },
-                            headStyles: { fillColor: [241, 245, 249], textColor: [51, 65, 85], fontStyle: 'bold', halign: 'center' },
-                            columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } }
-                        });
-                        currentY = doc.lastAutoTable.finalY + 10;
-                    }
-                });
-
-                // Numeración de páginas
-                const totalPages = doc.internal.getNumberOfPages();
-                for (let i = 1; i <= totalPages; i++) {
-                    doc.setPage(i);
-                    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(148, 163, 184);
-                    doc.text(`REPORTE GENERADO EL ${new Date().toLocaleString('es-MX')} — INTELIGENCIA OPERATIVA JS1`, marginX, 208);
-                    doc.text(`Página ${i} de ${totalPages}`, 264.4, 208, { align: 'right' });
-                }
-
-                if (devolverBlob) {
-                    return resolve(doc.output('blob'));
-                } else {
-                    doc.save(nombreArchivo);
-                    return resolve(true);
-                }
+            if (_rdaState.esquema === 'comparativa_multianual' || _rdaState.esquema === 'abandono_esquema') {
+                const cont = document.getElementById('rdaDashboardContent');
+                if (!cont) return reject('Contenido no encontrado.');
+                const modeloBloques = _rdaState.esquema === 'abandono_esquema'
+                    ? (_abCtx && cont.querySelector('#abDesercion') ? await _rdaModeloDesercion(cont) : null)
+                    : await _rdaModeloComparativa(cont, maxMesLabel);
+                if (!modeloBloques) return reject('La vista aún no termina de cargar.');
+                const doc = window.RdaPdf.reporte(jsPDF, modeloBloques);
+                if (devolverBlob) return resolve(doc.output('blob'));
+                doc.save(nombreArchivo);
+                return resolve(true);
             }
             if (!tablaOriginal && _rdaState.esquema === 'meta_logro_influenza' && (window._infIndicadoresDatos || (window.covDatosExport && window.covDatosExport()))
                 && typeof window.influenzaPdfVectorial === 'function') {
@@ -2586,422 +2687,7 @@ async function generarPDFRobusto(elementoOrigenId, nombreArchivo, devolverBlob =
                 return resolve(blobCaptura);
             }
 
-            const tableHeaders = Array.from(tablaOriginal.querySelectorAll('thead th'))
-                .map(th => th.innerText.replace(/[↕\n\r]/g, '').trim());
-
-            const trsDom = Array.from(tablaOriginal.querySelectorAll('tbody tr'));
-            const trTotal = trsDom.find(tr => tr.dataset.rdaTotal);
-            const trsDatos = trsDom.filter(tr => !tr.dataset.rdaTotal);
-            const tableRowsRaw = trsDatos.map(tr => {
-                return Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim());
-            });
-            const totalCeldas = trTotal ? Array.from(trTotal.querySelectorAll('td')).map(td => td.innerText.trim()) : null;
-
-            // Lógica Universal: Agrupar por Unidad y Municipio
-            const colsLen = tableHeaders.length - 3;
-            tableHeaders.splice(0, 3);
-            
-            const isSingleUnit = tableRowsRaw.length === 1;
-
-            // 3. Obtener imágenes base64 de las gráficas
-            let imgChart1Base64 = '';
-            let titleChart1 = '';
-            let titleChart2 = '';
-            
-            const isMuniFilter = muni && muni !== 'JURISDICCIÓN SANITARIA 1' && muni.trim() !== '';
-
-            if (isSingleUnit) {
-                const currentYear = _rdaCache.anio || new Date().getFullYear();
-                imgChart1Base64 = _rdaCharts.d ? _rdaCharts.d.getDataURL({ type: 'png', backgroundColor: '#fff', pixelRatio: 2 }) : '';
-                titleChart1 = "DISTRIBUCIÓN DE AVANCE";
-                titleChart2 = `AVANCE ${currentYear} (ENE–${(MONTH_NAMES[(_rdaCache.maxMes || 12) - 1] || '').slice(0, 3).toUpperCase()})`;
-            } else {
-                imgChart1Base64 = _rdaCharts.total ? _rdaCharts.total.getDataURL({ type: 'png', backgroundColor: '#fff', pixelRatio: 2 }) : '';
-                titleChart1 = isMuniFilter ? (String(document.getElementById('rdaFilterMunicipio')?.value || '').toUpperCase() === 'HOSPITALES' ? "AVANCE ACUMULADO DE HOSPITALES" : "AVANCE MUNICIPAL TOTAL") : "AVANCE JURISDICCIONAL TOTAL";
-                titleChart2 = isMuniFilter ? "TOP UNIDADES DEL MUNICIPIO" : "TOP 10 UNIDADES";
-            }
-            const imgTopBase64 = _rdaCharts.b ? _rdaCharts.b.getDataURL({ type: 'png', backgroundColor: '#fff', pixelRatio: 2 }) : '';
-            
-            const tablesGrouped = [];
-            let currentBody = [];
-            let currentGroupName = '';
-            
-            tableRowsRaw.forEach(row => {
-                if (row.length === 1) {
-                    if (currentBody.length > 0) {
-                        tablesGrouped.push({ muni: currentGroupName, rows: currentBody });
-                        currentBody = [];
-                    }
-                    currentGroupName = row[0];
-                    return;
-                }
-
-                const unitClues = row[0] || '';
-                const unitName = row[1] || '';
-                
-                if (!isSingleUnit) {
-                    currentBody.push([{
-                        content: `UNIDAD: ${unitName.toUpperCase()}   |   CLUES: ${unitClues}`,
-                        colSpan: colsLen,
-                        styles: { fillColor: [248, 250, 252], textColor: [15, 23, 42], fontStyle: 'bold', halign: 'left' }
-                    }]);
-                }
-                
-                currentBody.push(row.slice(3));
-            });
-            if (totalCeldas && !isSingleUnit) {
-                currentBody.push([{
-                    content: `TOTAL ${(totalCeldas[1] || '').toUpperCase()}`,
-                    colSpan: colsLen,
-                    styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'left' }
-                }]);
-                currentBody.push(totalCeldas.slice(3));
-            }
-            if (currentBody.length > 0) {
-                tablesGrouped.push({ muni: currentGroupName, rows: currentBody });
-            }
-
-            // Helper para cargar imágenes Base64
-            const loadImgBase64 = (url) => {
-                return new Promise((resolve) => {
-                    const img = new Image();
-                    img.crossOrigin = 'Anonymous';
-                    img.src = url;
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        canvas.width = img.width;
-                        canvas.height = img.height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0);
-                        resolve({ data: canvas.toDataURL('image/png'), ratio: img.width / img.height });
-                    };
-                    img.onerror = () => resolve(null);
-                });
-            };
-            
-            const [logoData, watermarkData] = await Promise.all([
-                loadImgBase64('assets/Seseq_vertical_2025.png'),
-                loadImgBase64('assets/marca/flor.png')
-            ]);
-
-            // 4. Inicializar jsPDF en formato Carta Horizontal
-            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'letter' });
-            
-            // ==========================================
-            // PATRÓN: MOSAICO LIMPIO (BACKGROUND)
-            // ==========================================
-            doc.setFillColor(255, 255, 255);
-            doc.rect(0, 0, 279.4, 215.9, 'F');
-            
-            if (watermarkData) {
-                doc.setGState(new doc.GState({opacity: 0.02}));
-                const tileSize = 35;
-                const tileH = tileSize / watermarkData.ratio;
-                for(let x = -10; x < 290; x += tileSize) {
-                    for(let y = -10; y < 230; y += tileH) {
-                        doc.addImage(watermarkData.data, 'PNG', x, y, tileSize, tileH, undefined, 'FAST');
-                    }
-                }
-                doc.setGState(new doc.GState({opacity: 1.0}));
-            }
-            
-            // 5. Encabezado
-            const marginX = 15;
-            let currentY = 0;
-
-            doc.setFillColor(15, 23, 42); // Slate 900
-            doc.rect(0, 0, 279.4, 6, 'F');
-            doc.setFillColor(13, 148, 136); // Teal 600
-            doc.rect(0, 6, 279.4, 1.5, 'F');
-            
-            currentY = 18;
-            let textStartX = marginX;
-            if (logoData) {
-                const logoH = 26;
-                const logoW = logoH * logoData.ratio;
-                doc.addImage(logoData.data, 'PNG', marginX, currentY, logoW, logoH, undefined, 'FAST');
-                textStartX = marginX + logoW + 8;
-            }
-            
-            const muniFilterVal = document.getElementById('rdaFilterMunicipio')?.value || '';
-            const muniScopeStr = muniFilterVal ? `MUNICIPIO: ${muniFilterVal.toUpperCase()}` : (muni && muni !== 'JURISDICCIÓN SANITARIA 1' ? `MUNICIPIO: ${muni.toUpperCase()}` : 'JURISDICCIÓN SANITARIA 1');
-            
-            let headerTitle = isSingleUnit ? tableRowsRaw[0][1] : "Indicadores Analíticos RDA";
-            let headerSubtitle = isSingleUnit 
-                ? `UNIDAD: ${tableRowsRaw[0][0]}  |  MUNICIPIO: ${(tableRowsRaw[0][2]||'').toUpperCase()}  |  ${esquemaTexto.toUpperCase()}` 
-                : `${esquemaTexto.toUpperCase()}  |  ${muniScopeStr}`;
-
-            if (isSingleUnit) {
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(8);
-                doc.setTextColor(13, 148, 136); // Teal 600
-                doc.text("INDICADORES ANALÍTICOS RDA", textStartX, currentY + 2);
-                
-                doc.setFont('helvetica', 'bold');
-                let titleSize = headerTitle.length > 35 ? 16 : 24;
-                doc.setFontSize(titleSize);
-                doc.setTextColor(15, 23, 42);
-                doc.text(headerTitle.substring(0, 65), textStartX, currentY + 11);
-
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(10);
-                doc.setTextColor(100, 116, 139);
-                doc.text(headerSubtitle, textStartX, currentY + 18);
-            } else {
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(26);
-                doc.setTextColor(15, 23, 42);
-                doc.text(headerTitle, textStartX, currentY + 8);
-
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(10);
-                doc.setTextColor(100, 116, 139);
-                doc.text(headerSubtitle, textStartX, currentY + 15);
-            }
-
-            // Avance del Cierre (Derecha)
-            doc.setFillColor(255, 255, 255);
-            doc.setDrawColor(226, 232, 240);
-            doc.roundedRect(210, currentY, 54, 20, 4, 4, 'FD');
-            doc.setFillColor(13, 148, 136); // Badge accent
-            doc.roundedRect(210, currentY, 54, 6, 4, 4, 'F');
-            
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8);
-            doc.setTextColor(255, 255, 255);
-            doc.text("AVANCE AL CIERRE", 237, currentY + 4, { align: 'center' });
-            
-            doc.setFontSize(16);
-            doc.setTextColor(15, 23, 42);
-            doc.text(`${maxMesLabel.toUpperCase()}`, 237, currentY + 15, { align: 'center' });
-            
-            currentY = 48;
-
-            // ==========================================
-            // CÁLCULO DE KPIS GERENCIALES
-            // ==========================================
-            let totalDosis = 0;
-            let totalMeta = 0;
-            let numPorcentajes = 0;
-            let sumaPorcentajes = 0;
-            
-            trsDatos.forEach(tr => {
-                const tds = Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim());
-                tds.forEach(cText => {
-                    if (cText.includes('%')) {
-                        const val = parseFloat(cText.replace('%', ''));
-                        if (!isNaN(val)) { sumaPorcentajes += val; numPorcentajes++; }
-                    }
-                });
-                
-                const dText = String(tds[tds.length - 1]).replace(/,/g, '');
-                const dVal = parseInt(dText, 10);
-                if (!isNaN(dVal)) totalDosis += dVal;
-                
-                if (_rdaState.esquema === 'basico' && tds.length > 5) {
-                    const mText = String(tds[tds.length - 2]).replace(/,/g, '');
-                    const mVal = parseInt(mText, 10);
-                    if (!isNaN(mVal)) totalMeta += mVal;
-                }
-            });
-            
-            const kpiPromedio = numPorcentajes > 0 ? (sumaPorcentajes / numPorcentajes).toFixed(1) + '%' : 'N/A';
-            const kpiDosis = totalDosis.toLocaleString('es-MX');
-            
-            let kpiPob = '';
-            let kpiPobLabel = '';
-            if (_rdaState.esquema === 'basico') {
-                kpiPobLabel = _rdaState.vistaBasico === 'biologico' ? 'POBLACIÓN ANUAL' : 'META AL CORTE';
-                kpiPob = totalMeta.toLocaleString('es-MX');
-            } else {
-                kpiPobLabel = tableRowsRaw.length === 1 ? 'REPORTES ENCONTRADOS' : 'UNIDADES ANALIZADAS';
-                kpiPob = tableRowsRaw.length.toString();
-            }
-
-            const kpiWidth = 80;
-            const kpiGap = (279.4 - (marginX * 2) - (kpiWidth * 3)) / 2;
-            
-            const drawModernKpiCard = (x, y, w, h, label, value, mainColor, accentColor) => {
-                // Solid Background with Modern Look
-                doc.setFillColor(mainColor[0], mainColor[1], mainColor[2]);
-                doc.roundedRect(x, y, w, h, 3, 3, 'F');
-                
-                // Barra sutil inferior en lugar de círculo
-                doc.setFillColor(accentColor[0], accentColor[1], accentColor[2]);
-                doc.roundedRect(x, y + h - 2, w, 2, 0, 0, 'F');
-                
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(7);
-                doc.setTextColor(255, 255, 255); 
-                doc.text(label, x + 8, y + 8);
-                
-                doc.setFontSize(18);
-                doc.setTextColor(255, 255, 255); 
-                doc.text(value, x + 8, y + 17);
-            };
-            
-            // Colores vibrantes y originales
-            drawModernKpiCard(marginX, currentY, kpiWidth, 22, kpiPobLabel, kpiPob, [15, 23, 42], [30, 41, 59]); // Dark Slate
-            drawModernKpiCard(marginX + kpiWidth + kpiGap, currentY, kpiWidth, 22, (_rdaState.esquema === 'basico' && _rdaState.vistaBasico !== 'biologico') ? "DOSIS APLICADAS (EQUIV.)" : "TOTAL DOSIS APLICADAS", kpiDosis, [13, 148, 136], [17, 94, 89]); // Emerald/Teal
-            drawModernKpiCard(marginX + (kpiWidth * 2) + (kpiGap * 2), currentY, kpiWidth, 22, "COBERTURA GLOBAL PROM.", kpiPromedio, [99, 102, 241], [79, 70, 229]); // Indigo
-
-            currentY += 28;
-
-            // ==========================================
-            // SECCIÓN DE GRÁFICAS
-            // ==========================================
-            const chartSectionHeight = isSingleUnit ? 78 : 110;
-            const cardWidth = 117.2;
-            const gap = 15;
-
-            // Tarjeta A (Gráfica 1)
-            doc.setFillColor(255, 255, 255);
-            doc.setDrawColor(226, 232, 240);
-            doc.roundedRect(marginX, currentY, cardWidth, chartSectionHeight, 4, 4, 'FD');
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(9);
-            doc.setTextColor(100, 116, 139);
-            doc.text(titleChart1, marginX + 6, currentY + 7);
-            if (imgChart1Base64) {
-                doc.addImage(imgChart1Base64, 'PNG', marginX + 6, currentY + 10, cardWidth - 12, chartSectionHeight - 14, undefined, 'FAST');
-            }
-
-            // Tarjeta B (Gráfica 2)
-            doc.setFillColor(255, 255, 255);
-            doc.roundedRect(marginX + cardWidth + gap, currentY, cardWidth, chartSectionHeight, 4, 4, 'FD');
-            doc.text(titleChart2, marginX + cardWidth + gap + 6, currentY + 7);
-            if (imgTopBase64) {
-                doc.addImage(imgTopBase64, 'PNG', marginX + cardWidth + gap + 6, currentY + 10, cardWidth - 12, chartSectionHeight - 14, undefined, 'FAST');
-            }
-
-            currentY += chartSectionHeight + 6;
-
-            if (!isSingleUnit) {
-                doc.addPage();
-                currentY = 20;
-            }
-
-            // ==========================================
-            // TABLA VECTORIAL PREMIUM (Badges Nativos)
-            // ==========================================
-            tablesGrouped.forEach((grp, idx) => {
-                if (!isSingleUnit && grp.muni) {
-                    if (currentY > 180) {
-                        doc.addPage();
-                        currentY = 20;
-                    }
-                    doc.setFillColor(241, 245, 249);
-                    doc.rect(marginX, currentY, 249.4, 8, 'F');
-                    doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(10);
-                    doc.setTextColor(51, 65, 85);
-                    doc.text(`MUNICIPIO: ${grp.muni.toUpperCase()}`, marginX + 124.7, currentY + 5.5, { align: 'center' });
-                    currentY += 8;
-                }
-
-                doc.autoTable({
-                    head: [tableHeaders],
-                    body: grp.rows,
-                startY: currentY,
-                margin: { left: marginX, right: marginX },
-                theme: 'plain', 
-                styles: {
-                    fontSize: 8,
-                    font: 'helvetica',
-                    cellPadding: isSingleUnit ? 3.2 : 5,
-                    valign: 'middle',
-                    lineColor: [241, 245, 249], 
-                    lineWidth: { bottom: 0.5 },
-                    halign: 'center'
-                },
-                headStyles: {
-                    fillColor: [248, 250, 252],
-                    textColor: [100, 116, 139],
-                    fontStyle: 'bold',
-                    halign: 'center',
-                    lineWidth: { bottom: 1, top: 1 }
-                },
-                bodyStyles: { fillColor: [255, 255, 255] },
-                willDrawCell: function(data) {
-                    if (data.section === 'body') {
-                        // Respetar fila de encabezado que agrupa la unidad
-                        if (data.row.raw.length === 1 && data.row.raw[0].colSpan) return;
-
-                        doc.setFillColor(255, 255, 255);
-                        doc.rect(data.cell.x, data.cell.y, data.cell.width, data.cell.height, 'F');
-                        
-                        // Todas las columnas restantes son numéricas
-                        const isBadgeCol = !(data.column.index === data.table.columns.length - 1 || (_rdaState.esquema === 'basico' && data.column.index === data.table.columns.length - 2));
-                        if (isBadgeCol && data.cell.text[0] && data.cell.text[0].includes('%')) {
-                            data.cell.customText = data.cell.text[0]; // Salvamos el texto
-                            data.cell.text = []; // BORRAMOS el texto nativo
-                        }
-                    }
-                },
-                didDrawCell: function(data) {
-                    if (data.section === 'body') {
-                        if (data.row.raw.length === 1 && data.row.raw[0].colSpan) return;
-                        
-                        const text = data.cell.customText;
-                        if (!text) return; // Si no hay customText, es una columna normal (Meta/Total)
-
-                        let bg = [241, 245, 249]; 
-                        let fg = [71, 85, 105];
-                        const val = parseFloat(text.replace('%', ''));
-                        if (!isNaN(val)) {
-                            if (val >= 80) { bg = [220, 252, 231]; fg = [22, 101, 52]; }
-                            else if (val >= 50) { bg = [254, 243, 199]; fg = [146, 64, 14]; }
-                            else { bg = [254, 226, 226]; fg = [153, 27, 27]; }
-                        }
-                        
-                        const textWidth = doc.getTextWidth(text);
-                        const badgeWidth = textWidth + 6;
-                        const badgeHeight = 5;
-                        const cx = data.cell.x + (data.cell.width / 2);
-                        const cy = data.cell.y + (data.cell.height / 2);
-                        
-                        doc.setFillColor(bg[0], bg[1], bg[2]);
-                        doc.roundedRect(cx - badgeWidth/2, cy - badgeHeight/2, badgeWidth, badgeHeight, 1.5, 1.5, 'F');
-                        
-                        doc.setFont('helvetica', 'bold');
-                        doc.setFontSize(8);
-                        doc.setTextColor(fg[0], fg[1], fg[2]);
-                        doc.text(text, cx, cy, { align: 'center', baseline: 'middle' });
-                    }
-                },
-                didDrawPage: function(data) {
-                    if (((!isSingleUnit && data.pageNumber >= 1) || (isSingleUnit && data.pageNumber > 1)) && watermarkData) {
-                        doc.setGState(new doc.GState({opacity: 0.02}));
-                        const tileSize = 35;
-                        const tileH = tileSize / watermarkData.ratio;
-                        for(let x = -10; x < 290; x += tileSize) {
-                            for(let y = -10; y < 230; y += tileH) {
-                                doc.addImage(watermarkData.data, 'PNG', x, y, tileSize, tileH, undefined, 'FAST');
-                            }
-                        }
-                        doc.setGState(new doc.GState({opacity: 1.0}));
-                    }
-                }
-            });
-            
-            currentY = doc.lastAutoTable.finalY + 10;
-        });
-
-            // Loop through all pages to add the dynamic page number and footer stamp (Two-Pass Pattern)
-            const totalPages = doc.internal.getNumberOfPages();
-            for (let i = 1; i <= totalPages; i++) {
-                doc.setPage(i);
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(8);
-                doc.setTextColor(148, 163, 184);
-                
-                const stamp = `REPORTE GENERADO EL ${new Date().toLocaleString('es-MX')} — INTELIGENCIA OPERATIVA JS1`;
-                doc.text(stamp, marginX, 208);
-                
-                const pag = `Página ${i} de ${totalPages}`;
-                doc.text(pag, 264.4, 208, { align: 'right' });
-            }
-
+            const doc = window.RdaPdf.dibujar(jsPDF, await _rdaModeloPdf(tablaOriginal, esquemaTexto, muni, maxMesLabel));
             if (devolverBlob) {
                 resolve(doc.output('blob'));
             } else {
@@ -3032,15 +2718,15 @@ const _getComparativeFilename = (ext, muniVal, uniVal) => {
 async function exportIndividualPDF() {
     const muni = document.getElementById('rdaFilterMunicipio')?.value || '';
     const uni = document.getElementById('rdaFilterUnidad')?.value || '';
-    let fname = `Indicadores_RDA${_rdaCache.anio || 2026}_${_tLabel()}_${_dateStr()}.pdf`;
+    let fname = `Indicadores_RDA${_rdaCache.anio || 2026}_${_rdaTipo()}_${_tLabel()}_${_dateStr()}.pdf`;
 
     if (_rdaState.esquema === 'comparativa_multianual') {
         fname = _getComparativeFilename('pdf', muni, uni);
     } else if (uni) {
         const u = (_rdaCache.unidades||[]).find(x=>x.clues===uni);
-        fname = `RDA_${uni}_${_safeName(u?.nombre)}_${_tLabel()}.pdf`;
+        fname = `RDA_${uni}_${_safeName(u?.nombre)}_${_rdaTipo()}_${_tLabel()}.pdf`;
     } else if (muni) {
-        fname = `RDA_${_safeName(muni)}_${_tLabel()}.pdf`;
+        fname = `RDA_${_safeName(muni)}_${_rdaTipo()}_${_tLabel()}.pdf`;
     }
 
     if (typeof updateOverlayProgress === 'function') {
@@ -3440,11 +3126,6 @@ async function _captureRdaContentAsCanvas(content, scale) {
 async function exportDashboardImagen(format = 'png') {
     const content = document.getElementById('rdaDashboardContent');
     if (!content) return;
-    if (typeof html2canvas === 'undefined') {
-        if (typeof showToast === 'function') showToast('Librería de captura no disponible', false, 'bad');
-        return;
-    }
-
     if (typeof updateOverlayProgress === 'function') {
         updateOverlayProgress(10, 100, 'Inicializando captura HD...', 'Captura HD', 'EXPORTACIÓN IMAGEN');
     } else if (typeof showProgressOverlay === 'function') {
@@ -3454,38 +3135,41 @@ async function exportDashboardImagen(format = 'png') {
     const muni = document.getElementById('rdaFilterMunicipio')?.value || '';
     const uni = document.getElementById('rdaFilterUnidad')?.value || '';
     const ext = format.toLowerCase() === 'jpeg' ? 'jpg' : 'png';
-    let fname = `Indicadores_RDA${_rdaCache.anio || 2026}_${_tLabel()}_${_dateStr()}.${ext}`;
+    let fname = `Indicadores_RDA${_rdaCache.anio || 2026}_${_rdaTipo()}_${_tLabel()}_${_dateStr()}.${ext}`;
 
     if (_rdaState.esquema === 'comparativa_multianual') {
         fname = _getComparativeFilename(ext, muni, uni);
     } else if (uni) {
         const u = (_rdaCache.unidades||[]).find(x=>x.clues===uni);
-        fname = `RDA_${uni}_${_safeName(u?.nombre)}_${_tLabel()}.${ext}`;
+        fname = `RDA_${uni}_${_safeName(u?.nombre)}_${_rdaTipo()}_${_tLabel()}.${ext}`;
     } else if (muni) {
-        fname = `RDA_${_safeName(muni)}_${_tLabel()}.${ext}`;
+        fname = `RDA_${_safeName(muni)}_${_rdaTipo()}_${_tLabel()}.${ext}`;
     }
 
     try {
         if (typeof updateOverlayProgress === 'function') {
-            updateOverlayProgress(35, 100, 'Renderizando elementos y gráficos en alta resolución (2.5x HD)...', 'Captura HD', 'EXPORTACIÓN IMAGEN');
-        }
-
-        // Captura completa en 1 sola pieza continua con resolución 2.5x HD (Retina Quality)
-        const canvas = await _captureRdaContentAsCanvas(content, 2.5);
-
-        if (typeof updateOverlayProgress === 'function') {
-            updateOverlayProgress(90, 100, 'Generando archivo final de imagen...', 'Captura HD', 'EXPORTACIÓN IMAGEN');
+            updateOverlayProgress(35, 100, 'Armando las hojas tamaño carta...', 'Captura HD', 'EXPORTACIÓN IMAGEN');
         }
 
         const mimeType = format.toLowerCase() === 'jpeg' ? 'image/jpeg' : 'image/png';
-        const imgData = canvas.toDataURL(mimeType, 0.95);
+        await _rdaAsentarGraficas();
+        const hojas = await _rdaHojasComoImagen(await generarPDFRobusto('rdaDashboardContent', fname, true), mimeType);
+        let archivo = hojas[0];
+        if (hojas.length > 1) {
+            if (window.ensureLibsLoaded) await window.ensureLibsLoaded('jszip');
+            const zip = new JSZip();
+            hojas.forEach((h, i) => zip.file(fname.replace(`.${ext}`, `_hoja${String(i + 1).padStart(2, '0')}.${ext}`), h));
+            archivo = await zip.generateAsync({ type: 'blob' });
+            fname = fname.replace(`.${ext}`, `_${ext.toUpperCase()}.zip`);
+        }
 
         const link = document.createElement('a');
         link.download = fname;
-        link.href = imgData;
+        link.href = URL.createObjectURL(archivo);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(link.href), 4000);
 
         if (typeof updateOverlayProgress === 'function') {
             updateOverlayProgress(100, 100, 'Imagen exportada en Alta Calidad', 'Captura HD', 'EXPORTACIÓN IMAGEN');
@@ -3624,7 +3308,6 @@ async function exportMasivoZIP(mode = 'pdf') {
 
     try {
         const zip = new JSZip();
-        const content = document.getElementById('rdaDashboardContent');
 
         for (let i = 0; i < targets.length; i++) {
             const u = targets[i];
@@ -3654,18 +3337,13 @@ async function exportMasivoZIP(mode = 'pdf') {
                 const ext = isJpeg ? 'jpg' : 'png';
                 const fname = _rdaState.esquema === 'comparativa_multianual' 
                     ? `${_safeName(u.nombre)}_${u.clues}_COMPARATIVA_25-26_RDA.${ext}`
-                    : `RDA_${u.clues}_${_safeName(u.nombre)}.${ext}`;
-                if (content) {
-                    const canvas = await _captureRdaContentAsCanvas(content, 2.5);
-                    const mimeType = isJpeg ? 'image/jpeg' : 'image/png';
-                    const dataUrl = isJpeg ? canvas.toDataURL(mimeType, 0.92) : canvas.toDataURL(mimeType);
-                    const base64Data = dataUrl.replace(new RegExp(`^data:${mimeType.replace('/', '\\/')};base64,`), "");
-                    zip.file(fname, base64Data, { base64: true });
-                }
+                    : `RDA_${u.clues}_${_safeName(u.nombre)}_${_rdaTipo()}.${ext}`;
+                const hojas = await _rdaHojasComoImagen(await generarPDFRobusto('rdaDashboardContent', fname, true), isJpeg ? 'image/jpeg' : 'image/png');
+                hojas.forEach((h, n) => zip.file(n ? fname.replace(`.${ext}`, `_hoja${n + 1}.${ext}`) : fname, h));
             } else {
                 const fname = _rdaState.esquema === 'comparativa_multianual' 
                     ? `${_safeName(u.nombre)}_${u.clues}_COMPARATIVA_25-26_RDA.pdf`
-                    : `RDA_${u.clues}_${_safeName(u.nombre)}.pdf`;
+                    : `RDA_${u.clues}_${_safeName(u.nombre)}_${_rdaTipo()}.pdf`;
                 const blob = await generarPDFRobusto('rdaDashboardContent', fname, true);
                 zip.file(fname, blob);
             }
@@ -3676,7 +3354,7 @@ async function exportMasivoZIP(mode = 'pdf') {
         const link = document.createElement('a');
         link.href = URL.createObjectURL(zipBlob);
         const tagMode = isJpeg ? 'JPEG' : (mode === 'png' ? 'PNG_HD' : 'PDF');
-        link.download = `Indicadores_RDA${_rdaCache.anio || 2026}_${tagMode}_${_safeName(originalMuni) || 'JS1'}_${_dateStr()}.zip`;
+        link.download = `Indicadores_RDA${_rdaCache.anio || 2026}_${_rdaTipo()}_${tagMode}_${_safeName(originalMuni) || 'JS1'}_${_dateStr()}.zip`;
         link.click();
         URL.revokeObjectURL(link.href);
 

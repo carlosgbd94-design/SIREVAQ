@@ -118,6 +118,10 @@ test('con una sola entidad no se agrega el grupo TOTAL', async () => {
   expect(ws.getCell(8, 10).value).toBeNull();   // sin el segundo grupo vacío de la plantilla
   expect(ws.getCell(9, 10).value).toBeNull();
   expect(ws.getCell(10, 12).value).toBeNull();
+  // una sola entidad: una hoja vertical, sin imprimir las columnas vacías del segundo grupo
+  const p = wb.worksheets[0].pageSetup;
+  expect([p.orientation, p.fitToWidth, p.fitToHeight]).toEqual(['portrait', 1, 1]);
+  expect(p.printArea).toMatch(/^A1:I\d+$/);
 });
 
 // ─── COVID-19: libro del Concentrado de Avances (simple, con unidades y por semana) ───────────────────────────

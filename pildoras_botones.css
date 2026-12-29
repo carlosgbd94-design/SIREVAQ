@@ -351,6 +351,8 @@ html.dark {
     animation: pd-pila-in var(--pd-pila-t) var(--pd-pila-resorte) backwards; animation-delay: calc(var(--i, 0) * var(--pd-pila-paso));
     transition: background-color .16s ease, scale .2s var(--pd-resorte);
   }
+  /* una opción que la pantalla apagó (display:none en línea o hidden) se queda apagada: el !important de la pila la revivía */
+  :is(#exportInfluenzaMenu > button, #rdaExportDropdown > .rda-export-opt, .nd-menu-puente > button, #navDock .nd-menu > .nd-opcion, [data-pd-menu] > button, .menu-exportar > button, .menu-traer-lista > .menu-traer-op):is([hidden], [style*="display: none"], [style*="display:none"]) { display: none !important; }
   :is(#exportInfluenzaMenu > button, #rdaExportDropdown > .rda-export-opt, .nd-menu-puente > button, #navDock .nd-menu > .nd-opcion, [data-pd-menu] > button, .menu-exportar > button, .menu-traer-lista > .menu-traer-op):is(:hover, :focus-visible) {
     background-image: linear-gradient(var(--pd-menu-hv), var(--pd-menu-hv)) !important;
   }

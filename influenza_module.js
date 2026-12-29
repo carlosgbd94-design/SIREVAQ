@@ -2802,7 +2802,7 @@ async function exportInfluenzaExcelOficialUnidad() {
       titulo: `${USER.unidad} (${USER.clues}) · Corte al ${fechaCorte.split("-").reverse().join("/")}`, temporada: campaignSeasonLabel()
     });
 
-    const buffer = await wb.xlsx.writeBuffer();
+    const buffer = await hojasCarta(wb).xlsx.writeBuffer();
     descargarLibroXlsx(buffer, `Análisis_Meta_Logro_Influenza_${campaignSeasonLabel()}_${String(USER.unidad || '').replace(/ /g, "_")}_${fechaCorte}.xlsx`);
     showToast(omitidas.length
       ? `Excel descargado. ${omitidas.length} semana(s) quedan fuera por caer en un mes sin hoja en la plantilla.`
@@ -2859,7 +2859,7 @@ async function exportInfluenzaMetaLogroPlantilla() {
     }
     const limpio = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
     const que = conInf && T ? "Temporada_Invernal" : (conInf ? "Influenza" : "COVID19");
-    descargarLibroXlsx(await wb.xlsx.writeBuffer(), `Meta_Logro_${que}_${limpio(temporada)}_${limpio(ambito)}_${fechaCorte}.xlsx`);
+    descargarLibroXlsx(await hojasCarta(wb).xlsx.writeBuffer(), `Meta_Logro_${que}_${limpio(temporada)}_${limpio(ambito)}_${fechaCorte}.xlsx`);
     showToast("Excel de Meta-Logro descargado.", true, "good");
   } catch (err) {
     console.error("Error al exportar Meta-Logro (plantilla):", err);
@@ -9021,7 +9021,7 @@ async function exportReporteMensualUnidad(mes) {
       semanas: x.semanas, mes, influenza: _influenzaCapturasCache || [], covid: conCovid ? covid : null, covidRubros: CovidFrascos.RUBROS,
       unidad: USER.unidad, clues: USER.clues, mesNombre: x.nombre, temporada: campaignSeasonLabel()
     });
-    descargarLibroXlsx(await wb.xlsx.writeBuffer(), `Reporte_mensual_${mes}_${String(USER.unidad || "").replace(/[^\p{L}\p{N}]+/gu, "_")}_${USER.clues}.xlsx`);
+    descargarLibroXlsx(await hojasCarta(wb).xlsx.writeBuffer(), `Reporte_mensual_${mes}_${String(USER.unidad || "").replace(/[^\p{L}\p{N}]+/gu, "_")}_${USER.clues}.xlsx`);
     showToast(`Reporte de ${x.nombre} descargado.`, true, "good");
   } catch (err) {
     console.error("Error al exportar el reporte mensual:", err);
@@ -9029,15 +9029,120 @@ async function exportReporteMensualUnidad(mes) {
   }
 }
 
-/** Renglones de «Lista de reportes (Excel)»: respeta la vacuna elegida en el historial; del más antiguo al más reciente. */
-function historialFilasExcel() {
-  const inf = _histVacuna === "COVID" ? [] : (_influenzaCapturasCache || []).map(r => ["Influenza", influenzaFolio(r), r.fecha, _infTotalDosis(r), "", ""]);
-  const cov = _histVacuna === "INFLUENZA" ? [] : (_covidCapturasCache || []).map(r => {
-    const t = _covTotales(r);
-    return ["COVID-19", covidFolio(r), r.fecha, t.total, t.moderna, t.pfizer];
+// Todo libro sale listo para imprimir en carta: cada hoja ajustada a lo ancho (y a una hoja si la plantilla así lo pide)
+function hojasCarta(wb) {
+  wb.worksheets.forEach(ws => {
+    const p = ws.pageSetup;
+    p.paperSize = 1;
+    if (!p.fitToPage) {
+      p.fitToPage = true;
+      p.fitToWidth = 1;
+      p.fitToHeight = p.printArea ? 1 : 0;
+    }
   });
-  return [...inf, ...cov].sort((a, b) => a[2].localeCompare(b[2]) || a[0].localeCompare(b[0]));
+  return wb;
 }
+
+function historialNombreArchivo(ext) {
+  return `Mis_reportes_${String(USER.unidad || "").replace(/[^\p{L}\p{N}]+/gu, "_")}_${todayYmdLocal()}.${ext}`;
+}
+
+// Los reportes de la unidad por vacuna, del más antiguo al más reciente, según la ficha elegida en el historial
+function historialPorVacuna() {
+  const semanas = new Map(generateCampaignWeeks().map(w => [w.fecha, w]));
+  const guardado = (r) => (r.updated_at ? new Date(r.updated_at).toLocaleDateString("es-MX", { day: "numeric", month: "short" }) : "");
+  const base = (r, folio) => {
+    const w = semanas.get(r.fecha);
+    return [w ? `${w.semana}${w.corte ? " (corte)" : ""}` : "", influenzaRangoTexto(r.fecha), folio];
+  };
+  const orden = (lista) => [...(lista || [])].sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+  const grupos = [];
+  if (_histVacuna !== "COVID") {
+    const filas = orden(_influenzaCapturasCache).map(r => [...base(r, influenzaFolio(r)), _infTotalDosis(r), r.capturado_por || "", guardado(r)]);
+    if (filas.length) grupos.push({
+      vacuna: "Influenza", cols: ["Semana", "Periodo", "Folio", "Dosis", "Capturó", "Guardado"], filas,
+      total: ["Total", `${filas.length} reportes`, "", filas.reduce((s, x) => s + x[3], 0), "", ""]
+    });
+  }
+  if (_histVacuna !== "INFLUENZA") {
+    const filas = orden(_covidCapturasCache).map(r => {
+      const t = _covTotales(r);
+      return [...base(r, covidFolio(r)), t.total, t.moderna, t.pfizer, r.capturado_por || "", guardado(r)];
+    });
+    if (filas.length) grupos.push({
+      vacuna: "COVID-19", cols: ["Semana", "Periodo", "Folio", "Dosis", "Moderna", "Pfizer", "Capturó", "Guardado"], filas,
+      total: ["Total", `${filas.length} reportes`, "", ...[3, 4, 5].map(i => filas.reduce((s, x) => s + x[i], 0)), "", ""]
+    });
+  }
+  return grupos;
+}
+
+async function historialPdfUnidad() {
+  const grupos = historialPorVacuna();
+  if (!grupos.length) { showToast("Todavía no hay reportes para exportar.", false, "warn"); return; }
+  try {
+    await window.ensureJsPdfLoaded();
+    const miles = (v) => (typeof v === "number" ? v.toLocaleString("es-MX") : String(v));
+    const pesos = { Semana: 0.8, Periodo: 1.5, Folio: 2, "Capturó": 2.4 };
+    const doc = window.RdaPdf.reporte(window.jspdf.jsPDF, {
+      ...(await window.RdaPdf.logos()),
+      rotulo: "TEMPORADA INVERNAL",
+      titulo: "Mis reportes semanales",
+      subtitulo: `${USER.unidad}  |  ${USER.clues}  |  Campaña ${campaignSeasonLabel()}`,
+      corte: new Date().toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }),
+      corteRotulo: "GENERADO EL",
+      tarjetas: grupos.flatMap(g => [
+        { etiqueta: `Reportes de ${g.vacuna}`, valor: miles(g.filas.length) },
+        { etiqueta: `Dosis de ${g.vacuna}`, valor: miles(g.total[3]) }
+      ]),
+      bloques: grupos.map(g => ({
+        tipo: "tabla", titulo: g.vacuna,
+        cols: g.cols.map(t => ({ t, peso: pesos[t] || 1, al: t === "Capturó" || t === "Folio" ? "izq" : "centro" })),
+        filas: g.filas.map(x => ({ c: x.map(miles) })).concat({ c: g.total.map(miles), total: true })
+      }))
+    });
+    doc.save(historialNombreArchivo("pdf"));
+  } catch (err) {
+    console.error("Error al exportar el historial en PDF:", err);
+    showToast("No se pudo generar el PDF del historial.", false, "bad");
+  }
+}
+window.historialPdfUnidad = historialPdfUnidad;
+
+async function historialExcelUnidad() {
+  const grupos = historialPorVacuna();
+  if (!grupos.length) { showToast("Todavía no hay reportes para exportar.", false, "warn"); return; }
+  try {
+    await window.ensureLibsLoaded("exceljs");
+    const wb = new ExcelJS.Workbook();
+    grupos.forEach(g => {
+      const ws = wb.addWorksheet(g.vacuna, {
+        views: [{ state: "frozen", ySplit: 3 }],
+        pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, printTitlesRow: "3:3" }
+      });
+      ws.addRow([`Mis reportes semanales de ${g.vacuna}`]).font = { bold: true, size: 14 };
+      ws.addRow([`${USER.unidad}  |  ${USER.clues}  |  Campaña ${campaignSeasonLabel()}`]).font = { color: { argb: "FF64748B" } };
+      const cab = ws.addRow(g.cols);
+      const filas = g.filas.concat([g.total]).map(x => ws.addRow(x));
+      const borde = { style: "thin", color: { argb: "FFE2E8F0" } };
+      [cab, ...filas].forEach(row => row.eachCell({ includeEmpty: true }, c => {
+        c.border = { top: borde, bottom: borde, left: borde, right: borde };
+        c.alignment = { vertical: "middle", horizontal: "center" };
+        if (typeof c.value === "number") c.numFmt = "#,##0";
+      }));
+      [cab, filas[filas.length - 1]].forEach(row => row.eachCell({ includeEmpty: true }, c => {
+        c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F172A" } };
+        c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      }));
+      g.cols.forEach((t, i) => { ws.getColumn(i + 1).width = { Semana: 12, Periodo: 18, Folio: 28, "Capturó": 36 }[t] || 12; });
+    });
+    descargarLibroXlsx(await hojasCarta(wb).xlsx.writeBuffer(), historialNombreArchivo("xlsx"));
+  } catch (err) {
+    console.error("Error al exportar la lista de reportes:", err);
+    showToast("No se pudo generar la lista de reportes.", false, "bad");
+  }
+}
+window.historialExcelUnidad = historialExcelUnidad;
 
 // ─── Exportar del historial (menú único): lista o PDF ────────────────────────────────
 function prepararMenuExportHistorial() {
@@ -9577,7 +9682,7 @@ async function exportInfluenzaMetaUnidadExcel() {
       unidades: [{ clues: USER.clues, unidad: USER.unidad, municipio: USER.municipio }],
       rubroIds: INFLUENZA_RUBROS.map(r => r.id), soloClues: USER.clues
     });
-    const datos = await X.escribirLibro(wb, window.JSZip);
+    const datos = await X.escribirLibro(hojasCarta(wb), window.JSZip);
     metaDescargar(datos, X.nombreArchivoUnidad(USER.unidad, campana), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     showToast("Meta de tu unidad descargada.", true, "good");
   } catch (err) {
@@ -11144,7 +11249,7 @@ async function exportInfluenzaIndicadoresExcel() {
       hoja("COVID-19 Por revisar", "COVID-19: unidades por revisar", [{ t: "Motivo", w: 40 }, { t: "Unidad", w: 46 }, { t: "Municipio", w: 20 }], revC.length ? revC : [["Sin pendientes", "", ""]]);
     }
 
-    const buf = await wb.xlsx.writeBuffer();
+    const buf = await hojasCarta(wb).xlsx.writeBuffer();
     const limpio = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
     const nombre = `Indicadores_${T ? "Temporada_Invernal" : "Influenza"}_${limpio(String(d0.campana).replace(/^Campaña Influenza\s*/, ""))}_${limpio(d0.ambito)}_${d0.fechaCorte}.xlsx`;
     const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
@@ -11173,16 +11278,17 @@ async function influenzaPdfVectorial(jsPDF, nombreArchivo, devolverBlob) {
   const d = window._infIndicadoresDatos;
   const TC = covDatosExport();
   if (!d && !TC) throw new Error("Abre el tablero de la temporada invernal antes de exportar.");
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
-  const PW = 215.9, PH = 279.4, M = 14, CW = PW - 2 * M, TOP = 16, BOT = PH - 16;
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "letter", compress: true });
+  const marcas = await window.RdaPdf.logos();
+  const PW = 279.4, PH = 215.9, M = 12, CW = PW - 2 * M, TOP = 14, BOT = PH - 14;
   const fmt = (n) => Math.round(n).toLocaleString("es-MX");
   const f1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
   // Helvetica estándar solo trae Latin-1: se sustituyen los símbolos que no existen en ella.
   const tx = (s) => String(s == null ? "" : s).replace(/≈/g, "aprox.").replace(/[−–]/g, "-").replace(/[→▸▾]/g, ">").replace(/[^\x00-\xFF]/g, "");
   const corta = (ymd) => (window.InfluenzaReglas ? window.InfluenzaReglas.fechaCorta(ymd) : ymd);
   const largaFecha = (ymd) => String(ymd).split("-").reverse().join("/");
-  const COL = { good: [4, 120, 87], warn: [180, 83, 9], bad: [185, 28, 28], none: [71, 85, 105] };
-  const FON = { good: [209, 250, 229], warn: [254, 243, 199], bad: [254, 226, 226], none: [241, 245, 249] };
+  const COL = { good: [7, 89, 133], warn: [180, 83, 9], bad: [185, 28, 28], none: [71, 85, 105] };
+  const FON = { good: [224, 242, 254], warn: [254, 243, 199], bad: [254, 226, 226], none: [241, 245, 249] };
   const tonoDe = (diff) => (diff >= -5 ? "good" : (diff >= -15 ? "warn" : "bad"));
   let y = TOP;
 
@@ -11201,35 +11307,24 @@ async function influenzaPdfVectorial(jsPDF, nombreArchivo, devolverBlob) {
     if (fw > 0) { doc.setFillColor(...COL[tono]); doc.roundedRect(x, yy, fw, h, h / 2, h / 2, "F"); }
     if (marca != null) { doc.setDrawColor(15, 23, 42); doc.setLineWidth(0.7); const mx = x + Math.min(100, marca) / 100 * w; doc.line(mx, yy - 1.5, mx, yy + h + 1.5); }
   };
-  const tabla = (head, body, opts = {}) => {
-    // Una tabla que cabe en una página no se parte: si no cabe en lo que queda, pasa completa a la siguiente.
-    const estimada = (body.length + (opts.cabeceras || 1)) * 8.4 + 6;
-    if (y + estimada > BOT && estimada < BOT - TOP) nueva(); else hace(20);
-    doc.autoTable({
-      head: opts.headRows || [head.map(tx)], body: body.map(r => r.map(c => (c && typeof c === "object" && !Array.isArray(c) ? { ...c, content: tx(c.content) } : tx(c)))),
-      startY: y, margin: { left: M, right: M, top: TOP, bottom: 18 }, theme: "grid",
-      styles: { font: "helvetica", fontSize: 8.5, cellPadding: 2, lineColor: [226, 232, 240], lineWidth: 0.2, textColor: [30, 41, 59], valign: "middle" },
-      headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: "bold", halign: "center" },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
-      columnStyles: opts.columnStyles || { 0: { halign: "left", fontStyle: "bold" } },
-      didParseCell: opts.didParseCell,
-      rowPageBreak: "avoid"
-    });
-    y = doc.lastAutoTable.finalY + 8;
+  const T = { good: "ok", warn: "warn", bad: "bad" };
+  const tabla = (head, body, o = {}) => {
+    y = window.RdaPdf.tabla(doc, {
+      titulo: o.titulo, sub: o.sub,
+      cols: head.map((t, i) => ({ t, peso: i === 0 ? (o.peso || 2.4) : 1, al: i === 0 ? "izq" : "centro" })),
+      filas: body.map((r, i) => (r.grupo ? r : { c: r.map(String), tonos: o.tonos && o.tonos(i), total: i === o.total }))
+    }, y);
   };
 
   // Influenza (si el ámbito no tiene meta de Influenza, el PDF lleva solo COVID-19)
   if (d) {
-  // ── Encabezado ──
-  doc.setFillColor(15, 23, 42); doc.rect(0, 0, PW, 30, "F");
-  doc.setFillColor(56, 189, 248); doc.rect(0, 30, PW, 1.2, "F");
-  doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(148, 163, 184);
-  doc.text("SECRETARÍA DE SALUD DEL ESTADO DE QUERÉTARO — JURISDICCIÓN SANITARIA NO. 1", M, 10);
-  doc.setFontSize(15); doc.setTextColor(255, 255, 255);
-  doc.text(tx(`Meta-Logro de vacunación antiinfluenza ${String(d.campana).replace(/^Campa.a Influenza\s*/i, "")}`), M, 18);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(203, 213, 225);
-  doc.text(tx(`${d.ambito}  |  Corte al ${largaFecha(d.fechaCorte)}  |  Emitido ${new Date().toLocaleString("es-MX")}`), M, 25);
-  y = 40;
+  // ── Encabezado (el mismo de los demás reportes) ──
+  window.RdaPdf.encabezado(doc, {
+    ...marcas, rotulo: "TEMPORADA INVERNAL",
+    titulo: `Meta-Logro de vacunación antiinfluenza ${String(d.campana).replace(/^Campa.a Influenza\s*/i, "")}`,
+    subtitulo: d.ambito, corte: largaFecha(d.fechaCorte)
+  });
+  y = 36;
 
   // ── Avance de la campaña ──
   const tono = tonoDe(d.diff);
@@ -11283,8 +11378,7 @@ async function influenzaPdfVectorial(jsPDF, nombreArchivo, devolverBlob) {
   if (d.ultimaSemana) barra(M, y + 6, CW, 4, pctCob, tCob);
   y += 16;
   const pobl = (t, o) => { const p = o.meta ? o.apl * 100 / o.meta : null; return [t, o.meta ? fmt(o.meta) : "Sin meta", fmt(o.apl), p == null ? "-" : `${f1(p)}%`]; };
-  tabla(["Población", "Meta", "Aplicadas", "Avance"], [pobl("Población blanco", d.blanco), pobl("Población de riesgo", d.riesgo)],
-    { columnStyles: { 0: { halign: "left", fontStyle: "bold" }, 1: { halign: "center" }, 2: { halign: "center" }, 3: { halign: "center" } } });
+  tabla(["Población", "Meta", "Aplicadas", "Avance"], [pobl("Población blanco", d.blanco), pobl("Población de riesgo", d.riesgo)]);
 
   // ── Por revisar ──
   const lista = (arr) => arr.slice(0, 8).join(", ") + (arr.length > 8 ? ` y ${arr.length - 8} más` : "");
@@ -11308,14 +11402,14 @@ async function influenzaPdfVectorial(jsPDF, nombreArchivo, devolverBlob) {
 
   // ── Avance por municipio / unidad ──
   if (d.ranking.length) {
-    titulo(`Avance por ${d.porUnidad ? "unidad" : "municipio / hospital"}`, "Primero quienes van más atrasados contra lo esperado");
     tabla([d.porUnidad ? "Unidad" : "Municipio / hospital", "Meta", "Aplicadas", "Avance", "Contra lo esperado", "Último reporte"],
       d.ranking.map(o => [o.nombre + (d.porUnidad ? "" : `  (${o.n} ${o.n === 1 ? "unidad" : "unidades"})`), fmt(o.meta), fmt(o.apl), `${f1(o.p)}%`, `${o.d >= 0 ? "+" : "-"}${f1(Math.abs(o.d))} pts`, o.ultima ? influenzaRangoTexto(o.ultima, d.inicio, d.fin) : "Sin reporte"]),
-      { columnStyles: { 0: { halign: "left", fontStyle: "bold", cellWidth: 62 }, 1: { halign: "center" }, 2: { halign: "center" }, 3: { halign: "center" }, 4: { halign: "center", fontStyle: "bold" }, 5: { halign: "center" } },
-        didParseCell: (h) => { if (h.section === "body" && h.column.index === 4) { const t = tonoDe(d.ranking[h.row.index].d); h.cell.styles.fillColor = FON[t]; h.cell.styles.textColor = COL[t]; } } });
+      { titulo: `Avance por ${d.porUnidad ? "unidad" : "municipio / hospital"}`, sub: "Primero quienes van más atrasados contra lo esperado",
+        tonos: (i) => ({ 4: T[tonoDe(d.ranking[i].d)] }) });
   }
 
   // ── Dosis por semana ──
+  hace(d.semanas.length ? 72 : 20);
   titulo("Dosis aplicadas por semana", d.necesario != null ? `Línea punteada: ritmo necesario (${fmt(d.necesario)} por semana)` : undefined);
   if (d.semanas.length) {
     const gh = 44, gw = CW - 14, gx = M + 12, gy = y + 2;
@@ -11330,7 +11424,7 @@ async function influenzaPdfVectorial(jsPDF, nombreArchivo, devolverBlob) {
     const cada = Math.max(1, Math.ceil(d.semanas.length / 14));
     d.semanas.forEach((s, i) => {
       const bh = s.dosis / maxV * gh, x = gx + i * paso + (paso - bw) / 2;
-      doc.setFillColor(124, 58, 237); if (bh > 0) doc.rect(x, gy2 + gh - bh, bw, bh, "F");
+      doc.setFillColor(2, 132, 199); if (bh > 0) doc.rect(x, gy2 + gh - bh, bw, bh, "F");
       if (i % cada === 0 || i === d.semanas.length - 1) { doc.setFontSize(6.5); doc.setTextColor(100, 116, 139); doc.text(corta(s.desde), x + bw / 2, gy2 + gh + 4, { align: "center" }); }
     });
     if (d.necesario != null) {
@@ -11347,46 +11441,29 @@ async function influenzaPdfVectorial(jsPDF, nombreArchivo, devolverBlob) {
   }
 
   // ── Abasto de frascos ──
-  titulo("Abasto de frascos", "Lo repartido a las unidades contra lo que han aplicado");
   if (d.abasto.frascos) {
     tabla(["Concepto", "Valor"], [
       ["Frascos repartidos", fmt(d.abasto.frascos)], ["Dosis repartidas", fmt(d.abasto.dosis)],
       ["Dosis aplicadas (unidades con reparto)", fmt(d.abasto.apl)], ["Existencia estimada (dosis)", fmt(Math.max(0, d.abasto.dosis - d.abasto.apl))],
       ["Unidades con reparto registrado", fmt(d.abasto.conReparto)], ["Unidades que aplicaron más de lo repartido", fmt(d.abasto.exceden.length)]
-    ], { columnStyles: { 0: { halign: "left", fontStyle: "bold" }, 1: { halign: "center" } } });
+    ], { titulo: "Abasto de frascos", sub: "Lo repartido a las unidades contra lo que han aplicado" });
   } else {
+    titulo("Abasto de frascos", "Lo repartido a las unidades contra lo que han aplicado");
     doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(100, 116, 139);
     doc.text("Todavía no hay reparto de frascos registrado por unidad para este ámbito.", M, y + 3); y += 10;
   }
 
   // ── Por grupo y por edad ──
-  titulo("Avance por grupo de población", "La última columna compara con lo esperado a hoy");
   const filasG = d.grupos.map(g => { const p = g.meta ? g.apl * 100 / g.meta : null; return { g, p, diff: p == null ? null : p - d.esperadoPct }; });
   tabla(["Grupo", "Meta", "Aplicadas", "Avance", "Contra lo esperado"],
     filasG.map(r => [r.g.titulo, fmt(r.g.meta), fmt(r.g.apl), r.p == null ? "Sin meta" : `${f1(r.p)}%`, r.diff == null ? "-" : `${r.diff >= 0 ? "+" : "-"}${f1(Math.abs(r.diff))} pts`])
       .concat([["TOTAL", fmt(d.meta), fmt(d.apl), `${f1(d.pct)}%`, `${d.diff >= 0 ? "+" : "-"}${f1(Math.abs(d.diff))} pts`]]),
-    { columnStyles: { 0: { halign: "left", fontStyle: "bold", cellWidth: 74 }, 1: { halign: "center" }, 2: { halign: "center" }, 3: { halign: "center" }, 4: { halign: "center", fontStyle: "bold" } },
-      didParseCell: (h) => {
-        if (h.section !== "body") return;
-        const esTotal = h.row.index === filasG.length;
-        const diff = esTotal ? d.diff : filasG[h.row.index].diff;
-        if (h.column.index === 4 && diff != null) { const t = tonoDe(diff); h.cell.styles.fillColor = FON[t]; h.cell.styles.textColor = COL[t]; }
-        if (esTotal) { h.cell.styles.fontStyle = "bold"; if (h.column.index !== 4) h.cell.styles.fillColor = [241, 245, 249]; }
-      } });
+    { titulo: "Avance por grupo de población", sub: "La última columna compara con lo esperado a hoy", peso: 4, total: filasG.length,
+      tonos: (i) => (i < filasG.length && filasG[i].diff != null ? { 4: T[tonoDe(filasG[i].diff)] } : undefined) });
 
-  titulo("Detalle por grupo y edad");
-  d.grupos.forEach(g => {
-    // Cada grupo es su propia tabla (con su título como cabecera): nunca queda un título solo al pie de una página.
-    tabla(null, g.edades.map(e => [e.edad, fmt(e.meta), fmt(e.apl), e.meta ? `${f1(e.apl * 100 / e.meta)}%` : "-"]), {
-      cabeceras: 2,
-      headRows: [
-        [{ content: tx(g.titulo), colSpan: 4, styles: { halign: "left", fillColor: [245, 243, 255], textColor: [76, 29, 149], fontStyle: "bold" } }],
-        ["Edad", "Meta", "Aplicadas", "Avance"].map(c => ({ content: c, styles: { fillColor: [30, 41, 59], textColor: 255, halign: "center", fontStyle: "bold" } }))
-      ],
-      columnStyles: { 0: { halign: "left" }, 1: { halign: "center" }, 2: { halign: "center" }, 3: { halign: "center" } }
-    });
-    y -= 3;
-  });
+  tabla(["Grupo y edad", "Meta", "Aplicadas", "Avance"],
+    d.grupos.flatMap(g => [{ grupo: tx(g.titulo) }].concat(g.edades.map(e => [e.edad, fmt(e.meta), fmt(e.apl), e.meta ? `${f1(e.apl * 100 / e.meta)}%` : "-"]))),
+    { titulo: "Detalle por grupo y edad", peso: 4 });
 
   }
 
@@ -11396,12 +11473,12 @@ async function influenzaPdfVectorial(jsPDF, nombreArchivo, devolverBlob) {
     const fc = (n) => Number(n || 0).toLocaleString("es-MX", { maximumFractionDigits: 1 });
     const rangoDe = (ymd) => influenzaRangoTexto(ymd, cl.ini, cl.fin);
     if (d) nueva();
-    doc.setFillColor(14, 116, 144); doc.rect(0, 0, PW, 22, "F");
-    doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(255, 255, 255);
-    doc.text(tx(`Meta-Logro de vacunación COVID-19 ${String(TC.camp).replace(/^Campa.a Influenza\s*/i, "")}`), M, 13);
-    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(207, 250, 254);
-    doc.text(tx(`${TC.ambito}  |  Corte al ${largaFecha(cl.hoy)}  |  Dosis equivalentes de 0.5 mL`), M, 19);
-    y = 32;
+    window.RdaPdf.encabezado(doc, {
+      ...marcas, rotulo: "TEMPORADA INVERNAL",
+      titulo: `Meta-Logro de vacunación COVID-19 ${String(TC.camp).replace(/^Campa.a Influenza\s*/i, "")}`,
+      subtitulo: `${TC.ambito}  |  Dosis equivalentes de 0.5 mL`, corte: largaFecha(cl.hoy)
+    });
+    y = 36;
 
     if (!cv.hayMeta) {
       doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(71, 85, 105);
@@ -11425,46 +11502,41 @@ async function influenzaPdfVectorial(jsPDF, nombreArchivo, devolverBlob) {
       doc.text("Meta 100%", M + 52 + CW - 62, y + 38, { align: "right" });
       y += 50;
 
-      titulo("Indicadores clave de COVID-19");
       tabla(["Indicador", "Valor"], [
         ["Meta de COVID-19", fc(cv.meta)], ["Dosis aplicadas", fc(cv.apl)], ["Faltan por aplicar", fc(R.faltan)],
         ["Semana de campaña", `${cl.vencidas.length} de ${cl.semanas.length}`],
         ["Ritmo reciente (dosis por semana)", `${fmt(R.ritmo)}${R.necesario == null ? "" : ` (necesario: ${fmt(R.necesario)})`}`],
         ["Proyección al cierre", R.proyFiable ? `${f1(R.pctProy)}%` : "Se calcula con 4 semanas de reportes"],
         [`Unidades que reportaron la semana del ${R.semTxt || "-"}`, cl.ultimaSemana ? `${R.reportaron} de ${R.evaluables.length}` : "Sin semanas vencidas"]
-      ], { columnStyles: { 0: { halign: "left", fontStyle: "bold" }, 1: { halign: "center" } } });
+      ], { titulo: "Indicadores clave de COVID-19" });
     }
 
     const totMarca = cv.marcas.reduce((t, m) => t + m.apl, 0);
-    titulo("Moderna y Pfizer", "Aplicadas, frascos repartidos y existencia estimada (dosis equivalentes de 0.5 mL)");
     tabla(["Marca", "Aplicadas", "% del total", "Frascos", "Desechadas", "Existencia (dosis)"],
       cv.marcas.map(m => [m.label, fc(m.apl), totMarca ? `${f1(m.apl * 100 / totMarca)}%` : "-", m.frascos ? fmt(m.frascos) : "-", fc(m.des), m.frascos ? fc(m.existencia) : "-"]),
-      { columnStyles: { 0: { halign: "left", fontStyle: "bold" }, 1: { halign: "center" }, 2: { halign: "center" }, 3: { halign: "center" }, 4: { halign: "center" }, 5: { halign: "center" } } });
+      { titulo: "Moderna y Pfizer", sub: "Aplicadas, frascos repartidos y existencia estimada (dosis equivalentes de 0.5 mL)" });
 
     if (cv.entidades.length) {
-      titulo(`COVID-19: avance por ${TC.muniFilter ? "unidad" : "municipio / hospital"}`, "Primero quienes van más atrasados contra lo esperado");
       tabla([TC.muniFilter ? "Unidad" : "Municipio / hospital", "Meta", "Aplicadas", "Avance", "Contra lo esperado", "Último reporte"],
         cv.entidades.map(o => [o.nombre + (TC.muniFilter ? "" : `  (${o.n} ${o.n === 1 ? "unidad" : "unidades"})`), fc(o.meta), fc(o.apl), `${f1(o.p)}%`, `${o.d >= 0 ? "+" : "-"}${f1(Math.abs(o.d))} pts`, o.ultima ? rangoDe(o.ultima) : "Sin reporte"]),
-        { columnStyles: { 0: { halign: "left", fontStyle: "bold", cellWidth: 62 }, 1: { halign: "center" }, 2: { halign: "center" }, 3: { halign: "center" }, 4: { halign: "center", fontStyle: "bold" }, 5: { halign: "center" } },
-          didParseCell: (h) => { if (h.section === "body" && h.column.index === 4) { const t = tonoDe(cv.entidades[h.row.index].d); h.cell.styles.fillColor = FON[t]; h.cell.styles.textColor = COL[t]; } } });
+        { titulo: `COVID-19: avance por ${TC.muniFilter ? "unidad" : "municipio / hospital"}`, sub: "Primero quienes van más atrasados contra lo esperado",
+          tonos: (i) => ({ 4: T[tonoDe(cv.entidades[i].d)] }) });
     }
 
     if (cl.vencidas.length) {
-      titulo("COVID-19: dosis aplicadas por semana", "Moderna y Pfizer, en dosis equivalentes de 0.5 mL");
       let acC = 0;
       tabla(["Semana", "Moderna", "Pfizer", "Total", "Acumulado", "% de la meta"], cl.vencidas.map(f => {
         const m = cv.porSemanaMarca[f] || {}, t = (m.MODERNA || 0) + (m.PFIZER || 0); acC += t;
         return [rangoDe(f), fc(m.MODERNA), fc(m.PFIZER), fc(t), fc(acC), cv.meta ? `${f1(acC * 100 / cv.meta)}%` : "-"];
-      }), { columnStyles: { 0: { halign: "left", fontStyle: "bold" }, 1: { halign: "center" }, 2: { halign: "center" }, 3: { halign: "center" }, 4: { halign: "center" }, 5: { halign: "center" } } });
+      }), { titulo: "COVID-19: dosis aplicadas por semana", sub: "Moderna y Pfizer, en dosis equivalentes de 0.5 mL" });
     }
 
     const gr = cv.grupos.filter(g => g.meta > 0 || g.aplicadas > 0);
     if (gr.length) {
-      titulo("COVID-19: avance por grupo de población", "Dosis tal como se capturan (las pediátricas son de 0.25 mL)");
       tabla(["Grupo", "Dosis", "Meta", "Aplicadas", "Avance"],
         gr.map(g => [g.grupo, g.edad, fc(g.meta), fc(g.aplicadas), g.meta ? `${f1(g.aplicadas * 100 / g.meta)}%` : "Sin meta"])
           .concat([["TOTAL (equivalentes de 0.5 mL)", "", fc(cv.meta), fc(cv.apl), cv.meta ? `${f1(cv.pct)}%` : "-"]]),
-        { columnStyles: { 0: { halign: "left", fontStyle: "bold", cellWidth: 70 }, 1: { halign: "center" }, 2: { halign: "center" }, 3: { halign: "center" }, 4: { halign: "center" } } });
+        { titulo: "COVID-19: avance por grupo de población", sub: "Dosis tal como se capturan (las pediátricas son de 0.25 mL)", peso: 4, total: gr.length });
     }
 
     const lista2 = (arr) => arr.slice(0, 8).join(", ") + (arr.length > 8 ? ` y ${arr.length - 8} más` : "");
@@ -11484,15 +11556,9 @@ async function influenzaPdfVectorial(jsPDF, nombreArchivo, devolverBlob) {
   // ── Nota y pie de página ──
   hace(22);
   doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-  const nota = doc.splitTextToSize(tx(`Cómo leerlo: el avance es dosis aplicadas / meta de la campaña (${d ? d.campana : TC.camp}). "Esperado a hoy" es la proporción de la campaña que ya transcurrió; verde si va de 5 puntos de ella, ámbar hasta 15 y rojo si está más atrás. La proyección supone que se mantiene el ritmo de las últimas 4 semanas.`), CW);
+  const nota = doc.splitTextToSize(tx(`Cómo leerlo: el avance es dosis aplicadas / meta de la campaña (${d ? d.campana : TC.camp}). "Esperado a hoy" es la proporción de la campaña que ya transcurrió; azul si va de 5 puntos de ella, ámbar hasta 15 y rojo si está más atrás. La proyección supone que se mantiene el ritmo de las últimas 4 semanas.`), CW);
   doc.text(nota, M, y + 3);
-  const n = doc.internal.getNumberOfPages();
-  for (let i = 1; i <= n; i++) {
-    doc.setPage(i);
-    doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(148, 163, 184);
-    doc.text(tx(`REPORTE GENERADO EL ${new Date().toLocaleString("es-MX")} - INTELIGENCIA OPERATIVA JS1`), M, PH - 8);
-    doc.text(`Página ${i} de ${n}`, PW - M, PH - 8, { align: "right" });
-  }
+  window.RdaPdf.pie(doc, marcas.palabra);
   if (devolverBlob) return doc.output("blob");
   doc.save(nombreArchivo);
   return true;

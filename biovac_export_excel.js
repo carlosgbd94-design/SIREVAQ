@@ -789,7 +789,9 @@
     } catch (e) { /* sin captura: se usa el del movimiento */ }
     const datosHeader = {
       mesNombre: MESES_NOMBRE[movimiento.mes], dia: movimiento.fecha_corte ? Number(movimiento.fecha_corte.slice(8, 10)) : '',
-      anio: movimiento.anio, municipio: unidad.municipio, responsable: responsableSis || movimiento.responsable_elaboracion || ''
+      anio: movimiento.anio,
+      // «Unidad de salud»: la unidad con su CLUES; los destinos municipales (JS1-…) van con el municipio
+      municipio: String(unidad.clues || '').startsWith('JS1-') || !unidad.nombre ? unidad.municipio : unidad.nombre, responsable: responsableSis || movimiento.responsable_elaboracion || ''
     };
 
     const detalleUnidades = await agregarNotasUnidades({ db, unidad, movimiento, renglonesDb: renglonesDb || [], biologicos });

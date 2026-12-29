@@ -159,7 +159,7 @@
   <link rel="stylesheet" href="dock_glass.css?v=43">
   <link rel="stylesheet" href="ayuda.css?v=8">
   <link rel="stylesheet" href="style.css?v=2026.424" type="text/css">
-  <link rel="stylesheet" href="pildoras_botones.css?v=62" type="text/css">
+  <link rel="stylesheet" href="pildoras_botones.css?v=63" type="text/css">
   <link rel="stylesheet" href="responsivo_angosto.css?v=12" type="text/css">
   <link rel="stylesheet" href="admin_panel.css?v=6">
 
@@ -419,7 +419,7 @@
   <script defer src="recorrido.js?v=2"></script>
   <script defer src="a11y_global.js?v=7"></script>
   <script src="login_google.js?v=2026.2" defer></script>
-  <script src="dist/bundle-head.js?v=2026.447" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
+  <script src="dist/bundle-head.js?v=2026.453" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
   <script src="recordar_panel.js?v=1" defer></script>
   <!-- Diseño nuevo (botonera inferior, cabecera, píldoras). ?dock=0 lo apaga en un navegador. -->
   <script src="nav_dock.js?v=41" defer></script>
@@ -1961,8 +1961,8 @@
                     <span class="material-symbols-rounded" aria-hidden="true">expand_more</span>
                   </button>
                   <div class="ip-exp-menu" id="ipExpHistMenu" data-pd-menu="libre" role="menu" aria-label="Qué vas a exportar" hidden>
-                    <button type="button" role="menuitem" data-hist="LISTA" onclick="ExportManager.exportToExcel('Reportes_SIREVAQ', 'Capturas', ['Vacuna', 'Folio', 'Fecha', 'Dosis', 'Moderna', 'Pfizer'], historialFilasExcel())"><span class="pd-op-ico g" aria-hidden="true"><span class="material-symbols-rounded">table_view</span></span><span class="pd-op-txt"><b>Lista de reportes (Excel)</b></span></button>
-                    <button type="button" role="menuitem" data-hist="PDF" onclick="ExportManager.exportToPDF('secUnitHistorico', 'Historial_Reportes', 'portrait')"><span class="pd-op-ico c" aria-hidden="true"><span class="material-symbols-rounded">picture_as_pdf</span></span><span class="pd-op-txt"><b>Historial en PDF</b></span></button>
+                    <button type="button" role="menuitem" data-hist="LISTA" onclick="historialExcelUnidad()"><span class="pd-op-ico g" aria-hidden="true"><span class="material-symbols-rounded">table_view</span></span><span class="pd-op-txt"><b>Lista de reportes (Excel)</b></span></button>
+                    <button type="button" role="menuitem" data-hist="PDF" onclick="historialPdfUnidad()"><span class="pd-op-ico c" aria-hidden="true"><span class="material-symbols-rounded">picture_as_pdf</span></span><span class="pd-op-txt"><b>Historial en PDF</b></span></button>
                   </div>
                 </div>
               </div>
@@ -8412,7 +8412,7 @@
 
   <!-- Empaquetado: bundle-body.js = rda_calculator + rda_parser + param_calculator
        + rda_ui, en ese mismo orden. Generado por build-bundle.js. -->
-  <script src="dist/bundle-body.js?v=2026.177" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
+  <script src="dist/bundle-body.js?v=2026.184" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
 
   <!-- FEEDBACK FAB & MODAL -->
   <style>

@@ -144,7 +144,10 @@
     }
 
     fijarBlancos(ws);
-    ws.pageSetup = Object.assign({}, ws.pageSetup, { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 });
+    // Una sola entidad cabe en una hoja vertical (y sin las columnas vacías del segundo grupo); varias van a lo ancho
+    ws.pageSetup = Object.assign({}, ws.pageSetup, grupos.length < 2
+      ? { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 1, horizontalCentered: true, printArea: `A1:I${FF}` }
+      : { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 });
     wb.calcProperties = Object.assign({}, wb.calcProperties, { fullCalcOnLoad: true });
     return wb;
   }
@@ -405,7 +408,7 @@
     ws.getCell("B6").value = `UNIDAD DE SALUD: ${String(unidad || "").toUpperCase()} (${clues})`;
     ws.getCell("I6").value = `MES: ${String(mesNombre).toUpperCase()}`;
     ["B6", "I6"].forEach((a) => { ws.getCell(a).font = fuente({ size: 10, bold: true }); });
-    ws.getCell("B6").alignment = { horizontal: "left", vertical: "middle" };
+    ws.getCell("B6").alignment = { horizontal: "left", vertical: "middle", shrinkToFit: true };
     ws.getRow(8).height = Math.max(ws.getRow(8).height || 0, 30);
     const F1 = 8 + rubroIds.length, FT = F1 + 1, FF = FT + 1;   // 54, 55, 56
     for (let j = 0; j < 5; j++) {

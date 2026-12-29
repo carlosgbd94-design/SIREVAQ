@@ -5491,7 +5491,7 @@ function cargarDiagnosticoUnidad() {
   if (window.DiagnosticoUnidad) return Promise.resolve();
   return new Promise((ok, mal) => {
     const s = document.createElement("script");
-    s.src = "diagnostico_unidad.js?v=2027.32";
+    s.src = "diagnostico_unidad.js?v=2027.33b";
     s.onload = () => ok();
     s.onerror = () => { s.remove(); mal(new Error("No se pudo cargar diagnostico_unidad.js")); };
     document.head.appendChild(s);
@@ -18152,6 +18152,13 @@ async function generarPDFResguardoSR(municipios, fIni, fFin, isUnitExport = fals
         return;
       }
 
+      // Exportando desde otra pestaña el campo aún no está lleno: se toma quien firmó la última captura
+      if (!nombreResp) {
+        const { data: ult } = await window.supabase.from('existencia_detalle')
+          .select('capturado_por').eq('clues', USER.clues).order('fecha', { ascending: false }).limit(1).maybeSingle();
+        nombreResp = ult?.capturado_por || "";
+      }
+
       const unitName = (USER.unidad || USER.nombre || USER.usuario || "MI UNIDAD").toUpperCase();
       groups["UNIT_ACTIVE"] = {
         clues: USER.clues,
@@ -18223,7 +18230,7 @@ async function generarPDFResguardoSR(municipios, fIni, fFin, isUnitExport = fals
     if (!jsPDF) {
       throw new Error("La librería jsPDF no está cargada en el DOM.");
     }
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter', compress: true });
 
     let isFirstPage = true;
 
@@ -18262,7 +18269,7 @@ async function generarPDFResguardoSR(municipios, fIni, fFin, isUnitExport = fals
 
         // 1. Logotipo de Cabecera (image3.png)
         if (window.RESGUARDO_IMG_HEADER_BANNER) {
-          doc.addImage(window.RESGUARDO_IMG_HEADER_BANNER, 'PNG', 58.4, 8, 99.08, 15);
+          doc.addImage(window.RESGUARDO_IMG_HEADER_BANNER, 'PNG', 58.4, 8, 99.08, 15, 'membrete', 'FAST');
         }
 
         // 2. Tabla 1: Unidad de Salud y Responsable
@@ -18461,7 +18468,7 @@ async function generarPDFResguardoSR(municipios, fIni, fFin, isUnitExport = fals
         // 7. Pie de Página
         const footerY = 258;
         if (window.RESGUARDO_IMG_FOOTER) {
-          doc.addImage(window.RESGUARDO_IMG_FOOTER, 'PNG', 30, footerY, 155.9, 14.5);
+          doc.addImage(window.RESGUARDO_IMG_FOOTER, 'PNG', 30, footerY, 155.9, 14.5, 'pie', 'FAST');
         }
 
         doc.setFont("Helvetica", "bold");
@@ -18474,7 +18481,9 @@ async function generarPDFResguardoSR(municipios, fIni, fFin, isUnitExport = fals
 
     const firstGroupKey = Object.keys(groups)[0];
     const unitNameForFile = firstGroupKey ? groups[firstGroupKey].unidad : (isUnitExport ? (USER.unidad || USER.usuario) : "Reporte");
-    const filename = `Resguardo_Biologicos_${isUnitExport ? unitNameForFile.replace(/[^a-zA-Z0-9]/g, "_") : fIni}_al_${isUnitExport ? unitNameForFile.replace(/[^a-zA-Z0-9]/g, "_") : fFin}.pdf`;
+    const filename = `Resguardo_Biologicos_${isUnitExport
+      ? `${unitNameForFile.replace(/[^\p{L}\p{N}]+/gu, "_")}_${fFin}`
+      : `${fIni}_al_${fFin}`}.pdf`;
     doc.save(filename);
     showToast(`PDF de resguardo generado con éxito: ${filename}`, true, 'good');
 
@@ -23245,7 +23254,7 @@ async function compressPDF(file, onProgress) {
   }
 
   const pdfjsLib = window['pdfjs-dist/build/pdf'];
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf_worker.js', document.baseURI).href;
 
   if (onProgress) onProgress(5, "Analizando documento...");
   const arrayBuffer = await file.arrayBuffer();

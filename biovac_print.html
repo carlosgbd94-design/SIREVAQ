@@ -8,7 +8,7 @@
 <script defer src="https://unpkg.com/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 <script defer src="biovac_assets.js"></script>
 <script defer src="biovac_engine.js?v=2026.2"></script>
-<script defer src="biovac_print_ui.js?v=3"></script>
+<script defer src="biovac_print_ui.js?v=6"></script>
 <style>
   :root { --borde: #000; --rojo: #c00000; --gris: #555; }
   * { box-sizing: border-box; }
@@ -34,7 +34,7 @@
   table.form td, table.form th { border: 1px solid var(--borde); padding: 2px 4px; vertical-align: middle; }
 
   .encabezado-logo { display: flex; align-items: center; gap: 10px; border: none !important; }
-  .encabezado-logo img { height: 42px; }
+  .encabezado-logo img { height: 42px; } .encabezado-logo img.logo-sirevaq { height: 26px; }
   .titulo-principal { text-align: center; font-weight: 700; font-size: 12px; }
 
   .campo-etiqueta { font-weight: 700; font-size: 10px; white-space: nowrap; }
@@ -51,8 +51,8 @@
   @media print {
     body { background: #fff; padding: 0; }
     .barra-control { display: none; }
-    .hoja { box-shadow: none; margin: 0; width: auto; min-height: 0; }
-    @page { size: landscape; margin: 5mm; }
+    .hoja { box-shadow: none; margin: 0 auto; width: 267mm; min-height: 0; padding: 0; }
+    @page { size: letter landscape; margin: 5mm; }
   }
 </style>
 </head>

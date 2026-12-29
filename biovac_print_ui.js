@@ -56,7 +56,7 @@ function encabezadoHtml(pagina, datos) {
     <tr>
       <td class="encabezado-logo" colspan="6" rowspan="4">
         <img src="${window.BIOVAC_LOGO_JURISDICCION}" alt="Jurisdicción Sanitaria">
-        <img src="${window.BIOVAC_LOGO_SALUD}" alt="Secretaría de Salud">
+        <img class="logo-sirevaq" src="assets/marca/logo_claro.png" alt="SIREVAQ">
       </td>
       <td class="titulo-principal" colspan="11">SERVICIOS DE SALUD DEL ESTADO DE QUERÉTARO<br>
         CENTRO NACIONAL PARA LA SALUD DE LA INFANCIA Y ADOLESCENCIA<br>
@@ -187,6 +187,9 @@ function renderizarHojas({ bloques, biologicos, renglonesDb, anio, mes, datosHea
     </div>`).join('');
 }
 
+// «Unidad de salud»: la unidad con su CLUES; los destinos municipales (JS1-…) van con el nombre del municipio
+const nombreEnEncabezado = (u) => (String(u.clues || '').startsWith('JS1-') ? u.municipio : u.nombre);
+
 async function cargarYRenderizarUnidad() {
   const unidadId = document.getElementById('selUnidad').value;
   const anio = Number(document.getElementById('selAnio').value);
@@ -215,8 +218,8 @@ async function cargarYRenderizarUnidad() {
     responsableSis = (cap && cap.capturado_por) || '';
   } catch (e) { /* sin captura */ }
   const datosHeader = {
-    dia: movimiento.fecha_corte ? Number(movimiento.fecha_corte.slice(8, 10)) : '',
-    mesNombre: MESES_NOMBRE[mes], anio, municipio: unidad.municipio, responsable: responsableSis || movimiento.responsable_elaboracion
+    dia: movimiento.fecha_corte ? Number(movimiento.fecha_corte.slice(8, 10)) : new Date(Date.UTC(anio, mes, 0)).getUTCDate(),
+    mesNombre: MESES_NOMBRE[mes], anio, municipio: nombreEnEncabezado(unidad), responsable: responsableSis || movimiento.responsable_elaboracion
   };
 
   const ordenados = window.BiovacEngine.ordenarPorRecepcion(renglonesDb, await window.BiovacEngine.cargarFechasRecepcion(db, { unidadId }));
@@ -261,6 +264,29 @@ async function cargarYRenderizar() {
   if (jurisdiccionActual) return cargarYRenderizarJurisdiccion();
   return cargarYRenderizarUnidad();
 }
+
+// Cada cara debe salir en UNA hoja carta horizontal: si un lote de más la hace crecer, se reduce solo esa cara.
+const CARTA_UTIL = { ancho: 267, alto: 203 }; // mm (279.4 x 215.9 menos márgenes)
+function ajustarHojasACarta() {
+  const px = 96 / 25.4;
+  document.querySelectorAll('.hoja').forEach((h) => {
+    Object.assign(h.style, { zoom: '', width: CARTA_UTIL.ancho + 'mm', minHeight: '0', padding: '0' });
+    let k = 1;
+    // Al reducir, la cara se ensancha en la misma proporción y los renglones se acomodan: se repite hasta que cabe
+    for (let i = 0; i < 6; i++) {
+      h.style.width = (CARTA_UTIL.ancho / k) + 'mm';
+      const cabe = (CARTA_UTIL.alto * px) / h.scrollHeight;
+      if (k <= cabe) break;
+      k = Math.min(k * 0.98, cabe);
+    }
+    h.style.zoom = k < 1 ? k.toFixed(3) : '';
+  });
+}
+function soltarHojas() {
+  document.querySelectorAll('.hoja').forEach((h) => Object.assign(h.style, { zoom: '', width: '', minHeight: '', padding: '' }));
+}
+window.addEventListener('beforeprint', ajustarHojasACarta);
+window.addEventListener('afterprint', soltarHojas);
 
 document.addEventListener('DOMContentLoaded', async () => {
   db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
