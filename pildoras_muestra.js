@@ -351,7 +351,8 @@
       cola = false;
       if (m.parentNode !== cont) { m.classList.remove('pd-lista'); cont.insertBefore(m, cont.firstChild); }
       const a = [...cont.querySelectorAll(selector)].find(esActiva);
-      if (!a || !a.offsetWidth) { m.classList.remove('pd-lista'); return; }
+      // quitar una clase que no está también cuenta como mutación y la vería este mismo observador: sin fin
+      if (!a || !a.offsetWidth) { if (m.classList.contains('pd-lista')) m.classList.remove('pd-lista'); return; }
       m.style.width = a.offsetWidth + 'px';
       m.style.height = a.offsetHeight + 'px';
       m.style.translate = `${a.offsetLeft}px ${a.offsetTop}px`;
