@@ -55,17 +55,6 @@ body {
   transition: background-color 0.4s ease, color 0.4s ease;
 }
 
-/* Original Connected Nodes Background SVG */
-.bg-pattern-svg {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.12;
-}
-
 body, html, input, select, textarea, button, p, label, div, span:not(.material-symbols-rounded) {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
@@ -1357,81 +1346,6 @@ html.dark .loading-indicator-bar-container {
 
 html {
   scroll-behavior: smooth;
-}
-
-/* 🌌 Login Ambient Background (Light Blue/White Mesh & Particles) */
-.login-bg-ambient {
-    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-    overflow: hidden;
-}
-
-.login-glow-orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(80px);
-    opacity: 0.35;
-    mix-blend-mode: multiply;
-    pointer-events: none;
-    will-change: transform;
-}
-
-.login-glow-1 {
-    width: 250px;
-    height: 250px;
-    background: radial-gradient(circle, rgba(59, 130, 246, 0.25) 0%, transparent 70%);
-    top: -50px;
-    left: -50px;
-    animation: orbMove1 12s ease-in-out infinite alternate;
-}
-
-.login-glow-2 {
-    width: 300px;
-    height: 300px;
-    background: radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, transparent 70%);
-    bottom: -80px;
-    right: -80px;
-    animation: orbMove2 16s ease-in-out infinite alternate;
-}
-
-@keyframes orbMove1 {
-    0% { transform: translate(0, 0) scale(1); }
-    100% { transform: translate(60px, 40px) scale(1.15); }
-}
-
-@keyframes orbMove2 {
-    0% { transform: translate(0, 0) scale(1); }
-    100% { transform: translate(-80px, -50px) scale(1.2); }
-}
-
-/* Floating Particles for Mobile Login (Blue-Grey tint) */
-.particle-logo-mobile {
-    position: absolute;
-    bottom: -100px;
-    background-image: url('assets/marca/flor.png');
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
-    opacity: 0;
-    pointer-events: none;
-    animation: floatUpMobile linear infinite;
-    filter: grayscale(0.25); /* Preserves logo's original blue and slate colors, matching title */
-}
-
-@keyframes floatUpMobile {
-    0% {
-        transform: translateY(0) rotate(0deg);
-        opacity: 0;
-    }
-    10% {
-        opacity: 0.14;
-    }
-    90% {
-        opacity: 0.14;
-    }
-    100% {
-        transform: translateY(-115vh) rotate(360deg);
-        opacity: 0;
-    }
 }
 
 /* Custom mobile login card glassmorphic styling over dark background (vidrio esmerilado One UI) */

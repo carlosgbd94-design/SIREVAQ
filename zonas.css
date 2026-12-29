@@ -17,15 +17,13 @@ html.dark{
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
-body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:url(assets/marca/flor.png) 0 0/340px auto repeat;opacity:.05;filter:grayscale(1)}
-html.dark body::before{opacity:.06;filter:grayscale(1) brightness(3)}
 .wrap{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:16px 16px 72px}
 button,select,input{font:inherit;color:inherit}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 :is(a,button,select,input,summary):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
 /* ---- carga y avisos ---- */
-.loading{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--bg);color:var(--ink2);font-weight:600;z-index:50}
+.loading{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--ink2);font-weight:600;z-index:50}
 .sync{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2000;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;background:var(--hero);color:#fff;border:1px solid rgba(255,255,255,.14);font-size:13px;font-weight:600;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.28)}
 .sync:empty{display:none}
 .sync.err{background:#7f1d1d}
@@ -455,7 +453,6 @@ html.dark .clave .ci{border-color:#000}html.dark .clave .ci.yo{background:#f8faf
    ===================================================================================================== */
 :root{--pw:396px;--top:76px;--spring:linear(0,.45 9%,.9 20%,1.06 31%,1.02 42%,.995 58%,1);--glass:color-mix(in srgb,var(--surface) 88%,transparent)}
 html,body{height:100%;overflow:hidden}
-body::before{display:none}
 .wrap{position:fixed;inset:0;max-width:none;margin:0;padding:0}
 .titulo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
 .main{position:absolute;inset:0;display:block}

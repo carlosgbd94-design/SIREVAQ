@@ -184,24 +184,6 @@ body {
 html:not(.dark) .dark-only { display: none !important; }
 html.dark .light-only { display: none !important; }
 
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background: 
-    radial-gradient(circle at 15% 50%, rgba(15, 23, 42, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.08) 0%, transparent 50%);
-  /* sin filter: blur(60px): los gradientes ya son difusos, el blur solo costaba GPU */
-  z-index: -2;
-  pointer-events: none;
-}
-
-/* body::after (ruido feTurbulence a pantalla completa) eliminado por rendimiento:
-   al 5% de opacidad era casi invisible pero costaba una capa de filtro SVG fija. */
-
-
-
-
 /* */
 .wrap {
   width: min(1600px, calc(100vw - 40px));
@@ -8012,7 +7994,6 @@ html.sirevaq-scroll-locked body {
    propios loadscreens (#overlay, #progressOverlay, etc.), y como su id
    contiene "overlay" el MutationObserver de main.js activa este mismo
    bloqueo al mostrarlos, pausando la animación justo cuando debía correr. */
-html.sirevaq-scroll-locked .tech-node-light,
 html.sirevaq-scroll-locked .btn-glow,
 html.sirevaq-scroll-locked .btn-save-animate {
   animation-play-state: paused !important;
@@ -10314,35 +10295,6 @@ html body .modern-input-group input[type="date"]:focus,
   padding-left: 38px !important;
 }
 
-/* Animación de partículas flotantes para el login de escritorio (desktopSplitLeft) */
-.particle-logo {
-  position: absolute;
-  bottom: -150px;
-  background-image: url('assets/marca/flor.png');
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
-  opacity: 0.1;
-  animation: floatUp linear infinite;
-  pointer-events: none;
-}
-
-@keyframes floatUp {
-  0% {
-    transform: translateY(0) rotate(0deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.15;
-  }
-  90% {
-    opacity: 0.15;
-  }
-  100% {
-    transform: translateY(-120vh) rotate(360deg);
-    opacity: 0;
-  }
-}
 
 /* Liquid Glass Tab Indicator Overrides */
 #unidadTabIndicator .liquid-glass--bend {
@@ -12110,11 +12062,6 @@ html.dark #munTxt {
 }
 
 /* (Reglas oscuras de los encabezados de Consumibles/Pinol/SR retiradas: los paneles usan ahora .cp-* con variables.) */
-
-/* Fix main background pure black */
-html.dark body::before {
-  background: radial-gradient(circle at 15% 50%, rgba(255, 255, 255, 0.02) 0%, transparent 50%) !important;
-}
 
 /* Fix Existencia de Biologico (SR) Table Headers */
 html.dark .bg-surface-variant {
@@ -14463,7 +14410,6 @@ html.perf-lite .premium-anim-icon,
 html.perf-lite .premium-anim-bar,
 html.perf-lite .wave1,
 html.perf-lite .wave2,
-html.perf-lite .particle-logo,
 html.perf-lite .btn-save-animate,
 html.perf-lite .pinol-icon-pulse {
   animation-play-state: paused !important;

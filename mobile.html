@@ -64,7 +64,7 @@
   </script>
 
   <link rel="stylesheet" href="tailwind_compiled.css">
-  <link rel="stylesheet" href="mobile_style.css?v=2026.96">
+  <link rel="stylesheet" href="mobile_style.css?v=2026.97">
   <link rel="stylesheet" href="ayuda.css?v=1">
   <link rel="stylesheet" href="mobile_supervision.css?v=17">
   <script src="carga_sirevaq.js?v=2026.5"></script>
@@ -73,6 +73,8 @@
 <link rel="stylesheet" href="marca.css?v=1">
 </head>
 <body class="bg-[#f1f4f8] text-slate-800 min-h-[100dvh] flex flex-col relative overflow-x-hidden">
+  <!-- Fondo único de SIREVAQ (pétalos del logo) -->
+  <script src="fondo_sirevaq.js?v=1"></script>
 
   <!-- 🌀 Premium Loading Screen Overlay -->
   <div id="premiumLoadingScreen" class="premium-loading-overlay cs-pantalla">
@@ -85,42 +87,8 @@
     </div>
   </div>
 
-  <!-- 🎨 SVG Background Pattern (Original Connected Nodes) -->
-  <svg class="bg-pattern-svg" xmlns="http://www.w3.org/2000/svg" version="1.1">
-    <line x1="15%" y1="20%" x2="45%" y2="55%" stroke="#0f172a" stroke-width="1" stroke-dasharray="4 6" />
-    <line x1="45%" y1="55%" x2="80%" y2="35%" stroke="#0f172a" stroke-width="1" stroke-dasharray="4 6" />
-    <line x1="80%" y1="35%" x2="70%" y2="75%" stroke="#0f172a" stroke-width="1" stroke-dasharray="4 6" />
-    <line x1="70%" y1="75%" x2="30%" y2="80%" stroke="#0f172a" stroke-width="1" stroke-dasharray="4 6" />
-  </svg>
-
   <!-- 🌅 Vista de Autenticación (Login) -->
   <div id="loginScreen" class="flex-1 flex flex-col items-center justify-center p-6 relative z-10 overflow-hidden">
-    <!-- Fondo azul premium animado de partículas / mesh -->
-    <div class="login-bg-ambient absolute inset-0 z-[-1] pointer-events-none">
-      <!-- Glow orbs -->
-      <div class="login-glow-orb login-glow-1"></div>
-      <div class="login-glow-orb login-glow-2"></div>
-      <!-- Falling / Floating particles -->
-      <div class="particle-logo-mobile" style="width: 25px; height: 25px; left: 10%; animation-duration: 14s; animation-delay: -2s;"></div>
-      <div class="particle-logo-mobile" style="width: 35px; height: 35px; left: 25%; animation-duration: 18s; animation-delay: -6s;"></div>
-      <div class="particle-logo-mobile" style="width: 20px; height: 20px; left: 45%; animation-duration: 12s; animation-delay: -1s;"></div>
-      <div class="particle-logo-mobile" style="width: 40px; height: 40px; left: 65%; animation-duration: 20s; animation-delay: -8s;"></div>
-      <div class="particle-logo-mobile" style="width: 30px; height: 30px; left: 85%; animation-duration: 16s; animation-delay: -4s;"></div>
-      <div class="particle-logo-mobile" style="width: 28px; height: 28px; left: 55%; animation-duration: 15s; animation-delay: -3s;"></div>
-      <div class="particle-logo-mobile" style="width: 32px; height: 32px; left: 75%; animation-duration: 17s; animation-delay: -5s;"></div>
-      <div class="particle-logo-mobile" style="width: 26px; height: 26px; left: 3%; animation-duration: 15s; animation-delay: -2.0s;"></div>
-      <div class="particle-logo-mobile" style="width: 36px; height: 36px; left: 92%; animation-duration: 19s; animation-delay: -14.2s;"></div>
-      <div class="particle-logo-mobile" style="width: 22px; height: 22px; left: 35%; animation-duration: 13s; animation-delay: -4.8s;"></div>
-      <div class="particle-logo-mobile" style="width: 30px; height: 30px; left: 18%; animation-duration: 17s; animation-delay: -16.7s;"></div>
-      <div class="particle-logo-mobile" style="width: 42px; height: 42px; left: 70%; animation-duration: 21s; animation-delay: -12.6s;"></div>
-      <div class="particle-logo-mobile" style="width: 24px; height: 24px; left: 50%; animation-duration: 14s; animation-delay: -3.1s;"></div>
-      <div class="particle-logo-mobile" style="width: 26px; height: 26px; left: 82%; animation-duration: 15s; animation-delay: -12.6s;"></div>
-      <div class="particle-logo-mobile" style="width: 36px; height: 36px; left: 15%; animation-duration: 19s; animation-delay: -8.7s;"></div>
-      <div class="particle-logo-mobile" style="width: 22px; height: 22px; left: 60%; animation-duration: 13s; animation-delay: -1.0s;"></div>
-      <div class="particle-logo-mobile" style="width: 30px; height: 30px; left: 40%; animation-duration: 17s; animation-delay: -11.8s;"></div>
-      <div class="particle-logo-mobile" style="width: 42px; height: 42px; left: 5%; animation-duration: 21s; animation-delay: -6.5s;"></div>
-    </div>
-    
     <div class="w-full max-w-sm rounded-[32px] border border-slate-200 bg-white/70 backdrop-blur-2xl p-8 shadow-xl relative text-center">
       <!-- Logo oficial -->
       <div class="w-20 h-20 mx-auto mb-6 bg-white rounded-3xl flex items-center justify-center shadow-md border border-slate-200/80 backdrop-blur-md">
@@ -186,7 +154,7 @@
         <img src="assets/marca/flor.png" class="h-8 w-auto" alt="" aria-hidden="true">
         <div class="min-w-0">
           <h1 class="text-xs font-black tracking-tight text-slate-900 block leading-tight truncate" aria-label="SIREVAQ"><span class="marca-sq" role="img" aria-label="SIREVAQ"></span></h1>
-          <span class="text-[8px] font-bold text-slate-500 uppercase tracking-widest leading-none block">Móvil</span>
+          <span class="text-[8px] font-bold text-slate-600 uppercase tracking-widest leading-none block">Móvil</span>
         </div>
       </div>
 
@@ -223,7 +191,7 @@
         <span id="lblCumplimientoIcon" class="inline-flex items-center justify-center" style="min-width:28px;line-height:0"><span class="material-symbols-rounded text-emerald-500 text-xl">leaderboard</span></span>
         <div class="flex flex-col">
           <span class="text-[9px] font-black uppercase tracking-widest text-slate-600">Cumplimiento</span>
-          <span class="text-xs font-black text-emerald-600" id="lblCumplimientoVal">—</span>
+          <span class="text-xs font-black text-emerald-700" id="lblCumplimientoVal">—</span>
           <span id="lblCumplimientoRango" class="logro-rango" hidden></span>
         </div>
       </div>
@@ -882,7 +850,7 @@
   <script src="caducidad_lotes.js?v=1" defer></script>
   <script src="clima_fuente.js?v=1"></script>
   <script src="login_google.js?v=2026.1" defer></script>
-  <script src="mobile_main.js?v=2026.92" defer></script>
+  <script src="mobile_main.js?v=2026.93" defer></script>
   <!-- Rediseño móvil. ?dock=0 lo apaga en un equipo. -->
   <script src="movil_muestra.js?v=20" defer></script>
   <script src="recorrido.js?v=2" defer></script>

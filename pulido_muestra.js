@@ -13,8 +13,6 @@
 
   const CSS = `
   @media (min-width:320px) {
-    body::before { opacity:.3 !important; }
-    #mainAppBackground svg { opacity:.35; }
 
     /* ── Cabecera: una sola barra de vidrio, iconos sin caja ── */
     #mainHeader { top:12px !important; }
@@ -108,7 +106,6 @@
     #welcomeBlock #welcome { font-size:20px !important; }
     #welcomeBlock .weather-hero-block { padding-left:14px !important; padding-right:10px !important; }
   }
-  html.dark body::before { opacity:.5 !important; }
   html.dark #panelCONCENTRADO .cn-hero-delta > * { -webkit-text-fill-color:currentColor !important; }
   /* Modo oscuro: lo que la auditoría de contraste encontró ilegible */
   html.dark :is(#panelHISTORY,#panelINFLUENZAADMIN,#panelNOTIFS) .text-slate-400, html.dark #notifCharCount, html.dark #panelNOTIFS .av-nota, html.dark #panelCaptureSummary td.muted { color:#94a3b8 !important; -webkit-text-fill-color:#94a3b8 !important; }
@@ -132,9 +129,8 @@
 
   // Animaciones: se apagan las que nadie ve y se añaden las que faltaban (solo transform y opacity).
   const ANIM = `
-    /* Corrían sin verse: velos cerrados, botoneras ocultas y 40 puntos del fondo */
+    /* Corrían sin verse: velos cerrados y botoneras ocultas */
     #overlay:not(.show) *, #progressOverlay:not(.show) *, #uploadFilesOverlay:not(.show) *, #panelAdminOpsTabs *, #panelUnidadOpsTabs *, #desktopCaptureTabs * { animation:none !important; }
-    #mainAppBackground .tech-node-light { animation:none !important; }
 
     @keyframes pm-entra { from { opacity:0; transform:translateY(12px); } }
     @keyframes pm-aparece { from { opacity:0; } }

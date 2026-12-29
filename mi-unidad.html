@@ -17,16 +17,7 @@
   html{background:#f1f4f8}
   html.dark{background:#000}
   html.dark body{color:#eaf0fb}
-  /* mismo fondo que la página principal: marca Q, degradados, líneas y nodos que parpadean */
-  #fondoApp{position:fixed;inset:0;z-index:-3;pointer-events:none;overflow:hidden}
-  #fondoApp .pat{position:absolute;inset:-50%;background:url('assets/marca/flor.png') repeat;background-size:150px;opacity:.02;transform:rotate(-25deg)}
-  #fondoApp .deg{position:absolute;inset:0;background:radial-gradient(circle at 15% 50%,rgba(14,165,233,.04) 0%,transparent 40%),radial-gradient(circle at 85% 30%,rgba(15,23,42,.03) 0%,transparent 40%)}
-  #fondoApp svg{position:absolute;inset:0;width:100%;height:100%;opacity:.15}
-  #fondoApp .nodo{position:absolute;background:url('assets/marca/flor.png') no-repeat center/contain;transform:translate(-50%,-50%);animation:titila 5s infinite alternate ease-in-out;will-change:opacity,transform}
-  @keyframes titila{0%{opacity:.15;transform:translate(-50%,-50%) scale(.95)}100%{opacity:.45;transform:translate(-50%,-50%) scale(1.05)}}
-  html.dark #fondoApp .pat{opacity:.05}
-  html.dark #fondoApp .deg{background:radial-gradient(circle at 15% 50%,rgba(56,189,248,.1) 0%,transparent 50%),radial-gradient(circle at 85% 30%,rgba(125,211,252,.05) 0%,transparent 50%)}
-  @media(prefers-reduced-motion:reduce){#fondoApp .nodo{animation:none}}
+  /* el fondo lo pone fondo_sirevaq.js, igual que en las demás páginas */
   #aviso{display:grid;place-content:center;justify-items:center;gap:14px;min-height:100%;padding:24px;text-align:center}
   #aviso[hidden]{display:none}
   #aviso a{color:inherit;font-weight:600}
@@ -34,10 +25,8 @@
   <link rel="stylesheet" href="volver.css?v=4">
 </head>
 <body>
-<div id="fondoApp" aria-hidden="true"><div class="pat"></div><div class="deg"></div>
-<svg><g stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="4 6"><line x1="15%" y1="20%" x2="45%" y2="55%"/><line x1="45%" y1="55%" x2="80%" y2="35%"/><line x1="80%" y1="35%" x2="70%" y2="75%"/><line x1="70%" y1="75%" x2="30%" y2="80%"/><line x1="30%" y1="80%" x2="15%" y2="20%"/></g></svg>
-<div class="nodo" style="width:50px;height:50px;left:15%;top:20%"></div><div class="nodo" style="width:80px;height:80px;left:45%;top:55%;animation-delay:1s"></div><div class="nodo" style="width:40px;height:40px;left:80%;top:35%;animation-delay:2s"></div><div class="nodo" style="width:60px;height:60px;left:70%;top:75%;animation-delay:1.5s"></div><div class="nodo" style="width:55px;height:55px;left:30%;top:80%;animation-delay:.5s"></div></div>
-
+  <!-- Fondo único de SIREVAQ (pétalos del logo) -->
+  <script src="fondo_sirevaq.js?v=1"></script>
 <div id="aviso" role="status">Abriendo tu unidad…</div>
 <script defer src="pildoras_botones.js?v=26"></script>
 <script defer src="vendor/supabase-js-2.117.2.js"></script>

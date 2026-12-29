@@ -46,7 +46,7 @@
     })();
   </script>
   <style>
-    html.boot-hold body > *:not(#loginWrapper):not(#overlay):not(#mainAppBackground):not(script):not(style):not(link) {
+    html.boot-hold body > *:not(#loginWrapper):not(#overlay):not(#sqFondo):not(script):not(style):not(link) {
       visibility: hidden !important;
     }
     html.boot-hold.auth-none #loginWrapper.hidden {
@@ -160,7 +160,7 @@
   <link rel="stylesheet" href="tailwind_compiled.css">
   <link rel="stylesheet" href="dock_glass.css?v=46">
   <link rel="stylesheet" href="ayuda.css?v=8">
-  <link rel="stylesheet" href="style.css?v=2026.424" type="text/css">
+  <link rel="stylesheet" href="style.css?v=2026.425" type="text/css">
   <link rel="stylesheet" href="pildoras_botones.css?v=63" type="text/css">
   <link rel="stylesheet" href="responsivo_angosto.css?v=12" type="text/css">
   <link rel="stylesheet" href="admin_panel.css?v=6">
@@ -428,7 +428,7 @@
   <script src="hints.js?v=4" defer></script>
   <script src="lotes_muestra.js?v=2" defer></script>
   <script src="avisos_muestra.js?v=2" defer></script>
-  <script src="pulido_muestra.js?v=19" defer></script>
+  <script src="pulido_muestra.js?v=20" defer></script>
   <script src="suave_muestra.js?v=6" defer></script>
   <script src="pildoras_botones.js?v=26" defer></script>
     <script defer src="resumen_muestra.js?v=11"></script>
@@ -492,91 +492,9 @@
 </head>
 
 <body class="min-h-screen relative overflow-x-hidden">
+  <!-- Fondo único de SIREVAQ (pétalos del logo) -->
+  <script src="fondo_sirevaq.js?v=1"></script>
 
-  <!-- 🎨 PREMIUM INSTITUTIONAL BACKGROUND (Light & Dark Variants) -->
-  <div id="mainAppBackground"
-    style="position: fixed; inset: 0; z-index: -3; pointer-events: none; overflow: hidden; background-color: var(--md-sys-color-surface-container); transition: var(--transition-theme);">
-
-    <!-- Light Mode Background Pattern -->
-    <div class="light-bg-pattern"
-      style="position: absolute; inset: -50%; background-image: url('assets/marca/flor.png'); background-size: 150px; background-repeat: repeat; opacity: 0.02; transform: rotate(-25deg); transition: opacity 0.4s ease;">
-    </div>
-    <div class="light-bg-gradient"
-      style="position: absolute; inset: 0; background: radial-gradient(circle at 15% 50%, rgba(14, 165, 233, 0.04) 0%, transparent 40%), radial-gradient(circle at 85% 30%, rgba(15, 23, 42, 0.03) 0%, transparent 40%); transition: opacity 0.4s ease;">
-    </div>
-
-    <!-- Dark Mode Background Pattern (Escondido por defecto) -->
-    <div class="dark-bg-pattern"
-      style="position: absolute; inset: -50%; background-image: url('assets/marca/flor.png'); background-size: 150px; background-repeat: repeat; opacity: 0; transform: rotate(-25deg); transition: opacity 0.4s ease;">
-    </div>
-    <div class="dark-bg-gradient"
-      style="position: absolute; inset: 0; background: radial-gradient(circle at 15% 50%, rgba(56, 189, 248, 0.1) 0%, transparent 50%), radial-gradient(circle at 85% 30%, rgba(125, 211, 252, 0.05) 0%, transparent 50%); opacity: 0; transition: opacity 0.4s ease;">
-    </div>
-
-    <!-- Nodos y líneas conectados (Adaptables por variables CSS) -->
-    <svg style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.15;">
-      <line x1="15%" y1="20%" x2="45%" y2="55%" stroke="var(--primary-action)" stroke-width="1.5" stroke-dasharray="4 6"
-        style="transition: stroke 0.4s ease;" />
-      <line x1="45%" y1="55%" x2="80%" y2="35%" stroke="var(--primary-action)" stroke-width="1.5" stroke-dasharray="4 6"
-        style="transition: stroke 0.4s ease;" />
-      <line x1="80%" y1="35%" x2="70%" y2="75%" stroke="var(--primary-action)" stroke-width="1.5" stroke-dasharray="4 6"
-        style="transition: stroke 0.4s ease;" />
-      <line x1="70%" y1="75%" x2="30%" y2="80%" stroke="var(--primary-action)" stroke-width="1.5" stroke-dasharray="4 6"
-        style="transition: stroke 0.4s ease;" />
-      <line x1="30%" y1="80%" x2="15%" y2="20%" stroke="var(--primary-action)" stroke-width="1.5" stroke-dasharray="4 6"
-        style="transition: stroke 0.4s ease;" />
-      <line x1="45%" y1="55%" x2="70%" y2="75%" stroke="var(--primary-action)" stroke-width="1.5" stroke-dasharray="4 6"
-        style="transition: stroke 0.4s ease;" />
-    </svg>
-    <!-- Nodos animados -->
-    <style>
-      .tech-node-light {
-        position: absolute;
-        background-image: url('assets/marca/flor.png');
-        background-size: contain;
-        background-repeat: no-repeat;
-        background-position: center;
-        animation: twinkleLight 5s infinite alternate ease-in-out;
-        transform: translate(-50%, -50%);
-        will-change: opacity, transform;
-        transition: filter 0.4s ease;
-      }
-
-      html.dark .tech-node-light {
-        filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.8)) brightness(1.5);
-      }
-
-      html.dark .light-bg-pattern,
-      html.dark .light-bg-gradient {
-        opacity: 0 !important;
-      }
-
-      html.dark .dark-bg-pattern {
-        opacity: 0.05 !important;
-      }
-
-      html.dark .dark-bg-gradient {
-        opacity: 1 !important;
-      }
-
-      @keyframes twinkleLight {
-        0% {
-          opacity: 0.15;
-          transform: translate(-50%, -50%) scale(0.95);
-        }
-
-        100% {
-          opacity: 0.45;
-          transform: translate(-50%, -50%) scale(1.05);
-        }
-      }
-    </style>
-    <div class="tech-node-light" style="width: 50px; height: 50px; left: 15%; top: 20%; animation-delay: 0s;"></div>
-    <div class="tech-node-light" style="width: 80px; height: 80px; left: 45%; top: 55%; animation-delay: 1s;"></div>
-    <div class="tech-node-light" style="width: 40px; height: 40px; left: 80%; top: 35%; animation-delay: 2s;"></div>
-    <div class="tech-node-light" style="width: 60px; height: 60px; left: 70%; top: 75%; animation-delay: 1.5s;"></div>
-    <div class="tech-node-light" style="width: 55px; height: 55px; left: 30%; top: 80%; animation-delay: 0.5s;"></div>
-  </div>
   <!-- 💎 HIGH-PERFORMANCE HEADER LIQUID GLASS -->
 
 
@@ -879,57 +797,8 @@
     <!-- PANEL IZQUIERDO SPLIT SCREEN (SOLO DESKTOP - CSS INLINE PURO) -->
     <div id="desktopSplitLeft"
       style="display: none; position: absolute; top: 0; bottom: 0; left: 0; width: 55%; flex-direction: column; justify-content: flex-end; padding: 4rem; overflow: hidden; background: linear-gradient(135deg, #0f172a 0%, #0f172a 100%);">
-      <!-- Opción 2: Flujo Dinámico (Burbujas/Partículas de Logotipo) -->
-      <div style="position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1;">
-        <div class="particle-logo"
-          style="width: 45px; height: 45px; left: 10%; animation-duration: 18s; animation-delay: -5s; filter: blur(2px);">
-        </div>
-        <div class="particle-logo"
-          style="width: 30px; height: 30px; left: 25%; animation-duration: 22s; animation-delay: -15s;"></div>
-        <div class="particle-logo"
-          style="width: 55px; height: 55px; left: 40%; animation-duration: 15s; animation-delay: -2s; filter: blur(4px);">
-        </div>
-        <div class="particle-logo"
-          style="width: 25px; height: 25px; left: 55%; animation-duration: 25s; animation-delay: -18s;"></div>
-        <div class="particle-logo"
-          style="width: 65px; height: 65px; left: 70%; animation-duration: 14s; animation-delay: -8s; filter: blur(1px);">
-        </div>
-        <div class="particle-logo"
-          style="width: 35px; height: 35px; left: 85%; animation-duration: 20s; animation-delay: -12s;"></div>
-        <div class="particle-logo"
-          style="width: 50px; height: 50px; left: 15%; animation-duration: 17s; animation-delay: -10s;"></div>
-        <div class="particle-logo"
-          style="width: 40px; height: 40px; left: 65%; animation-duration: 19s; animation-delay: -4s; filter: blur(3px);">
-        </div>
-        <div class="particle-logo"
-          style="width: 60px; height: 60px; left: 90%; animation-duration: 16s; animation-delay: -20s;"></div>
-        <div class="particle-logo"
-          style="width: 28px; height: 28px; left: 5%; animation-duration: 23s; animation-delay: -1s; filter: blur(2px);">
-        </div>
-        <div class="particle-logo"
-          style="width: 48px; height: 48px; left: 45%; animation-duration: 16s; animation-delay: -11s;"></div>
-        <div class="particle-logo"
-          style="width: 33px; height: 33px; left: 80%; animation-duration: 21s; animation-delay: -7s; filter: blur(1px);">
-        </div>
-        <div class="particle-logo" style="width: 38px; height: 38px; left: 2%; animation-duration: 19s; animation-delay: -2.5s;"></div>
-        <div class="particle-logo" style="width: 22px; height: 22px; left: 33%; animation-duration: 24s; animation-delay: -18.0s;"></div>
-        <div class="particle-logo" style="width: 52px; height: 52px; left: 60%; animation-duration: 15s; animation-delay: -5.5s;"></div>
-        <div class="particle-logo" style="width: 30px; height: 30px; left: 18%; animation-duration: 21s; animation-delay: -20.7s;"></div>
-        <div class="particle-logo" style="width: 44px; height: 44px; left: 77%; animation-duration: 17s; animation-delay: -10.2s;"></div>
-        <div class="particle-logo" style="width: 26px; height: 26px; left: 48%; animation-duration: 26s; animation-delay: -5.7s;"></div>
-        <div class="particle-logo" style="width: 58px; height: 58px; left: 93%; animation-duration: 14s; animation-delay: -11.7s;"></div>
-        <div class="particle-logo" style="width: 34px; height: 34px; left: 8%; animation-duration: 22s; animation-delay: -10.0s;"></div>
-        <div class="particle-logo" style="width: 20px; height: 20px; left: 52%; animation-duration: 18s; animation-delay: -1.3s;"></div>
-        <div class="particle-logo" style="width: 38px; height: 38px; left: 28%; animation-duration: 19s; animation-delay: -13.1s;"></div>
-        <div class="particle-logo" style="width: 22px; height: 22px; left: 72%; animation-duration: 24s; animation-delay: -7.4s;"></div>
-        <div class="particle-logo" style="width: 52px; height: 52px; left: 38%; animation-duration: 15s; animation-delay: -13.9s;"></div>
-        <div class="particle-logo" style="width: 30px; height: 30px; left: 87%; animation-duration: 21s; animation-delay: -11.5s;"></div>
-        <div class="particle-logo" style="width: 44px; height: 44px; left: 12%; animation-duration: 17s; animation-delay: -2.8s;"></div>
-        <div class="particle-logo" style="width: 26px; height: 26px; left: 66%; animation-duration: 26s; animation-delay: -20.3s;"></div>
-        <div class="particle-logo" style="width: 58px; height: 58px; left: 22%; animation-duration: 14s; animation-delay: -5.6s;"></div>
-        <div class="particle-logo" style="width: 34px; height: 34px; left: 82%; animation-duration: 22s; animation-delay: -0.4s;"></div>
-        <div class="particle-logo" style="width: 20px; height: 20px; left: 57%; animation-duration: 18s; animation-delay: -11.4s;"></div>
-      </div>
+      <!-- Los mismos pétalos del fondo, sobre el panel azul -->
+      <div data-sq-petalos="oscuro" style="z-index: 1;"></div>
 
       <div style="position: relative; z-index: 10; color: white; padding-bottom: 1.2rem;">
         <h2

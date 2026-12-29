@@ -4399,81 +4399,6 @@
         }
     };
 
-    // --- Animated Particles Background ---
-    const initBgCanvas = () => {
-        const canvas = document.createElement('canvas');
-        canvas.id = 'bgCanvas';
-        canvas.setAttribute('aria-hidden', 'true');
-        canvas.style.position = 'fixed';
-        canvas.style.top = '0';
-        canvas.style.left = '0';
-        canvas.style.width = '100vw';
-        canvas.style.height = '100vh';
-        canvas.style.zIndex = '-2';
-        canvas.style.pointerEvents = 'none';
-        canvas.style.opacity = '0.35';
-        document.body.appendChild(canvas);
-
-        const ctx = canvas.getContext('2d');
-        let width = canvas.width = window.innerWidth;
-        let height = canvas.height = window.innerHeight;
-
-        window.addEventListener('resize', () => {
-            width = canvas.width = window.innerWidth;
-            height = canvas.height = window.innerHeight;
-        });
-
-        const particles = [];
-        const count = 24;
-
-        for (let i = 0; i < count; i++) {
-            particles.push({
-                x: Math.random() * width,
-                y: Math.random() * height,
-                vx: (Math.random() - 0.5) * 0.4,
-                vy: (Math.random() - 0.5) * 0.4,
-                r: Math.random() * 2 + 1
-            });
-        }
-
-        const animate = () => {
-            ctx.clearRect(0, 0, width, height);
-            const isDark = document.documentElement.classList.contains('dark');
-            ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)';
-            ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.1)';
-
-            particles.forEach((p, idx) => {
-                p.x += p.vx;
-                p.y += p.vy;
-
-                if (p.x < 0 || p.x > width) p.vx *= -1;
-                if (p.y < 0 || p.y > height) p.vy *= -1;
-
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx.fill();
-
-                for (let j = idx + 1; j < particles.length; j++) {
-                    const p2 = particles[j];
-                    const dx = p.x - p2.x;
-                    const dy = p.y - p2.y;
-                    const dist = Math.sqrt(dx * dx + dy * dy);
-
-                    if (dist < 110) {
-                        ctx.beginPath();
-                        ctx.moveTo(p.x, p.y);
-                        ctx.lineTo(p2.x, p2.y);
-                        ctx.stroke();
-                    }
-                }
-            });
-
-            requestAnimationFrame(animate);
-        };
-
-        animate();
-    };
-
     // --- Date & Capture Window Calculations ---
     function calculateBioIntelligentWindow(year, month) {
         return getBioCaptureWindow(year, month + 1);
@@ -4600,11 +4525,9 @@
         document.addEventListener('DOMContentLoaded', () => {
             initSupabase();
             setupEventListeners();
-            initBgCanvas();
         });
     } else {
         initSupabase();
         setupEventListeners();
-        initBgCanvas();
     }
 })();
