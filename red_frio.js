@@ -405,7 +405,7 @@
     /* Barra flotante (misma que el SINBA-SIS: cápsula de vidrio esmerilado, botones de píldora) */
     .dock{position:sticky;bottom:var(--rf-dock-b,14px);z-index:8;width:max-content;max-width:100%;margin:28px auto 0;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 20px;border-radius:999px;color:var(--fg);
       background:var(--vd-bg, rgba(255,255,255,.38));-webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7));backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7));border:1px solid var(--vd-bd, rgba(255,255,255,.7));
-      box-shadow:var(--vd-sombra, 0 8px 28px rgba(15,23,42,.08));animation:up .5s var(--ease) backwards}
+      box-shadow:var(--vd-sombra-baja, 0 0 0 1px rgba(15,23,42,.035), 0 3px 10px rgba(15,23,42,.10), 0 12px 36px rgba(15,23,42,.18), 0 22px 90px 12px rgba(15,23,42,.23));animation:up .5s var(--ease) backwards}
     :host([data-kb]) .dock{opacity:0;pointer-events:none;transform:translateY(24px);transition:opacity .15s,transform .15s}
     .dock-estado{min-width:0;max-width:300px;display:flex;flex-direction:column;gap:1px;padding-right:8px}
     .dock-estado b{display:flex;align-items:center;gap:7px;font-size:12.5px;font-family:'Poppins','Inter',sans-serif;white-space:nowrap}
@@ -977,19 +977,30 @@
           el('button', { type: 'button', class: 'dbtn d-enviar', 'data-enviar': '1', disabled: sucio || st.ocupado ? true : null, 'aria-disabled': pend ? 'true' : null, onclick: () => enviar(u),
             title: sucio ? 'Guarda tus cambios para poder enviar' : pend ? 'Completa los datos pendientes para poder enviar' : '' }, ico('send'), st.ocupado === 'enviar' ? 'Enviando…' : (es.k === 'sin' ? 'Enviar revisión' : 'Enviar de nuevo'))));
     }
-    // En escritorio la barra de acciones va a la derecha de la botonera inferior, en su misma fila
+    // En escritorio la barra de acciones va a la derecha de la botonera inferior, en su misma fila.
+    // La botonera es la de la página principal o, en «Mi unidad», la de secciones (vive en el shadow root de quien nos monta).
+    const botonera = () => {
+      const fuera = host.getRootNode().host;
+      return document.getElementById('ndBarra') || document.getElementById('navDock') || (fuera && fuera.getRootNode().querySelector('.dock-sis'));
+    };
     function acomodarDock() {
-      const nav = document.getElementById('navDock');
+      const nav = botonera();
       const d = host.querySelector('.dock');
       const volver = () => { if (nav && nav.dataset.rfDesp) { nav.style.removeProperty('translate'); nav.style.removeProperty('transition'); delete nav.dataset.rfDesp; } };
       const visible = d && host.getClientRects().length && getComputedStyle(host).visibility !== 'hidden';
-      if (!visible || !nav || !nav.offsetWidth || window.innerWidth < 1280 || document.documentElement.classList.contains('nav-dock-off')) {
+      const principal = !!nav && (nav.id === 'ndBarra' || nav.id === 'navDock');
+      if (!visible || !nav || !nav.offsetWidth || (principal && document.documentElement.classList.contains('nav-dock-off'))) {
         volver(); if (d) ['position', 'right', 'left', 'bottom', 'margin', 'top'].forEach((k) => d.style.removeProperty(k)); return;
       }
       // Botonera + barra de acciones se centran juntas. Solo se usan medidas de layout (no cambian con la animación)
       const vw = document.documentElement.clientWidth, gap = 8;
       const nw = nav.offsetWidth, nh = nav.offsetHeight, dw = d.offsetWidth, dh = d.offsetHeight;
       const grupoIzq = (vw - (nw + gap + dw)) / 2, navIzq = (vw - nw) / 2;
+      // Si no caben en la misma fila, las acciones van arriba sin encimarse
+      if (grupoIzq < 8) {
+        volver(); ['position', 'right', 'left', 'margin', 'top'].forEach((k) => d.style.removeProperty(k));
+        d.style.bottom = (14 + nh + gap) + 'px'; return;
+      }
       const desp = Math.round(grupoIzq - navIzq);
       if (String(desp) !== nav.dataset.rfDesp) { nav.style.transition = 'translate .45s cubic-bezier(.34,1.3,.64,1)'; nav.style.translate = desp + 'px 0'; nav.dataset.rfDesp = String(desp); }
       d.style.position = 'fixed'; d.style.margin = '0'; d.style.right = 'auto'; d.style.top = 'auto';
@@ -997,7 +1008,7 @@
       d.style.bottom = Math.round(14 + (nh - dh) / 2) + 'px';
     }
     document.addEventListener('click', () => { setTimeout(acomodarDock, 60); setTimeout(acomodarDock, 500); }, true);
-    try { if (window.ResizeObserver) { const ro = new ResizeObserver(() => acomodarDock()); ro.observe(host); const n0 = document.getElementById('navDock'); if (n0) ro.observe(n0); } } catch (e) { /* sin observador */ }
+    try { if (window.ResizeObserver) { const ro = new ResizeObserver(() => acomodarDock()); ro.observe(host); const n0 = botonera(); if (n0) ro.observe(n0); } } catch (e) { /* sin observador */ }
     window.addEventListener('resize', () => requestAnimationFrame(acomodarDock));
     function refrescarDock() {
       const viejo = host.querySelector('.dock'); const u = unidad(st.sel);

@@ -75,7 +75,7 @@
   html.mm #mobileCaptureDock .dock-item .dock-label { font-size:12.5px; font-weight:800; font-family:'Poppins',sans-serif; white-space:nowrap; overflow-wrap:normal; letter-spacing:0; }
   html.mm #mobileCaptureDock .dock-item .material-symbols-rounded { font-size:23px !important; }
   html.mm #mobileCaptureDock .dock-indicator { top:5px; bottom:5px; border-radius:999px; box-shadow:none; }
-  html.mm .dock-container { background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra, 0 8px 28px rgba(15,23,42,.08)); }
+  html.mm .dock-container { background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra-baja, 0 0 0 1px rgba(15,23,42,.035), 0 3px 10px rgba(15,23,42,.10), 0 12px 36px rgba(15,23,42,.18), 0 22px 90px 12px rgba(15,23,42,.23)); }
 
   /* ── Menús: salen de su botón y quedan debajo de la barra ── */
   html.mm :is(#profileDropdown, #topNotifDropdown, #archivosDropdown) { top:var(--mm-bajo, 70px); align-items:flex-start; justify-content:flex-end; padding:8px 12px 16px; background:rgba(15,23,42,.18); -webkit-backdrop-filter:none; backdrop-filter:none; animation:none; }

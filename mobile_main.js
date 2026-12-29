@@ -1493,7 +1493,7 @@
             showToast("No hay un Pinol enviado pendiente de confirmar.", "error");
             return;
         }
-        if (!window.confirm("¿Confirmas que ya recibiste físicamente el Pinol en tu unidad? Al confirmar se habilitará una nueva solicitud.")) return;
+        if (!(await window.SqDialogo.confirmar({ titulo: "Confirmar recepción de Pinol", mensaje: "¿Confirmas que ya recibiste físicamente el Pinol en tu unidad? Al confirmar se habilitará una nueva solicitud.", aceptar: "Sí, lo recibí" }))) return;
 
         if (btn) btn.disabled = true;
         try {

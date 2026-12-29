@@ -299,7 +299,7 @@
     async function remove(r) {
       const ok = window.showConfirmDialog
         ? await window.showConfirmDialog('Eliminar capacitación', `¿Eliminar "${r.tema}" del calendario?`)
-        : window.confirm(`¿Eliminar "${r.tema}" del calendario?`);
+        : await window.SqDialogo.confirmar({ titulo: 'Eliminar capacitación', mensaje: `¿Eliminar "${r.tema}" del calendario?`, aceptar: 'Eliminar', tono: 'peligro' });
       if (!ok) return;
       const { error } = await cfg.getClient().from(TABLE).delete().eq('id', r.id);
       if (error) { toast('No se pudo eliminar: ' + error.message, 'bad'); return; }
@@ -498,6 +498,7 @@
     const ov = el('div', { class: 'ov', onmousedown: (e) => { if (e.target === ov) closeModal(); } }, card);
     root.append(ov);
     document.body.append(modalHost);
+    window.TarjetaAviso?.vestir(root);
     document.addEventListener('keydown', onKey, true);
     // El formulario de edición se monta en la misma raíz (encima del modal).
     createView(card, { editable: canEdit(), onClose: closeModal, root });

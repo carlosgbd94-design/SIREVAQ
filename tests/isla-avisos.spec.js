@@ -1,5 +1,5 @@
 // La isla de avisos de la cabecera (muestra ?dock=1): aparece solo con algo que atender, al abrirse
-// se queda en la misma fila (las vecinas se vuelven círculos) y no marca nada como leído.
+// un clic abre la tarjeta del aviso (tarjeta_aviso.js) y no marca nada como leído.
 const { test, expect } = require('@playwright/test');
 const path = require('path');
 
@@ -37,37 +37,63 @@ async function abrirPagina(page) {
 
 const caja = (page, id) => page.locator(id).boundingBox();
 
-test('aparece con un desabasto, se abre en la misma fila y no marca nada como leído', async ({ page }) => {
+test('el envío programado que no procedió queda fijo en la isla, sin botón para ocultarlo', async ({ page }) => {
+  await abrirPagina(page);
+  await page.evaluate(() => {
+    window.AvisoProgramacion = { vigentes: () => [{ clave: 'c1', mes: 'diciembre', anio: 2026 }], abrir: () => { window.abierto = 'rechazo'; } };
+    window.dispatchEvent(new CustomEvent('sirevaq:rechazo-sis'));
+  });
+  const isla = page.locator('#hmIsla');
+  await expect(isla).toContainText('Tu SIS NO está enviado');
+  await expect(isla.locator('.isla-cerrar')).toBeHidden();
+  await isla.locator('.isla-abre').click();
+  expect(await page.evaluate(() => window.abierto)).toBe('rechazo');
+});
+
+test('aparece con un desabasto y un clic abre su ventana sin marcar nada como leído', async ({ page }) => {
   await abrirPagina(page);
   const isla = page.locator('#hmIsla');
   await expect(isla).toBeVisible();
   await expect(isla).toContainText('3 unidades con desabasto');
-  const anchoClima = (await caja(page, '#hmClima')).width;
-
   await isla.locator('.isla-abre').click();
-  await expect(isla.locator('.isla-abre')).toHaveAttribute('aria-expanded', 'true');
-  const [a, b, c] = [await caja(page, '#hmClima'), await caja(page, '#hmCum'), await caja(page, '#hmIsla')];
-  expect(Math.round(a.width)).toBe(52);
-  expect(Math.round(b.width)).toBe(52);
-  expect(c.width).toBeGreaterThan(360);
-  expect(new Set([a.y, b.y, c.y].map(Math.round)).size).toBe(1);
-  expect(c.height).toBe(a.height);
-
-  await page.keyboard.press('Escape');
-  await expect(isla.locator('.isla-abre')).toHaveAttribute('aria-expanded', 'false');
-  expect(Math.round((await caja(page, '#hmClima')).width)).toBe(Math.round(anchoClima));
-
-  await isla.locator('.isla-abre').click();
-  await isla.getByRole('button', { name: 'Ver unidades' }).click();
   expect(await page.evaluate(() => window.abierto)).toBe('desabasto');
   expect(await page.evaluate(() => LIVE_STATE.notifications[0].status)).toBe('UNREAD');
+});
+
+test('la píldora se transforma en la tarjeta bajo la cabecera y vuelve al cerrarla', async ({ page }) => {
+  await abrirPagina(page);
+  await page.addScriptTag({ path: path.join(__dirname, '..', 'tarjeta_aviso.js') });
+  await page.evaluate(() => {
+    window.openDesabastoCenter = () => {
+      const fondo = document.createElement('div');
+      fondo.id = 'pbFondo';
+      fondo.style.cssText = 'position:fixed;inset:0';
+      fondo.innerHTML = '<div class="pb-caja" style="width:500px;height:240px"><div class="pb-cab"><button id="x">Cerrar</button></div></div>';
+      fondo.querySelector('#x').onclick = () => fondo.remove();
+      document.body.appendChild(fondo);
+    };
+    window.dispatchEvent(new CustomEvent('sirevaq:capacitaciones'));
+  });
+  const isla = page.locator('#hmIsla');
+  await expect(isla).toBeVisible();
+  await page.waitForTimeout(400);
+  const pildora = await caja(page, '#hmIsla');
+  const cabecera = await caja(page, '#mainHeader');
+  await isla.locator('.isla-abre').click();
+  await expect(isla).toBeHidden();
+  const tarjeta = await caja(page, '.pb-caja');
+  expect(tarjeta.y).toBeGreaterThanOrEqual(cabecera.y + cabecera.height);
+  expect(Math.abs(tarjeta.x + tarjeta.width / 2 - (pildora.x + pildora.width / 2))).toBeLessThan(2);
+  await page.locator('#x').click();
+  await expect(isla).toBeVisible();
+  await expect(page.locator('.ta-cascaron')).toHaveCount(0);
 });
 
 test('«Ocultar por hoy» la quita y devuelve su ancho a las vecinas; una capacitación próxima la trae de vuelta', async ({ page }) => {
   await abrirPagina(page);
   const isla = page.locator('#hmIsla');
   await expect(isla).toBeVisible();
-  await isla.locator('.isla-abre').click();
+  await isla.hover();
   await isla.getByRole('button', { name: 'Ocultar por hoy' }).click();
   await expect(isla).toBeHidden();
   expect(await page.locator('#hmClima').getAttribute('style') || '').not.toContain('width');

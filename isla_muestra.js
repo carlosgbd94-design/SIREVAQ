@@ -1,5 +1,5 @@
 /* MUESTRA: «isla» de avisos junto a las píldoras de clima y cumplimiento, y la bandeja de
-   notificaciones en forma de píldora. La isla solo aparece con algo que atender (desabasto, avisos de
+   notificaciones en forma de píldora. Un clic la transforma en la tarjeta del aviso (tarjeta_aviso.js). La isla solo aparece con algo que atender (desabasto, avisos de
    error/advertencia, solicitud de Pinol sin leer o una capacitación en los próximos 7 días). No marca
    nada como leído: «Ocultar por hoy» solo la esconde en este equipo. Misma bandera (?dock=1), escritorio. */
 (function () {
@@ -14,7 +14,7 @@
   const ALTO = 52;            // alto de las píldoras de la cabecera: en círculo miden ALTO × ALTO
   const ESCONDIDA = -(ALTO + HUECO);   // la isla, guardada detrás del cumplimiento
   const VECINAS = (ALTO + HUECO) * 2;  // lo que ocupan las dos vecinas en círculo
-  const CERRADA = 244, ABIERTA = 430;
+  const CERRADA = 244;
   const escritorio = window.matchMedia('(min-width:320px)');
   const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
   const $ = (id) => document.getElementById(id);
@@ -35,13 +35,14 @@
     #hmIsla[data-tono="ojo"] .isla-ico { background:#fef3c7; color:#92400e; }
     #hmIsla[data-tono="info"] .isla-ico { background:#e0f2fe; color:#075985; }
     #hmIsla .isla-texto { position:absolute; left:50px; top:10px; overflow:hidden; pointer-events:none; line-height:1.25; }
+    #hmIsla .isla-texto { box-sizing:border-box; }
+    #hmIsla:is(:hover, :focus-within) .isla-texto { padding-right:36px; }
+    #hmIsla:not(:hover):not(:focus-within) .isla-cerrar { opacity:0; pointer-events:none; }
     #hmIsla .isla-texto > * { display:block; overflow:hidden; text-overflow:ellipsis; }
     #hmIsla .isla-texto b { font-size:12.5px; font-weight:700; }
     #hmIsla .isla-texto small { font-size:10.5px; font-weight:600; opacity:.7; }
-    #hmIsla .isla-extra { position:absolute; right:8px; top:8px; display:flex; gap:6px; }
-    #hmIsla .isla-boton { height:34px; padding:0 14px; display:inline-flex; align-items:center; justify-content:center; border:0 !important; border-radius:999px !important; background:rgba(15,23,42,.08) !important; color:#0f172a !important; font-size:12px; font-weight:700; line-height:1; width:auto; }
+    #hmIsla .isla-boton { position:absolute; right:8px; top:8px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border:0 !important; border-radius:999px !important; background:rgba(15,23,42,.08) !important; color:#0f172a !important; line-height:1; width:34px; transition:opacity .2s ease; }
     #hmIsla .isla-boton .material-symbols-rounded { font-size:18px; font-weight:400; }
-    #hmIsla .isla-cerrar { width:34px; padding:0; }
     @media (hover:hover) { #hmIsla .isla-boton:hover { background:rgba(15,23,42,.14) !important; } }
     html.dark #hmIsla { background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.14); color:#f1f5f9; }
     html.dark #hmIsla .isla-boton { background:rgba(255,255,255,.12) !important; color:#f1f5f9 !important; }
@@ -98,14 +99,14 @@
       if (!n || String(n.status || '').toUpperCase() === 'READ') return;
       const tipo = String(n.type || '').toUpperCase();
       const m = meta(n.meta_json);
-      let peso = 0, tono = 'ojo', icono = 'warning', boton = 'Ver aviso';
-      if (tipo === 'ALERTA_DESABASTO') { if (m.status !== 'activa') return; peso = 1; tono = 'mal'; boton = n.is_digest ? 'Ver unidades' : boton; }
+      let peso = 0, tono = 'ojo', icono = 'warning';
+      if (tipo === 'ALERTA_DESABASTO') { if (m.status !== 'activa') return; peso = 1; tono = 'mal'; }
       else if (tipo === 'ERROR') { peso = 2; tono = 'mal'; icono = 'error'; }
       else if (tipo === 'WARN') peso = 3;
       else if (m.event === 'PINOL_SOLICITADO') { peso = 4; icono = 'local_shipping'; }
       else return;
       lista.push({
-        peso, tono, icono, boton,
+        peso, tono, icono,
         clave: `${n.id}|${n.title}`,
         titulo: limpio(n.title) || 'Aviso',
         detalle: hace(n.created_ts) || 'Sin leer',
@@ -115,16 +116,24 @@
         },
       });
     });
+    // Unidad con envío programado que no procedió: queda fijo (no se puede ocultar) hasta que envíe.
+    (window.AvisoProgramacion?.vigentes() || []).forEach((r) => lista.push({
+      peso: 0, tono: 'mal', icono: 'event_busy', fija: true,
+      clave: `rechazo|${r.clave}`,
+      titulo: 'Tu SIS NO está enviado',
+      detalle: `${r.mes} ${r.anio}: envíalo tú`,
+      abrir: () => window.AvisoProgramacion.abrir(),
+    }));
     const porAutorizar = window.ProgramacionesBandeja ? window.ProgramacionesBandeja.pendientes() : [];
     if (porAutorizar.length) lista.push({
-      peso: 2.5, tono: 'ojo', icono: 'event_upcoming', boton: 'Autorizar',
+      peso: 2.5, tono: 'ojo', icono: 'event_upcoming',
       clave: `prog|${porAutorizar.map((p) => p.id).join(',')}`,
       titulo: porAutorizar.length === 1 ? '1 envío por autorizar' : `${porAutorizar.length} envíos por autorizar`,
       detalle: 'SINBA-SIS programado',
       abrir: () => window.ProgramacionesBandeja.abrir(),
     });
     (window.SIREVAQ_CAPACITACIONES || []).forEach((c) => lista.push({
-      peso: 5, tono: 'info', icono: 'event', boton: 'Ver calendario',
+      peso: 5, tono: 'info', icono: 'event',
       clave: `cap|${c.id}|${c.fecha}`,
       titulo: `Capacitación ${String(c.cuando || '').toLowerCase()}`,
       detalle: [c.tema, c.horario].filter(Boolean).join(' · '),
@@ -134,7 +143,7 @@
     let guardado = {};
     try { guardado = JSON.parse(localStorage.getItem(OCULTAS) || '{}'); } catch (e) { /* sin almacenamiento */ }
     const ocultas = guardado.dia === hoy ? guardado.claves || [] : [];
-    return lista.filter((a) => !ocultas.includes(a.clave)).sort((a, b) => a.peso - b.peso);
+    return lista.filter((a) => a.fija || !ocultas.includes(a.clave)).sort((a, b) => a.peso - b.peso);
   }
 
   function ocultarPorHoy(claves) {
@@ -153,25 +162,22 @@
     document.head.appendChild(Object.assign(document.createElement('style'), { textContent: CSS }));
 
     const isla = Object.assign(document.createElement('div'), { id: 'hmIsla', hidden: true });
-    isla.innerHTML = '<button type="button" class="isla-abre" aria-expanded="false"></button>'
+    isla.innerHTML = '<button type="button" class="isla-abre" aria-haspopup="dialog" aria-expanded="false"></button>'
       + '<span class="isla-ico" aria-hidden="true"><span class="material-symbols-rounded"></span></span>'
       + '<span class="isla-texto" aria-hidden="true"><b></b><small></small></span>'
-      + '<span class="isla-extra"><button type="button" class="isla-boton isla-accion"></button>'
-      + '<button type="button" class="isla-boton isla-cerrar" aria-label="Ocultar por hoy" title="Ocultar por hoy"><span class="material-symbols-rounded" aria-hidden="true">close</span></button></span>';
+      + '<button type="button" class="isla-boton isla-cerrar" aria-label="Ocultar por hoy" title="Ocultar por hoy"><span class="material-symbols-rounded" aria-hidden="true">close</span></button>';
     centro.appendChild(isla);
     const buscador = $('topNotifSearchInput');
     if (buscador) { buscador.placeholder = 'Buscar'; buscador.setAttribute('aria-label', 'Buscar notificación'); }
     const abre = isla.querySelector('.isla-abre');
     const ico = isla.querySelector('.isla-ico');
     const texto = isla.querySelector('.isla-texto');
-    const extra = isla.querySelector('.isla-extra');
-    const accion = isla.querySelector('.isla-accion');
 
     /* ── Resortes: [valor, rigidez, freno]. Se pueden interrumpir a medio camino sin saltos. ── */
-    const R = { a: [ALTO, 300, 28], b: [ALTO, 300, 28], c: [ALTO, 250, 25], ml: [ESCONDIDA, 230, 24], tx: [0, 200, 28], ex: [0, 260, 30], ka: [1, 420, 17], kb: [1, 420, 17], ki: [0, 380, 18] };
+    const R = { a: [ALTO, 300, 28], b: [ALTO, 300, 28], c: [ALTO, 250, 25], ml: [ESCONDIDA, 230, 24], tx: [0, 200, 28], ka: [1, 420, 17], kb: [1, 420, 17], ki: [0, 380, 18] };
     Object.keys(R).forEach((k) => { const [x, s, d] = R[k]; R[k] = { x, t: x, v: 0, s, d }; });
 
-    let aviso = null, avisos = [], abierta = false, corre = false, antes = 0, relojes = [];
+    let aviso = null, avisos = [], corre = false, antes = 0, relojes = [];
     let naturales = { a: 0, b: 0 };
     const quieto = () => sinMovimiento.matches || document.hidden;
 
@@ -198,13 +204,10 @@
       clima.style.transform = `scale(${R.ka.x},${2 - R.ka.x})`;
       cum.style.transform = `scale(${R.kb.x},${2 - R.kb.x})`;
       ico.style.transform = `scale(${Math.max(0, R.ki.x)})`;
-      const tx = lim(R.tx.x), ex = lim(R.ex.x);
+      const tx = lim(R.tx.x);
       texto.style.opacity = tx;
       texto.style.transform = `translateX(${(1 - tx) * 10}px)`;
-      texto.style.width = Math.max(0, c - 50 - 12 - ex * (extra.offsetWidth + 2)) + 'px';
-      extra.style.opacity = ex;
-      extra.style.transform = `translateX(${(1 - ex) * 16}px) scale(${.85 + .15 * ex})`;
-      extra.style.visibility = ex < .05 ? 'hidden' : 'visible';
+      texto.style.width = Math.max(0, c - 50 - 12) + 'px';
     }
 
     // Sin isla, las píldoras vuelven a su estilo propio (así su ancho sigue a su contenido).
@@ -273,9 +276,7 @@
       const juntas = naturales.a + naturales.b + CERRADA + HUECO * 2 <= libre;
       const a = juntas ? naturales.a : ALTO, b = juntas ? naturales.b : ALTO;
       const c = juntas ? CERRADA : Math.max(ALTO, Math.min(CERRADA, libre - VECINAS));
-      // Al abrir, las vecinas quedan en círculo; si ni así cabe, se esconden mientras está abierta.
-      const caben = libre - VECINAS >= 340;
-      return { a, b, c, abierta: { a: caben ? ALTO : 0, b: caben ? ALTO : 0, c: Math.max(c, Math.min(ABIERTA, caben ? libre - VECINAS : libre)) } };
+      return { a, b, c };
     }
 
     // Antes de moverlas, los resortes parten del ancho que las píldoras tienen en pantalla.
@@ -291,25 +292,8 @@
       texto.querySelector('small').textContent = [mas > 0 ? `+${mas} más` : '', aviso.detalle].filter(Boolean).join(' · ');
       abre.setAttribute('aria-label', `${aviso.titulo}. ${aviso.detalle}${mas > 0 ? `. Hay ${mas} más` : ''}`);
       isla.title = aviso.titulo;
-    }
-
-    function abrir(si) {
-      if (!aviso || abierta === si) return;
-      parar();
-      abierta = si;
-      abre.setAttribute('aria-expanded', String(si));
-      const m = medidas();
-      if (m.abierta.c < 360) { accion.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span>'; accion.setAttribute('aria-label', aviso.boton); }
-      else { accion.textContent = aviso.boton; accion.removeAttribute('aria-label'); }
-      if (si) {
-        ir({ a: m.abierta.a, b: m.abierta.b });
-        luego(45, () => ir({ c: m.abierta.c, ml: 0, tx: 1, ki: 1 }));
-        luego(170, () => ir({ ex: 1 }));
-      } else {
-        ir({ ex: 0 });
-        luego(60, () => ir({ c: m.c, ml: 0, tx: m.c < 110 ? 0 : 1, ki: 1 }));
-        luego(120, () => ir({ a: m.a, b: m.b }));
-      }
+      isla.querySelector('.isla-cerrar').hidden = !!aviso.fija;
+      isla.querySelector('.isla-cerrar').style.display = aviso.fija ? 'none' : '';
     }
 
     // Nace como un círculo detrás del cumplimiento, lo empuja y se estira.
@@ -324,7 +308,7 @@
       }
       const m = medidas();
       contenido();
-      ir({ ml: 0, a: m.a, b: m.b, ex: 0 });
+      ir({ ml: 0, a: m.a, b: m.b });
       empuje(1.1);
       luego(70, () => ir({ ki: 1 }));
       luego(260, () => { ir({ c: m.c }); empuje(-.7); });
@@ -333,7 +317,7 @@
 
     function salir() {
       const m = { a: natural(clima), b: natural(cum) };
-      ir({ ex: 0, tx: 0 });
+      ir({ tx: 0 });
       luego(90, () => ir({ c: ALTO, a: m.a, b: m.b }));
       luego(300, () => { ir({ ml: ESCONDIDA, ki: 0 }); empuje(-.9); });
       if (quieto()) soltar();
@@ -344,31 +328,29 @@
       const nuevo = avisos[0] || null;
       if (!nuevo) {
         if (!aviso) return;
-        parar(); aviso = null; abierta = false;
-        abre.setAttribute('aria-expanded', 'false');
+        parar(); aviso = null;
         if (escritorio.matches) salir(); else soltar();
         return;
       }
       if (aviso && aviso.clave === nuevo.clave) { aviso = nuevo; contenido(); return; }
       const habia = !!aviso;
-      parar(); aviso = nuevo; abierta = false;
-      abre.setAttribute('aria-expanded', 'false');
+      parar(); aviso = nuevo;
       if (!habia) { entrar(); return; }
       const m = medidas();
-      ir({ ex: 0, tx: 0, ki: 0, a: m.a, b: m.b });
+      ir({ tx: 0, ki: 0, a: m.a, b: m.b });
       luego(130, () => { contenido(); ir({ ki: 1, c: m.c, tx: m.c < 110 ? 0 : 1, ml: 0 }); });
     }
 
-    abre.addEventListener('click', () => abrir(!abierta));
-    window.addEventListener('sirevaq:cerrar-isla', () => abrir(false));
-    accion.addEventListener('click', (e) => { e.stopPropagation(); const a = aviso; abrir(false); a?.abrir(); });
+    abre.addEventListener('click', () => {
+      if (!aviso) return;
+      if (window.TarjetaAviso) window.TarjetaAviso.abrir(isla, aviso.abrir);
+      else aviso.abrir();
+    });
     isla.querySelector('.isla-cerrar').addEventListener('click', (e) => {
       e.stopPropagation();
       ocultarPorHoy(avisos.map((a) => a.clave));
       revisar();
     });
-    document.addEventListener('click', (e) => { if (abierta && !isla.contains(e.target)) abrir(false); });
-    document.addEventListener('keydown', (e) => { if (abierta && e.key === 'Escape') { abrir(false); abre.focus(); } });
 
     let pendiente = 0;
     const programar = (ms = 250) => { clearTimeout(pendiente); pendiente = setTimeout(revisar, ms); };
@@ -378,6 +360,7 @@
     });
     window.addEventListener('sirevaq:capacitaciones', () => programar());
     window.addEventListener('sirevaq:programaciones', () => programar());
+    window.addEventListener('sirevaq:rechazo-sis', () => programar());
     if (window.ProgramacionesBandeja?.pendientes().length) programar();
 
     // Cambios de ancho o del contenido de las vecinas: se vuelve a medir.
@@ -385,15 +368,14 @@
       if (!aviso || isla.hidden) return;
       parar();
       const m = medidas();
-      if (abierta) ir({ a: m.abierta.a, b: m.abierta.b, c: m.abierta.c, ml: 0, tx: 1, ex: 1, ki: 1 });
-      else ir({ a: m.a, b: m.b, c: m.c, ml: 0, tx: m.c < 110 ? 0 : 1, ex: 0, ki: 1 });
+      ir({ a: m.a, b: m.b, c: m.c, ml: 0, tx: m.c < 110 ? 0 : 1, ki: 1 });
     }
     let medir = 0;
     const remedir = () => { clearTimeout(medir); medir = setTimeout(reacomodar, 120); };
     window.addEventListener('resize', remedir);
     window.addEventListener('sirevaq:clima', remedir);
     new MutationObserver(remedir).observe(cum, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
-    escritorio.addEventListener('change', () => { parar(); aviso = null; abierta = false; soltar(); programar(); });
+    escritorio.addEventListener('change', () => { parar(); aviso = null; soltar(); programar(); });
     programar(900);
   }
 

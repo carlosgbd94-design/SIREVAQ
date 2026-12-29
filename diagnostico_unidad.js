@@ -887,6 +887,8 @@
   .dock-sis .hoja-tab[aria-selected="true"] .material-symbols-rounded{color:#0284c7;font-variation-settings:'FILL' 1}
   .dock-sis .hoja-tab:not([aria-selected="true"]) .hoja-nombre{display:none}
   .dock-sis .hoja-tab:not([aria-selected="true"]){padding:10px 14px}
+  /* la pestaña elegida lleva ícono y nombre, como en las demás botoneras (dock_glass.css solo conoce .activo) */
+  .dock-sis .hoja-tab[aria-selected="true"] .hoja-nombre{display:inline !important}
   .btn{font:inherit;border:0;background:var(--ink);color:var(--bg);border-radius:13px;padding:11px 18px;font-weight:650;cursor:pointer}
   .btn[disabled]{opacity:.35;cursor:default}
   .msg{padding:60px 20px;text-align:center;color:var(--ink2)}
@@ -965,6 +967,18 @@
   .mt.epv td{padding:5px 8px}
   .mt.epv input{font:inherit;font-size:13.5px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:6px 10px;width:92px;text-align:center}
   .cob{font-weight:700}
+  /* Modo panel: vive DENTRO de index.html (sección «Mi unidad» de la botonera), sin ventana propia ni botonera propia.
+     Las acciones (imprimir, devolver, enviar, guardar) las muestra la píldora de acciones inferior de la página. */
+  :host(.panel){display:block;width:100%}
+  :host(.panel) .ov{position:static;inset:auto;z-index:auto;background:none;padding:0;display:block}
+  :host(.panel) .shell{width:100%;border-radius:0;background:transparent;overflow:visible}
+  :host(.panel) .top{margin:0 0 12px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 3px rgba(15,23,42,.06);position:static}
+  :host(.panel) .tabs{background:var(--soft)}
+  :host(.panel) .body{overflow:visible;padding:0 0 120px}
+  :host(.panel) .frio{overflow:visible;padding:0 0 120px}
+  :host(.panel) .dock{display:none !important}
+  :host(.panel.dark) .top{background:rgba(15,23,42,.55);border-color:rgba(255,255,255,.12)}
+  @media(max-width:700px){:host(.panel) .top{border-radius:26px;flex-wrap:wrap}:host(.panel) .tabs{flex:1 1 100%;order:3}}
   .tiles.tres{grid-template-columns:repeat(3,1fr);margin-top:14px}
   .tiles.cuatro{grid-template-columns:repeat(4,1fr)}
   .lbl+.tiles.tres{margin-top:0}
@@ -1088,6 +1102,7 @@
     const root = host.shadowRoot, body = root.querySelector('.body'), dock = root.querySelector('.dock');
     body.innerHTML = '<div class="msg" role="status">Calculando el diagnóstico…</div>'; dock.style.display = 'none';
     const mio = ++state.token;
+    state.clues = clues;
     try {
       const raw = await cargar(clues);
       if (mio !== state.token || !host) return;
@@ -1321,32 +1336,39 @@
     close();
     const user = cfg.getUser() || {};
     const propia = role() === 'UNIDAD';
-    const pagina = (opts && opts.pagina) || null;
+    // Modo panel (opts.montar): se dibuja dentro de index.html, en ese contenedor; con ventana propia y botonera propia solo en
+    // la página aparte (mi-unidad.html, móvil) o en la ventana emergente.
+    const montar = (opts && opts.montar) || null;
+    const enPanel = !!montar;
+    const pagina = enPanel ? Object.assign({ panel: true }, (opts && opts.pagina) || {}) : ((opts && opts.pagina) || null);
+    const enPagina = !!pagina && !enPanel;
     let clues = (opts && opts.clues) || user.clues;
     host = document.createElement('div'); host.id = 'diagnosticoUnidadHost';
     host.classList.toggle('dark', isDark());
-    host.classList.toggle('pagina', !!pagina);
+    host.classList.toggle('pagina', enPagina);
+    host.classList.toggle('panel', enPanel);
     const root = host.attachShadow({ mode: 'open' });
     const st = document.createElement('style'); st.textContent = CSS; root.append(st);
-    { const dg = document.createElement('link'); dg.rel = 'stylesheet'; dg.href = 'dock_glass.css?v=43'; root.append(dg); }
-    if (pagina) { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'volver.css?v=4'; root.append(lk); }
+    { const dg = document.createElement('link'); dg.rel = 'stylesheet'; dg.href = 'dock_glass.css?v=46'; root.append(dg); }
+    if (enPagina) { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'volver.css?v=4'; root.append(lk); }
     const tmp = document.createElement('div');
-    const tab = (t, txt, ico, sel) => pagina
+    const tab = (t, txt, ico, sel) => enPagina
       ? `<button class="tab hoja-tab" type="button" role="tab" data-tab="${t}" aria-selected="${sel}"><span class="material-symbols-rounded" aria-hidden="true">${ico}</span><span class="hoja-nombre">${txt}</span></button>`
       : `<button class="tab" type="button" role="tab" data-tab="${t}" aria-selected="${sel}">${txt}</button>`;
-    const tabsHtml = `<div class="tabs${pagina ? ' dock-hojas' : ''}" role="tablist">${tab('diag', 'Diagnóstico', 'monitoring', true)}${tab('plan', 'Plan de trabajo', 'assignment', false)}${propia ? '' : tab('unidades', 'Planes por unidad', 'groups', false)}${pagina && pagina.frio ? tab('frio', 'Red de frío', 'ac_unit', false) : ''}</div>`;
+    const tabsHtml = `<div class="tabs${enPagina ? ' dock-hojas' : ''}" role="tablist">${tab('diag', 'Diagnóstico', 'monitoring', true)}${tab('plan', 'Plan de trabajo', 'assignment', false)}${propia ? '' : tab('unidades', 'Planes por unidad', 'groups', false)}${pagina && pagina.frio ? tab('frio', 'Red de frío', 'ac_unit', false) : ''}</div>`;
     const ico = (n) => `<span class="material-symbols-rounded" aria-hidden="true">${n}</span>`;
-    const dockHtml = `<div class="dock${pagina ? ' dock-acciones' : ''}" style="display:none"><span data-dock-txt></span><button class="dock-btn pdb pdb--sec" type="button" data-imprimir title="Imprimir" aria-label="Imprimir" hidden>${ico('print')}</button><button class="dock-btn pdb pdb--sec" type="button" data-devolver title="Devolver" aria-label="Devolver" hidden>${ico('undo')}</button><button class="dock-btn dock-enviar pdb pdb--ok" type="button" data-estado title="Enviar a mi municipio" aria-label="Enviar a mi municipio" hidden>${ico('send')}</button><button class="dock-btn dock-guardar pdb pdb--pri" type="button" data-guardar title="Guardar compromisos del mes" aria-label="Guardar compromisos del mes" disabled>${ico('save')}</button></div>`;
-    tmp.innerHTML = `<div class="ov"><div class="shell" ${pagina ? 'role="main"' : 'role="dialog" aria-modal="true"'} aria-label="Diagnóstico de la unidad"><div class="top">${pagina ? '<button class="volver sq-volver" type="button" data-x>Volver a SIREVAQ</button>' : ''}<div class="brand">${pagina ? '<img src="assets/marca/flor.png" alt="">' : '<div class="mark"><i></i></div>'}${pagina ? 'Mi unidad' : 'Diagnóstico de la unidad'}</div>${pagina ? '' : tabsHtml}<div class="sp"></div><span data-sel></span><span class="badge" data-corte></span>${pagina ? '' : '<button class="x" type="button" aria-label="Cerrar" data-x>×</button>'}</div>${pagina && pagina.frio ? '<div class="frio" data-frio hidden><div></div></div>' : ''}<div class="body"><div class="msg" role="status">Calculando el diagnóstico…</div></div>${pagina ? `<nav class="dock-sis" aria-label="Secciones y acciones">${tabsHtml}${dockHtml}</nav>` : dockHtml}</div></div>`;
+    const dockHtml = `<div class="dock${enPagina ? ' dock-acciones' : ''}" style="display:none"><span data-dock-txt></span><button class="dock-btn pdb pdb--sec" type="button" data-imprimir title="Imprimir" aria-label="Imprimir" hidden>${ico('print')}</button><button class="dock-btn pdb pdb--sec" type="button" data-devolver title="Devolver" aria-label="Devolver" hidden>${ico('undo')}</button><button class="dock-btn dock-enviar pdb pdb--ok" type="button" data-estado title="Enviar a mi municipio" aria-label="Enviar a mi municipio" hidden>${ico('send')}</button><button class="dock-btn dock-guardar pdb pdb--pri" type="button" data-guardar title="Guardar compromisos del mes" aria-label="Guardar compromisos del mes" disabled>${ico('save')}</button></div>`;
+    tmp.innerHTML = `<div class="ov"><div class="shell" ${pagina ? 'role="main"' : 'role="dialog" aria-modal="true"'} aria-label="Diagnóstico de la unidad"><div class="top">${enPagina ? '<button class="volver sq-volver" type="button" data-x>Volver a SIREVAQ</button>' : ''}${enPanel ? '' : `<div class="brand">${enPagina ? '<img src="assets/marca/flor.png" alt="">' : '<div class="mark"><i></i></div>'}${enPagina ? 'Mi unidad' : 'Diagnóstico de la unidad'}</div>`}${enPagina ? '' : tabsHtml}<div class="sp"></div><span data-sel></span><span class="badge" data-corte></span>${pagina ? '' : '<button class="x" type="button" aria-label="Cerrar" data-x>×</button>'}</div>${pagina && pagina.frio ? '<div class="frio" data-frio hidden><div></div></div>' : ''}<div class="body"><div class="msg" role="status">Calculando el diagnóstico…</div></div>${enPagina ? `<nav class="dock-sis" aria-label="Secciones y acciones">${tabsHtml}${dockHtml}</nav>` : dockHtml}</div></div>`;
     root.append(tmp.firstElementChild);
-    document.body.append(host);
+    (montar || document.body).append(host);
     state = { token: 0, eleg: {}, guardado: '{}', vista: 'diag', pagina };
-    if (pagina) window.addEventListener('beforeunload', antesDeSalir);
-    else {
+    if (enPagina) window.addEventListener('beforeunload', antesDeSalir);
+    if (!pagina) {
       document.addEventListener('keydown', onKey, true);
       root.querySelector('.ov').addEventListener('mousedown', (e) => { if (e.target === e.currentTarget) close(); });
     }
-    root.querySelector('[data-x]').addEventListener('click', salir);
+    const botonX = root.querySelector('[data-x]');
+    if (botonX) botonX.addEventListener('click', salir);
     root.querySelector('[data-guardar]').addEventListener('click', () => (state.vista === 'plan' ? guardarPlan() : guardar()));
     root.querySelector('[data-imprimir]').addEventListener('click', imprimirPlan);
     root.querySelector('[data-estado]').addEventListener('click', (e) => { e.currentTarget.disabled = true; cambiaEstado(e.currentTarget.dataset.accion); });
@@ -1371,6 +1393,8 @@
 
   const API = {
     temporadaFrio, pendiente,
+    // Qué unidad tiene abierta el panel (para no recalcularlo si se vuelve a la misma)
+    actual() { return host && state ? { clues: state.clues, montado: !!(state.pagina && state.pagina.panel) } : null; },
     init(c) { cfg = c; },
     open,
     // puras (probadas en Node)

@@ -19,7 +19,7 @@ html.dark.pd-on {
 
 /* ── Botonera: el mismo vidrio que la de la app ── */
 html.pd-on body .dock-sis:not(#_v1):not(#_v2) {
-  background: var(--vd-bg); border: 1px solid var(--vd-bd); box-shadow: var(--vd-sombra);
+  background: var(--vd-bg); border: 1px solid var(--vd-bd); box-shadow: var(--vd-sombra-baja);
   -webkit-backdrop-filter: var(--vd-filtro); backdrop-filter: var(--vd-filtro);
   animation: vp-sube .55s var(--vp-resorte) backwards;
 }

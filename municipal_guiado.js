@@ -1104,7 +1104,7 @@
     const { mes, anio } = periodo();
     const ok = await mostrarModal({
       titulo: 'Autorizar el envío programado',
-      mensaje: `${f.unidad || clues} cerró su SINBA-SIS de ${nombreMes(mes)} ${anio} ${textoAnticipo(f)} y pidió enviarlo el ${fechaDia(f.prog_para)}. Si lo autorizas, se enviará solo ese día (quedará por validar). Antes de autorizar revisa el paloteo y el Movimiento de la unidad.`,
+      mensaje: `${f.unidad || clues} cerró su SINBA-SIS de ${nombreMes(mes)} ${anio} ${textoAnticipo(f)} y pidió enviarlo el ${fechaDia(f.prog_para)}. Si lo autorizas, se enviará solo ese día (quedará por validar). Autoriza solo si quien hace la información no podrá enviar en la ventana y no hay nadie en Medicina Preventiva que lo haga. Antes de autorizar revisa el paloteo y el Movimiento de la unidad.`,
       textoAceptar: 'Autorizar envío'
     });
     if (!ok) return;

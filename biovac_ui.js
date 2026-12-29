@@ -457,7 +457,7 @@ function ocultarCargando() {
 // texto plano vía textContent) -- úsalo solo con contenido que tú mismo
 // construyes a partir de datos ya de confianza (catálogos, no texto libre
 // de un usuario), como la lista de lotes en ofrecerCargaDesdeRequisiciones.
-function mostrarModal({ titulo, mensaje, detalleHtml = '', pedirMotivo = false, placeholderMotivo = '', textoAceptar = 'Aceptar', peligro = false, sinCancelar = false }) {
+function mostrarModal({ titulo, mensaje, detalleHtml = '', pedirMotivo = false, placeholderMotivo = '', textoAceptar = 'Aceptar', peligro = false, sinCancelar = false, casillas = [], palabra = '' }) {
   return new Promise((resolve) => {
     const overlay = document.getElementById('modalOverlay');
     document.getElementById('modalTitulo').textContent = titulo;
@@ -465,6 +465,34 @@ function mostrarModal({ titulo, mensaje, detalleHtml = '', pedirMotivo = false, 
     const modalDetalle = document.getElementById('modalDetalle');
     modalDetalle.style.display = detalleHtml ? 'flex' : 'none';
     modalDetalle.innerHTML = detalleHtml;
+    // Lectura obligatoria: cada `casillas[]` debe marcarse y/o `palabra` escribirse antes de poder aceptar.
+    const exigencias = [];
+    if (casillas.length || palabra) {
+      modalDetalle.style.display = 'flex';
+      casillas.forEach((texto) => {
+        const fila = document.createElement('label');
+        fila.className = 'modal-casilla';
+        const c = document.createElement('input');
+        c.type = 'checkbox';
+        const t = document.createElement('span');
+        t.textContent = texto;
+        fila.append(c, t);
+        modalDetalle.appendChild(fila);
+        exigencias.push(() => c.checked);
+      });
+      if (palabra) {
+        const fila = document.createElement('label');
+        fila.className = 'modal-palabra';
+        fila.textContent = `Escribe ${palabra} para confirmar que leíste`;
+        const i = document.createElement('input');
+        i.type = 'text';
+        i.id = 'modalInputPalabra';
+        i.autocomplete = 'off';
+        fila.appendChild(i);
+        modalDetalle.appendChild(fila);
+        exigencias.push(() => i.value.trim().toUpperCase() === palabra);
+      }
+    }
     const campoMotivo = document.getElementById('modalCampoMotivo');
     const inputMotivo = document.getElementById('modalInputMotivo');
     campoMotivo.style.display = pedirMotivo ? 'block' : 'none';
@@ -477,12 +505,19 @@ function mostrarModal({ titulo, mensaje, detalleHtml = '', pedirMotivo = false, 
     // sinCancelar: aviso informativo (solo "Aceptar", Escape no lo cierra) --
     // p. ej. la precarga de la requisición en una unidad, que no se puede rechazar.
     btnCancelar.style.display = sinCancelar ? 'none' : '';
+    const revisar = () => { btnAceptar.disabled = !exigencias.every((ok) => ok()); };
+    revisar();
+    modalDetalle.addEventListener('input', revisar);
+    modalDetalle.addEventListener('change', revisar);
 
     const retorno = document.activeElement;
     function cerrar(resultado) {
       btnCancelar.style.display = '';
       overlay.classList.remove('abierto');
       document.removeEventListener('keydown', onTecla);
+      btnAceptar.disabled = false;
+      modalDetalle.removeEventListener('input', revisar);
+      modalDetalle.removeEventListener('change', revisar);
       // el foco vuelve a donde estaba (si ese control sigue en pantalla)
       if (retorno && retorno !== document.body && document.contains(retorno) && typeof retorno.focus === 'function') {
         try { retorno.focus(); } catch (_) { /* no-op */ }
@@ -492,6 +527,7 @@ function mostrarModal({ titulo, mensaje, detalleHtml = '', pedirMotivo = false, 
       resolve(resultado);
     }
     function onAceptar() {
+      if (btnAceptar.disabled) return;
       if (pedirMotivo) {
         const m = inputMotivo.value.trim();
         if (!m) { inputMotivo.focus(); return; }
@@ -522,6 +558,8 @@ function mostrarModal({ titulo, mensaje, detalleHtml = '', pedirMotivo = false, 
     btnCancelar.addEventListener('click', onCancelar);
     document.addEventListener('keydown', onTecla);
     overlay.classList.add('abierto');
+    // El foco entra al cuadro: si se queda en el botón que lo abrió, un «Enter» lo vuelve a pulsar y lo abre dos veces.
+    if (exigencias.length) modalDetalle.querySelector('input')?.focus();
     // Foco inicial: el motivo si se pide; si no, el botón seguro (Cancelar) cuando
     // la acción es peligrosa y, en el resto, Aceptar.
     if (pedirMotivo) inputMotivo.focus();

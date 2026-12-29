@@ -171,6 +171,11 @@ test.describe('Barra de paneles (móvil, One UI)', () => {
     expect(errores.filter((m) => !/Validación de pedido fallida/.test(m))).toEqual([]);
   });
 
+  test('la barra de paneles lleva la sombra de las píldoras inferiores', async ({ page }) => {
+    await abrirMovil(page, estadoMovil(), '2026-10-22T12:00:00');
+    await expect(page.locator('.dock-container')).toHaveCSS('box-shadow', /90px/);
+  });
+
   test('la cápsula sigue al panel activo y queda dentro de la barra', async ({ page }) => {
     await abrirMovil(page, estadoMovil(), '2026-10-22T12:00:00');
     for (const panel of ['SR', 'CONS', 'BIO', 'PINOL']) {

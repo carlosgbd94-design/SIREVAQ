@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
   <script src="reloj_servidor.js?v=1"></script>
+  <link rel="stylesheet" href="dialogos.css?v=1">
+  <script src="dialogos.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Movimiento de Biológico — SIREVAQ</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
@@ -34,7 +36,7 @@ window.onunhandledrejection = function (event) {
 })();
 </script>
 <script defer src="https://unpkg.com/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
-<link rel="stylesheet" href="dock_glass.css?v=43">
+<link rel="stylesheet" href="dock_glass.css?v=46">
 <link rel="stylesheet" href="ayuda.css?v=8">
 <link rel="stylesheet" href="municipal_guiado.css?v=27">
 <script defer src="guias_contenido.js?v=12"></script>
@@ -54,14 +56,16 @@ window.onunhandledrejection = function (event) {
 <script defer src="asistente.js?v=13"></script>
 <script defer src="covid_captura.js?v=2"></script>
 <script defer src="dist/biovac/diagnostico_sis.js?v=13"></script>
-<script defer src="dist/biovac/biovac_ui.js?v=2027.161"></script>
+<script defer src="dist/biovac/biovac_ui.js?v=2027.162"></script>
 <script defer src="sis_mov_guia.js?v=6"></script>
-<script defer src="dist/biovac/sis06p_biovac_module.js?v=2026.128"></script>
+<script defer src="dist/biovac/sis06p_biovac_module.js?v=2026.129"></script>
 <script defer src="sis_csv.js?v=7"></script>
 <script defer src="dist/biovac/sis06p_dashboard_module.js?v=2026.43"></script>
 <script defer src="dist/biovac/sis06p_concentrado_municipal_module.js?v=2026.13"></script>
-<script defer src="programaciones_bandeja.js?v=1"></script>
-<script defer src="dist/biovac/municipal_guiado.js?v=52"></script>
+<script defer src="tarjeta_aviso.js?v=3"></script>
+<script defer src="programaciones_bandeja.js?v=2"></script>
+<script defer src="aviso_programacion.js?v=2"></script>
+<script defer src="dist/biovac/municipal_guiado.js?v=53"></script>
 <style>
   :root {
     --primary: #0f172a; --secondary: #0ea5e9;
@@ -1088,6 +1092,11 @@ window.onunhandledrejection = function (event) {
   .modal-detalle-item .detalle-fila { display: flex; justify-content: space-between; color: var(--muted); gap: 8px; }
   .modal-detalle-item .detalle-fila b { color: var(--primary); font-weight: 800; }
   .modal-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  .modal-caja { max-height: calc(100dvh - 40px); overflow-y: auto; }
+  .modal-casilla { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 18px; background: var(--surface-container); font-size: 12.5px; font-weight: 700; line-height: 1.45; color: var(--text); cursor: pointer; }
+  .modal-casilla input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; }
+  .modal-palabra { display: block; font-size: 12px; font-weight: 800; color: var(--text); }
+  .modal-palabra input { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; }
 
   .toast {
     position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100vw - 32px)); text-align: center; background: var(--primary); color: #fff;
@@ -1233,7 +1242,7 @@ window.onunhandledrejection = function (event) {
 .que-sigue .qs-btn:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
 </style>
 <script>try{if(localStorage.getItem('sirevaq-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
-<link rel="stylesheet" href="oscuro_paginas.css?v=21"><link rel="stylesheet" href="vidrio_paginas.css?v=6">
+<link rel="stylesheet" href="oscuro_paginas.css?v=21"><link rel="stylesheet" href="vidrio_paginas.css?v=7">
   <script src="carga_sirevaq.js?v=2026.5"></script>
   <script src="exito_sirevaq.js?v=2026.9"></script>
 <link rel="stylesheet" href="volver.css?v=4">
@@ -1359,7 +1368,7 @@ window.onunhandledrejection = function (event) {
     <button type="button" class="dock-btn dock-validar" id="btnMarcarValidado" style="display:none;" title="Marcar como Validado"><span class="material-symbols-rounded">verified</span><span class="dock-etiqueta">Validar</span></button>
     <button type="button" class="dock-btn dock-enviar" id="btnEnviarSIS06P" aria-label="Enviar el SINBA-SIS para validación" style="display:none;" title="Enviar el SINBA-SIS para validación"><span class="material-symbols-rounded">send</span><span class="dock-etiqueta">Enviar</span></button>
     <button type="button" class="dock-btn" id="btnCancelarProgSIS06P" aria-label="Cancelar el envío programado y reabrir el SINBA-SIS" style="display:none;" title="Cancelar el envío programado: se reabre tu captura"><span class="material-symbols-rounded">event_busy</span><span class="dock-etiqueta">Cancelar prog.</span></button>
-    <button type="button" class="dock-btn" id="btnProgramarSIS06P" aria-label="Cerrar el SINBA-SIS y programar su envío automático" style="display:none;" title="Cerrar tu captura ahora y que el SINBA-SIS se envíe solo cuando abra la ventana de envío"><span class="material-symbols-rounded">schedule_send</span><span class="dock-etiqueta">Programar</span></button>
+    <button type="button" class="dock-btn" id="btnProgramarSIS06P" aria-label="Pedir a tu municipal autorización para programar el envío" style="display:none;" title="Solo si no podrás enviar en la ventana: pide a tu municipal autorización para programar el envío"><span class="material-symbols-rounded">schedule_send</span><span class="dock-etiqueta">Programar</span></button>
     <button type="button" class="dock-btn dock-guardar en-reposo" id="btnGuardarSIS06P" title="Guardar concentrado SIS-06-P"><span class="material-symbols-rounded" id="iconoGuardarSIS">check</span><span class="dock-etiqueta" id="etiquetaGuardarSIS">Guardado</span></button>
     <button type="button" class="dock-btn dock-guardar" id="btnCorreccionDock" style="display:none;" title="Reabrir este Movimiento para corregirlo"><span class="material-symbols-rounded" id="iconoCorreccionDock" aria-hidden="true">edit_note</span><span class="dock-etiqueta" id="etiquetaCorreccionDock">Reabrir y corregir</span></button>
     <button type="button" class="dock-btn" id="btnDeshacer" style="display:none;" disabled title="Nada que deshacer (Ctrl+Z)"><span class="material-symbols-rounded">undo</span><span class="dock-etiqueta">Deshacer</span></button>

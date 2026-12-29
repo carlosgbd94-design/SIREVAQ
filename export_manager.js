@@ -71,7 +71,7 @@
     await loadExportLibraries();
 
     if (!window.XLSX) {
-      alert('La librería XLSX no está disponible. Revisa la conexión.');
+      window.SqDialogo.aviso('La librería de Excel no está disponible. Revisa la conexión.');
       return;
     }
 
@@ -142,7 +142,7 @@
     }
 
     if (!window.html2pdf) {
-      alert('El motor de generación PDF se está cargando. Intenta de nuevo en unos segundos.');
+      window.SqDialogo.aviso('El motor de PDF se está cargando. Intenta de nuevo en unos segundos.');
       return;
     }
 
@@ -178,7 +178,7 @@
     if (!element) return;
 
     if (!window.html2canvas) {
-      alert('Cargando librería de captura de imagen...');
+      window.SqDialogo.aviso('Se está cargando la captura de imagen. Intenta de nuevo en unos segundos.');
       return;
     }
 

@@ -388,6 +388,7 @@
         </div>
       </div>`;
     root.appendChild(ov);
+    window.TarjetaAviso?.vestir(root);
     ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
     ov.addEventListener('click', onClick);
     ov.querySelector('.x2').addEventListener('click', close);

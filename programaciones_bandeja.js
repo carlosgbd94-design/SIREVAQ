@@ -201,7 +201,7 @@
     const fondo = document.createElement('div');
     fondo.id = 'pbFondo';
     fondo.innerHTML = `<div class="pb-caja" role="dialog" aria-modal="true" aria-labelledby="pbTitulo">
-      <div class="pb-cab"><div><h2 id="pbTitulo">Envíos programados por autorizar</h2><p>Si no autorizas antes de la fecha de envío, se cancela y la unidad tiene que enviarlo por su cuenta.</p></div>
+      <div class="pb-cab"><div><h2 id="pbTitulo">Envíos programados por autorizar</h2><p>Autoriza solo si quien hace la información no podrá enviar en la ventana y no hay nadie en Medicina Preventiva que lo haga. Si no autorizas antes de la fecha de envío, se cancela.</p></div>
         <button type="button" class="pdi pdx" data-pb="cerrar" aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button></div>
       <div class="pb-lista" aria-live="polite"></div>
       <div class="pb-pie"></div>

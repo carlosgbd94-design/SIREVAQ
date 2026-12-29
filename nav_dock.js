@@ -22,7 +22,7 @@
     html.nav-dock-on #desktopCaptureTitle { display:none !important; }
     #navDock { overflow:visible; }
     /* El mismo vidrio que la cabecera (--vd-*, dock_glass.css) */
-    #navDock { background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra, 0 8px 28px rgba(15,23,42,.08)); }
+    #navDock { background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra-baja, 0 0 0 1px rgba(15,23,42,.035), 0 3px 10px rgba(15,23,42,.10), 0 12px 36px rgba(15,23,42,.18), 0 22px 90px 12px rgba(15,23,42,.23)); }
     #navDock[hidden], html.sirevaq-scroll-locked #navDock { display:none; }
     #navDock .hoja-tab { text-decoration:none; min-height:42px; }
     #navDock .hoja-tab:not(.activo) .hoja-nombre { display:none; }
@@ -86,7 +86,7 @@
     { id: 'seg', nombre: 'Seguimiento', icono: 'dashboard', ids: ['tabOPS_CAPTURE', 'tabOPS_HISTORY', 'tabOPS_RDA', 'tabOPS_CONCENTRADO'] },
     { id: 'bio', nombre: 'Biológico', icono: 'vaccines', ids: ['tabOPS_INFLUENZA', 'tabOPS_BIOVAC', 'tabOPS_BIOVAC_JURISDICCION', 'tabLOTES', 'tabOPS_REQUISICIONES'] },
     { id: 'ins', nombre: 'Insumos', icono: 'medical_services', ids: ['tabOPS_PINOL', 'tabOPS_JERINGAS', 'tabOPS_PARAMS', 'tabOPS_UNIDADES'] },
-    { id: 'ges', nombre: 'Gestión', icono: 'tune', ids: ['tabOPS_NOTIFS', 'tabOPS_CALENDARIO', 'tabOPS_REDFRIO', 'tabOPS_ZONAS', 'tabOPS_ADMIN'] },
+    { id: 'ges', nombre: 'Gestión', icono: 'tune', ids: ['tabOPS_NOTIFS', 'tabOPS_CALENDARIO', 'tabOPS_REDFRIO', 'tabOPS_ZONAS', 'tabOPS_MIUNIDAD', 'tabOPS_ADMIN'] },
   ];
   let grupoActual = 'seg';
 
@@ -120,7 +120,7 @@
     #ndBarra > * { pointer-events:auto; }
     #ndBarra > #navDock { position:relative; left:auto; bottom:auto; transform:none; max-width:100%; }
     html.sirevaq-scroll-locked #ndBarra, html.lm-abierto #ndBarra { display:none; }
-    #ndAcciones { display:flex; align-items:center; gap:6px; min-height:56px; padding:6px; border-radius:999px; position:relative; isolation:isolate; background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra, 0 8px 28px rgba(15,23,42,.08)); color:#0f172a; transform-origin:left center; animation:nd-anexa .45s cubic-bezier(.2,.9,.25,1.2) both; }
+    #ndAcciones { display:flex; align-items:center; gap:6px; min-height:56px; padding:6px; border-radius:999px; position:relative; isolation:isolate; background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra-baja, 0 0 0 1px rgba(15,23,42,.035), 0 3px 10px rgba(15,23,42,.10), 0 12px 36px rgba(15,23,42,.18), 0 22px 90px 12px rgba(15,23,42,.23)); color:#0f172a; transform-origin:left center; animation:nd-anexa .45s cubic-bezier(.2,.9,.25,1.2) both; }
     #ndAcciones[hidden] { display:none; }
     /* Salida de la píldora y entrada de los botones que van apareciendo */
     #ndAcciones.nd-sale { pointer-events:none; animation:nd-despide .24s cubic-bezier(.4,0,1,1) forwards; }
@@ -353,14 +353,20 @@
       { panel: 'panelZONAS', sel: '.cab button.btn' },
       { panel: 'panelZONASUNIDAD', sel: '.cab button.btn' },
       { panel: 'panelCALENDARIO', sel: '.tools > button.btn' },
+      // Mi unidad (diagnostico_unidad.js en modo panel): sus acciones (imprimir, devolver, enviar, guardar) viven en un shadow root
+      // y, con la pestaña Red de frío, Actualizar/Descargar Excel viven en otro shadow root anidado dentro del primero.
+      { panel: 'panelMIUNIDAD', sel: '.dock-btn', filtro: (b) => { const d = b.closest('.dock'); return !b.hidden && !(d && (d.style.display === 'none' || d.classList.contains('oculto'))); },
+        raices: (h) => { const d = h.querySelector('#diagnosticoUnidadHost'); return d && d.shadowRoot ? [d.shadowRoot] : []; } },
+      { panel: 'panelMIUNIDAD', sel: '.cab button.btn',
+        raices: (h) => { const d = h.querySelector('#diagnosticoUnidadHost'); return d && d.shadowRoot ? [...d.shadowRoot.querySelectorAll('[data-frio] > div')].map((f) => f.shadowRoot).filter(Boolean) : []; } },
       { panel: 'panelLOTES', sel: '.lm-nuevo' },
       { panel: 'panelNOTIFS', sel: '#btnSendNotification' },
       // Administración: Nueva apertura / Nuevo usuario / Correr auditoría, calculadoras y guardado de Parámetros y Jeringas, Mapeador SIS
       { panel: 'panelADMIN', sel: '.adm-head-acc button, .spm-btn-group button:not([id$="InfoBtn"]), #jerExportWrap button, button.mp-accion',
         extra: (b) => /Asignador visual|A[ñn]o nuevo|Vaciar BD/i.test(b.textContent) && !b.closest('[class*="modal"], [id$="Overlay"]') }
     ];
-    const ICONO_PUENTE = [[/mapa/i, 'map'], [/actualizar|refresh/i, 'refresh'], [/exportar|descargar|excel|zip/i, 'download'], [/guardar/i, 'save'], [/enviar/i, 'send'], [/sugerenc/i, 'notifications_active'], [/calcul/i, 'calculate'], [/auditor/i, 'fact_check'], [/vaciar/i, 'delete_sweep'], [/asignador/i, 'drag_indicator'], [/a[ñn]o nuevo/i, 'event_upcoming'], [/nuev[oa]|agregar|a[nñ]adir/i, 'add'], [/mapa/i, 'map']];
-    const ETIQ_TITULO = [[/guardar/i, 'Guardar'], [/exportar/i, 'Exportar'], [/sugerenc/i, 'Sugerencias'], [/calcul|ejecutar/i, 'Calcular']];
+    const ICONO_PUENTE = [[/mapa/i, 'map'], [/imprimir/i, 'print'], [/devolver/i, 'undo'], [/actualizar|refresh/i, 'refresh'], [/exportar|descargar|excel|zip/i, 'download'], [/guardar/i, 'save'], [/enviar/i, 'send'], [/sugerenc/i, 'notifications_active'], [/calcul/i, 'calculate'], [/auditor/i, 'fact_check'], [/vaciar/i, 'delete_sweep'], [/asignador/i, 'drag_indicator'], [/a[ñn]o nuevo/i, 'event_upcoming'], [/nuev[oa]|agregar|a[nñ]adir/i, 'add'], [/mapa/i, 'map']];
+    const ETIQ_TITULO = [[/guardar/i, 'Guardar'], [/enviar/i, 'Enviar'], [/imprimir/i, 'Imprimir'], [/devolver/i, 'Devolver'], [/exportar/i, 'Exportar'], [/sugerenc/i, 'Sugerencias'], [/calcul|ejecutar/i, 'Calcular']];
     const limpio = (n) => {
       const c = n.cloneNode(true); c.querySelectorAll('svg, .material-symbols-rounded, .ico').forEach((x) => x.remove());
       const t = c.textContent.replace(/^\s*\+\s*/, '').replace(/\s+/g, ' ').trim();
@@ -375,7 +381,7 @@
     const cerrarMenuPuente = () => { if (menuPuente) { menuPuente.remove(); menuPuente = null; } };
     document.addEventListener('click', (e) => { if (menuPuente && !e.target.closest('.nd-puente')) cerrarMenuPuente(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenuPuente(); });
-    PUENTES.forEach(({ panel, sel, extra }) => {
+    PUENTES.forEach(({ panel, sel, extra, filtro, raices }) => {
       const host = $(panel);
       if (!host) return;
       const grupo = document.createElement('div');
@@ -384,12 +390,17 @@
       acciones.appendChild(grupo);
       fuentes.push({ nodo: grupo, ancla: host });
       let firma = '';
+      // Dónde buscar los botones: el shadow root del panel (o el panel mismo); algunos paneles anidan uno dentro de otro.
+      const raicesDe = () => (raices ? raices(host) : [host.shadowRoot || host]);
       const origenes = () => {
-        const raiz = host.shadowRoot || host;
-        const l = new Set(raiz.querySelectorAll(sel));
-        if (extra) raiz.querySelectorAll('button').forEach((b) => { if (extra(b)) l.add(b); });
-        // solo los botones de la pestaña a la vista (las demás pestañas del panel tienen los suyos)
-        return [...l].filter((b) => !b.closest('[role="dialog"]') && aLaVista((b.closest('.mx') || b).parentElement));
+        const l = new Set();
+        raicesDe().forEach((raiz) => {
+          raiz.querySelectorAll(sel).forEach((b) => l.add(b));
+          if (extra) raiz.querySelectorAll('button').forEach((b) => { if (extra(b)) l.add(b); });
+        });
+        // solo los botones de la pestaña a la vista (las demás pestañas del panel tienen los suyos);
+        // con `filtro` el módulo decide qué botón cuenta (sus botones pueden vivir en una barra que ya no se ve)
+        return [...l].filter((b) => !b.closest('[role="dialog"]') && (filtro ? (filtro(b) && aLaVista(host)) : aLaVista((b.closest('.mx') || b).parentElement)));
       };
       const sincronizar = () => {
         const lista = origenes();
@@ -443,13 +454,13 @@
       let pend = false;
       const pedir = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; sincronizar(); }); };
       // El módulo crea su shadow root al abrirse por primera vez: se engancha en cuanto exista.
-      let mirado = null;
+      let mirados = null;
       const vigilar = new MutationObserver(pedir);
       const enganchar = () => {
-        const r = host.shadowRoot || host;
-        if (r === mirado) return;
-        mirado = r; vigilar.disconnect();
-        vigilar.observe(r, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'class', 'style'] });
+        const rs = raicesDe();
+        if (mirados && rs.length === mirados.length && rs.every((r, i) => r === mirados[i])) return;
+        mirados = rs; vigilar.disconnect();
+        rs.forEach((r) => vigilar.observe(r, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'class', 'style'] }));
         pedir();
       };
       enganchar();

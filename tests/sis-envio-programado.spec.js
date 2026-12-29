@@ -84,11 +84,25 @@ test('Programar envío (unidad): antes de la ventana se ofrece «Programar», co
 
   // Programar: confirma con una advertencia clara y manda la RPC con el nombre de la persona (no el usuario técnico)
   await page.click('#btnProgramarSIS06P');
-  await expect(page.locator('#modalTitulo')).toHaveText('Cerrar y programar el envío');
-  await expect(page.locator('#modalMensaje')).toContainText('se cerrará AHORA');
+  // 1ª verificación: no avanza hasta marcar las tres casillas (ni con Enter)
+  await expect(page.locator('#modalTitulo')).toHaveText('Lee antes de programar');
+  await expect(page.locator('#modalMensaje')).toContainText('Programar NO envía');
+  await expect(page.locator('#modalBtnAceptar')).toBeDisabled();
+  await page.keyboard.press('Enter');
+  const casillas = page.locator('#modalDetalle input[type="checkbox"]');
+  await expect(casillas).toHaveCount(3);
+  for (const i of [0, 1]) await casillas.nth(i).check();
+  await expect(page.locator('#modalBtnAceptar')).toBeDisabled();
+  await casillas.nth(2).check();
+  await page.click('#modalBtnAceptar');
+  // 2ª verificación: hay que escribir la palabra
+  await expect(page.locator('#modalTitulo')).toHaveText('Tu SINBA-SIS todavía NO quedará enviado');
+  await expect(page.locator('#modalBtnAceptar')).toBeDisabled();
+  expect(await page.evaluate(() => window.__rpcs.some((r) => r[0] === 'sis06p_programar_envio'))).toBe(false);
+  await page.fill('#modalInputPalabra', 'entiendo');
   await page.click('#modalBtnAceptar');
   await expect(page.locator('#sisProgramacion')).toBeVisible();
-  await expect(page.locator('#sisProgramacion')).toContainText('Pendiente de que tu municipal autorice');
+  await expect(page.locator('#sisProgramacion')).toContainText('pendiente de que tu municipal autorice');
   const llamada = await page.evaluate(() => window.__rpcs.find((r) => r[0] === 'sis06p_programar_envio'));
   expect(llamada[1].p_captura_id).toBe('c1');
   expect(llamada[1].p_usuario).toBe('MARIA LOPEZ RUIZ');

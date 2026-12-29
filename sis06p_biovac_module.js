@@ -3680,7 +3680,7 @@
       el.setAttribute('role', 'status');
       const aut = programacionAutorizada(captura);
       el.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">${aut ? 'schedule_send' : 'hourglass_top'}</span>
-        <div><b>${aut ? `Autorizado por tu municipal: se enviará solo el ${_esc(fechaMesCorta(captura.envio_programado_para))}` : `Pendiente de que tu municipal autorice el envío del ${_esc(fechaMesCorta(captura.envio_programado_para))}`}</b>
+        <div><b>${aut ? `Autorizado por tu municipal: se enviará solo el ${_esc(fechaMesCorta(captura.envio_programado_para))}` : `NO enviado todavía: pendiente de que tu municipal autorice el envío del ${_esc(fechaMesCorta(captura.envio_programado_para))}`}</b>
         <p>Tu SINBA-SIS está bloqueado para edición. ${aut ? 'Tu municipal ya lo autorizó' : 'Tu municipal ve que lo cerraste' + (captura.envio_programado_dias_antes > 0 ? ` ${captura.envio_programado_dias_antes} día${captura.envio_programado_dias_antes === 1 ? '' : 's'} antes del fin de mes` : '') + ' y debe autorizarlo; si no lo autoriza antes de esa fecha, la programación se cancela y lo envías tú dentro de la ventana de envío'}. Si todavía tienes aplicaciones por registrar, cancela la programación.</p></div>
         <button type="button" class="btn-secundario btn-mini" data-cancelar-prog><span class="material-symbols-rounded">event_busy</span> Cancelar programación</button>`;
     } else {
@@ -3706,12 +3706,26 @@
     const finMes = new Date(anio, mes, 0);
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
     const dias = Math.max(0, Math.round((finMes - hoy) / 86400000));
+    // Doble verificación: programar es la excepción y depende de que el municipal la autorice.
+    const ventana = v && v.inicio_envio ? `del ${fechaMesCorta(v.inicio_envio)} al ${fechaMesCorta(v.fin_envio)}` : 'de fin de mes';
+    const limite = v && v.inicio_envio ? fechaMesCorta(v.inicio_envio) : 'último día del mes';
+    const leido = await mostrarModal({
+      titulo: 'Lee antes de programar',
+      mensaje: 'Programar NO envía tu SINBA-SIS. Solo es una solicitud: tu municipal la autoriza únicamente en un caso excepcional. Marca cada punto para continuar.',
+      casillas: [
+        `La persona responsable de esta información no podrá hacer el envío durante la ventana de envío (${ventana}).`,
+        'No hay nadie en Medicina Preventiva que pueda quedarse a enviarlo.',
+        'Sé que, si no se cumplen las dos cosas, mi municipal NO lo autorizará y tendré que enviarlo yo.'
+      ],
+      textoAceptar: 'Continuar'
+    });
+    if (!leido) return;
     const confirma = await mostrarModal({
-      titulo: 'Cerrar y programar el envío',
-      mensaje: `Tu SINBA-SIS de ${mesNombre(mes)} ${anio} se cerrará AHORA (ya no podrás editar el paloteo, el Movimiento ni Influenza) y quedará PENDIENTE de que tu municipal autorice enviarlo el ${v ? fechaMesCorta(v.inicio_envio) : 'último día del mes'}. Solo se envía si lo autoriza; si no lo hace antes de esa fecha, se cancela y lo envías tú. ` +
-        (dias > 0 ? `Todavía faltan ${dias} día${dias === 1 ? '' : 's'} para que termine el mes: lo que apliques de aquí al último día NO entrará, y tu municipal verá que cerraste antes de tiempo y puede revocarlo. Si vas a seguir vacunando, mejor no lo programes y envía el último día del mes. ` : '') +
-        '¿Cerrar y programar el envío?',
-      textoAceptar: 'Sí, cerrar y pedir autorización'
+      titulo: 'Tu SINBA-SIS todavía NO quedará enviado',
+      mensaje: `El de ${mesNombre(mes)} ${anio} se cerrará ahora (no podrás editar el paloteo, el Movimiento ni Influenza) y esperará la autorización de tu municipal. Si no lo autoriza antes del ${limite}, se cancela y lo envías tú.` +
+        (dias > 0 ? ` Además, faltan ${dias} día${dias === 1 ? '' : 's'} para que termine el mes: lo que apliques de aquí al último día NO entrará.` : ''),
+      palabra: 'ENTIENDO',
+      textoAceptar: 'Pedir autorización'
     });
     if (!confirma) return;
     mostrarCargando('Programando el envío...');
@@ -3720,7 +3734,7 @@
       if (error) throw error;
       _progUltima = { id: null, fila: null };
       await recargarTrasProgramacion(activa.clues, mes, anio);
-      toast('Listo: tu SINBA-SIS quedó cerrado y espera la autorización de tu municipal.', 'ok');
+      toast('Solicitud hecha. Tu SINBA-SIS NO está enviado: falta que tu municipal lo autorice.', 'ok');
     } catch (err) {
       console.error('[SIS-06-P] Error al programar el envío:', err);
       toast('No se pudo programar: ' + err.message, 'error');

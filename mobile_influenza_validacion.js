@@ -438,9 +438,9 @@
 
     const volver = () => { S.detalle = null; pintarLista(); const b = rootEl.querySelector(`.iv-unidad[data-clues="${S.ultimaClues}"]`); (b || rootEl.querySelector("#ivTitulo")).focus(); };
     rootEl.querySelector("#ivVolver").onclick = () => volver();
-    rootEl.querySelector("#ivCancelar").onclick = () => {
+    rootEl.querySelector("#ivCancelar").onclick = async () => {
       const sucio = cambios() > 0 || rootEl.querySelector("#ivNombre").value.trim() !== "";
-      if (sucio && !window.confirm("Tienes cambios sin guardar. ¿Descartarlos y volver al listado?")) return;
+      if (sucio && !(await window.SqDialogo.confirmar({ titulo: "Descartar cambios", mensaje: "Tienes cambios sin guardar. ¿Descartarlos y volver al listado?", aceptar: "Descartar", tono: "peligro" }))) return;
       volver();
     };
     rootEl.querySelector("#ivGuardar").onclick = () => guardar(metas, acum, cambios, volver);

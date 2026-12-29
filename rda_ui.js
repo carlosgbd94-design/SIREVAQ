@@ -4206,7 +4206,7 @@ window.switchSisMappingYear = async function(anio) {
 };
 
 window.cloneSisMappingUi = async function() {
-    const sourceYear = prompt("Ingresa el AÑO ORIGEN desde el cual deseas clonar (ejemplo: 2026):", "2026");
+    const sourceYear = await window.SqDialogo.pedir({ titulo: "Clonar plantilla SIS", mensaje: "Año de origen desde el que deseas clonar.", valor: "2026", aceptar: "Clonar" });
     if (!sourceYear) return;
 
     const srcInt = parseInt(sourceYear, 10);
@@ -4247,8 +4247,8 @@ window.cloneSisMappingUi = async function() {
     }
 };
 
-window.addNewSisMappingYear = function() {
-    const newYearStr = prompt("Ingresa el NUEVO AÑO para configurar la plantilla SIS (ejemplo: 2027):", "2027");
+window.addNewSisMappingYear = async function() {
+    const newYearStr = await window.SqDialogo.pedir({ titulo: "Nuevo año", mensaje: "Año para configurar la plantilla SIS.", valor: "2027", aceptar: "Configurar" });
     if (!newYearStr) return;
     const newYear = parseInt(newYearStr, 10);
     if (isNaN(newYear) || newYear < 2020 || newYear > 2035) {

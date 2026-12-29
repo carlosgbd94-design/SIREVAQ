@@ -33,7 +33,7 @@ window.showConfirmDialog = function(title, message, opts) {
         const btnCancel = document.getElementById('btnGenericConfirmCancel');
 
         if (!overlay || !titleEl || !msgEl || !btnAccept || !btnCancel) {
-            resolve(confirm(message));
+            resolve(window.SqDialogo.confirmar({ titulo: title, mensaje: message }));
             return;
         }
 
@@ -5481,8 +5481,50 @@ window.openCalendarioCapacitaciones = function () {
 
 // Diagnóstico explicativo de la unidad (diagnostico_unidad.js)
 window.openDiagnosticoUnidad = function (clues) {
-  window.location.href = "mi-unidad.html" + (clues ? "?u=" + encodeURIComponent(clues) : "");
+  // «Mi unidad» es una sección de la botonera de abajo (Captura · Indicadores · Zonas · Mi unidad), ya no una página aparte.
+  // mi-unidad.html queda solo para la app móvil.
+  AppState.miUnidadClues = clues || "";
+  document.getElementById("profileDropdown")?.classList.add("hidden");
+  const yaEstaba = AppState.opsTab === "MIUNIDAD" || AppState.mainTab === "MIUNIDAD";
+  if (AppState.rol === "UNIDAD") activateUnidadTab("MIUNIDAD");
+  else activateOpsTab("MIUNIDAD");
+  if (yaEstaba) montarMiUnidad();   // ya estaba en la sección: solo cambia de unidad si pidieron otra
 };
+
+// Dibuja «Mi unidad» dentro de #panelMIUNIDAD (una sola vez; vuelve a calcular solo si piden otra unidad)
+async function montarMiUnidad() {
+  const cont = document.getElementById("panelMIUNIDAD");
+  if (!cont) return;
+  try { await cargarDiagnosticoUnidad(); } catch (e) {
+    showToast("No se pudo cargar «Mi unidad». Revisa tu conexión y vuelve a intentar.", false, "bad");
+    return;
+  }
+  const DU = window.DiagnosticoUnidad;
+  if (!window.__diagnosticoUnidadInit) {
+    DU.init({
+      getClient: () => window.supabase,
+      getUser: () => USER,
+      toast: (msg, kind) => showToast(msg, kind !== "bad", kind === "bad" ? "bad" : "good")
+    });
+    window.__diagnosticoUnidadInit = true;
+  }
+  const pedida = AppState.miUnidadClues || "";
+  AppState.miUnidadClues = "";
+  const abierto = DU.actual();
+  if (abierto && abierto.montado && (!pedida || pedida === abierto.clues)) return;
+  const rol = String((USER && USER.rol) || "").trim().toUpperCase();
+  const hospital = ["QTSSA001740", "QTSSA002901"].includes(String((USER && USER.clues) || "").trim().toUpperCase());
+  const conFrio = rol === "UNIDAD" && !hospital && DU.temporadaFrio() && ensureRedFrio();
+  await DU.open({
+    montar: cont,
+    clues: pedida || undefined,
+    pagina: {
+      vista: (rol === "MUNICIPAL" && !pedida) ? "unidades" : null,
+      frio: conFrio ? (el) => window.RedFrio.mount(el) : null
+    }
+  });
+}
+window.montarMiUnidad = montarMiUnidad;
 
 // Aviso en la fila «Mi unidad» del perfil: plan devuelto (unidad) o planes por validar (municipal)
 let _avisoMiUnidadHecho = false;
@@ -5491,7 +5533,7 @@ function cargarDiagnosticoUnidad() {
   if (window.DiagnosticoUnidad) return Promise.resolve();
   return new Promise((ok, mal) => {
     const s = document.createElement("script");
-    s.src = "diagnostico_unidad.js?v=2027.33b";
+    s.src = "diagnostico_unidad.js?v=2027.35";
     s.onload = () => ok();
     s.onerror = () => { s.remove(); mal(new Error("No se pudo cargar diagnostico_unidad.js")); };
     document.head.appendChild(s);
@@ -5505,11 +5547,11 @@ function avisarMiUnidad(rol) {
     try {
       await cargarDiagnosticoUnidad();
       const txt = await window.DiagnosticoUnidad.pendiente(window.supabase, rol, USER?.clues);
-      const lab = document.getElementById("profileMiUnidadAviso");
-      if (!txt || !lab) return;
-      lab.textContent = txt;
-      lab.style.display = "";
-      showToast(txt + ". Lo encuentras en tu perfil, en «Mi unidad».", true, "good");
+      if (!txt) return;
+      // La insignia va en la pestaña «Mi unidad» de la botonera (los planes por validar, o 1 si te devolvieron el tuyo)
+      const n = (txt.match(/^\d+/) || ["1"])[0];
+      document.querySelectorAll("[data-miunidad-aviso]").forEach((b) => { b.textContent = n; b.title = txt; b.style.display = "inline-flex"; });
+      showToast(txt + ". Lo encuentras en «Mi unidad».", true, "good");
     } catch (e) { _avisoMiUnidadHecho = false; console.warn("[MiUnidad] aviso", e); }
   }, 4000);
 }
@@ -15954,6 +15996,13 @@ function activateMain(tab) {
     pZonasU.style.setProperty("display", ver ? "block" : "none", ver ? "" : "important");
   }
 
+  const pMiU = document.getElementById("panelMIUNIDAD");
+  if (pMiU && AppState.rol === "UNIDAD") {
+    const ver = (tab === "MIUNIDAD");
+    pMiU.classList.toggle("hidden", !ver);
+    pMiU.style.setProperty("display", ver ? "block" : "none", ver ? "" : "important");
+  }
+
   if (pWelcome) pWelcome.style.display = (tab === "WELCOME") ? "block" : "none";
   if (pAdmin) pAdmin.style.display = (tab === "ADMIN") ? "block" : "none";
   if (pSec) pSec.style.display = (tab === "SEC") ? "block" : "none";
@@ -16402,6 +16451,7 @@ window.activateOpsTab = function (tab) {
       "CALENDARIO": "tabOPS_CALENDARIO",
       "REDFRIO": "tabOPS_REDFRIO",
       "ZONAS": "tabOPS_ZONAS",
+      "MIUNIDAD": "tabOPS_MIUNIDAD",
       "SECURITY": "tabOPS_ADMIN",
       "PARAMS": "tabOPS_PARAMS",
       "JERINGAS": "tabOPS_JERINGAS",
@@ -16431,6 +16481,7 @@ window.activateOpsTab = function (tab) {
     "CALENDARIO": "panelCALENDARIO",
     "REDFRIO": "panelREDFRIO",
     "ZONAS": "panelZONAS",
+    "MIUNIDAD": "panelMIUNIDAD",
     "SECURITY": "panelADMIN",
     "PARAMS": "panelADMIN",
     "JERINGAS": "panelADMIN",
@@ -16547,6 +16598,7 @@ window.activateOpsTab = function (tab) {
   if (tab === "ZONAS") {
     if (ensureZonas()) window.ZonasPanel.mount(document.getElementById("panelZONAS"));
   }
+  if (tab === "MIUNIDAD") montarMiUnidad();
   if (tab === "NOTIFICATIONS") {
     if (AppState.rol !== "UNIDAD" && typeof initNotificationCenter === 'function') {
       initNotificationCenter().catch(err => console.error("initNotificationCenter error:", err));
@@ -16568,7 +16620,7 @@ function activateUnidadTab(tab) {
   const container = document.querySelector('#panelUnidadOpsTabs .nav-container');
   if (container) {
     container.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
-    let targetId = (tab === "RDA") ? "tabUNIDAD_RDA" : (tab === "REDFRIO") ? "tabUNIDAD_REDFRIO" : (tab === "ZONAS") ? "tabUNIDAD_ZONAS" : "tabUNIDAD_CAPTURE";
+    let targetId = (tab === "RDA") ? "tabUNIDAD_RDA" : (tab === "REDFRIO") ? "tabUNIDAD_REDFRIO" : (tab === "ZONAS") ? "tabUNIDAD_ZONAS" : (tab === "MIUNIDAD") ? "tabUNIDAD_MIUNIDAD" : "tabUNIDAD_CAPTURE";
     const btn = document.getElementById(targetId);
     if (btn) btn.classList.add('active');
     if (typeof syncTabGroupIndicator === 'function') syncTabGroupIndicator('#panelUnidadOpsTabs .nav-container');
@@ -16587,6 +16639,9 @@ function activateUnidadTab(tab) {
   } else if (tab === "ZONAS") {
     activateMain("ZONAS");
     if (ensureZonas()) window.ZonasPanel.mount(document.getElementById("panelZONASUNIDAD"));
+  } else if (tab === "MIUNIDAD") {
+    activateMain("MIUNIDAD");
+    montarMiUnidad();
   }
 }
 window.activateUnidadTab = activateUnidadTab;

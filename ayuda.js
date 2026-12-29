@@ -469,7 +469,7 @@
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     try { await navigator.clipboard.writeText(url); avisar('Enlace copiado'); }
-    catch (e) { window.prompt('Copia este enlace:', url); }
+    catch (e) { window.SqDialogo.pedir({ titulo: 'Copia este enlace', valor: url, aceptar: 'Listo' }); }
   }
 
   // Pinta el paso actual (o la ayuda corta) y su pie.

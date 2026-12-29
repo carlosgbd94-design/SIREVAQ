@@ -309,7 +309,7 @@
       const t = i.value.trim(); if (t !== '' && !/^\d{1,4}$/.test(t)) { err.hidden = false; err.textContent = 'Solo números enteros (0 a 5000).'; i.focus(); return; }
       grados[+i.dataset.k][+i.dataset.s] = t === '' ? 0 : +t;
     }
-    if (grados.every((g) => g[0] + g[1] === 0) && !confirm('Todos los valores están en cero. ¿Guardar así?')) return;
+    if (grados.every((g) => g[0] + g[1] === 0) && !(await window.SqDialogo.confirmar({ titulo: 'Valores en cero', mensaje: 'Todos los valores están en cero. ¿Guardar así?', aceptar: 'Guardar así', tono: 'aviso' }))) return;
     const key = escKey(x), fila = { clave: key, clues: st.clues, ciclo: H.esc.alumnos_ciclo, nombre: String(x[4] || '').slice(0, 160), tipo: x[2], lat: x[0], lng: x[1], grados, sep: x._sep && x._sep[0] != null ? { t: x._sep[0], h: x._sep[2], m: x._sep[3], g: x._sep[4] || null } : null, updated_by: (ME && ME.usuario) || null };
     form.querySelector('[type=submit]').disabled = true; estado('Guardando…');
     const r = await db.from('escuelas_ajustes').upsert(fila);
@@ -318,7 +318,7 @@
   }
   async function quitarAjuste(form) {
     const x = H.escPorKey.get(form.closest('.pe').dataset.clave), key = escKey(x);
-    if (!confirm('¿Volver al dato de la SEP para esta escuela? Tu corrección se quitará (queda en la bitácora).')) return;
+    if (!(await window.SqDialogo.confirmar({ titulo: 'Volver al dato de la SEP', mensaje: 'Tu corrección de esta escuela se quitará (queda en la bitácora).', aceptar: 'Quitar corrección', tono: 'peligro' }))) return;
     estado('Guardando…'); const r = await db.from('escuelas_ajustes').delete().eq('clave', key);
     if (r.error) { estado(''); const e = form.querySelector('.pe-err'); e.hidden = false; e.textContent = 'No se pudo quitar. Revisa tu conexión.'; return; }
     H.ajustes.delete(key); aplicarAjustes(); estado('Se volvió al dato de la SEP'); await reabrirEscuela(key);

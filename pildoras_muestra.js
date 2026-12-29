@@ -256,6 +256,7 @@
   function crecer(p) {
     const panel = p.panel();
     if (!panel) return;
+    if (window.TarjetaAviso?.activa()) { p.caja = null; return; }   // sale de la isla: la anima tarjeta_aviso.js
     p.caja = panel.getBoundingClientRect();
     if (p.tipo === 'menu' && hayCaja(p.origen) && hayCaja(p.caja)) p.origen = borde(p.origen, p.caja);
     p.estilo = estiloDe(panel);
@@ -322,7 +323,6 @@
   // Solo un menú a la vez; abrir una ventana también los recoge.
   function cerrarMenus(menos) {
     registro.forEach((p) => { if (p !== menos && p.tipo === 'menu' && p.abierto) p.cerrar(); });
-    window.dispatchEvent(new Event('sirevaq:cerrar-isla'));
   }
 
   // Antes de que cualquier clic o tecla cierre algo, se anota dónde está cada cosa.
@@ -465,7 +465,7 @@
       cerrar: () => { mas.open = false; },
     });
 
-    // La bandeja de la isla y los menús tampoco conviven.
+    // La tarjeta de la isla y los menús tampoco conviven.
     const isla = document.querySelector('#hmIsla .isla-abre');
     if (isla) new MutationObserver(() => {
       if (isla.getAttribute('aria-expanded') === 'true') registro.forEach((p) => { if (p.tipo === 'menu' && p.abierto) p.cerrar(); });

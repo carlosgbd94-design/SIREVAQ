@@ -700,9 +700,10 @@ html.dark .pe-aj{background:#3b2a0a;color:#fde68a}
 
 @media(max-width:600px){a.sq-volver#volver{width:44px !important;padding:0 !important;gap:0 !important}}
 /* Cabecera: mismo vidrio que la de la página principal (translúcida, poco desenfoque) */
-:root{--vd-bg:rgba(255,255,255,.38);--vd-filtro:blur(6px) saturate(1.7);--vd-bd:rgba(255,255,255,.7);--vd-sombra:0 8px 28px rgba(15,23,42,.08)}
+:root{--vd-bg:rgba(255,255,255,.38);--vd-filtro:blur(6px) saturate(1.7);--vd-bd:rgba(255,255,255,.7);--vd-sombra:0 8px 28px rgba(15,23,42,.08); --vd-sombra-baja:0 0 0 1px rgba(15,23,42,.035), 0 3px 10px rgba(15,23,42,.10), 0 12px 36px rgba(15,23,42,.18), 0 22px 90px 12px rgba(15,23,42,.23)}
 html.dark{--vd-bg:rgba(14,14,16,.58);--vd-bd:rgba(255,255,255,.1)}
 html:root .topbar,html:root .panel-tog,html:root .barra-capas,html:root .clave{background:var(--vd-bg);-webkit-backdrop-filter:var(--vd-filtro);backdrop-filter:var(--vd-filtro);border:1px solid var(--vd-bd);box-shadow:var(--vd-sombra)}
+html:root .clave{box-shadow:var(--vd-sombra-baja)}
 html:not(.dark) .topbar .ayuda-btn,html:not(.dark) .topbar #uni{background:rgba(255,255,255,.55)}
 /* Filtros de la lista: si no caben en una línea, pasan a la siguiente (antes se cortaban) */
 #chips.filtros{flex-wrap:wrap;border-radius:26px;gap:4px}

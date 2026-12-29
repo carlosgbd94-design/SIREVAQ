@@ -55,7 +55,7 @@
             try {
                 if (typeof XLSX === 'undefined') {
                     console.error('[SirevaqUtils] SheetJS (XLSX) no está disponible.');
-                    alert('La librería SheetJS no está cargada en la página.');
+                    window.SqDialogo.aviso('La librería de Excel no está cargada en la página.');
                     return;
                 }
                 const worksheet = XLSX.utils.json_to_sheet(dataArray);
