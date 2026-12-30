@@ -410,9 +410,9 @@
     const WA = '<svg class="mun-ib-wa" viewBox="0 0 24 24" aria-hidden="true"><path fill="#25d366" d="M12 2.2a9.8 9.8 0 0 0-8.4 14.8L2.3 21.8l4.9-1.3A9.8 9.8 0 1 0 12 2.2z"/><path fill="#fff" transform="translate(12 12) scale(.56) translate(-12 -12)" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
     const sinRecordar = st.filas.filter((f) => estadoDe(f) === 'SIN' && !programada(f)).length;
     const copiarBtn = sinRecordar > 0
-      ? `<button type="button" class="mun-ib" id="munCopiarPendientes" aria-label="Copiar mensaje para WhatsApp con las ${sinRecordar} unidades pendientes de enviar" title="Copiar mensaje para WhatsApp: ${sinRecordar} unidades pendientes de enviar">${WA}<span class="material-symbols-rounded mun-ib-copy" aria-hidden="true">content_copy</span></button>`
+      ? `<button type="button" class="pdi pdi--s mun-ib" id="munCopiarPendientes" aria-label="Copiar mensaje para WhatsApp con las ${sinRecordar} unidades pendientes de enviar" title="Copiar mensaje para WhatsApp: ${sinRecordar} unidades pendientes de enviar">${WA}<span class="material-symbols-rounded mun-ib-copy" aria-hidden="true">content_copy</span></button>`
       : '';
-    const chip = (k, txt) => `<button type="button" class="mun-chip ${st.filtro === k ? 'activo' : ''}" data-filtro="${k}">${txt}<b>${conteos[k]}</b></button>`;
+    const chip = (k, txt) => `<button type="button" class="pdc mun-chip ${st.filtro === k ? 'activo' : ''}" aria-pressed="${st.filtro === k}" data-filtro="${k}">${txt}<b>${conteos[k]}</b></button>`;
 
     // Jurisdicción: aquí solo se revisan los hospitales; los municipios se consultan en el concentrado.
     const otros = st.modo === 'juris' ? `
@@ -584,7 +584,7 @@
   function chipsMunicipio(accion) {
     const ms = municipios();
     if (ms.length < 2) return '';
-    return `<div class="mun-chips" style="margin:0 0 12px;" role="group" aria-label="Municipio">${ms.map((m) => `<button type="button" class="mun-chip ${st.muni === m ? 'activo' : ''}" aria-pressed="${st.muni === m}" data-${accion}="${esc(m)}">${esc(etiquetaMuni(m))}</button>`).join('')}</div>`;
+    return `<div class="mun-chips" style="margin:0 0 12px;" role="group" aria-label="Municipio">${ms.map((m) => `<button type="button" class="pdc mun-chip ${st.muni === m ? 'activo' : ''}" aria-pressed="${st.muni === m}" data-${accion}="${esc(m)}">${esc(etiquetaMuni(m))}</button>`).join('')}</div>`;
   }
 
   // Unidad "pseudo" (JS1-...) que guarda el Movimiento del propio municipio.
@@ -620,7 +620,7 @@
       const unidad = (estado.unidades || []).find((x) => x.id === info.u.id) || info.u;
       const buffer = await BiovacExportExcel.exportarExcel({ db: estado.db, unidad, movimiento: info.mov, plantillaBuffer: await resp.arrayBuffer() });
       bajarArchivo(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Movimiento_Biologico_${unidad.nombre}_${anio}-${String(mes).padStart(2, '0')}.xlsx`);
-      toast('Excel de Movimiento de Biológico (BIOVAC) generado.', 'ok');
+      toast('Excel de Movimiento de Biológico generado.', 'ok');
       return true;
     } catch (err) { toast('No se pudo exportar el Movimiento: ' + (err.message || err), 'error'); return false; }
   }
@@ -649,12 +649,13 @@
     return `<span class="mun-estado ${cls}"><span class="material-symbols-rounded" aria-hidden="true">${icono}</span>${esc(txt)}</span>`;
   }
 
-  function filaArchivo(i, icono, color, titulo, detalle, boton) {
-    return `<li class="mun-archivo" style="--i:${i}">
-      <span class="mun-archivo-ico" style="--c:${color};" aria-hidden="true"><span class="material-symbols-rounded">${icono}</span></span>
-      <div class="mun-archivo-txt"><b>${titulo}</b><small>${detalle}</small></div>
-      ${boton}
-    </li>`;
+  // Cada archivo es una píldora completa (misma pila de los menús del sistema, pildoras_botones.css): se toca entera.
+  function filaArchivo(clave, icono, tono, titulo, detalle, apagado) {
+    return `<button type="button" class="mun-archivo" data-pd="fuera" data-descarga="${clave}" ${apagado ? 'disabled' : ''}>
+      <span class="pd-op-ico ${tono}" aria-hidden="true"><span class="material-symbols-rounded">${icono}</span></span>
+      <span class="pd-op-txt"><b>${titulo}</b><small>${detalle}</small></span>
+      <span class="material-symbols-rounded mun-archivo-baja" aria-hidden="true">download</span>
+    </button>`;
   }
 
   // ---- Pendientes del Concentrado: UNA lista, cada renglón dice qué falta y lleva directo a donde se arregla ----
@@ -729,7 +730,7 @@
         <div class="mun-cab-icono" style="background:#f0fdf4; border-color:#bbf7d0;"><span class="material-symbols-rounded" style="color:#16a34a;">table_chart</span></div>
         <div style="flex:1; min-width:220px;">
           <h2>Concentrado de ${esc(nombre)} · ${nombreMes(mes)} ${anio}<button type="button" class="ayuda-btn" data-ayuda="mun_concentrado" title="Cómo leer el concentrado" aria-label="Cómo leer el concentrado"><span class="material-symbols-rounded">help</span></button></h2>
-          <p class="subtitulo">Tres cosas, en este orden: verifica que cuadre, deja listo el Movimiento del municipio y descarga tus archivos.</p>
+          <p class="subtitulo">Tres cosas, en este orden: verifica que cuadre, valida el Movimiento de Biológico y descarga tus archivos.</p>
         </div>
       </div>
       ${chipsMunicipio('conc')}
@@ -750,7 +751,7 @@
         <li class="mun-fase" style="--i:1" id="munFaseMov">
           <div class="mun-fase-cab">
             <span class="mun-fase-num" aria-hidden="true">2</span>
-            <div class="mun-fase-tit"><h3>Movimiento de Biológico del municipio (BIOVAC)</h3><p>Entradas, recibidos, aplicados, desechos y existencia final, por lote y caducidad, con ARF y canjes.</p></div>
+            <div class="mun-fase-tit"><h3>${juris ? 'Movimiento de Biológico' : 'Valida el Movimiento de Biológico de tu municipio'}</h3><p>Las existencias de vacuna del municipio, por lote y caducidad.</p></div>
             <span id="munMovEstadoFase" aria-live="polite">${juris ? '' : chipEstado('carga', 'Consultando…', 'hourglass_top')}</span>
           </div>
           <div class="mun-fase-cuerpo" id="munMovCuerpo">
@@ -762,16 +763,12 @@
             <span class="mun-fase-num" aria-hidden="true">3</span>
             <div class="mun-fase-tit"><h3>Descarga tus archivos</h3><p>Cada archivo se baja desde aquí; no hay que buscar el botón dentro de otra pantalla.</p></div>
           </div>
-          <ul class="mun-archivos">
-            ${filaArchivo(0, 'table_chart', '#16a34a', 'Excel del concentrado municipal', 'Cuatro hojas: PALOTEO, SEGUIMIENTO DE BIOLÓGICO (acumulado por biológico, sin lotes, ARF ni canjes), CSV y Recibido vs. requisición.',
-              '<button type="button" class="btn-secundario btn-mini" data-descarga="conc" disabled aria-label="Descargar Excel del concentrado municipal"><span class="material-symbols-rounded">download</span> Descargar Excel</button>')}
-            ${juris ? '' : filaArchivo(1, 'inventory_2', '#d97706', 'Excel de Movimiento de Biológico (BIOVAC)', 'El formato por lote y caducidad, con entradas, recibidos, aplicados, desechos, existencia final, ARF y canjes.',
-              '<button type="button" class="btn-secundario btn-mini" data-descarga="mov" disabled aria-label="Descargar Excel de Movimiento de Biológico"><span class="material-symbols-rounded">download</span> Descargar Excel</button>')}
-            ${filaArchivo(2, 'fact_check', '#0ea5e9', 'Conciliación de biológico 2026', 'Formato trimestral por lote y en dosis, acumulado del año (desde octubre): una unidad, el municipio completo o un ZIP con un libro por unidad.',
-              '<button type="button" class="btn-secundario btn-mini" data-descarga="conciliacion" aria-label="Descargar Excel de la conciliación de biológico"><span class="material-symbols-rounded">download</span> Descargar Excel</button>')}
-            ${filaArchivo(3, 'description', '#7c3aed', 'CSV oficial para estadística', listoCSV ? 'Un Excel con una pestaña por unidad (NOMBRE_CLUES, en orden de CLUES) y las columnas del CSV.' : `Se habilita cuando todas las unidades estén validadas (${resu.validado} de ${resu.esperadas}${resu.omitida ? '; ' + resu.omitida + ' sin envío no cuentan' : ''}).`,
-              `<button type="button" class="btn-secundario btn-mini" data-descarga="csv" ${listoCSV ? '' : 'disabled'} aria-label="Exportar CSV para estadística"><span class="material-symbols-rounded">download</span> Exportar CSV para estadística</button>`)}
-          </ul>
+          <div class="mun-archivos" data-pd-menu="libre" role="group" aria-label="Archivos para descargar">
+            ${filaArchivo('conc', 'table_chart', 'g', 'Excel del concentrado municipal', 'Cuatro hojas: PALOTEO, SEGUIMIENTO DE BIOLÓGICO (acumulado por biológico, sin lotes, ARF ni canjes), CSV y Recibido vs. requisición.', true)}
+            ${juris ? '' : filaArchivo('mov', 'inventory_2', 'c', 'Excel del Movimiento de Biológico', 'El formato por lote y caducidad, con entradas, recibidos, aplicados, desechos, existencia final, ARF y canjes.', true)}
+            ${filaArchivo('conciliacion', 'fact_check', 'c', 'Conciliación de biológico 2026', 'Formato trimestral por lote y en dosis, acumulado del año (desde octubre): una unidad, el municipio completo o un ZIP con un libro por unidad.', false)}
+            ${filaArchivo('csv', 'description', 'v', 'CSV oficial para estadística', listoCSV ? 'Un Excel con una pestaña por unidad (NOMBRE_CLUES, en orden de CLUES) y las columnas del CSV.' : `Se habilita cuando todas las unidades estén validadas (${resu.validado} de ${resu.esperadas}${resu.omitida ? '; ' + resu.omitida + ' sin envío no cuentan' : ''}).`, !listoCSV)}
+          </div>
         </li>
       </ol>
       <details class="mun-det mun-det-grande"><summary>Ver el concentrado en pantalla (paloteo y seguimiento de biológico)</summary><div id="munConcTablas" class="mun-det-cuerpo"></div></details>`;
@@ -832,7 +829,7 @@
     if (!vigente()) return;
     const caja = $('munMovEstadoFase'), cuerpo = $('munMovCuerpo');
     if (!caja || !cuerpo) return;
-    const abrir = (txt, primario) => `<button type="button" class="${primario ? 'btn-primario' : 'btn-secundario'} btn-mini" id="munVerMovimiento"><span class="material-symbols-rounded" aria-hidden="true">inventory_2</span> ${txt}</button>`;
+    const abrir = (txt, primario) => `<button type="button" class="${primario ? 'btn-primario' : 'btn-secundario'} btn-mini" id="munVerMovimiento"><span class="material-symbols-rounded" aria-hidden="true">${primario ? 'fact_check' : 'inventory_2'}</span> ${txt}</button>`;
     if (!info.u) {
       caja.innerHTML = chipEstado('info', 'Sin Movimiento propio', 'info');
       cuerpo.innerHTML = '<p class="mun-nota"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Este municipio no tiene Movimiento propio: lo concentra la Jurisdicción.</span></p>';
@@ -846,26 +843,30 @@
       return;
     }
     const eraU = eraUnidades(mes, anio);
-    const intro = eraU ? `<p class="mun-nota"><span class="material-symbols-rounded" aria-hidden="true">group_work</span><span><b>Se arma solo con lo que envían tus unidades.</b> Si algo no cuadra, se corrige en la unidad. Cuando empate con la Jurisdicción, ciérralo con <b>Cerrar mes</b>.</span></p>`
-      : esManual ? `<p class="mun-nota"><span class="material-symbols-rounded" aria-hidden="true">edit_note</span><span><b>${nombreMes(mes)} se captura a mano en el municipio</b>, porque las unidades todavía no capturan el suyo. Desde octubre se arma con tus unidades.</span></p>` : '';
+    const intro = !eraU && esManual ? `<p class="mun-nota"><span class="material-symbols-rounded" aria-hidden="true">edit_note</span><span><b>${nombreMes(mes)} se captura a mano en el municipio</b>, porque las unidades todavía no capturan el suyo. Desde octubre se arma con tus unidades.</span></p>` : '';
+    const linea = (txt) => `<p class="mun-ayuda-mov">${txt}</p>`;
+    const SIN_ENVIOS = 'Se llena solo cuando tus unidades envían; todavía no llega ninguna. Después lo revisas y lo validas con <b>Cerrar mes</b>.';
     if (!info.mov) {
       caja.innerHTML = chipEstado('pend', eraU ? 'Aparece al enviar la 1.ª unidad' : 'Sin iniciar', eraU ? 'hourglass_top' : 'radio_button_unchecked');
-      cuerpo.innerHTML = `${intro}<div class="mun-fase-acciones">${eraU ? abrir('Abrir en blanco', false) : abrir('Iniciar y capturar', true)}</div>`;
+      cuerpo.innerHTML = `${intro}${eraU ? linea(SIN_ENVIOS) : ''}<div class="mun-fase-acciones">${eraU ? abrir('Ver en blanco', false) : abrir('Iniciar y capturar', true)}</div>`;
       sinAvisos();
       return;
     }
     const e = ESTADO_MOV[info.mov.estado] || ESTADO_MOV.BORRADOR;
-    caja.innerHTML = chipEstado(e.cls, e.txt, e.icono);
     const cerrado = info.mov.estado === 'CERRADO';
+    const esperando = eraU && !info.mov.armado_en && info.mov.estado === 'BORRADOR';
+    caja.innerHTML = esperando ? chipEstado('pend', 'Esperando envíos', 'hourglass_top')
+      : chipEstado(e.cls, cerrado ? 'Validado · mes cerrado' : (info.mov.estado === 'EN_CORRECCION' ? e.txt : 'Por validar'), e.icono);
     const ayuda = cerrado
-      ? 'El mes ya está cerrado: la existencia final pasó al mes siguiente. Para cambiar algo, ábrelo y usa «Corregir movimiento» (queda registrado).'
-      : 'Cuando todo cuadre, usa <b>Cerrar mes</b> en la barra de abajo: bloquea el mes y pasa la existencia final al siguiente.';
-    const armadoTxt = eraU && !cerrado
-      ? `<p class="mun-ayuda-mov">${info.mov.armado_en ? `Se actualiza sola cada vez que una unidad envía. Última suma: ${fechaCorta(info.mov.armado_en)}.` : 'Se actualizará sola en cuanto una unidad envíe su SINBA-SIS.'}</p>` : '';
+      ? 'Ya está validado: la existencia final pasó al mes siguiente. Si hay un error, ábrelo y usa «Corregir movimiento» (queda registrado).'
+      : !eraU ? 'Captura las cifras y, cuando todo cuadre, valídalo con <b>Cerrar mes</b>.'
+      : info.mov.armado_en ? `Sumado de tus unidades (última actualización: ${fechaCorta(info.mov.armado_en)}). Revísalo y, si cuadra, valídalo con <b>Cerrar mes</b>.`
+      : SIN_ENVIOS;
     const discHtml = eraU ? '<div id="munDiscrepancias" class="disc-caja" aria-live="polite"></div>' : '';
-    cuerpo.innerHTML = `${intro}${armadoTxt}${discHtml}<p class="mun-ayuda-mov">${ayuda}</p><div class="mun-fase-acciones">${abrir(cerrado ? 'Ver Movimiento' : (eraU ? 'Abrir para revisar y cerrar' : 'Abrir y capturar'), !cerrado)}</div>`;
+    const textoBoton = cerrado ? 'Ver el Movimiento validado' : eraU ? 'Revisar y validar el Movimiento' : 'Capturar y validar el Movimiento';
+    cuerpo.innerHTML = `${intro}${linea(ayuda)}${discHtml}<div class="mun-fase-acciones">${abrir(textoBoton, !cerrado)}</div>`;
     if (eraU && typeof pintarDiscrepanciasMunicipio === 'function') {
-      Promise.resolve(pintarDiscrepanciasMunicipio($('munDiscrepancias'), muni, mes, anio, { sinAlertaAbiertas: true }))
+      Promise.resolve(pintarDiscrepanciasMunicipio($('munDiscrepancias'), muni, mes, anio, { sinAlertaAbiertas: true, sinAvisoVacio: true }))
         .then((r) => { if (vigente()) setPend(token, r ? { abiertas: r.abiertas, disc: r.errores } : { abiertas: [], disc: 0 }); }, () => setPend(token, { abiertas: [], disc: 0 }));
     } else sinAvisos();
     const btn = document.querySelector('#panelMunConcentrado [data-descarga="mov"]');
@@ -903,7 +904,7 @@
       texto = 'Sigue en el concentrado con tus descargas. Solo si encontraste un error, reábrelo (queda registrado).';
       acciones = btn('volver', 'Volver al concentrado') + btn('correccion', 'Reabrir y corregir', true);
     } else {
-      titulo = 'Revisa la tabla y, cuando todo cuadre, cierra el mes';
+      titulo = 'Revisa la tabla y, si cuadra, valídalo con «Cerrar mes»';
       texto = eraUnidades(periodo().mes, periodo().anio)
         ? '1) Compara las cifras con tus papeles. 2) Si una cifra de una unidad está mal, corrígela con el botón «Por unidad» de ese lote. 3) Cuando todo cuadre, pulsa «Cerrar mes».'
         : '1) Captura las cifras (cada celda se guarda sola). 2) Compáralas con el paloteo. 3) Cuando todo cuadre, pulsa «Cerrar mes».';
@@ -965,7 +966,7 @@
     barra.innerHTML = `
       <div class="mun-mov-fila">
         <button type="button" class="sq-volver" id="munVolverConcentrado"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Volver al concentrado</button>
-        <h2 class="mun-mov-tit" tabindex="-1">Movimiento de Biológico (BIOVAC) · ${esc(etiquetaMuni(st.muni) || '')}</h2>
+        <h2 class="mun-mov-tit" tabindex="-1">Movimiento de Biológico · ${esc(etiquetaMuni(st.muni) || '')}</h2>
         <span id="munMovEstado" aria-live="polite"></span>
         <button type="button" class="btn-secundario btn-mini" id="munMovExcel"><span class="material-symbols-rounded" aria-hidden="true">download</span> Descargar Excel</button>
       </div>

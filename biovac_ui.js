@@ -3571,7 +3571,7 @@ async function pintarDiscrepanciasMunicipio(contenedor, municipio, mes, anio, op
       }
     } catch (_) { htmlRevision = null; }
     contenedor.innerHTML = alertaAbiertas + ((alertaAbiertas && !todas.length) ? '' : (!hayEnvios && !todas.length)
-      ?'<p class="disc-carga"><span class="material-symbols-rounded" aria-hidden="true">hourglass_top</span> Aún ninguna unidad ha enviado: la revisión empieza cuando lleguen los primeros envíos.</p>'
+      ? (opts && opts.sinAvisoVacio ? '' : '<p class="disc-carga"><span class="material-symbols-rounded" aria-hidden="true">hourglass_top</span> Aún ninguna unidad ha enviado: la revisión empieza cuando lleguen los primeros envíos.</p>')
       : (htmlRevision != null ? htmlRevision : htmlDiscrepancias(todas, { hayAbiertas: hayAb })));
     const filas = data || [];
     const conseq = filas.filter((f) => esConsecuenciaDeAbiertas(f, abiertas.length > 0)).length;

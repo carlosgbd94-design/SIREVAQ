@@ -159,6 +159,13 @@ select.pdf--s { padding-inline-end: 28px !important; }
 :is(.compacto, td, th) :is(input, select).pdf.pdf.pdf:not(.pdf--ico) { padding-inline-start: 12px !important; }
 :is(.compacto, td, th) select.pdf.pdf.pdf { padding-inline-end: 28px !important; }
 select.pdf { padding-inline-end: 36px !important; }
+/* La flecha nativa de Chrome queda pegada al borde e ignora el relleno: se dibuja una propia, con aire, en la curva de la píldora */
+select.pdf:not([multiple]):not([size]) {
+  -webkit-appearance: none !important; appearance: none !important; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 15px center !important; background-size: 14px !important;
+}
+select.pdf--s:not([multiple]):not([size]), :is(.compacto, td, th) select.pdf.pdf:not([multiple]):not([size]) { background-position: right 10px center !important; background-size: 12px !important; }
 textarea.pdf { height: auto !important; min-height: 88px !important; padding-block: 12px !important; border-radius: 22px !important; line-height: 1.4 !important; resize: vertical; }
 .pdf:focus, .pdf:focus-visible { outline: 3px solid color-mix(in srgb, var(--pd-fl-foco) 30%, transparent) !important; outline-offset: 0 !important; border-color: var(--pd-fl-foco) !important; }
 .pdf:disabled, .pdf[readonly]:not([type="date"]) { opacity: .65; cursor: not-allowed; }

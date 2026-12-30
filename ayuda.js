@@ -345,12 +345,12 @@
     },
     mun_concentrado: {
       titulo: 'Paso 3 · Concentrado del municipio',
-      subtitulo: 'Tres cosas, en orden: verificar, dejar listo el Movimiento del municipio y descargar tus archivos.',
+      subtitulo: 'Tres cosas, en orden: verificar, validar el Movimiento de Biológico y descargar tus archivos.',
       bloques: [
         T('Las tres tarjetas'),
         P(1, 'Verifica que cuadre', 'Paloteo contra Movimiento, unidad por unidad (solo aparecen las que difieren), y lo recibido contra la requisición. La requisición es informativa: no bloquea.'),
-        P(2, 'Movimiento de Biológico (BIOVAC)', 'El Movimiento del propio municipio, por lote y caducidad. Hasta septiembre 2026 se captura a mano aquí; desde octubre se arma solo con lo que envían tus unidades y lo ajustas en recibido, aplicadas y desechadas. Un aviso te dice dónde no cuadra con tus unidades (existencia anterior distinta, ajustes a mano, una unidad que cambió después…).'),
-        P(3, 'Descarga tus archivos', 'Excel del concentrado (PALOTEO, SEGUIMIENTO DE BIOLÓGICO, CSV y recibido vs. requisición), Excel BIOVAC y CSV oficial: cada uno con su botón en la misma tarjeta.'),
+        P(2, 'Valida el Movimiento de Biológico', 'El Movimiento del propio municipio, por lote y caducidad; se valida con «Cerrar mes». Hasta septiembre 2026 se captura a mano aquí; desde octubre se arma solo con lo que envían tus unidades y lo ajustas en recibido, aplicadas y desechadas. Un aviso te dice dónde no cuadra con tus unidades (existencia anterior distinta, ajustes a mano, una unidad que cambió después…).'),
+        P(3, 'Descarga tus archivos', 'Excel del concentrado (PALOTEO, SEGUIMIENTO DE BIOLÓGICO, CSV y recibido vs. requisición), Excel del Movimiento de Biológico y CSV oficial: toca el que quieras bajar.'),
         T('Guardar y cerrar el mes (Movimiento)'),
         I('save', '#0284c7', 'Guardar', 'Cada celda se guarda sola al salir de ella. El botón Guardar solo lo confirma.'),
         I('lock', '#7c3aed', 'Cerrar mes', 'Da el mes por terminado: lo bloquea y pasa la existencia final al mes siguiente. Si hay que cambiar algo, se reabre con un motivo y el cambio se recalcula en los meses siguientes.'),
