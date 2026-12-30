@@ -206,3 +206,16 @@ test('el estilo del sistema sobrevive a que un módulo reescriba su shadow root;
   await expect.poll(async () => (await medir(page, '#porHtml button')).h).toBe(36);
   expect((await medir(page, '#propio button')).h).toBe(21);
 });
+
+test('un campo de Influenza con ícono no deja el texto debajo del ícono', async ({ page }) => {
+  await abrir(page);
+  await page.addStyleTag({ content: '.ip-inputwrap{position:relative;width:340px}.ip-inico{position:absolute;left:14px;width:20px}#formINFLUENZA input.ip-input{padding-left:44px !important}' });
+  await page.evaluate(() => {
+    document.querySelector('#app').insertAdjacentHTML('beforeend',
+      '<form id="formINFLUENZA"><div class="ip-inputwrap"><span class="ip-inico">p</span><input id="ic" type="text" class="ip-control ip-input"></div></form>');
+  });
+  await page.waitForTimeout(300);
+  const m = await page.locator('#ic').evaluate((e) => ({ izq: parseFloat(getComputedStyle(e).paddingLeft), clases: e.className }));
+  expect(m.clases).toContain('pdf--ico');
+  expect(m.izq).toBeGreaterThanOrEqual(38);   // el ícono termina a 34px del borde
+});

@@ -147,7 +147,7 @@ html.dark { --pd-fl-bg: rgba(255,255,255,.06); --pd-fl-bd: rgba(255,255,255,.16)
   transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
 }
 .pdf::placeholder { color: var(--pd-fl-ph) !important; -webkit-text-fill-color: var(--pd-fl-ph) !important; font-weight: 500; opacity: 1; }
-:is(.pdf, :where(#formINFLUENZA .ip-control)):not(.pdf--ico) { padding-inline-start: 18px !important; }
+.pdf:not(.pdf--ico) { padding-inline-start: 18px !important; }
 /* Campo con lupa/ícono a la izquierda (lo marca pildoras_botones.js): el texto arranca después del ícono, sin depender de estilos en línea */
 .pdf--ico { padding-inline-start: 42px !important; }
 .pdf--ico.pdf--s { padding-inline-start: 38px !important; }

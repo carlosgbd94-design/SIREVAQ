@@ -154,10 +154,11 @@
       const m = (cs.backgroundColor.match(/[\d.]+/g) || []);
       const sinFondo = m.length >= 4 ? Number(m[3]) < 0.05 : m.length === 3 && m.join() === '0,0,0';
       if (sinFondo && !parseFloat(cs.borderTopWidth)) continue;
+      const izquierda = parseFloat(cs.paddingLeft);   // antes de .pdf: `cs` es vivo y la clase fija 18px
       e.classList.add('pdf');
       if (e.tagName === 'TEXTAREA') continue;
       if ((e.offsetHeight > 0 && e.offsetHeight <= 38) || e.closest('.compacto, td, th')) e.classList.add('pdf--s');   // barras compactas y renglones de tabla
-      if (parseFloat(cs.paddingLeft) >= 30) e.classList.add('pdf--ico');
+      if (izquierda >= 30) e.classList.add('pdf--ico');
     }
   }
 
