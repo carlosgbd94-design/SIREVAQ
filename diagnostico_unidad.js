@@ -55,16 +55,16 @@
   const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
   /** Arma la estructura de trabajo con lo que devuelve la RPC (los años llegan como llaves de texto). */
-  function prepara(raw) {
+  function prepara(raw, plan) {
     const y = Number(raw.anio), c = String(y), a = String(y - 1);
     const z = () => Object.fromEntries(KEYS.map((k) => [k, Array(12).fill(null)]));
     const fill = (o) => { const base = z(); KEYS.forEach((k) => { if (o && Array.isArray(o[k])) base[k] = o[k].slice(0, 12); }); return base; };
     const pobs = raw.pob || {};
     // las metas usan la población del año que se planea; si aún no se carga, la del año de los datos
-    const ap = String(anioPlan({ y, M: Number(raw.mes) || 1 }));
+    const ap = String(plan || anioPlan({ y, M: Number(raw.mes) || 1 }));
     const viva = pobs[ap] ? { anio: Number(ap), v: pobs[ap] } : { anio: y, v: pobs[c] || [0, 0, 0] };
     return {
-      pobViva: viva, pobPlan: viva,
+      pobViva: viva, pobPlan: viva, plan,
       id: raw.clues, n: raw.nombre, mun: raw.municipio, y, M: Number(raw.mes) || 1,
       pob: { cur: pobs[c] || [0, 0, 0], ant: pobs[a] || [0, 0, 0] },
       s: { cur: fill((raw.s || {})[c]), ant: fill((raw.s || {})[a]) },
@@ -325,7 +325,7 @@
   const OBLIGATORIAS = ['censo', 'frio', 'temp', 'esavi', 'epv', 'capacita'];
 
   /** Año que se planea: de octubre en adelante, el siguiente. */
-  const anioPlan = (D) => (D.M >= 10 ? D.y + 1 : D.y);
+  const anioPlan = (D) => D.plan || (D.M >= 10 ? D.y + 1 : D.y);
 
   /** Dosis por mes que pide cada meta, contra lo que la unidad aplicó en promedio los últimos 3 meses. */
   function metasPlan(a) {
@@ -367,6 +367,16 @@
     const fija = !!meta && ['enviado', 'validado', 'autorizado'].includes(meta.estado) && datos && datos.poblacion;
     D.pobPlan = fija ? datos.poblacion : D.pobViva;
   }
+
+  /** Qué le falta al plan para poder firmarse: población del año del plan y el año anterior cerrado. */
+  function motivoNoFirma(D) {
+    const anio = anioPlan(D);
+    if (D.pobPlan.anio !== anio) return D.pobViva.anio === anio ? `Falta aplicar la población ${anio} con «Actualizar población».` : `Falta cargar en SIREVAQ la población ${anio}.`;
+    return D.s.cur.h1[11] == null ? `Falta cerrar ${D.y}: la unidad no tiene capturado diciembre.` : '';
+  }
+
+  /** Hay una población cargada distinta a la que el plan dejó fija (solo mientras no se firma). */
+  const poblacionNueva = (D, meta) => !!meta && ['enviado', 'validado'].includes(meta.estado) && JSON.stringify([D.pobViva.anio, D.pobViva.v]) !== JSON.stringify([D.pobPlan.anio, D.pobPlan.v]);
 
   function avancePlan(plan) {
     let p = 0, h = 0;
@@ -534,15 +544,16 @@
     const dH = des('h1', 'h3');
     const corte = D.M < 12 ? `${D.y}, enero a ${MESN[D.M - 1]}` : String(D.y);
 
-    let h = `<div class="card tarjeta"><h1>Plan de trabajo ${anio}</h1><p class="subtitulo">${esc(D.n)} · ${esc(D.id)} · SIS de enero a ${MESN[D.M - 1]} de ${D.y}</p></div>`;
+    let h = `<div class="card tarjeta"><h1>Plan de trabajo ${anio}</h1><p class="subtitulo">${esc(D.n)} · ${esc(D.id)} · población, metas y actividades ${anio} · indicadores de ${D.M < 12 ? `enero a ${MESN[D.M - 1]} de ` : 'cierre de '}${D.y}</p></div>`;
 
     // 1. Situación
     const P0 = [['Menores de 1 año', 0], ['1 año', 1], ['4 años', 2]];
     h += paso(1, 'Análisis de situación', 'con qué población se cuenta y cómo le fue a la unidad');
-    h += `<div class="stack"><div class="card"><div class="lbl">Población asignada</div><div class="tw"><table class="mt tbl corta"><thead><tr><th scope="col">Grupo</th><th scope="col">${yA}</th><th scope="col">${D.y}</th><th scope="col">Cambio</th>${D.pobPlan.anio !== D.y ? `<th scope="col">${D.pobPlan.anio} (metas)</th>` : ''}</tr></thead><tbody>${P0.map(([t, i]) => { const x = D.pob.ant[i], y = D.pob.cur[i], d = x ? Math.round((y / x - 1) * 100) : null; return `<tr><th scope="row">${t}</th><td>${x ? fmt(x) : '—'}</td><td><b>${fmt(y)}</b></td><td>${d == null ? '—' : `${d > 0 ? '+' : ''}${d}%`}</td>${D.pobPlan.anio !== D.y ? `<td><b>${fmt(D.pobPlan.v[i])}</b></td>` : ''}</tr>`; }).join('')}</tbody></table></div>
-      ${anio === D.y ? '' : `<div class="hint">${D.pobPlan.anio === anio ? `Las metas e insumos usan la población de ${anio}.` : `La población de ${anio} todavía no está cargada en SIREVAQ: las metas e insumos se calculan con la de ${D.pobPlan.anio}.`} Al enviar el plan a revisión, la población queda fija.</div>`}</div>
-      <div class="card"><div class="lbl">Indicadores de vacunación</div><div class="tw"><table class="mt tbl"><thead><tr><th scope="col">Vacuna</th><th scope="col">Dosis ${yA}</th><th scope="col">Cobertura ${yA}</th><th scope="col">Dosis ${corte}</th><th scope="col">Cobertura al corte</th>${D.M < 12 ? `<th scope="col">Cierre estimado</th>` : ''}<th scope="col">Meta 95%</th></tr></thead><tbody>${indicadoresPlan(a).map((r) => `<tr><th scope="row">${r.nombre}</th><td>${fmt(r.dA)}</td><td>${r.cA == null ? '—' : pct(r.cA) + '%'}</td><td>${fmt(r.dC)}</td><td>${r.cC == null ? '—' : `<span class="cob" style="color:${col(r.cC)}">${pct(r.cC)}%</span>`}</td>${D.M < 12 ? `<td>${fmt(Math.round(r.dC * 12 / D.M))}</td>` : ''}<td>${fmt(Math.ceil(a.pob(r.k) * 0.95 - 1e-9))}</td></tr>`).join('')}</tbody></table></div>
-      <div class="hint">Del SIS de la unidad, con la fórmula del RDA.${D.s.ant.h1.includes(null) ? ` A ${yA} le faltan meses de captura, así que su cobertura sale más baja de lo real.` : ''}${yA <= 2025 ? ` La SRP 2ª de ${yA} no se compara: se aplicaba a los 6 años.` : ''}</div>
+    const provisional = D.pobPlan.anio !== anio;
+    h += `<div class="stack"><div class="card"><div class="lbl">Población asignada ${anio}</div><div class="tw"><table class="mt tbl corta"><thead><tr><th scope="col">Grupo</th><th scope="col">${provisional ? `${D.pobPlan.anio} (provisional)` : anio}</th></tr></thead><tbody>${P0.map(([t, i]) => `<tr><th scope="row">${t}</th><td><b>${fmt(D.pobPlan.v[i])}</b></td></tr>`).join('')}</tbody></table></div>
+      ${!provisional ? '' : `<div class="hint">${poblacionNueva(D, meta) ? `El plan se envió con la población de ${D.pobPlan.anio}. Ya está cargada la de ${D.pobViva.anio}: municipio o Jurisdicción la aplica con «Actualizar población».` : `La población ${anio} todavía no está cargada en SIREVAQ. Las metas e insumos son provisionales, con la de ${D.pobPlan.anio}, y el plan no se puede firmar hasta que se cargue.`}</div>`}</div>
+      <div class="card"><div class="lbl">Indicadores de vacunación ${D.y}</div><div class="tw"><table class="mt tbl"><thead><tr><th scope="col">Vacuna</th><th scope="col">Dosis ${corte}</th><th scope="col">Cobertura</th>${D.M < 12 ? `<th scope="col">Cierre estimado</th>` : ''}</tr></thead><tbody>${indicadoresPlan(a).map((r) => `<tr><th scope="row">${r.nombre}</th><td>${fmt(r.dC)}</td><td>${r.cC == null ? '—' : `<span class="cob" style="color:${col(r.cC)}">${pct(r.cC)}%</span>`}</td>${D.M < 12 ? `<td>${fmt(Math.round(r.dC * 12 / D.M))}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+      <div class="hint">Del SIS de la unidad, con la fórmula del RDA.${D.M < 12 ? ` ${D.y} todavía no cierra: el plan se firma cuando diciembre esté capturado.` : ''}</div>
       <div class="tiles tres">${[['Hexavalente 1ª → 3ª', dH], ['Rotavirus 2ª vs Hexa 1ª', des('h1', 'r2')], ['Neumococo 1ª → 2ª', des('n1', 'n2')]].map(([t, v]) => `<div class="tile ${v == null ? '' : tone(1 - v, 0.9, 0.95)}"><div class="l">Deserción · ${t}</div><div class="v">${v == null ? '—' : pct(v) + '%'}</div></div>`).join('')}</div></div>`;
     const fr = resumenFrio(X.frio);
     h += `<div class="card"><div class="lbl">Capacidad instalada</div>${fr && fr.total ? `<div class="tiles cuatro">
@@ -707,9 +718,9 @@
     o += sec(2, 'Objetivos', `<h3>Objetivo general</h3><p>${C.objetivo ? v('objetivo') : `Alcanzar en ${anio} coberturas de 90% o más en el esquema de vacunación, y de 95% o más en SRP, en la población asignada a la unidad ${esc(D.n)}.`}</p>
       <h3>Objetivos específicos</h3><ol>${G.map((g) => `<li>Recuperar ${/^[A-ZÁÉÍÓÚ]{2}/.test(g.nombre) ? g.nombre : g.nombre.charAt(0).toLowerCase() + g.nombre.slice(1)}: en ${D.y} van ${fmt(g.falta)} dosis por debajo de lo esperado.</li>`).join('')}<li>Mantener la deserción por debajo de 5% entre la primera y la última dosis de cada esquema.</li><li>Priorizar las actividades extramuros en las colonias y localidades que Epidemiología determine de riesgo alto.</li></ol>`);
 
-    o += sec(3, 'Análisis de situación', `<h3>3.1 Población asignada</h3>${tabla(['Grupo', yA, D.y, ...(D.pobPlan.anio !== D.y ? [`${D.pobPlan.anio} (metas)`] : [])], [['Menores de 1 año', 0], ['1 año', 1], ['4 años', 2]].map(([t, i]) => [t, D.pob.ant[i] ? fmt(D.pob.ant[i]) : '—', fmt(D.pob.cur[i]), ...(D.pobPlan.anio !== D.y ? [fmt(D.pobPlan.v[i])] : [])]), 'num')}
-      ${D.pobPlan.anio !== anio ? `<p class="nota">No estaba cargada la población de ${anio}; las metas e insumos usan la de ${D.pobPlan.anio}.</p>` : ''}
-      <h3>3.2 Indicadores de vacunación</h3>${tabla(['Vacuna', `Dosis ${yA}`, `Cobertura ${yA}`, `Dosis ${D.y} (ene–${MESN[D.M - 1].slice(0, 3)})`, 'Cobertura al corte'], indicadoresPlan(a).map((r) => [r.nombre, fmt(r.dA), r.cA == null ? '—' : pct(r.cA) + '%', fmt(r.dC), r.cC == null ? '—' : pct(r.cC) + '%']), 'num')}
+    o += sec(3, 'Análisis de situación', `<h3>3.1 Población asignada ${anio}</h3>${tabla(['Grupo', D.pobPlan.anio === anio ? anio : `${D.pobPlan.anio} (provisional)`], [['Menores de 1 año', 0], ['1 año', 1], ['4 años', 2]].map(([t, i]) => [t, fmt(D.pobPlan.v[i])]), 'num')}
+      ${D.pobPlan.anio !== anio ? `<p class="nota">No estaba cargada la población de ${anio}; las metas e insumos usan la de ${D.pobPlan.anio} y son provisionales.</p>` : ''}
+      <h3>3.2 Indicadores de vacunación ${D.y}</h3>${tabla(['Vacuna', `Dosis (ene–${MESN[D.M - 1].slice(0, 3)})`, 'Cobertura'], indicadoresPlan(a).map((r) => [r.nombre, fmt(r.dC), r.cC == null ? '—' : pct(r.cC) + '%']), 'num')}
       <h3>3.3 Deserción</h3>${tabla(['Esquema', `Deserción ${D.y}`], [['Hexavalente, 1ª a 3ª dosis', des('h1', 'h3')], ['Neumococo, 1ª a 2ª dosis', des('n1', 'n2')], ['Hexavalente 1ª contra Rotavirus 2ª', des('h1', 'r2')]], 'num')}
       <h3>3.4 Problemas prioritarios</h3>${G.length ? tabla(['Prioridad', 'Dosis por debajo de lo esperado', 'Causas identificadas', 'Compromisos'], G.map((g, i) => [`${i + 1}. ${g.nombre}`, fmt(g.falta), lista(E[`c|${g.id}`]), lista(E[`m|${g.id}`])])) : '<p>Ningún grupo está por debajo de lo esperado al corte.</p>'}
       <h3>3.5 Capacidad instalada</h3>${tabla(['Recurso', 'Cantidad'], [
@@ -1160,8 +1171,8 @@
   const role = () => String((cfg && cfg.getUser() && cfg.getUser().rol) || '').trim().toUpperCase();
   const toast = (m, k) => { if (cfg && cfg.toast) cfg.toast(m, k); };
 
-  async function cargar(clues) {
-    const { data, error } = await cfg.getClient().rpc('get_diagnostico_unidad', { p_clues: clues });
+  async function cargar(clues, anio) {
+    const { data, error } = await cfg.getClient().rpc('get_diagnostico_unidad', anio ? { p_clues: clues, p_anio: anio } : { p_clues: clues });
     if (error) throw error;
     return data;
   }
@@ -1240,9 +1251,12 @@
       const raw = await cargar(clues);
       if (mio !== state.token || !host) return;
       const D = prepara(raw), a = analiza(D);
+      // el plan lleva los indicadores del año anterior al que planea, aunque ya haya capturas del nuevo
+      const anio = anioPlan(D), DP = prepara(D.y === anio ? await cargar(clues, anio - 1) : raw, anio), aP = analiza(DP);
+      if (mio !== state.token || !host) return;
       const [saved, pg] = a.sinPob ? [{}, { datos: null, meta: null, ok: true }] : await Promise.all([cargarCompromisos(clues, D.y, D.M), cargarPlan(clues, anioPlan(D))]);
       if (mio !== state.token || !host) return;
-      state.planBase = pg.datos; state.meta = pg.meta; state.sinAutorizacion = pg.sinAutorizacion; state.paso = 1; state.devolviendo = false; state.planOk = pg.ok; state.plan = armaPlan(pg.datos, {}); fijaPoblacion(D, pg.datos, pg.meta); state.planGuardado = JSON.stringify(state.plan);
+      state.planBase = pg.datos; state.meta = pg.meta; state.sinAutorizacion = pg.sinAutorizacion; state.paso = 1; state.devolviendo = false; state.planOk = pg.ok; state.plan = armaPlan(pg.datos, {}); fijaPoblacion(DP, pg.datos, pg.meta); state.P = { D: DP, a: aP }; state.planGuardado = JSON.stringify(state.plan);
       state.eleg = {}; state.D = D; state.a = a; state.clues = clues;
       body.innerHTML = `<div data-vista="diag">${contenidoHtml(a, saved)}</div><div data-vista="plan" hidden></div><div data-vista="unidades" hidden></div>`;
       root.querySelector('[data-corte]').textContent = `Corte: ${MESN[D.M - 1]} ${D.y}`;
@@ -1283,7 +1297,7 @@
     const sellado = !!state.meta && state.meta.estado === 'autorizado', S = sellado && state.sello && state.sello.de === state.D.id ? state.sello : null;
     if (sellado && !S) cargaSello(state.D);
     el.classList.toggle('sellado', sellado);
-    el.innerHTML = (S && S.folio ? constanciaHtml(S, state.meta) : avisoEstadoHtml(state.meta, role(), state.devolviendo)) + planHtml(state.a, state.plan, p.editar && state.planOk, new Date(), state.extra, p.avance && state.planOk, state.meta, state.paso);
+    el.innerHTML = (S && S.folio ? constanciaHtml(S, state.meta) : avisoEstadoHtml(state.meta, role(), state.devolviendo) + (p.autorizar && motivoNoFirma(state.P.D) ? avisoPlan('falta', 'Todavía no se puede firmar', motivoNoFirma(state.P.D)) : '')) + planHtml(state.P.a, state.plan, p.editar && state.planOk, new Date(), state.extra, p.avance && state.planOk, state.meta, state.paso);
     // dentro de la app la cabecera flota: los pasos se detienen justo debajo
     const cab = document.getElementById('mainHeader');
     if (cab) host.style.setProperty('--bajo-cabecera', `${Math.round(cab.getBoundingClientRect().bottom) + 8}px`);
@@ -1333,6 +1347,28 @@
     if (r.error) throw new Error('La contraseña no es correcta.');
     return aparte;
   }
+  /** Aplica la población recién cargada a un plan sin firmar, sin devolverlo a la unidad. */
+  async function actualizaPoblacion() {
+    const D = state.D, validado = state.meta && state.meta.estado === 'validado';
+    const mensaje = `Las metas e insumos se recalculan con la población de ${state.P.D.pobViva.anio}.${validado ? ' Como cambian las cifras, el plan regresa a «Por revisar» para que el municipio dé de nuevo su visto bueno.' : ''}`;
+    if (window.SqDialogo && !(await window.SqDialogo.confirmar({ titulo: 'Actualizar población', mensaje, aceptar: 'Actualizar' }))) return;
+    try {
+      const { error } = await cfg.getClient().rpc('diagnostico_plan_actualizar_poblacion', { p_clues: D.id, p_anio: anioPlan(D) });
+      if (error) throw error;
+      const pg = await cargarPlan(D.id, anioPlan(D));
+      if (!host || state.D !== D) return;
+      if (pg.ok && pg.datos) {
+        state.meta = pg.meta; state.plan.poblacion = pg.datos.poblacion; state.planBase = pg.datos; state.planGuardado = JSON.stringify(state.plan);
+        fijaPoblacion(state.P.D, pg.datos, pg.meta);
+      }
+      toast('Población actualizada', 'good');
+    } catch (e) {
+      console.warn('[DiagnosticoUnidad] población', e);
+      toast((e && e.message) || 'No se pudo actualizar la población. Intenta de nuevo.', 'bad');
+    }
+    if (host && state.vista === 'plan') pintaPlan();
+  }
+
   async function cambiaEstado(accion, observaciones) {
     const D = state.D, avisos = { enviar: 'Plan enviado a tu municipio para su visto bueno', validar: 'Plan validado', autorizar: 'Plan firmado', devolver: 'Plan devuelto a la unidad' };
     try {
@@ -1353,7 +1389,7 @@
         state.meta = pg.meta;
         const fija = pg.datos && pg.datos.poblacion;   // la que la base guardó al enviar
         if (fija) { state.plan.poblacion = fija; state.planGuardado = JSON.stringify(state.plan); }
-        fijaPoblacion(D, pg.datos, pg.meta);
+        fijaPoblacion(state.P.D, pg.datos, pg.meta);
       }
       state.devolviendo = false;
       if (accion === 'autorizar' && window.SqDialogo) {
@@ -1489,7 +1525,7 @@
     document.body.append(f);
     const d = f.contentDocument;
     d.open();
-    d.write(documentoPlan(state.a, state.plan, state.extra, meta, state.eleg, new Date()));
+    d.write(documentoPlan(state.P.a, state.plan, state.extra, meta, state.eleg, new Date()));
     d.close();
     f.contentWindow.addEventListener('afterprint', () => f.remove());
     const listo = Promise.all([...d.images].map((i) => i.decode().catch(() => {})).concat(new Promise((r) => { if (d.readyState === 'complete') r(); else f.contentWindow.addEventListener('load', r); })))
@@ -1515,11 +1551,13 @@
     root.querySelector('[data-siguiente]').hidden = !enPlan || state.paso >= 5;
     const p = permisos(), limpio = JSON.stringify(state.plan) === state.planGuardado;
     const acc = root.querySelector('[data-estado]'), dev = root.querySelector('[data-devolver]');
+    root.querySelector('[data-poblacion]').hidden = !(enPlan && state.planOk && p.devolver && poblacionNueva(state.P.D, state.meta));
     const autoriza = p.autorizar && !state.sinAutorizacion, faltan = pendientesPlan(state.plan).reduce((s, x) => s + x, 0);
     acc.hidden = !(enPlan && state.planOk && (p.validar || p.enviar || autoriza));
     acc.dataset.accion = p.validar ? 'validar' : autoriza ? 'autorizar' : 'enviar';
     { const t = p.validar ? 'Dar visto bueno' : autoriza ? 'Firmar plan' : faltan ? `Faltan ${faltan} datos para enviar` : 'Enviar a mi municipio'; acc.title = t; acc.setAttribute('aria-label', t); acc.firstElementChild.textContent = autoriza ? 'signature' : p.validar ? 'verified' : 'send'; }
     acc.disabled = !p.validar && !autoriza && (!limpio || faltan > 0);
+    if (autoriza && !p.validar) { const m = motivoNoFirma(state.P.D); if (m) { acc.disabled = true; acc.title = m; acc.setAttribute('aria-label', `Firmar plan: ${m}`); } }
     if (enPlan) refrescaPasos();
     dev.hidden = !(enPlan && state.planOk && p.devolver) || state.devolviendo;
     btn.hidden = enPlan && !puedeEditar();
@@ -1583,7 +1621,7 @@
       : `<button class="tab" type="button" role="tab" data-tab="${t}" aria-selected="${sel}">${txt}</button>`;
     const tabsHtml = `<div class="tabs${enPagina ? ' dock-hojas' : ''}" role="tablist">${tab('diag', 'Diagnóstico', 'monitoring', true)}${movil ? '' : tab('plan', 'Plan de trabajo', 'assignment', false)}${propia || movil ? '' : tab('unidades', 'Planes por unidad', 'groups', false)}${pagina && pagina.frio ? tab('frio', 'Red de frío', 'ac_unit', false) : ''}</div>`;
     const ico = (n) => `<span class="material-symbols-rounded" aria-hidden="true">${n}</span>`;
-    const dockHtml = `<div class="dock${enPagina ? ' dock-acciones' : ''}" style="display:none"><span data-dock-txt></span><button class="dock-btn pdb pdb--sec" type="button" data-imprimir title="Imprimir" aria-label="Imprimir" hidden>${ico('print')}</button><button class="dock-btn pdb pdb--sec" type="button" data-devolver title="Devolver" aria-label="Devolver" hidden>${ico('undo')}</button><button class="dock-btn dock-enviar pdb pdb--ok" type="button" data-estado title="Enviar a mi municipio" aria-label="Enviar a mi municipio" hidden>${ico('send')}</button><button class="dock-btn pdb pdb--sec" type="button" data-siguiente title="Siguiente paso" aria-label="Siguiente paso" hidden>${ico('arrow_forward')}</button><button class="dock-btn dock-guardar pdb pdb--pri" type="button" data-guardar title="Guardar compromisos del mes" aria-label="Guardar compromisos del mes" disabled>${ico('save')}</button></div>`;
+    const dockHtml = `<div class="dock${enPagina ? ' dock-acciones' : ''}" style="display:none"><span data-dock-txt></span><button class="dock-btn pdb pdb--sec" type="button" data-poblacion title="Actualizar población" aria-label="Actualizar población" hidden>${ico('refresh')}</button><button class="dock-btn pdb pdb--sec" type="button" data-imprimir title="Imprimir" aria-label="Imprimir" hidden>${ico('print')}</button><button class="dock-btn pdb pdb--sec" type="button" data-devolver title="Devolver" aria-label="Devolver" hidden>${ico('undo')}</button><button class="dock-btn dock-enviar pdb pdb--ok" type="button" data-estado title="Enviar a mi municipio" aria-label="Enviar a mi municipio" hidden>${ico('send')}</button><button class="dock-btn pdb pdb--sec" type="button" data-siguiente title="Siguiente paso" aria-label="Siguiente paso" hidden>${ico('arrow_forward')}</button><button class="dock-btn dock-guardar pdb pdb--pri" type="button" data-guardar title="Guardar compromisos del mes" aria-label="Guardar compromisos del mes" disabled>${ico('save')}</button></div>`;
     tmp.innerHTML = `<div class="ov"><div class="shell" ${pagina ? 'role="main"' : 'role="dialog" aria-modal="true"'} aria-label="Diagnóstico de la unidad"><div class="top">${enPagina ? '<button class="volver sq-volver" type="button" data-x>Volver a SIREVAQ</button>' : ''}${enPanel ? '' : `<div class="brand">${enPagina ? '<img src="assets/marca/flor.png" alt="">' : '<div class="mark"><i></i></div>'}${enPagina ? 'Mi unidad' : 'Diagnóstico de la unidad'}</div>`}${enPagina ? '' : tabsHtml}<div class="sp"></div><span data-sel></span><span class="badge" data-corte></span>${pagina ? '' : '<button class="x" type="button" aria-label="Cerrar" data-x>×</button>'}</div>${pagina && pagina.frio ? '<div class="frio" data-frio hidden><div></div></div>' : ''}<div class="body"><div class="msg" role="status">Calculando el diagnóstico…</div></div>${enPagina ? `<nav class="dock-sis" aria-label="Secciones y acciones">${tabsHtml}${dockHtml}</nav>` : dockHtml}</div></div>`;
     root.append(tmp.firstElementChild);
     (montar || document.body).append(host);
@@ -1598,6 +1636,7 @@
     root.querySelector('[data-guardar]').addEventListener('click', () => (state.vista === 'plan' ? guardarPlan() : guardar()));
     root.querySelector('[data-imprimir]').addEventListener('click', imprimirPlan);
     root.querySelector('[data-siguiente]').addEventListener('click', () => { state.paso = Math.min(5, state.paso + 1); pintaPlan(); root.querySelector('[data-stepper]').scrollIntoView({ block: 'nearest' }); });
+    root.querySelector('[data-poblacion]').addEventListener('click', actualizaPoblacion);
     root.querySelector('[data-estado]').addEventListener('click', (e) => { e.currentTarget.disabled = true; cambiaEstado(e.currentTarget.dataset.accion); });
     root.querySelector('[data-devolver]').addEventListener('click', () => { state.devolviendo = true; pintaPlan(); const b = root.querySelector('.body'); b.scrollTop = 0; const t = root.querySelector('[data-obs]'); if (t) t.focus(); });
     root.querySelector('.tabs').addEventListener('click', (e) => { const t = e.target.closest('.tab'); if (!t) return; if (t.dataset.tab === 'frio') { ponFrio(true); return; } ponFrio(false); if (state.a) ponVista(t.dataset.tab); else root.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', String(x === t))); });
@@ -1626,7 +1665,7 @@
     open,
     // puras (probadas en Node)
     prepara, analiza, coberturas, anteriorComparable, paresDe, hallazgos, fraseHero, contenidoHtml, VAC, KEYS, GRUPOS,
-    anioPlan, fijaPoblacion, metasPlan, armaPlan, avancePlan, planHtml, pendientesPlan, indicadoresPlan, resumenFrio, areasDe, escuelasDe, permisosPlan, avisoEstadoHtml, unidadesPlanHtml, documentoPlan
+    anioPlan, fijaPoblacion, poblacionNueva, motivoNoFirma, metasPlan, armaPlan, avancePlan, planHtml, pendientesPlan, indicadoresPlan, resumenFrio, areasDe, escuelasDe, permisosPlan, avisoEstadoHtml, unidadesPlanHtml, documentoPlan
   };
   root.DiagnosticoUnidad = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

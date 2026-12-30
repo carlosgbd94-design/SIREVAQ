@@ -15,7 +15,7 @@
     '.conc-fondo', '.lv-overlay', '.ov', '.velo', '.sq-propio',
     '#pinolEntregaModal', '#pinolBatchModal', '#createUserModal', '#premiumDeleteModal', '#csvUploadConfirmOverlay', '#bioConfirmOverlay',
     '#sinPedidoConfirmOverlay', '#aperturaFrascoOverlay', '#aperturaBatchOverlay', '#sinMovimientoSROverlay', '#sinMovimientoConsOverlay',
-    '#prefillNoticeOverlay', '#prefillConfirmOverlay', '#apFondo', '#pbFondo', '#pmOverlay', '#pinolRutaOverlay', '#pinolRutaListo', '#pinolRutasOverlay',
+    '#prefillNoticeOverlay', '#prefillConfirmOverlay', '#apFondo', '#pbFondo', '#pmOverlay', '#pinolRutaOverlay', '#pinolRutaListo', '#pinolRutasOverlay', '#modalDriveQR',
   ].join(',');
   const CAJAS = '.sq-dlg, .modal, .modal-hoja, .modal-caja, .detalle-hoja, .dropdown-card, .gc-card, .notif-modal-card, .feedback-modal-card, .spm-preview-card, .evd-card, .card, .ap-caja, .pb-caja, .pm-card, .pr-box';
   const CABS = '.modalHead, .modalHeader, .modal-cab, .exp-head, .feedback-modal-header, .spm-preview-head, .evd-header, .detalle-cab, .pb-cab, .confirmar-cuerpo, .sq-cab, header';

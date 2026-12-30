@@ -38,3 +38,33 @@ test('el QR de Drive se genera en el navegador y codifica el enlace', async ({ p
   await expect.poll(diferencias).toBe(0);
   expect(externas).toEqual([]);
 });
+
+for (const [nombre, viewport] of [['escritorio bajo', { width: 1600, height: 700 }], ['celular', { width: 360, height: 640 }]]) {
+  test(`el cuadro del QR cabe completo en ${nombre}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    // En una PC con pantalla táctil, index.html angosto redirige a mobile.html (que no tiene este cuadro).
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 0 }));
+    await page.goto('/index.html');
+    await page.waitForFunction(() => typeof window.openDriveQRModal === 'function' && window.SqDialogo);
+    await page.evaluate(() => window.openDriveQRModal());
+
+    const caja = page.locator('#modalDriveQR .sq-dlg');
+    await expect(caja).toBeVisible();
+    await expect.poll(() => page.locator('#qrDriveCanvas').evaluate((c) => c.width)).toBe(456);
+    const c = await caja.boundingBox();
+    const qr = await page.locator('#qrDriveCanvas').boundingBox();
+    expect(qr.width).toBeLessThanOrEqual(261); // la entrada del cuadro escala unas décimas
+    expect(Math.round(qr.width)).toBe(Math.round(qr.height));
+    expect(qr.x).toBeGreaterThan(c.x);
+    expect(qr.x + qr.width).toBeLessThan(c.x + c.width);
+    // Todo a la vista, sin desplazar: título, «×», código y botones.
+    for (const sel of ['#modalDriveQRTitle', '#btnCloseDriveQR', '#qrDriveCanvas', '#btnCopyDriveLink', '#btnDownloadDriveQR']) {
+      const b = await page.locator(sel).boundingBox();
+      expect(b.y, sel).toBeGreaterThanOrEqual(0);
+      expect(b.y + b.height, sel).toBeLessThanOrEqual(viewport.height);
+      expect(b.x + b.width, sel).toBeLessThanOrEqual(c.x + c.width);
+    }
+    await page.locator('#btnCloseDriveQR').click();
+    await expect(caja).toBeHidden();
+  });
+}

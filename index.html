@@ -6,7 +6,7 @@
   <script src="reloj_servidor.js?v=1"></script>
   <link rel="stylesheet" href="dialogos.css?v=2">
   <link rel="stylesheet" href="fuentes.css?v=1">
-  <script src="dialogos.js?v=4"></script>
+  <script src="dialogos.js?v=5"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script>
     // Rendimiento: marca <html> para que style.css pause animaciones decorativas
@@ -449,7 +449,7 @@
   <script defer src="recorrido.js?v=3"></script>
   <script defer src="a11y_global.js?v=8"></script>
   <script src="login_google.js?v=2026.2" defer></script>
-  <script src="dist/bundle-head.js?v=2026.461" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
+  <script src="dist/bundle-head.js?v=2026.462" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
   <script src="recordar_panel.js?v=1" defer></script>
   <!-- Diseño nuevo (botonera inferior, cabecera, píldoras). ?dock=0 lo apaga en un navegador. -->
   <script src="nav_dock.js?v=53" defer></script>
@@ -9568,50 +9568,29 @@
     </div>
   </div>
 
-  <!-- 📁 MODAL DE CÓDIGO QR PARA REPOSITORIO DE GOOGLE DRIVE -->
-  <div id="modalDriveQR"
-    class="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-md hidden transition-opacity duration-300">
-    <div
-      class="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col items-center p-6 text-center animate-in fade-in zoom-in-95 duration-200">
-
-      <!-- Close button -->
-      <button type="button" id="btnCloseDriveQR"
-        class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center transition-colors cursor-pointer border-none">
-        <span class="material-symbols-rounded text-xl">close</span>
-      </button>
-
-      <!-- Header Icon & Title -->
-      <div
-        class="w-14 h-14 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center mb-3 text-sky-600 shadow-inner">
-        <img
-          src="assets/Google-Drive-New-Icon-2026-PNG.png"
-          alt="Google Drive" class="w-8 h-8 object-contain">
+  <!-- 📁 MODAL DE CÓDIGO QR PARA REPOSITORIO DE GOOGLE DRIVE (carcasa de dialogos.js) -->
+  <div id="modalDriveQR" class="fixed inset-0 z-[99999] flex items-center justify-center hidden">
+    <div class="sq-dlg" role="dialog" aria-modal="true" aria-labelledby="modalDriveQRTitle"
+      style="width: min(400px, 100%); display: flex; flex-direction: column; overflow: auto;">
+      <div class="sq-cab">
+        <span class="sq-ico" aria-hidden="true"><img src="assets/Google-Drive-New-Icon-2026-PNG.png" alt="" width="24" height="24"></span>
+        <h3 id="modalDriveQRTitle">Repositorio vacunas</h3>
+        <p>Escanéalo para abrir los archivos en Google Drive</p>
+        <button type="button" id="btnCloseDriveQR" class="pdx" aria-label="Cerrar"><span class="material-symbols-rounded" aria-hidden="true">close</span></button>
       </div>
-
-      <h3 id="modalDriveQRTitle" class="text-lg font-black text-slate-800 tracking-tight mb-1">Repositorio vacunas</h3>
-      <p class="text-xs text-slate-500 font-semibold mb-5">Escanea este código para acceder a los archivos oficiales de
-        Google Drive</p>
-
-      <!-- QR Canvas Container -->
-      <div
-        class="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 shadow-inner mb-5 flex items-center justify-center">
-        <canvas id="qrDriveCanvas" class="w-[240px] h-[240px] rounded-xl bg-white shadow-sm"></canvas>
+      <div class="sq-cuerpo">
+        <!-- Fondo blanco también en oscuro: la cámara lo necesita. El alto de pantalla manda para que no haya que desplazar. -->
+        <canvas id="qrDriveCanvas" width="456" height="456" role="img" aria-label="Código QR del repositorio en Google Drive"
+          style="display: block; margin: 0 auto; width: min(260px, 100%, 42dvh); height: auto; aspect-ratio: 1; background: #fff; border: 1px solid var(--sq-linea); border-radius: 22px;"></canvas>
       </div>
-
-      <!-- Action Buttons -->
-      <div class="flex items-center gap-2.5 w-full mt-2">
-        <button type="button" id="btnCopyDriveLink"
-          style="flex: 1; height: 42px; border-radius: 14px; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer; transition: all 0.2s; box-sizing: border-box;">
-          <span class="material-symbols-rounded" style="font-size: 18px;">content_copy</span>
-          <span>Copiar Enlace</span>
+      <div class="sq-pie" style="justify-content: center !important;">
+        <button type="button" id="btnCopyDriveLink" class="sq-btn sq-btn--sec">
+          <span class="material-symbols-rounded" aria-hidden="true">content_copy</span><span>Copiar enlace</span>
         </button>
-        <button type="button" id="btnDownloadDriveQR"
-          style="flex: 1; height: 42px; border-radius: 14px; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; border: none; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: #ffffff !important; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25); box-sizing: border-box;">
-          <span class="material-symbols-rounded" style="font-size: 18px; color: white;">download</span>
-          <span style="color: white !important;">Descargar QR</span>
+        <button type="button" id="btnDownloadDriveQR" class="sq-btn sq-btn--pri">
+          <span class="material-symbols-rounded" aria-hidden="true">download</span><span>Descargar QR</span>
         </button>
       </div>
-
     </div>
   </div>
 

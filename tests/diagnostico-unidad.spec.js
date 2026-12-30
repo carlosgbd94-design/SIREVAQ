@@ -376,3 +376,26 @@ test('plan: usa la población del año que se planea y la conserva desde que se 
   expect(a.pobPlan('h1')).toBe(200);
   expect(DU.armaPlan(datos, {}).poblacion).toEqual(datos.poblacion);
 });
+
+test('plan: avisa de población más reciente solo mientras no se firma', () => {
+  const r = clonar(RAW), y = Number(r.anio);
+  r.mes = 11;
+  r.pob[String(y + 1)] = [200, 210, 220];
+  const D = DU.prepara(r), datos = { poblacion: { anio: y, v: [90, 91, 92] } };
+  for (const [estado, hay] of [['enviado', true], ['validado', true], ['autorizado', false]]) {
+    DU.fijaPoblacion(D, datos, { estado });
+    expect(DU.poblacionNueva(D, { estado })).toBe(hay);
+  }
+});
+
+test('plan: datos del año que planea, indicadores del anterior, y sin eso no se firma', () => {
+  const r = clonar(RAW), y = Number(r.anio), plan = y + 1;
+  const sinPob = DU.prepara(clonar(RAW), plan);
+  expect(sinPob.plan).toBe(plan);
+  expect(DU.motivoNoFirma(sinPob)).toContain(`población ${plan}`);
+  r.pob[String(plan)] = [200, 210, 220];
+  Object.values(r.s[String(y)]).forEach((m) => { m[11] = null; });
+  expect(DU.motivoNoFirma(DU.prepara(r, plan))).toContain(`Falta cerrar ${y}`);
+  Object.values(r.s[String(y)]).forEach((m) => { m[11] = 0; });
+  expect(DU.motivoNoFirma(DU.prepara(r, plan))).toBe('');
+});
