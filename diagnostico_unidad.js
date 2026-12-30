@@ -496,11 +496,11 @@
     const C = plan.campos || {}, faltan = (claves) => claves.filter((k) => !String(C[k] || '').trim()).length;
     return [faltan(['rh_vac', 'rh_reg', 'rh_prom', 'rh_brig']), faltan(['epi_fuente']), faltan(['objetivo']), faltan(TACTICAS.map((x) => x[0])), faltan(['elaboro', 'elaboro_cargo'])];
   }
-  function stepperHtml(plan, activo, editable) {
+  function stepperHtml(plan, activo, editable, sellado) {
     const p = pendientesPlan(plan);
     return PASOS_PLAN.map(([t, tono], i) => {
-      const hecho = editable && !p[i], n = i + 1;
-      return `${i ? `<span class="st-linea ${editable && !p[i - 1] ? 'hecho' : ''}"></span>` : ''}<button type="button" class="st-nodo ${hecho ? 'hecho' : ''} ${n === activo ? 'activo' : ''}" data-pd="fuera" data-paso="${n}"${n === activo ? ' aria-current="step"' : ''} style="--hoja:${tono}"><span class="st-circulo">${hecho ? '<span class="material-symbols-rounded">check</span>' : n}</span><span class="st-txt"><b>${t}</b><small>${!editable ? 'Consulta' : p[i] ? `${p[i]} por llenar` : 'Completo'}</small></span></button>`;
+      const hecho = sellado || (editable && !p[i]), n = i + 1;
+      return `${i ? `<span class="st-linea ${sellado || (editable && !p[i - 1]) ? 'hecho' : ''}"></span>` : ''}<button type="button" class="st-nodo ${hecho ? 'hecho' : ''} ${n === activo ? 'activo' : ''}" data-pd="fuera" data-paso="${n}"${n === activo ? ' aria-current="step"' : ''} style="--hoja:${tono}"><span class="st-circulo">${hecho ? '<span class="material-symbols-rounded">check</span>' : n}</span><span class="st-txt"><b>${t}</b><small>${sellado ? 'Sellado' : !editable ? 'Consulta' : p[i] ? `${p[i]} por llenar` : 'Completo'}</small></span></button>`;
     }).join('');
   }
   function pendientesHtml(plan) {
@@ -595,7 +595,7 @@
       .replace(/^(<h2>.*?<\/h2><p class="subtitulo">.*?<\/p>)([\s\S]*?<div class="card">)/, '$2$1')
       .replace(/<div class="lbl">(.*?)<\/div>/g, '<h2>$1</h2>').replace(/<div class="card( pendientes)?"/g, '<div class="card tarjeta$1"');
     const n = Math.min(5, Math.max(1, activo));
-    return partes[0] + `<div class="card stepper-tarjeta"><div class="stepper" data-stepper role="group" aria-label="Avance del plan de trabajo">${stepperHtml(plan, n, editable)}</div></div>` +
+    return partes[0] + `<div class="card stepper-tarjeta"><div class="stepper" data-stepper role="group" aria-label="Avance del plan de trabajo">${stepperHtml(plan, n, editable, !!meta && meta.estado === 'autorizado')}</div></div>` +
       [[1], [2], [3, 5], [4, 6], [7]].map((g, i) => `<div data-sec="${i + 1}"${i + 1 === n ? '' : ' hidden'}>${g.map((k) => sec[k]).join('')}</div>`).join('');
   }
 
@@ -616,7 +616,7 @@
       enviar: guardado && (juris || unidad) && (estado === 'borrador' || estado === 'devuelto'),
       validar: revisa && estado === 'enviado',
       autorizar: juris && estado === 'validado',
-      devolver: (revisa && (estado === 'enviado' || estado === 'validado')) || (juris && estado === 'autorizado')
+      devolver: revisa && (estado === 'enviado' || estado === 'validado')   // autorizado es definitivo
     };
   }
 
@@ -655,6 +655,12 @@
     const n = q.getModuleCount(); let d = '';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`;
     return `<svg viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges" role="img" aria-label="Código QR de verificación"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0f172a"/></svg>`;
+  }
+
+  /** Constancia que encabeza en pantalla un plan ya sellado. */
+  function constanciaHtml(S, meta) {
+    const filas = (S.cadena || []).filter((p) => p.nombre).map((p) => `<li><small>${esc(p.paso)}</small><b>${esc(p.nombre)}</b><span>${esc(p.cargo || '')}${p.cuando ? ` · ${fechaCorta(p.cuando)}` : ''}</span></li>`).join('');
+    return `<div class="card tarjeta constancia"><div class="cqr">${S.qr || ''}</div><div><div class="ctit"><span class="material-symbols-rounded" aria-hidden="true">verified</span><h2>Plan sellado · folio ${esc(S.folio)}</h2></div><p>Autorizado${meta && meta.autorizado_at ? ` el ${fechaCorta(meta.autorizado_at)}` : ''}. Es el documento definitivo del año: ya no puede modificarse; solo se marcan las actividades cumplidas.</p><ol>${filas}</ol></div></div>`;
   }
 
   /** Documento para imprimir: carta vertical, secciones numeradas, tablas y firmas. No depende de la pantalla. */
@@ -1093,6 +1099,18 @@
   .ar small{display:block;font-size:11px;font-weight:500;color:var(--ink3)}
   details{margin-top:12px} summary{font-size:13px;font-weight:650;color:var(--ink2);cursor:pointer}
   @media(max-width:860px){.mapabox,.campos.tres{grid-template-columns:1fr}.campos.cuatro,.tiles.cuatro{grid-template-columns:repeat(2,1fr)}.tiles.tres{grid-template-columns:1fr}.areas{max-height:300px}}
+  .constancia{display:flex;gap:22px;align-items:center;margin-bottom:14px}
+  .constancia .cqr svg{display:block;width:150px;height:150px;border-radius:14px;border:1px solid var(--line)}
+  .constancia .ctit{display:flex;align-items:center;gap:8px;color:var(--ok)} .body [data-vista="plan"] .constancia h2{margin:0;color:var(--ok)}
+  .constancia p{margin:6px 0 10px;font-size:13.5px;color:var(--ink2)}
+  .constancia ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+  .constancia li{display:grid;background:var(--soft);border-radius:16px;padding:8px 14px;font-size:12px;color:var(--ink2)} .constancia li b{font-size:13px;color:var(--ink)} .constancia li small{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+  @media(max-width:700px){.constancia{flex-direction:column;text-align:center}}
+  /* plan sellado: se lee como documento, no como formulario */
+  [data-vista="plan"].sellado :is(input,textarea,select):disabled{background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:var(--ink) !important;-webkit-text-fill-color:var(--ink);opacity:1 !important;resize:none;padding-left:0 !important;cursor:default}
+  /* los pasos se quedan a la vista al bajar */
+  .body [data-vista="plan"] > .stepper-tarjeta{position:sticky;top:-16px;z-index:20}
+  :host(.en-panel) .body [data-vista="plan"] > .stepper-tarjeta{top:var(--bajo-cabecera,96px)}
   .edo{display:grid;gap:6px;background:var(--card);border-radius:var(--r);padding:16px 20px;margin-bottom:14px}
   .edo>b{display:flex;align-items:center;gap:10px;font-size:14.5px}
   .edo>b i,.pu em i{width:11px;height:11px;border-radius:99px;flex:none}
@@ -1248,7 +1266,13 @@
     const root = host.shadowRoot, el = root.querySelector('[data-vista="plan"]'), body = root.querySelector('.body');
     const y = body.scrollTop, lista = el.querySelector('.areas'), yl = lista ? lista.scrollTop : 0;
     const p = permisos();
-    el.innerHTML = avisoEstadoHtml(state.meta, role(), state.devolviendo) + planHtml(state.a, state.plan, p.editar && state.planOk, new Date(), state.extra, p.avance && state.planOk, state.meta, state.paso);
+    const sellado = !!state.meta && state.meta.estado === 'autorizado', S = sellado && state.sello && state.sello.de === state.D.id ? state.sello : null;
+    if (sellado && !S) cargaSello(state.D);
+    el.classList.toggle('sellado', sellado);
+    el.innerHTML = (S && S.folio ? constanciaHtml(S, state.meta) : avisoEstadoHtml(state.meta, role(), state.devolviendo)) + planHtml(state.a, state.plan, p.editar && state.planOk, new Date(), state.extra, p.avance && state.planOk, state.meta, state.paso);
+    // dentro de la app la cabecera flota: los pasos se detienen justo debajo
+    const cab = document.getElementById('mainHeader');
+    if (cab) host.style.setProperty('--bajo-cabecera', `${Math.round(cab.getBoundingClientRect().bottom) + 8}px`);
     body.scrollTop = y;
     const l2 = el.querySelector('.areas'); if (l2) l2.scrollTop = yl;
     actualizaDock();
@@ -1287,7 +1311,7 @@
   /** Autorizar pide la contraseña: se inicia una sesión aparte, que no toca la de la app, y con ella se autoriza. */
   async function clienteConfirmado() {
     const c = cfg.getClient();
-    const pass = await window.SqDialogo.pedir({ titulo: 'Autorizar plan', mensaje: 'Se emitirá el sello con código QR. Escribe tu contraseña para confirmar.', etiqueta: 'Contraseña', placeholder: 'Contraseña', tipo: 'password', aceptar: 'Autorizar' });
+    const pass = await window.SqDialogo.pedir({ titulo: 'Autorizar plan', mensaje: 'Es definitivo: se emite el sello con código QR y el plan ya no podrá modificarse ni devolverse. Escribe tu contraseña para confirmar.', etiqueta: 'Contraseña', placeholder: 'Contraseña', tipo: 'password', aceptar: 'Autorizar' });
     if (!pass) return null;
     const { data } = await c.auth.getUser();
     const aparte = window.supabase.createClient(c.supabaseUrl, c.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sq-autoriza' } });
@@ -1413,6 +1437,16 @@
     if (!root.qrcode) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'vendor/qrcode-generator-2.0.4.js'; s.onload = ok; s.onerror = mal; document.head.append(s); });
     return Object.assign({ qr: qrSvg(VERIFICAR + data.codigo) }, data);
   }
+  function cargaSello(D) {
+    if (state.pidiendoSello === D.id) return;
+    state.pidiendoSello = D.id;
+    leeSello(D).then((s) => {
+      state.pidiendoSello = null;
+      if (!host || state.D !== D) return;
+      state.sello = Object.assign({ de: D.id }, s);
+      if (state.vista === 'plan') pintaPlan();
+    }).catch((e) => { state.pidiendoSello = null; console.warn('[DiagnosticoUnidad] sello', e); });
+  }
   async function imprimirPlan() {
     let meta = state.meta;
     if (meta && meta.estado === 'autorizado') {
@@ -1437,7 +1471,7 @@
     const el = host.shadowRoot.querySelector('[data-stepper]');
     if (!el) return;
     const editable = permisos().editar && state.planOk;
-    el.innerHTML = stepperHtml(state.plan, state.paso, editable);
+    el.innerHTML = stepperHtml(state.plan, state.paso, editable, !!state.meta && state.meta.estado === 'autorizado');
     const pe = host.shadowRoot.querySelector('[data-pendientes]'); if (pe) pe.innerHTML = pendientesHtml(state.plan);
   }
 
