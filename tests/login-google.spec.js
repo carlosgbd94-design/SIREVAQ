@@ -60,4 +60,33 @@ test.describe('Inicio de sesión con Google', () => {
     await abrir(page, '/__blank');
     await expect(page.locator('#loginGoogleMsg')).toHaveCount(0);
   });
+
+  test('tras entrar con Google se recuerda la cuenta y se ofrece «Continuar como…»', async ({ page }) => {
+    await abrir(page, '/__blank');
+    await expect(page.locator('#loginGoogleUltima')).toHaveCount(0);
+    await page.click('#btnGoogleLogin');                       // sale hacia Google
+    await page.evaluate(() => {                                // regresa con sesión
+      window.supabase.auth.onAuthStateChange = (f) => f('SIGNED_IN', { user: { email: 'ana@gmail.com', app_metadata: { providers: ['email', 'google'] }, user_metadata: { full_name: 'Ana María <b>Ruiz</b>' } } });
+    });
+    await page.addScriptTag({ path: path.join(ROOT, 'login_google.js') });
+    await page.reload();
+    await page.evaluate(() => { window.__llamadas = []; window.supabase = { auth: { signInWithOAuth: async (a) => { window.__llamadas.push(a); return {}; } } }; });
+    await page.addScriptTag({ path: path.join(ROOT, 'login_google.js') });
+    const b = page.locator('#btnGoogleUltima');
+    await expect(b).toContainText('Continuar como Ana');
+    await expect(b).toContainText('ana@gmail.com');
+    await b.click();
+    const l = await page.evaluate(() => window.__llamadas);
+    expect(l[0].options.queryParams).toEqual({ login_hint: 'ana@gmail.com' });
+    await page.getByRole('button', { name: 'No soy yo' }).click();
+    await expect(page.locator('#loginGoogleUltima')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('sq_google_ultima'))).toBeNull();
+  });
+
+  test('entrar con correo y contraseña no cambia la cuenta recordada', async ({ page }) => {
+    await abrir(page, '/__blank');
+    await page.click('#btnGoogleLogin');
+    await page.evaluate(() => { document.body.appendChild(document.createElement('form')).dispatchEvent(new Event('submit', { bubbles: true })); });
+    expect(await page.evaluate(() => localStorage.getItem('sq_google_pendiente'))).toBeNull();
+  });
 });
