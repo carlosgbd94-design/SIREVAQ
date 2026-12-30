@@ -122,6 +122,8 @@ test.describe('Plan de trabajo (sin navegador)', () => {
     expect(DU.permisosPlan('JURISDICCIONAL', 'enviado', true)).toMatchObject({ autorizar: false });
     expect(DU.permisosPlan('MUNICIPAL', 'validado', true)).toMatchObject({ autorizar: false });
     expect(DU.permisosPlan('UNIDAD', 'autorizado', true)).toMatchObject({ editar: false, avance: true });
+    // autorizado y sellado: ni la Jurisdicción lo edita; primero se devuelve
+    expect(DU.permisosPlan('JURISDICCIONAL', 'autorizado', true)).toMatchObject({ editar: false, devolver: true });
   });
 
   test('indicadores del año pasado: la SRP 2ª de 2025 no se compara (era a los 6 años)', () => {
@@ -188,6 +190,10 @@ test.describe('Visto bueno e impresión (sin navegador)', () => {
     ], 2027);
     expect([...h.matchAll(/data-abrir="([^"]+)"/g)].map((m) => m[1])).toEqual(['QTSSA000005', 'QTSSA000002', 'QTSSA000009']);
     expect(h).toContain('Sin plan');
+    // filtro por estado: deja solo esos; un estado sin planes no filtra nada
+    const filas = [{ clues: 'QTSSA000009', nombre: 'ALFA', municipio: 'Q', estado: 'enviado' }, { clues: 'QTSSA000002', nombre: 'ZETA', municipio: 'Q', estado: null }];
+    expect([...DU.unidadesPlanHtml(filas, 2027, 'enviado').matchAll(/data-abrir="([^"]+)"/g)].map((m) => m[1])).toEqual(['QTSSA000009']);
+    expect([...DU.unidadesPlanHtml(filas, 2027, 'autorizado').matchAll(/data-abrir=/g)]).toHaveLength(2);
   });
 
   test('las observaciones del municipio se escapan', () => {

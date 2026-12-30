@@ -304,7 +304,8 @@
       let input = null;
       if (campo) {
         input = document.createElement('input');
-        input.type = 'text';
+        input.type = campo.tipo || 'text';
+        if (input.type === 'password') input.autocomplete = 'current-password';
         input.value = campo.valor || '';
         input.placeholder = campo.placeholder || '';
         input.setAttribute('aria-label', campo.etiqueta || titulo);
@@ -333,7 +334,7 @@
   window.SqDialogo = {
     VELOS,
     confirmar: (o) => abrir({ titulo: '¿Continuar?', ...(typeof o === 'string' ? { mensaje: o } : o) }),
-    pedir: (o) => abrir({ titulo: 'Escribe el dato', ...o, campo: { valor: o.valor, placeholder: o.placeholder, etiqueta: o.etiqueta } }),
+    pedir: (o) => abrir({ titulo: 'Escribe el dato', ...o, campo: { valor: o.valor, placeholder: o.placeholder, etiqueta: o.etiqueta, tipo: o.tipo } }),
     aviso: (o) => abrir({ titulo: 'Aviso', aceptar: 'Entendido', ...(typeof o === 'string' ? { mensaje: o } : o), sinCancelar: true }),
   };
 

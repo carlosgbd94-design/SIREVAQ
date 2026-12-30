@@ -611,7 +611,7 @@
     const juris = rol === 'ADMIN' || rol === 'JURISDICCIONAL', unidad = rol === 'UNIDAD', revisa = juris || rol === 'MUNICIPAL';
     const abierto = !estado || estado === 'borrador' || estado === 'devuelto';
     return {
-      editar: juris || (unidad && abierto),
+      editar: (juris && estado !== 'autorizado') || (unidad && abierto),
       avance: unidad && (estado === 'validado' || estado === 'autorizado'),
       enviar: guardado && (juris || unidad) && (estado === 'borrador' || estado === 'devuelto'),
       validar: revisa && estado === 'enviado',
@@ -634,17 +634,27 @@
   }
 
   /** Lista de unidades con el estado de su plan, por municipio y dentro de cada uno por CLUES. */
-  function unidadesPlanHtml(filas, anio) {
+  function unidadesPlanHtml(filas, anio, filtro) {
     if (!filas) return '<div class="msg" role="status">Consultando los planes…</div>';
     if (!filas.length) return '<div class="msg">No hay unidades para mostrar.</div>';
     const n = {}; filas.forEach((f) => { const e = f.estado || 'sin'; n[e] = (n[e] || 0) + 1; });
     const muns = new Map();
-    filas.slice().sort((x, y) => String(x.clues).localeCompare(String(y.clues))).forEach((f) => { const m = f.municipio || 'Sin municipio'; if (!muns.has(m)) muns.set(m, []); muns.get(m).push(f); });
-    let h = `<div class="pres"><div class="lbl">Planes de trabajo ${anio}</div><div class="lg2">${['enviado', 'devuelto', 'validado', 'borrador', 'sin'].map((e) => `<span><i style="background:${ESTADOS[e][1]}"></i>${ESTADOS[e][0]}: <b>${n[e] || 0}</b></span>`).join('')}</div></div>`;
+    const ver = filtro && n[filtro] ? filtro : '';
+    filas.filter((f) => !ver || (f.estado || 'sin') === ver).sort((x, y) => String(x.clues).localeCompare(String(y.clues))).forEach((f) => { const m = f.municipio || 'Sin municipio'; if (!muns.has(m)) muns.set(m, []); muns.get(m).push(f); });
+    let h = `<div class="pres"><div class="lbl">Planes de trabajo ${anio}</div><div class="lg2" role="group" aria-label="Filtrar por estado">${[['', 'Todos', filas.length], ['enviado', 'Por revisar'], ['validado', 'Por autorizar'], ['devuelto', 'Devueltos'], ['autorizado', 'Autorizados'], ['borrador', 'En elaboración'], ['sin', 'Sin guardar']].map(([e, t, total]) => `<button type="button" class="pdc" data-filtro="${e}" aria-pressed="${e === ver}"${e && !n[e] ? ' disabled' : ''}>${e ? `<i style="background:${ESTADOS[e][1]}"></i>` : ''}${t} <b>${total != null ? total : n[e] || 0}</b></button>`).join('')}</div></div>`;
     [...muns.keys()].sort((x, y) => x.localeCompare(y)).forEach((m) => {
       h += `<h2>${esc(m)}</h2><div class="card plista">${muns.get(m).map((f) => { const e = ESTADOS[f.estado || 'sin']; return `<button type="button" class="pu" data-abrir="${esc(f.clues)}"><span>${esc(f.nombre)}<small>${esc(f.clues)}</small></span><em><i style="background:${e[1]}"></i>${e[0]}</em></button>`; }).join('')}</div>`;
     });
     return h;
+  }
+
+  const VERIFICAR = 'https://sirevaq.com/verificar#';
+  const selloHtml = (S) => `<div class="sello">${S.qr || ''}<div><b>Documento autorizado · folio ${esc(S.folio)}</b>Escanea el código para comprobar que es auténtico y que sigue vigente. Compara los datos de la pantalla con este documento.<small>Sello: ${esc(S.sello)}</small></div></div>`;
+  function qrSvg(texto) {
+    const q = root.qrcode(0, 'M'); q.addData(texto); q.make();
+    const n = q.getModuleCount(); let d = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`;
+    return `<svg viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges" role="img" aria-label="Código QR de verificación"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0f172a"/></svg>`;
   }
 
   /** Documento para imprimir: carta vertical, secciones numeradas, tablas y firmas. No depende de la pantalla. */
@@ -652,7 +662,7 @@
     const D = a.D, anio = anioPlan(D), X = extra || {}, C = plan.campos || {}, R = plan.riesgo || {}, E = eleg || {}, yA = D.y - 1;
     const v = (k) => (C[k] ? esc(C[k]).replace(/\n/g, '<br>') : '<span class="nd">Sin información registrada</span>');
     const tabla = (cab, filas, cls = '') => `<table class="${cls}"><thead><tr>${cab.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.map((f) => `<tr>${f.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-    const sec = (n, t, cuerpo) => `<section><h2><span>${n}</span>${t}</h2>${cuerpo}</section>`;
+    const sec = (n, t, cuerpo) => `<section${String(n) === '8' ? ' class="hoja"' : ''}><h2><span>${n}</span>${t}</h2>${cuerpo}</section>`;
     const c = coberturas(D, false), ms = metasPlan(a), G = a.G.filter((g) => g.falta > 0).slice(0, 3);
     const des = (de, a2) => (a.apl(de) ? pct(Math.max(0, 1 - a.apl(a2) / a.apl(de))) + '%' : '—');
     const lista = (x) => (x && x.length ? x.map(esc).join('; ') : '—');
@@ -708,8 +718,9 @@
       ['Trimestral', 'Deserción por vacuna, avance en las colonias de riesgo alto y concordancia entre el censo nominal y la población asignada.'],
       ['Anual', `Comparación de ${anio} contra ${D.y}: coberturas, deserción, niñas y niños con cero dosis y casos de enfermedades prevenibles.`]]) + `<h3>Qué funcionó en ${D.y} y se debe repetir</h3><p>${v('lec_bien')}</p><h3>Qué limitó el trabajo en ${D.y}</h3><p>${v('lec_mal')}</p>`);
 
+    const S = meta && meta.estado === 'autorizado' ? meta.sello : null, P = (S && S.cadena) || [];
     const firma = (rol, nombre, cargo) => `<div><div class="raya"></div><b>${rol}</b><span>${nombre ? esc(nombre) : 'Nombre'}</span><span>${cargo ? esc(cargo) : 'Cargo'}</span></div>`;
-    o += `<div class="firmas">${firma('Elaboró<br>Unidad de salud', C.elaboro, C.elaboro_cargo)}${firma('Revisó y validó<br>Municipio', meta && ['validado', 'autorizado'].includes(meta.estado) ? meta.validado_por : '')}${firma('Autorizó<br>Jurisdicción Sanitaria No. 1', meta && meta.estado === 'autorizado' ? meta.autorizado_por : '')}</div>`;
+    o += `<div class="cierre"><div class="firmas">${firma('Elaboró<br>Unidad de salud', C.elaboro, C.elaboro_cargo)}${firma('Revisó y validó<br>Municipio', meta && ['validado', 'autorizado'].includes(meta.estado) ? meta.validado_por : '', P[1] && P[1].cargo)}${firma('Autorizó<br>Jurisdicción Sanitaria No. 1', meta && meta.estado === 'autorizado' ? meta.autorizado_por : '', P[2] && P[2].cargo)}</div>${S ? selloHtml(S) : ''}</div>`;
 
     return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Plan de trabajo ${anio} - ${esc(D.n)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="fuentes.css?v=1"><style>
       @page{size:letter portrait;margin:15mm 15mm 17mm;@bottom-left{content:"Plan de trabajo ${anio} · ${esc(D.id)}";font:8pt var(--sq-fuente);color:#64748b}@bottom-right{content:"Página " counter(page) " de " counter(pages);font:8pt var(--sq-fuente);color:#64748b}}
@@ -732,7 +743,7 @@
       p{margin:0 0 6px;text-align:justify} ol{margin:0;padding-left:18px} li{margin-bottom:3px}
       .nota{font-size:8.5pt;color:#475569;margin-top:5px;text-align:left} .nd{color:#94a3b8}
       table{width:100%;border-collapse:separate;border-spacing:0;font-size:9pt;font-variant-numeric:tabular-nums}
-      th,td{border-bottom:1px solid #dbe4ef;padding:4px 9px;text-align:left;vertical-align:top}
+      th,td{border-bottom:1px solid #dbe4ef;padding:3px 9px;text-align:left;vertical-align:top}
       thead th{background:#bae6fd;border-bottom:0;color:#075985;font-weight:700}
       thead th:first-child{border-radius:10px 0 0 10px} thead th:last-child{border-radius:0 10px 10px 0}
       tbody tr:nth-child(even) td{background:rgba(241,245,249,.7)}
@@ -754,6 +765,9 @@
       .firmas{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:34px;text-align:center;break-inside:avoid}
       .firmas .raya{border-top:1px solid #64748b;margin:46px 0 6px}
       .firmas b{display:block;font-size:9pt;line-height:1.35} .firmas span{display:block;font-size:8.5pt;color:#475569;margin-top:3px}
+      .hoja{break-before:page} .cierre{break-inside:avoid}
+      .sello{display:flex;gap:18px;align-items:center;margin-top:18px;border:1px solid #bae6fd;border-radius:18px;padding:14px 18px;background:#fff;font-size:8.5pt;line-height:1.5;color:#334155}
+      .sello svg{width:132px;height:132px;flex:none} .sello b{display:block;font-size:11pt;color:#075985} .sello small{display:block;font-size:6.5pt;color:#64748b;overflow-wrap:anywhere}
     </style></head><body>${o}</body></html>`;
   }
 
@@ -1212,6 +1226,8 @@
       }));
       enlazaPlan(body.querySelector('[data-vista="plan"]'));
       body.querySelector('[data-vista="unidades"]').addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-filtro]');
+        if (chip) { state.filtro = chip.dataset.filtro; const el = e.currentTarget; el.innerHTML = unidadesPlanHtml(state.planes, anioPlan(state.D), state.filtro); el.querySelector(`[data-filtro="${state.filtro}"]`).focus(); return; }
         const b = e.target.closest('[data-abrir]'); if (!b) return;
         state.vista = 'plan';
         const sel = root.querySelector('select'); if (sel) sel.value = b.dataset.abrir;
@@ -1264,14 +1280,29 @@
     try {
       const { data, error } = await cfg.getClient().rpc('diagnostico_plan_unidades', { p_anio: anio });
       if (error) throw error;
-      el.innerHTML = unidadesPlanHtml(data || [], anio);
+      state.planes = data || [];
+      el.innerHTML = unidadesPlanHtml(state.planes, anio, state.filtro);
     } catch (e) { console.warn('[DiagnosticoUnidad] planes', e); el.innerHTML = '<div class="msg" role="alert">No se pudo consultar la lista de planes. Intenta de nuevo.</div>'; }
+  }
+  /** Autorizar pide la contraseña: se inicia una sesión aparte, que no toca la de la app, y con ella se autoriza. */
+  async function clienteConfirmado() {
+    const c = cfg.getClient();
+    const pass = await window.SqDialogo.pedir({ titulo: 'Autorizar plan', mensaje: 'Se emitirá el sello con código QR. Escribe tu contraseña para confirmar.', etiqueta: 'Contraseña', placeholder: 'Contraseña', tipo: 'password', aceptar: 'Autorizar' });
+    if (!pass) return null;
+    const { data } = await c.auth.getUser();
+    const aparte = window.supabase.createClient(c.supabaseUrl, c.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sq-autoriza' } });
+    const r = await aparte.auth.signInWithPassword({ email: data.user.email, password: pass });
+    if (r.error) throw new Error('La contraseña no es correcta.');
+    return aparte;
   }
   async function cambiaEstado(accion, observaciones) {
     const D = state.D, avisos = { enviar: 'Plan enviado a tu municipio para su visto bueno', validar: 'Plan validado', autorizar: 'Plan autorizado', devolver: 'Plan devuelto a la unidad' };
     try {
-      const c = cfg.getClient();
+      let c = cfg.getClient();
+      if (accion === 'validar' && window.SqDialogo && !(await window.SqDialogo.confirmar({ titulo: 'Dar visto bueno', mensaje: 'El plan pasa a la Jurisdicción para su autorización.', aceptar: 'Dar visto bueno' }))) { actualizaDock(); return; }
+      if (accion === 'autorizar') { c = await clienteConfirmado(); if (!c) { actualizaDock(); return; } }
       const { error } = await c.rpc('diagnostico_plan_estado', { p_clues: D.id, p_anio: anioPlan(D), p_accion: accion, p_observaciones: observaciones || null });
+      if (c !== cfg.getClient()) c.auth.signOut({ scope: 'local' }).catch(() => {});
       if (error) throw error;
       const pg = await cargarPlan(D.id, anioPlan(D));
       if (!host || state.D !== D) return;
@@ -1375,13 +1406,25 @@
     } catch (e) { console.warn('[DiagnosticoUnidad] guardar plan', e); toast('No se pudo guardar el plan de trabajo. Intenta de nuevo.', 'bad'); }
     actualizaDock();
   }
-  function imprimirPlan() {
+  async function leeSello(D) {
+    const { data, error } = await cfg.getClient().rpc('plan_sello_datos', { p_clues: D.id, p_anio: anioPlan(D) });
+    if (error) throw error;
+    if (!data) return null;
+    if (!root.qrcode) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'vendor/qrcode-generator-2.0.4.js'; s.onload = ok; s.onerror = mal; document.head.append(s); });
+    return Object.assign({ qr: qrSvg(VERIFICAR + data.codigo) }, data);
+  }
+  async function imprimirPlan() {
+    let meta = state.meta;
+    if (meta && meta.estado === 'autorizado') {
+      try { meta = Object.assign({}, meta, { sello: await leeSello(state.D) }); }
+      catch (e) { console.warn('[DiagnosticoUnidad] sello', e); toast('No se pudo leer el sello del plan autorizado. Intenta imprimir de nuevo.', 'bad'); return; }
+    }
     const f = document.createElement('iframe');
     f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
     document.body.append(f);
     const d = f.contentDocument;
     d.open();
-    d.write(documentoPlan(state.a, state.plan, state.extra, state.meta, state.eleg, new Date()));
+    d.write(documentoPlan(state.a, state.plan, state.extra, meta, state.eleg, new Date()));
     d.close();
     f.contentWindow.addEventListener('afterprint', () => f.remove());
     const listo = Promise.all([...d.images].map((i) => i.decode().catch(() => {})).concat(new Promise((r) => { if (d.readyState === 'complete') r(); else f.contentWindow.addEventListener('load', r); })))
