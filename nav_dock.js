@@ -132,6 +132,8 @@
     .nd-hueco-hub { width:0 !important; }
     #ndAcciones #globalCommandHub, #ndAcciones .local-command-hub { position:static; right:auto; width:auto; display:flex; flex-direction:row; align-items:center; gap:4px; transition:none; }
     #ndAcciones .nd-fuera { display:none !important; }
+    body:has(#panelMIUNIDAD:not(.hidden)) #contenidoPrincipal { padding-bottom:0 !important; }
+    body:has(#panelMIUNIDAD:not(.hidden)) .appFooter { margin-top:16px !important; padding-top:16px !important; padding-bottom:0 !important; }
     #ndAcciones .nd-puente { display:flex; align-items:center; gap:6px; position:relative; }
     #ndAcciones .nd-menu-puente { position:absolute; z-index:5; }
     #ndAcciones .nd-menu-puente .pdb { justify-content:flex-start; width:100%; white-space:nowrap; }
@@ -365,7 +367,7 @@
       { panel: 'panelADMIN', sel: '.adm-head-acc button, .spm-btn-group button:not([id$="InfoBtn"]), #jerExportWrap button, button.mp-accion',
         extra: (b) => /Asignador visual|A[ñn]o nuevo|Vaciar BD/i.test(b.textContent) && !b.closest('[class*="modal"], [id$="Overlay"]') }
     ];
-    const ICONO_PUENTE = [[/mapa/i, 'map'], [/imprimir/i, 'print'], [/devolver/i, 'undo'], [/actualizar|refresh/i, 'refresh'], [/exportar|descargar|excel|zip/i, 'download'], [/guardar/i, 'save'], [/enviar/i, 'send'], [/sugerenc/i, 'notifications_active'], [/calcul/i, 'calculate'], [/auditor/i, 'fact_check'], [/vaciar/i, 'delete_sweep'], [/asignador/i, 'drag_indicator'], [/a[ñn]o nuevo/i, 'event_upcoming'], [/nuev[oa]|agregar|a[nñ]adir/i, 'add'], [/mapa/i, 'map']];
+    const ICONO_PUENTE = [[/^siguiente/i, 'arrow_forward'], [/mapa/i, 'map'], [/imprimir/i, 'print'], [/devolver/i, 'undo'], [/actualizar|refresh/i, 'refresh'], [/exportar|descargar|excel|zip/i, 'download'], [/guardar/i, 'save'], [/enviar/i, 'send'], [/sugerenc/i, 'notifications_active'], [/calcul/i, 'calculate'], [/auditor/i, 'fact_check'], [/vaciar/i, 'delete_sweep'], [/asignador/i, 'drag_indicator'], [/a[ñn]o nuevo/i, 'event_upcoming'], [/nuev[oa]|agregar|a[nñ]adir/i, 'add'], [/mapa/i, 'map']];
     const ETIQ_TITULO = [[/guardar/i, 'Guardar'], [/enviar/i, 'Enviar'], [/imprimir/i, 'Imprimir'], [/devolver/i, 'Devolver'], [/exportar/i, 'Exportar'], [/sugerenc/i, 'Sugerencias'], [/calcul|ejecutar/i, 'Calcular']];
     const limpio = (n) => {
       const c = n.cloneNode(true); c.querySelectorAll('svg, .material-symbols-rounded, .ico').forEach((x) => x.remove());
@@ -482,6 +484,7 @@
       };
       new MutationObserver(marcarExportar).observe(acciones, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
       setInterval(marcarExportar, 800);
+      setInterval(programar, 800); // las pestañas de «Mi unidad» se dibujan tarde y en su shadow root
       marcarExportar();
     });
 
@@ -571,6 +574,18 @@
     return b;
   }
 
+  // «Mi unidad» (diagnostico_unidad.js) dibuja sus pestañas dentro de su shadow root: aquí se suben a la botonera.
+  function pestanasMiUnidad() {
+    const panel = $('panelMIUNIDAD'), host = panel && panel.querySelector('#diagnosticoUnidadHost');
+    if (!host || !host.shadowRoot || !aLaVista(panel)) return [];
+    host.classList.add('con-botonera');
+    const ICONOS = { diag: 'monitoring', plan: 'assignment', unidades: 'groups', frio: 'ac_unit' };
+    return [...host.shadowRoot.querySelectorAll('.tabs .tab')].map((el) => ({
+      el, id: 'mu-' + el.dataset.tab, icono: ICONOS[el.dataset.tab] || 'circle', claseSvg: '',
+      nombre: el.textContent.trim(), aviso: '', activo: el.getAttribute('aria-selected') === 'true'
+    }));
+  }
+
   function pintar() {
     pendiente = false;
     const unidad = $('panelUnidadOpsTabs');
@@ -581,8 +596,8 @@
       secciones = leer(unidad);
       const captura = $('desktopCaptureTabs');
       if (captura && aLaVista(captura.parentElement)) pestanas = leer(captura);
-      // Fuera de Captura no hay subopciones: las secciones pasan a ser los botones de la barra.
-      if (!pestanas.length) { pestanas = secciones; secciones = []; }
+      // La sección se cambia siempre con la lista desplegable; a su lado van las subopciones de la que está abierta.
+      if (!pestanas.length) pestanas = pestanasMiUnidad();
     } else if (ops && aLaVista(ops)) {
       ({ secciones, pestanas } = agrupar(leer(ops.querySelector('.nav-container'))));
     }
@@ -591,7 +606,7 @@
     if (nueva === firma) return;
     firma = nueva;
 
-    const hayDock = pestanas.length > 0;
+    const hayDock = pestanas.length > 0 || secciones.length > 0;
     dock.hidden = !hayDock;
     document.body.classList.toggle('con-dock', hayDock);
 

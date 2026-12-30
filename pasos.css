@@ -1,0 +1,49 @@
+/* Barra de pasos y cuadros de firma: los usan Requisiciones y el Plan de trabajo (diagnostico_unidad.js). */
+  .stepper-tarjeta, .tarjeta.stepper-tarjeta { padding: 12px 16px; }
+  .stepper { display: flex; align-items: center; }
+  .st-nodo {
+    display: flex; align-items: center; gap: 11px; background: transparent; border: none; cursor: pointer;
+    padding: 6px 10px; border-radius: 14px; font-family: inherit; text-align: left; color: var(--text); min-width: 0; flex: 0 1 auto;
+  }
+  .st-circulo {
+    width: 34px; height: 34px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font: 800 14px var(--sq-fuente-titulo); background: #e2e8f0; color: #64748b; border: 2px solid transparent; transition: all .25s ease;
+  }
+  .st-circulo .material-symbols-rounded { font-size: 20px; }
+  .st-nodo.iniciado .st-circulo { background: #fef3c7; color: var(--warning); border-color: #fcd34d; }
+  .st-nodo.hecho .st-circulo { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .st-nodo.activo .st-circulo { box-shadow: 0 0 0 4px rgba(14,165,233,.22); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hoja, #0284c7) 26%, transparent); }
+  .st-nodo.activo:not(.hecho):not(.iniciado) .st-circulo { border-color: var(--hoja, #0284c7); color: var(--primary); }
+  .st-txt { min-width: 0; }
+  .st-txt b { display: block; font: 800 13px var(--sq-fuente-titulo); color: var(--primary); white-space: nowrap; }
+  .st-txt small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-linea { flex: 1; height: 3px; min-width: 18px; border-radius: 3px; background: #e2e8f0; margin: 0 2px; transition: background-color .3s ease; }
+  .st-linea.hecho { background: #16a34a; }
+  @media (hover: hover) and (pointer: fine) { .st-nodo:hover { background: var(--surface-container); } }
+  .st-nodo.activo { min-width: 0; }
+  @media (max-width: 760px) {
+    .st-txt small { display: none; }
+    .st-nodo:not(.activo) .st-txt { display: none; }
+    .st-nodo { padding: 4px 6px; }
+    .st-nodo.activo { flex: 1 1 auto; }
+    .st-txt { overflow: hidden; }
+    .st-txt b { overflow: hidden; text-overflow: ellipsis; }
+    .st-linea { min-width: 6px; }
+  }
+  .firma-cuadro { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .firma-celda { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--outline-variant); border-radius: 10px; background: var(--surface, #fff); }
+  .firma-pos { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  h1, .tarjeta h1 { font-size: 19px; margin: 0; color: var(--primary); font-weight: 800; font-family: var(--sq-fuente-titulo); }
+  h2, .tarjeta h2 { font-size: 15.5px; margin: 0 0 12px; color: var(--primary); font-weight: 800; font-family: var(--sq-fuente-titulo); display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: inherit; }
+  .subtitulo { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
+  .campo { display: flex; flex-direction: column; gap: 5px; }
+  .campo label { font-size: 10px; color: var(--primary); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+  table.tbl, table.tbl-unidades { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  table.tbl th, table.tbl-unidades th {
+    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--primary); font-weight: 800; padding: 12px 14px;
+    border-bottom: 2px solid var(--outline-variant); position: sticky; top: 0; z-index: 5;
+    background: var(--surface-container);
+  }
+  table.tbl td, table.tbl-unidades td { padding: 11px 14px; font-weight: 500; border-bottom: 1px solid var(--outline-variant); vertical-align: middle; transition: background .2s ease; }
+  .hint { font-size: 11.5px; color: var(--muted); background: var(--surface-container); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; }

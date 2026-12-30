@@ -118,7 +118,8 @@ test('cada página carga el sistema y ningún cuadro fijo queda fuera', async ({
     expect(html, p).toContain('dialogos.js');
     await page.setContent(html.replace(/<script\b[\s\S]*?<\/script>/g, '').replace(/<link\b[^>]*>/g, ''));
     const fuera = await page.evaluate((sel) => [...document.querySelectorAll('[aria-modal="true"]')]
-      .filter((d) => !d.closest(sel) && !d.closest('.cs-pantalla'))     // las pantallas de carga no son cuadros
+      .filter((d) => !d.closest(sel) && !d.closest('.cs-pantalla')     // las pantallas de carga no son cuadros
+        && !d.closest('#profileDropdown, #topNotifDropdown, #archivosDropdown'))   // ni los menús de la cabecera del celular
       .map((d) => d.id || d.className), selector);
     expect(fuera, p).toEqual([]);
   }

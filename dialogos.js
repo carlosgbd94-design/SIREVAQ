@@ -8,7 +8,9 @@
   if (window.SqDialogo) return;
 
   const VELOS = [
-    '.modalOverlay', '.modal-overlay', '.overlay:not(.cs-pantalla)', '.modal-fondo', '.detalle-overlay', '.dropdown-overlay',
+    '.modalOverlay', '.modal-overlay', '.overlay:not(.cs-pantalla)', '.modal-fondo', '.detalle-overlay',
+    // los menús de la cabecera del celular brotan de su botón (movil_muestra.js): no son cuadros
+    '.dropdown-overlay:not(#profileDropdown, #topNotifDropdown, #archivosDropdown)',
     '.notif-modal-overlay', '.feedback-modal-overlay', '.spm-preview-overlay', '.evd-overlay', '.ayuda-overlay', '.cg-fondo',
     '.conc-fondo', '.lv-overlay', '.ov', '.velo', '.sq-propio',
     '#pinolEntregaModal', '#pinolBatchModal', '#createUserModal', '#premiumDeleteModal', '#csvUploadConfirmOverlay', '#bioConfirmOverlay',
@@ -132,6 +134,8 @@
   }
 
   function vestir(velo) {
+    const h = velo.getRootNode().host;
+    if (h && h.classList.contains('pagina')) return;   // «Mi unidad» a página completa no es un cuadro
     if (getComputedStyle(velo).position !== 'fixed' && !velo.matches('.sq-velo')) return;   // p. ej. el diagnóstico a página completa
     const caja = cajaDe(velo);
     if (!caja) return;

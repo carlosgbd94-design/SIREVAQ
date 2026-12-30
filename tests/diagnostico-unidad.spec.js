@@ -77,10 +77,10 @@ test.describe('Plan de trabajo (sin navegador)', () => {
     expect(DU.anioPlan({ M: 6, y: 2026 })).toBe(2026);
   });
 
-  test('metas: 90% en esquema y 95% en SRP, en dosis por mes', () => {
+  test('metas: 95% en cada biológico, en dosis por mes', () => {
     const m = DU.metasPlan(a);
-    expect(m.find((r) => r.k === 'h3').meta).toBe(0.90);
-    expect(m.find((r) => r.k === 's1').meta).toBe(0.95);
+    expect(m.map((r) => r.k)).toContain('bcg');
+    expect(m.every((r) => r.meta === 0.95)).toBe(true);
     for (const r of m) {
       expect(r.porMes).toBe(Math.ceil(a.pob(r.k) * 0.0833 * r.meta - 1e-9));
       expect(r.faltan).toBe(Math.max(0, r.porMes - r.ritmo));
@@ -100,10 +100,28 @@ test.describe('Plan de trabajo (sin navegador)', () => {
     expect(DU.avancePlan(p)).toEqual({ total: 2, hechas: 1, pct: 50 });
   });
 
-  test('trae los siete pasos del plan de trabajo', () => {
+  test('trae todo el contenido del plan, repartido en cinco pasos', () => {
     const h = DU.planHtml(a, DU.armaPlan(null, {}), true, new Date(2027, 2, 1));
     for (const t of ['Análisis de situación', 'Mapa epidemiológico', 'Objetivos y metas', 'Estrategias y tácticas', 'Recursos e insumos', 'Cronograma 2027', 'Seguimiento y evaluación']) expect(h).toContain(t);
     expect(h).not.toMatch(/NaN|undefined|Infinity/);
+  });
+
+  test('cinco pasos, los datos que faltan y las firmas que solo pone cada cuenta', () => {
+    const vacio = DU.armaPlan(null, {});
+    expect(DU.pendientesPlan(vacio)).toEqual([4, 1, 1, 5, 2]);
+    const meta = { estado: 'validado', validado_por: 'Coord. Municipal', validado_at: '2026-12-16' };
+    const h = DU.planHtml(a, vacio, false, new Date(2027, 2, 1), {}, false, meta, 5);
+    expect((h.match(/data-sec=/g) || []).length).toBe(5);
+    expect(h).toContain('Coord. Municipal');
+    expect(h).not.toContain('data-campo="reviso"');
+    expect(h).not.toContain('data-campo="autorizo"');
+  });
+
+  test('autoriza Jurisdicción, y solo después del visto bueno municipal', () => {
+    expect(DU.permisosPlan('JURISDICCIONAL', 'validado', true)).toMatchObject({ autorizar: true });
+    expect(DU.permisosPlan('JURISDICCIONAL', 'enviado', true)).toMatchObject({ autorizar: false });
+    expect(DU.permisosPlan('MUNICIPAL', 'validado', true)).toMatchObject({ autorizar: false });
+    expect(DU.permisosPlan('UNIDAD', 'autorizado', true)).toMatchObject({ editar: false, avance: true });
   });
 
   test('indicadores del año pasado: la SRP 2ª de 2025 no se compara (era a los 6 años)', () => {
@@ -179,7 +197,7 @@ test.describe('Visto bueno e impresión (sin navegador)', () => {
   });
 
   test('el documento impreso trae sus secciones, lo capturado y las firmas, sin valores rotos', () => {
-    const plan = DU.armaPlan({ campos: { t_casa: 'Dos rondas <b>en marzo</b>', elaboro: 'Enf. Ana' }, recursos: 'Un termo' }, {});
+    const plan = DU.armaPlan({ campos: { t_casa: 'Dos rondas <b>en marzo</b>', elaboro: 'Enf. Ana', elaboro_cargo: 'Responsable de vacunación' }, recursos: 'Un termo' }, {});
     const h = DU.documentoPlan(a, plan, {}, { estado: 'validado', validado_por: 'Coord. Municipal', validado_at: '2026-12-16' }, {}, new Date(2026, 11, 16));
     for (const t of ['Programa de Vacunación Universal', 'Introducción', 'Objetivos', 'Análisis de situación', 'Mapa epidemiológico', 'Metas', 'Estrategias y tácticas', 'Recursos e insumos', 'Cronograma de actividades 2027', 'Seguimiento y evaluación', 'Enf. Ana', 'Coord. Municipal', 'Un termo']) expect(h).toContain(t);
     expect(h).toContain('Dos rondas &lt;b&gt;en marzo');
@@ -212,9 +230,9 @@ test.describe('Mi unidad', () => {
 });
 
 test.describe('Ventana', () => {
-  async function abrir(page, rol = 'UNIDAD') {
+  async function abrir(page, rol = 'UNIDAD', opts) {
     await page.setContent('<!doctype html><html><body><div id="x">app</div></body></html>');
-    await page.evaluate(() => { window.__upserts = []; window.__deletes = []; });
+    await page.evaluate((o) => { window.__upserts = []; window.__deletes = []; window.__opts = o; }, opts);
     await page.addScriptTag({ content: MODULO });
     await page.evaluate(({ raw, rol }) => {
       const cli = {
@@ -232,11 +250,18 @@ test.describe('Ventana', () => {
         })
       };
       window.DiagnosticoUnidad.init({ getClient: () => cli, getUser: () => ({ rol, usuario: 'prueba', clues: 'QTSSA012923' }), toast: (m) => { window.__toast = m; } });
-      window.DiagnosticoUnidad.open();
+      window.DiagnosticoUnidad.open(window.__opts);
     }, { raw: clonar(RAW), rol });
     await page.waitForFunction(() => document.getElementById('diagnosticoUnidadHost')?.shadowRoot.querySelector('.hero'));
   }
   const S = '(document.getElementById("diagnosticoUnidadHost").shadowRoot)';
+
+  test('en celular «Mi unidad» no ofrece el plan de trabajo ni imprimir', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await abrir(page, 'UNIDAD', { pagina: { volver: 'mobile.html' } });
+    const r = await page.evaluate((S) => { const s = eval(S); return { tabs: [...s.querySelectorAll('.tab')].map((t) => t.dataset.tab), imprimir: s.querySelector('[data-imprimir]').hidden }; }, S);
+    expect(r).toEqual({ tabs: ['diag'], imprimir: true });
+  });
 
   test('UNIDAD: pide su propia CLUES, muestra el corte y no ofrece selector', async ({ page }) => {
     await abrir(page);
@@ -308,7 +333,7 @@ test.describe('Ventana', () => {
       s.querySelector(`[data-quitar="${con - 1}"]`).click();
       return [antes, con, n()];
     }, S);
-    expect(r).toEqual([13, 14, 13]);
+    expect(r).toEqual([15, 16, 15]);
   });
 
   test('plan de trabajo: un rol de consulta no puede editar ni guardar', async ({ page }) => {

@@ -5,7 +5,7 @@
   <script src="reloj_servidor.js?v=1"></script>
   <link rel="stylesheet" href="dialogos.css?v=2">
   <link rel="stylesheet" href="fuentes.css?v=1">
-  <script src="dialogos.js?v=2"></script>
+  <script src="dialogos.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Requisiciones — SIREVAQ</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
@@ -29,6 +29,7 @@
 <script defer src="requisiciones_ui.js?v=57"></script>
 <script defer src="suave_muestra.js?v=7"></script>
 <script src="pildoras_muestra.js?v=19" defer></script>
+<link rel="stylesheet" href="pasos.css?v=3">
 <style>
   :root {
     --primary: #0f172a; --secondary: #0ea5e9;
@@ -47,9 +48,6 @@
     color: var(--text); font-size: 14px; letter-spacing: -.01em;
   }
   .material-symbols-rounded { font-variation-settings: 'FILL' 0; font-size: 19px; line-height: 1; vertical-align: middle; }
-  h1 { font-size: 19px; margin: 0; color: var(--primary); font-weight: 800; font-family: var(--sq-fuente-titulo); }
-  h2 { font-size: 15.5px; margin: 0 0 12px; color: var(--primary); font-weight: 800; font-family: var(--sq-fuente-titulo); display: flex; align-items: center; gap: 8px; }
-  .subtitulo { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
 
   .volver {
     display: inline-flex; align-items: center; gap: 7px; color: var(--primary);
@@ -65,8 +63,6 @@
   }
 
   .barra { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
-  .campo { display: flex; flex-direction: column; gap: 5px; }
-  .campo label { font-size: 10px; color: var(--primary); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
   select, input[type=text], input[type=number] {
     border: 1px solid var(--outline-variant); border-radius: 10px; padding: 9px 11px;
     font-size: 13px; font-family: inherit; background: #fff; color: var(--text);
@@ -92,14 +88,6 @@
      de encabezado en surface-container (no blanco puro) y z-index explícito
      -- sin el z-index, el encabezado "sticky" deja ver las filas de abajo
      por encima al hacer scroll en Chrome (bug real, reportado por el usuario). */
-  table.tbl, table.tbl-unidades { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
-  table.tbl th, table.tbl-unidades th {
-    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em;
-    color: var(--primary); font-weight: 800; padding: 12px 14px;
-    border-bottom: 2px solid var(--outline-variant); position: sticky; top: 0; z-index: 5;
-    background: var(--surface-container);
-  }
-  table.tbl td, table.tbl-unidades td { padding: 11px 14px; font-weight: 500; border-bottom: 1px solid var(--outline-variant); vertical-align: middle; transition: background .2s ease; }
   table.tbl tr.fila-bio { cursor: pointer; }
   table.tbl tr.fila-bio:hover td { background: var(--surface-container); }
   /* El biológico cuyo detalle está desplegado necesita un color propio,
@@ -142,7 +130,6 @@
   .paso-panel { display: none; }
   .paso-panel.activo { display: block; }
 
-  .hint { font-size: 11.5px; color: var(--muted); background: var(--surface-container); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; }
 
   /* Aviso discreto: el municipio cambió el pedido DESPUÉS de traerlo a esta requisición (no es la campanita: se ve aquí). */
   .aviso-pm { margin: 0 0 12px; border: 1px solid #fcd34d; background: #fffbeb; color: #78350f; border-radius: 12px; padding: 8px 12px; font-size: 12.5px; }
@@ -166,9 +153,6 @@
 
   .firma-bloque { margin-bottom: 18px; padding: 12px 14px; background: var(--surface-container); border-radius: 12px; }
   .firma-bloque-titulo { font-size: 12px; font-weight: 800; color: var(--primary); margin-bottom: 10px; }
-  .firma-cuadro { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-  .firma-celda { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--outline-variant); border-radius: 10px; background: var(--surface, #fff); }
-  .firma-pos { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   /* Encabezado que se pliega: un botón de verdad (teclado + lector de pantalla) y sin hueco cuando está cerrado. */
   .tarjeta-plegable > h2 { margin: 0; }
   .tarjeta-plegable.abierta > h2 { margin-bottom: 10px; }
@@ -334,37 +318,7 @@
 
   /* Avance general (puntos de los 3 pasos): gris = sin empezar, ámbar = en
      proceso, verde = completo. */
-  .stepper-tarjeta { padding: 12px 16px; }
-  .stepper { display: flex; align-items: center; }
-  .st-nodo {
-    display: flex; align-items: center; gap: 11px; background: transparent; border: none; cursor: pointer;
-    padding: 6px 10px; border-radius: 14px; font-family: inherit; text-align: left; color: var(--text); min-width: 0; flex: 0 1 auto;
-  }
-  .st-circulo {
-    width: 34px; height: 34px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    font: 800 14px var(--sq-fuente-titulo); background: #e2e8f0; color: #64748b; border: 2px solid transparent; transition: all .25s ease;
-  }
-  .st-circulo .material-symbols-rounded { font-size: 20px; }
-  .st-nodo.iniciado .st-circulo { background: #fef3c7; color: var(--warning); border-color: #fcd34d; }
-  .st-nodo.hecho .st-circulo { background: #16a34a; color: #fff; border-color: #16a34a; }
-  .st-nodo.activo .st-circulo { box-shadow: 0 0 0 4px rgba(14,165,233,.22); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hoja, #0284c7) 26%, transparent); }
-  .st-nodo.activo:not(.hecho):not(.iniciado) .st-circulo { border-color: var(--hoja, #0284c7); color: var(--primary); }
-  .st-txt { min-width: 0; }
-  .st-txt b { display: block; font: 800 13px var(--sq-fuente-titulo); color: var(--primary); white-space: nowrap; }
-  .st-txt small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .st-linea { flex: 1; height: 3px; min-width: 18px; border-radius: 3px; background: #e2e8f0; margin: 0 2px; transition: background-color .3s ease; }
-  .st-linea.hecho { background: #16a34a; }
-  @media (hover: hover) and (pointer: fine) { .st-nodo:hover { background: var(--surface-container); } }
-  .st-nodo.activo { min-width: 0; }
-  @media (max-width: 760px) {
-    .st-txt small { display: none; }
-    .st-nodo:not(.activo) .st-txt { display: none; }
-    .st-nodo { padding: 4px 6px; }
-    .st-nodo.activo { flex: 1 1 auto; }
-    .st-txt { overflow: hidden; }
-    .st-txt b { overflow: hidden; text-overflow: ellipsis; }
-    .st-linea { min-width: 6px; }
-  }
+  /* Barra de pasos: ver pasos.css (compartida con el Plan de trabajo) */
 
   /* Avance de cada paso: barra + un punto por lote (o biológico / asignación). */
   .avance { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 20px; padding: 12px 20px; margin-bottom: 16px; box-shadow: var(--shadow-1); }

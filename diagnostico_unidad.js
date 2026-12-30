@@ -294,14 +294,13 @@
    * Estructura tomada del Manual de Vacunación 2021: metas (cuadro 18.1: ≥90% esquema completo, ≥95% SRP), estrategias
    * intramuros y extramuros (cap. 8), censo nominal, monitoreo casa a casa, evaluación mensual de coberturas y deserción
    * (caps. 16-18) y cronograma de actividades (cap. 15). */
-  const METAS = [
-    ['h3', 0.90], ['r2', 0.90], ['n2', 0.90], ['href', 0.90], ['nref', 0.90], ['s1', 0.95], ['s2', 0.95], ['dpt', 0.90]
-  ];
+  // Lineamientos PVU: 95% o más en cada biológico
+  const METAS = ['bcg', 'hepb', 'h1', 'h3', 'r2', 'n2', 'href', 'nref', 's1', 's2', 'dpt'].map((k) => [k, 0.95]);
   const TODOS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   const RIESGO = { a: ['Riesgo alto', '#d9463e'], m: ['Riesgo medio', '#e0a526'], b: ['Riesgo bajo', '#0f9d8a'] };
   const SIN_VALORAR = ['Sin valorar', '#94a3b8'];
   const ACTIVIDADES = [
-    ['censo', 'Planeación', 'Actualizar el censo nominal y cotejarlo con la población asignada', [1, 4, 7, 10]],
+    ['censo', 'Planeación', 'Actualizar el censo nominal y cotejarlo con la población asignada', TODOS],
     ['croquis', 'Planeación', 'Actualizar el croquis del área de influencia (manzanas, escuelas, puntos de reunión)', [1]],
     ['aliados', 'Planeación', 'Acordar apoyos con escuelas, autoridades y líderes de la comunidad', [1, 7]],
     ['fijo', 'Intramuros', 'Puesto fijo diario: revisar la cartilla de toda persona que acude', TODOS],
@@ -312,9 +311,13 @@
     ['invernal', 'Extramuros', 'Temporada invernal: influenza y COVID-19', [1, 2, 3, 10, 11, 12]],
     ['frio', 'Red de frío', 'Mantenimiento preventivo semanal del refrigerador, con bitácora', TODOS],
     ['capacita', 'Capacitación', 'Capacitar o actualizar al personal que vacuna', [3, 9]],
+    ['temp', 'Red de frío', 'Registrar la temperatura dos veces al día y analizarla cada mes', TODOS],
+    ['esavi', 'Evaluación', 'Notificar los eventos supuestamente atribuibles a la vacunación (ESAVI)', TODOS],
     ['epv', 'Evaluación', 'Informe semanal de enfermedades prevenibles por vacunación', TODOS],
     ['evalua', 'Evaluación', 'Evaluar coberturas y deserción con el equipo y ajustar el plan', TODOS]
   ];
+
+  const OBLIGATORIAS = ['censo', 'frio', 'temp', 'esavi', 'epv', 'capacita'];
 
   /** Año que se planea: de octubre en adelante, el siguiente. */
   const anioPlan = (D) => (D.M >= 10 ? D.y + 1 : D.y);
@@ -363,7 +366,7 @@
     const mesHoy = hoy.getFullYear() === anio ? hoy.getMonth() + 1 : 0;
     let h = `<div class="gt"><div class="gtg" role="table" aria-label="Cronograma de actividades ${anio}"><div class="gtr gth" role="row"><span role="columnheader">Actividad</span><span role="columnheader">Responsable</span>${MES1.map((m, i) => `<span role="columnheader" class="gtm${i + 1 === mesHoy ? ' hoy' : ''}" title="${cap1(MESN[i])}">${m}</span>`).join('')}</div>`;
     plan.acts.forEach((x, i) => {
-      h += `<div class="gtr" role="row" data-i="${i}"><span class="gtt" role="rowheader"><em>${esc(x.e)}</em>${esc(x.t)}${editable ? `<button type="button" class="gtx pdi pdi--pel pdi--s" data-quitar="${i}" data-pd-tip="Quitar" aria-label="Quitar: ${esc(x.t)}"><span class="material-symbols-rounded" aria-hidden="true">delete</span></button>` : ''}</span><span role="cell"><input class="gtin" data-resp="${i}" value="${esc(x.r)}" placeholder="${editable ? '¿Quién?' : '—'}" aria-label="Responsable de: ${esc(x.t)}" maxlength="80"${editable ? '' : ' disabled'}></span>`;
+      h += `<div class="gtr" role="row" data-i="${i}"><span class="gtt" role="rowheader"><em>${esc(x.e)}</em>${esc(x.t)}${editable && !OBLIGATORIAS.includes(x.id) ? `<button type="button" class="gtx pdi pdi--pel pdi--s" data-quitar="${i}" data-pd-tip="Quitar" aria-label="Quitar: ${esc(x.t)}"><span class="material-symbols-rounded" aria-hidden="true">delete</span></button>` : ''}</span><span role="cell"><input class="gtin" data-resp="${i}" value="${esc(x.r)}" placeholder="${editable ? '¿Quién?' : '—'}" aria-label="Responsable de: ${esc(x.t)}" maxlength="80"${editable ? '' : ' disabled'}></span>`;
       TODOS.forEach((mes) => {
         const v = x.m[mes] || '', une = v && x.m[mes - 1] ? ' izq' : '', une2 = v && x.m[mes + 1] ? ' der' : '';
         h += `<span role="cell" class="gtc${mes === mesHoy ? ' hoy' : ''}"><button type="button" class="gtb ${v}${une}${une2}" data-mes="${mes}" data-fila="${i}" aria-label="${esc(x.t)}, ${MESN[mes - 1]}: ${ESTADO[v] || 'sin programar'}"${editable || (soloAvance && v) ? '' : ' disabled'}>${v === 'h' ? '✓' : ''}</button></span>`;
@@ -388,7 +391,7 @@
   ];
   const INDICADORES = ['bcg', 'hepb', 'h1', 'h3', 'r2', 'n2', 'href', 'nref', 's1', 's2', 'dpt'];
   const ORAL = ['r2'];
-  const metaDe = (k) => (k === 's1' || k === 's2' ? 0.95 : 0.90);
+  const metaDe = () => 0.95;
 
   /** Dosis y cobertura por vacuna: el año anterior completo y el actual al corte (misma fórmula del RDA). */
   function indicadoresPlan(a) {
@@ -445,11 +448,16 @@
   }
 
   /** Escuelas del DENUE que caen dentro de los contornos de la unidad. */
-  function escuelasDe(areas, escuelas) {
+  function escuelasDe(areas, escuelas, ajustes) {
+    const clave = (e) => `${e[0].toFixed(5)},${e[1].toFixed(5)}|${e[2]}|${String(e[4] || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().slice(0, 60)}`;
+    const alumnos = (e) => { // misma regla que zonas_herramientas.js: la corrección vale mientras sea del ciclo del archivo
+      const a = (ajustes || []).find((x) => x.clave === clave(e) && x.ciclo === escuelas.alumnos_ciclo && Array.isArray(x.grados));
+      return a ? a.grados.reduce((s, g) => s + g[0] + g[1], 0) : Number(e[10]) || 0;
+    };
     if (!escuelas || !Array.isArray(escuelas.d)) return [];
     const rings = areas.flatMap((x) => x.rings || []);
     return escuelas.d.filter((e) => rings.some((r) => dentro(e[0], e[1], r)))
-      .map((e) => ({ nombre: e[4], tipo: (escuelas.tipos || [])[e[2]] || 'Escuela', colonia: e[5], alumnos: Number(e[10]) || 0 }))
+      .map((e) => ({ nombre: e[4], tipo: (escuelas.tipos || [])[e[2]] || 'Escuela', colonia: e[5], alumnos: alumnos(e) }))
       .sort((x, y) => y.alumnos - x.alumnos);
   }
 
@@ -482,38 +490,53 @@
     return s + etiquetas + '</svg>';
   }
 
-  function planHtml(a, plan, editable, hoy, extra, soloAvance) {
+  const PASOS_PLAN = [['Punto de partida', '#0284c7'], ['Territorio y riesgo', '#d97706'], ['Metas e insumos', '#16a34a'], ['Cómo se logrará', '#7c3aed'], ['Revisar y enviar', '#db2777']];
+  /** Cuántos datos le faltan a cada paso para poder enviar el plan. */
+  function pendientesPlan(plan) {
+    const C = plan.campos || {}, faltan = (claves) => claves.filter((k) => !String(C[k] || '').trim()).length;
+    return [faltan(['rh_vac', 'rh_reg', 'rh_prom', 'rh_brig']), faltan(['epi_fuente']), faltan(['objetivo']), faltan(TACTICAS.map((x) => x[0])), faltan(['elaboro', 'elaboro_cargo'])];
+  }
+  function stepperHtml(plan, activo, editable) {
+    const p = pendientesPlan(plan);
+    return PASOS_PLAN.map(([t, tono], i) => {
+      const hecho = editable && !p[i], n = i + 1;
+      return `${i ? `<span class="st-linea ${editable && !p[i - 1] ? 'hecho' : ''}"></span>` : ''}<button type="button" class="st-nodo ${hecho ? 'hecho' : ''} ${n === activo ? 'activo' : ''}" data-pd="fuera" data-paso="${n}"${n === activo ? ' aria-current="step"' : ''} style="--hoja:${tono}"><span class="st-circulo">${hecho ? '<span class="material-symbols-rounded">check</span>' : n}</span><span class="st-txt"><b>${t}</b><small>${!editable ? 'Consulta' : p[i] ? `${p[i]} por llenar` : 'Completo'}</small></span></button>`;
+    }).join('');
+  }
+  function pendientesHtml(plan) {
+    const ico = (n) => `<span class="material-symbols-rounded" aria-hidden="true">${n}</span>`;
+    const p = pendientesPlan(plan), total = p.reduce((s, n) => s + n, 0);
+    const filas = p.map((n, i) => (n ? `<li class="falta">${ico('edit')}<div><b>${PASOS_PLAN[i][0]}</b><span>${n === 1 ? 'Falta 1 dato por llenar' : `Faltan ${n} datos por llenar`}</span></div><button type="button" class="mg-ir" data-paso="${i + 1}" aria-label="Ir a: ${PASOS_PLAN[i][0]}">Ir ${ico('arrow_upward')}</button></li>` : '')).join('');
+    return `<div class="mg-cab ${total ? 'falta' : 'ok'}">${ico(total ? 'checklist' : 'check_circle')}<h3>${total ? `Antes de enviar: ${total === 1 ? 'falta 1 dato' : `faltan ${total} datos`}` : 'Todo completo para enviar'}</h3></div>${filas ? `<ul>${filas}</ul>` : ''}`;
+  }
+
+  function planHtml(a, plan, editable, hoy, extra, soloAvance, meta, activo = 1) {
     const D = a.D, anio = anioPlan(D), c = coberturas(D, false), ms = metasPlan(a), av = avancePlan(plan);
     if (a.sinPob) return `<section class="card"><div class="pt">${esc(D.n)} no tiene población asignada en ${D.y}</div><p class="read">Sin población no se pueden calcular metas para el plan de trabajo.</p></section>`;
     const X = extra || {}, C = plan.campos || {}, R = plan.riesgo || {}, yA = D.y - 1, dis = editable ? '' : ' disabled';
-    const area = (k, etiqueta, ph, filas = 3) => `<label class="cp"><span>${etiqueta}</span><textarea data-campo="${k}" rows="${filas}" maxlength="3000" placeholder="${esc(editable ? ph : 'Sin capturar')}"${dis}>${esc(C[k] || '')}</textarea></label>`;
-    const num = (k, etiqueta) => `<label class="cp"><span>${etiqueta}</span><input data-campo="${k}" inputmode="numeric" maxlength="5" placeholder="${editable ? '0' : '—'}" value="${esc(C[k] || '')}"${dis}></label>`;
-    const txt = (k, etiqueta) => `<label class="cp"><span>${etiqueta}</span><input data-campo="${k}" maxlength="120" placeholder="${editable ? 'Nombre y cargo' : '—'}" value="${esc(C[k] || '')}"${dis}></label>`;
-    const paso = (n, t, sub) => `<h2 id="paso${n}"><i>${n}</i>${t} <small>${sub}</small></h2>`;
+    const area = (k, etiqueta, ph, filas = 3) => `<label class="campo"><span>${etiqueta}</span><textarea data-campo="${k}" rows="${filas}" maxlength="3000" placeholder="${esc(editable ? ph : 'Sin capturar')}"${dis}>${esc(C[k] || '')}</textarea></label>`;
+    const num = (k, etiqueta) => `<label class="campo"><span>${etiqueta}</span><input type="text" data-campo="${k}" inputmode="numeric" maxlength="5" placeholder="${editable ? '0' : '—'}" value="${esc(C[k] || '')}"${dis}></label>`;
+    const paso = (n, t, sub) => `\u0000${n}\u0000<h2><span class="material-symbols-rounded" aria-hidden="true">${['flag', 'map', 'target', 'route', 'inventory_2', 'calendar_month', 'fact_check'][n - 1]}</span>${t}</h2><p class="subtitulo">${sub}</p>`;
     const des = (de, a2) => (a.apl(de) ? Math.max(0, 1 - a.apl(a2) / a.apl(de)) : null);
     const dH = des('h1', 'h3');
     const corte = D.M < 12 ? `${D.y}, enero a ${MESN[D.M - 1]}` : String(D.y);
 
-    let h = `<section class="hero"><div class="lectura"><div class="kick">PVU · Plan de trabajo ${anio} · ${esc(D.n)} · ${esc(D.id)}</div><h1>${fraseHero(a)}</h1>
-      <p>Punto de partida: SIS de enero a ${MESN[D.M - 1]} de ${D.y}. Coberturas al corte: ${pct(c.m1)}% en menores de 1 año, ${pct(c.a1)}% en 1 año y ${pct(c.a4)}% en 4 años${dH != null ? `. Deserción de hexavalente 1ª a 3ª: ${pct(dH)}%` : ''}.</p></div>
-      <div class="vitals"><div class="lbl">Prioridades</div>${a.G.filter((g) => g.falta > 0).slice(0, 3).map((g, i) => `<div class="pri"><b>${i + 1}</b><span>${g.nombre}<small>${fmt(g.falta)} dosis por debajo de lo esperado</small></span></div>`).join('') || '<p class="read">Sin grupos por debajo de lo esperado.</p>'}</div></section>`;
-    const PASOS = ['Situación', 'Mapa epidemiológico', 'Metas', 'Estrategias', 'Recursos', 'Cronograma', 'Evaluación'];
-    h += `<nav class="pasos" aria-label="Pasos del plan de trabajo">${PASOS.map((t, i) => `<button type="button" data-pd="fuera" data-paso="${i + 1}"><b>${i + 1}</b>${t}</button>`).join('')}</nav>`;
+    let h = `<div class="card tarjeta"><h1>Plan de trabajo ${anio}</h1><p class="subtitulo">${esc(D.n)} · ${esc(D.id)} · SIS de enero a ${MESN[D.M - 1]} de ${D.y}</p></div>`;
 
     // 1. Situación
     const P0 = [['Menores de 1 año', 0], ['1 año', 1], ['4 años', 2]];
     h += paso(1, 'Análisis de situación', 'con qué población se cuenta y cómo le fue a la unidad');
-    h += `<div class="stack"><div class="card"><div class="lbl">Población asignada</div><div class="tw"><table class="mt corta"><thead><tr><th scope="col">Grupo</th><th scope="col">${yA}</th><th scope="col">${D.y}</th><th scope="col">Cambio</th></tr></thead><tbody>${P0.map(([t, i]) => { const x = D.pob.ant[i], y = D.pob.cur[i], d = x ? Math.round((y / x - 1) * 100) : null; return `<tr><th scope="row">${t}</th><td>${x ? fmt(x) : '—'}</td><td><b>${fmt(y)}</b></td><td>${d == null ? '—' : `${d > 0 ? '+' : ''}${d}%`}</td></tr>`; }).join('')}</tbody></table></div>
-      ${anio !== D.y ? `<div class="foot">La población de ${anio} todavía no está cargada en SIREVAQ. El plan se calcula con la de ${D.y} y se ajusta solo cuando llegue.</div>` : ''}</div>
-      <div class="card"><div class="lbl">Indicadores de vacunación</div><div class="tw"><table class="mt"><thead><tr><th scope="col">Vacuna</th><th scope="col">Dosis ${yA}</th><th scope="col">Cobertura ${yA}</th><th scope="col">Dosis ${corte}</th><th scope="col">Cobertura al corte</th></tr></thead><tbody>${indicadoresPlan(a).map((r) => `<tr><th scope="row">${r.nombre}</th><td>${fmt(r.dA)}</td><td>${r.cA == null ? '—' : pct(r.cA) + '%'}</td><td>${fmt(r.dC)}</td><td>${r.cC == null ? '—' : `<span class="cob" style="color:${col(r.cC)}">${pct(r.cC)}%</span>`}</td></tr>`).join('')}</tbody></table></div>
-      <div class="foot">Del SIS de la unidad, con la fórmula del RDA.${D.s.ant.h1.includes(null) ? ` A ${yA} le faltan meses de captura, así que su cobertura sale más baja de lo real.` : ''}${yA <= 2025 ? ` La SRP 2ª de ${yA} no se compara: se aplicaba a los 6 años.` : ''}</div>
+    h += `<div class="stack"><div class="card"><div class="lbl">Población asignada</div><div class="tw"><table class="mt tbl corta"><thead><tr><th scope="col">Grupo</th><th scope="col">${yA}</th><th scope="col">${D.y}</th><th scope="col">Cambio</th></tr></thead><tbody>${P0.map(([t, i]) => { const x = D.pob.ant[i], y = D.pob.cur[i], d = x ? Math.round((y / x - 1) * 100) : null; return `<tr><th scope="row">${t}</th><td>${x ? fmt(x) : '—'}</td><td><b>${fmt(y)}</b></td><td>${d == null ? '—' : `${d > 0 ? '+' : ''}${d}%`}</td></tr>`; }).join('')}</tbody></table></div>
+      ${anio !== D.y ? `<div class="hint">La población de ${anio} todavía no está cargada en SIREVAQ. El plan se calcula con la de ${D.y} y se ajusta solo cuando llegue.</div>` : ''}</div>
+      <div class="card"><div class="lbl">Indicadores de vacunación</div><div class="tw"><table class="mt tbl"><thead><tr><th scope="col">Vacuna</th><th scope="col">Dosis ${yA}</th><th scope="col">Cobertura ${yA}</th><th scope="col">Dosis ${corte}</th><th scope="col">Cobertura al corte</th>${D.M < 12 ? `<th scope="col">Cierre estimado</th>` : ''}<th scope="col">Meta 95%</th></tr></thead><tbody>${indicadoresPlan(a).map((r) => `<tr><th scope="row">${r.nombre}</th><td>${fmt(r.dA)}</td><td>${r.cA == null ? '—' : pct(r.cA) + '%'}</td><td>${fmt(r.dC)}</td><td>${r.cC == null ? '—' : `<span class="cob" style="color:${col(r.cC)}">${pct(r.cC)}%</span>`}</td>${D.M < 12 ? `<td>${fmt(Math.round(r.dC * 12 / D.M))}</td>` : ''}<td>${fmt(Math.ceil(a.pob(r.k) * 0.95 - 1e-9))}</td></tr>`).join('')}</tbody></table></div>
+      <div class="hint">Del SIS de la unidad, con la fórmula del RDA.${D.s.ant.h1.includes(null) ? ` A ${yA} le faltan meses de captura, así que su cobertura sale más baja de lo real.` : ''}${yA <= 2025 ? ` La SRP 2ª de ${yA} no se compara: se aplicaba a los 6 años.` : ''}</div>
       <div class="tiles tres">${[['Hexavalente 1ª → 3ª', dH], ['Rotavirus 2ª vs Hexa 1ª', des('h1', 'r2')], ['Neumococo 1ª → 2ª', des('n1', 'n2')]].map(([t, v]) => `<div class="tile ${v == null ? '' : tone(1 - v, 0.9, 0.95)}"><div class="l">Deserción · ${t}</div><div class="v">${v == null ? '—' : pct(v) + '%'}</div></div>`).join('')}</div></div>`;
     const fr = resumenFrio(X.frio);
     h += `<div class="card"><div class="lbl">Capacidad instalada</div>${fr && fr.total ? `<div class="tiles cuatro">
         <div class="tile"><div class="l">Refrigeradores</div><div class="v">${fr.refri}</div><div class="s">${fr.refriMal ? `${fr.refriMal} sin funcionar` : `${fmt(fr.litros)} litros`}</div></div>
         <div class="tile"><div class="l">Congeladores</div><div class="v">${fr.cong}</div><div class="s">registrados</div></div>
         <div class="tile ${fr.termosMal ? 'mid' : ''}"><div class="l">Termos</div><div class="v">${fr.termos}</div><div class="s">${fr.termosMal ? `${fr.termosMal} en mal estado` : 'registrados'}</div></div>
-        <div class="tile"><div class="l">Vehículos</div><div class="v">${fr.vehiculos}</div><div class="s">registrados</div></div></div><div class="foot">Del Diagnóstico de red de frío de la unidad.</div>` : `<p class="read" style="margin:0">${X.frio === undefined ? 'Consultando la red de frío…' : 'La unidad no tiene equipos registrados en el Diagnóstico de red de frío.'}</p>`}
+        <div class="tile"><div class="l">Vehículos</div><div class="v">${fr.vehiculos}</div><div class="s">registrados</div></div></div><div class="hint">Del Diagnóstico de red de frío de la unidad.</div>` : `<p class="read" style="margin:0">${X.frio === undefined ? 'Consultando la red de frío…' : 'La unidad no tiene equipos registrados en el Diagnóstico de red de frío.'}</p>`}
       <div class="campos cuatro">${num('rh_vac', 'Personal que vacuna')}${num('rh_reg', 'Personal que registra')}${num('rh_prom', 'Promotores')}${num('rh_brig', 'Brigadas de campo')}</div></div></div>`;
 
     // 2. Mapa epidemiológico
@@ -523,33 +546,34 @@
     h += `<div class="stack"><div class="card">${X.ero === undefined ? '<p class="read" style="margin:0">Cargando las colonias de la unidad…</p>' : `<div class="mapabox"><div>${mapaHtml(areas, R, editable)}</div>
       <div><div class="lbl">${areas.length} colonias y localidades</div><div class="areas">${areas.map((x, i) => { const rr = RIESGO[R[x.nombre]] || SIN_VALORAR; return `<button type="button" class="ar" data-pd="fuera" data-riesgo="${esc(x.nombre)}"${dis}><i style="background:${rr[1]}">${i + 1}</i><span>${esc(x.nombre)}<small>${rr[0]}</small></span></button>`; }).join('') || '<p class="read" style="margin:0">Sin colonias asignadas en la microrregionalización.</p>'}</div></div></div>
       <div class="lg2"><span><i style="background:${RIESGO.a[1]}"></i>alto: ${cuenta.a}</span><span><i style="background:${RIESGO.m[1]}"></i>medio: ${cuenta.m}</span><span><i style="background:${RIESGO.b[1]}"></i>bajo: ${cuenta.b}</span><span><i style="background:${SIN_VALORAR[1]}"></i>sin valorar: ${areas.length - cuenta.a - cuenta.m - cuenta.b}</span></div>
-      <div class="foot">El nivel de riesgo lo determina Epidemiología conforme al mapa epidemiológico. Si todavía no lo tienes, solicítalo. Los contornos vienen del panel Zonas y varios son aproximados.</div>
-      <label class="cp" style="margin-top:14px"><span>Mapa epidemiológico de referencia</span><input data-campo="epi_fuente" maxlength="160" placeholder="${editable ? 'Fecha o semana epidemiológica, y quién lo proporcionó' : '—'}" value="${esc(C.epi_fuente || '')}"${dis}></label>`}</div>
-      <div class="card"><div class="lbl">Casos de enfermedades prevenibles por vacunación en ${D.y}</div><div class="tw"><table class="mt epv"><thead><tr><th scope="col">Enfermedad</th><th scope="col">Sospechosos</th><th scope="col">Confirmados</th></tr></thead><tbody>${EPV.map(([k, t]) => `<tr><th scope="row">${t}</th>${[['s', 'sospechosos'], ['c', 'confirmados']].map(([q, w]) => `<td><input data-campo="epv_${k}_${q}" inputmode="numeric" maxlength="4" placeholder="${editable ? '0' : '—'}" aria-label="${t}: casos ${w}" value="${esc(C[`epv_${k}_${q}`] || '')}"${dis}></td>`).join('')}</tr>`).join('')}</tbody></table></div>
-      <div class="foot">Esta información la proporciona Epidemiología. Si no la tienes, solicítala antes de llenar la tabla.</div>
+      <div class="hint">El nivel de riesgo lo determina Epidemiología conforme al mapa epidemiológico. Si todavía no lo tienes, solicítalo. Los contornos vienen del panel Zonas y varios son aproximados.</div>
+      <label class="campo" style="margin-top:14px"><span>Mapa epidemiológico de referencia</span><input type="text" data-campo="epi_fuente" maxlength="160" placeholder="${editable ? 'Fecha o semana epidemiológica, y quién lo proporcionó' : '—'}" value="${esc(C.epi_fuente || '')}"${dis}></label>`}</div>
+      <div class="card"><div class="lbl">Casos de enfermedades prevenibles por vacunación en ${D.y}</div><div class="tw"><table class="mt tbl epv"><thead><tr><th scope="col">Enfermedad</th><th scope="col">Sospechosos</th><th scope="col">Confirmados</th></tr></thead><tbody>${EPV.map(([k, t]) => `<tr><th scope="row">${t}</th>${[['s', 'sospechosos'], ['c', 'confirmados']].map(([q, w]) => `<td><input data-campo="epv_${k}_${q}" inputmode="numeric" maxlength="4" placeholder="${editable ? '0' : '—'}" aria-label="${t}: casos ${w}" value="${esc(C[`epv_${k}_${q}`] || '')}"${dis}></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="hint">Esta información la proporciona Epidemiología. Si no la tienes, solicítala antes de llenar la tabla.</div>
       ${area('epv_nota', 'Dónde se presentaron y qué se hizo', 'Colonia o localidad, semana epidemiológica y acciones de bloqueo', 2)}</div></div>`;
 
     // 3. Metas
     h += paso(3, 'Objetivos y metas', 'cuántas dosis al mes hacen falta para llegar a la meta del Manual');
     h += `<div class="stack"><div class="card">${area('objetivo', 'Objetivo general de la unidad', `Ej. Cerrar ${anio} con 90% o más de esquemas completos en menores de 5 años del área de ${D.n}, empezando por ${a.G[0].nombre.toLowerCase()}.`, 2)}
-      <div class="tw"><table class="mt"><thead><tr><th scope="col">Vacuna</th><th scope="col">Cobertura hoy</th><th scope="col">Meta</th><th scope="col">Dosis al mes para la meta</th><th scope="col">Hoy aplica al mes</th><th scope="col">Debe subir</th></tr></thead><tbody>${ms.map((r) => `<tr><th scope="row">${r.nombre}</th><td>${pct(r.hoy)}%</td><td>${pct(r.meta)}%</td><td><b>${fmt(r.porMes)}</b></td><td>${fmt(r.ritmo)}</td><td>${r.faltan ? `<span class="sube">+${fmt(r.faltan)} al mes</span>` : '<span class="va">va en ritmo</span>'}</td></tr>`).join('')}</tbody></table></div>
-      <div class="foot">“Hoy aplica” es el promedio de los últimos ${Math.min(3, D.M)} meses capturados.</div></div></div>`;
+      <div class="tw"><table class="mt tbl"><thead><tr><th scope="col">Vacuna</th><th scope="col">Cobertura hoy</th><th scope="col">Meta</th><th scope="col">Dosis al mes para la meta</th><th scope="col">Hoy aplica al mes</th><th scope="col">Debe subir</th></tr></thead><tbody>${ms.map((r) => `<tr><th scope="row">${r.nombre}</th><td>${pct(r.hoy)}%</td><td>${pct(r.meta)}%</td><td><b>${fmt(r.porMes)}</b></td><td>${fmt(r.ritmo)}</td><td>${r.faltan ? `<span class="sube">+${fmt(r.faltan)} al mes</span>` : '<span class="va">va en ritmo</span>'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="hint">“Hoy aplica” es el promedio de los últimos ${Math.min(3, D.M)} meses capturados.</div></div></div>`;
 
     // 4. Estrategias
-    const esc_ = escuelasDe(areas, X.escuelas), porTipo = {};
+    const esc_ = escuelasDe(areas, X.escuelas, X.ajustes), porTipo = {};
     esc_.forEach((e) => { const t = porTipo[e.tipo] || (porTipo[e.tipo] = { n: 0, al: 0 }); t.n++; t.al += e.alumnos; });
     h += paso(4, 'Estrategias y tácticas', 'cómo se va a llegar a esas dosis');
     h += `<div class="stack"><div class="card"><div class="campos">${TACTICAS.map(([k, t, ph]) => area(k, t, ph)).join('')}</div></div>
       <div class="card"><div class="lbl">Escuelas dentro del área de la unidad</div>${esc_.length ? `<div class="tiles tres">${Object.entries(porTipo).map(([t, v]) => `<div class="tile"><div class="l">${esc(t)}</div><div class="v">${v.n}</div><div class="s">${v.al ? fmt(v.al) + ' alumnos' : 'sin matrícula publicada'}</div></div>`).join('')}</div>
-      <details><summary>Ver la lista</summary><div class="tw"><table class="mt"><thead><tr><th scope="col">Escuela</th><th scope="col">Nivel</th><th scope="col">Colonia</th><th scope="col">Alumnos</th></tr></thead><tbody>${esc_.map((e) => `<tr><th scope="row">${esc(e.nombre)}</th><td>${esc(e.tipo)}</td><td>${esc(e.colonia)}</td><td>${e.alumnos ? fmt(e.alumnos) : '—'}</td></tr>`).join('')}</tbody></table></div></details>
-      <div class="foot">INEGI (DENUE) y matrícula SEP. Solo cuenta las que caen dentro de un contorno del mapa: confirma que no falte ninguna.</div>` : `<p class="read" style="margin:0">${X.escuelas === undefined ? 'Buscando escuelas…' : 'No se encontraron escuelas dentro de los contornos de esta unidad. Anótalas abajo.'}</p>`}
+      <details><summary>Ver la lista</summary><label class="campo"><span>Buscar escuela, nivel o colonia</span><input type="search" data-busca-escuela autocomplete="off"></label><div class="tw"><table class="mt tbl"><thead><tr><th scope="col">Escuela</th><th scope="col">Nivel</th><th scope="col">Colonia</th><th scope="col">Alumnos</th></tr></thead><tbody>${esc_.map((e) => `<tr><th scope="row">${esc(e.nombre)}</th><td>${esc(e.tipo)}</td><td>${esc(e.colonia)}</td><td>${e.alumnos ? fmt(e.alumnos) : '—'}</td></tr>`).join('')}</tbody></table></div><div class="hint" data-sin-escuela hidden>Ninguna escuela coincide con la búsqueda.</div></details>` : `<p class="read" style="margin:0">${X.escuelas === undefined ? 'Buscando escuelas…' : 'No se encontraron escuelas dentro de los contornos de esta unidad.'}</p>`}
+      <div class="hint">Esta lista no se edita aquí: sale de las colonias que la unidad tiene en <b>Zonas</b> (INEGI DENUE y matrícula SEP). Si falta o sobra una escuela, primero corrige las colonias en Zonas; ahí también se corrige el número de niñas y niños.</div>
+      <button type="button" class="btn2" data-ir-zonas>Ir a Zonas</button>
       ${area('lugares', 'Otros lugares a intervenir y aliados', 'Guarderías, mercados, iglesias, empresas, delegación municipal…', 2)}</div></div>`;
 
     // 5. Recursos
     h += paso(5, 'Recursos e insumos', `biológico y jeringas para llegar a la meta en ${anio}`);
-    h += `<div class="stack"><div class="card"><div class="tw"><table class="mt"><thead><tr><th scope="col">Vacuna</th><th scope="col">Dosis al año</th><th scope="col">Dosis al mes</th><th scope="col">Jeringas al año</th></tr></thead><tbody>${INDICADORES.map((k) => { const anual = Math.ceil(a.pob(k) * metaDe(k) - 1e-9); return `<tr><th scope="row">${VAC[k][0]}</th><td><b>${fmt(anual)}</b></td><td>${fmt(Math.ceil(anual / 12))}</td><td>${ORAL.includes(k) ? 'vía oral' : fmt(anual)}</td></tr>`; }).join('')}</tbody></table></div>
-      <div class="foot">Población ${D.y} por la meta (95% en SRP, 90% en el resto). No incluye desperdicio de frasco abierto, jeringas de reconstitución ni niños de otras áreas.</div>
-      <label class="cp"><span>Qué más necesita la unidad</span><textarea data-recursos rows="3" maxlength="4000" placeholder="${editable ? 'Ej. 2 enfermeras los martes para casa a casa, 1 termo adicional, apoyo de vehículo en marzo…' : 'Sin recursos anotados'}"${dis}>${esc(plan.recursos)}</textarea></label></div></div>`;
+    h += `<div class="stack"><div class="card"><div class="tw"><table class="mt tbl"><thead><tr><th scope="col">Vacuna</th><th scope="col">Dosis al año</th><th scope="col">Dosis al mes</th><th scope="col">Jeringas al año</th></tr></thead><tbody>${INDICADORES.map((k) => { const anual = Math.ceil(a.pob(k) * metaDe(k) - 1e-9); return `<tr><th scope="row">${VAC[k][0]}</th><td><b>${fmt(anual)}</b></td><td>${fmt(Math.ceil(anual / 12))}</td><td>${ORAL.includes(k) ? 'vía oral' : fmt(anual)}</td></tr>`; }).join('')}</tbody></table></div>
+      <div class="hint">Población ${D.y} por la meta (95% en cada biológico). No incluye desperdicio de frasco abierto, jeringas de reconstitución ni niños de otras áreas.</div>
+      <label class="campo"><span>Qué más necesita la unidad</span><textarea data-recursos rows="3" maxlength="4000" placeholder="${editable ? 'Ej. 2 enfermeras los martes para casa a casa, 1 termo adicional, apoyo de vehículo en marzo…' : 'Sin recursos anotados'}"${dis}>${esc(plan.recursos)}</textarea></label></div></div>`;
 
     // 6. Cronograma
     h += paso(6, `Cronograma ${anio}`, editable ? 'toca un mes: programada, cumplida o sin programar' : soloAvance ? 'toca un mes programado para marcarlo cumplido' : 'solo consulta');
@@ -560,14 +584,25 @@
     h += paso(7, 'Seguimiento y evaluación', 'cómo se sabe si el plan funcionó');
     h += `<div class="stack"><div class="card"><ul class="good"><li><b>Cada semana:</b> esquemas incompletos en el censo nominal, informe de enfermedades prevenibles por vacunación y mantenimiento del refrigerador.</li><li><b>Cada mes:</b> dosis aplicadas contra la columna “dosis al mes para la meta” y cobertura en el RDA.</li><li><b>Cada trimestre:</b> deserción por vacuna (Indicadores › Índice de deserción), avance en las colonias de riesgo alto y concordancia entre el censo nominal y la población asignada.</li><li><b>Al cierre de ${anio}:</b> comparar contra ${D.y} las coberturas, la deserción, los niños con cero dosis y los casos de enfermedades prevenibles.</li></ul></div>
       <div class="card"><div class="campos">${area('lec_bien', `Qué funcionó en ${D.y} y se debe repetir`, 'Acciones que sí movieron la cobertura', 2)}${area('lec_mal', `Qué limitó el trabajo en ${D.y}`, 'Abasto, personal, acceso, rechazo, captura…', 2)}</div></div>
-      <div class="card"><div class="lbl">Responsables del plan</div><div class="campos tres">${txt('elaboro', 'Elaboró')}${txt('reviso', 'Revisó')}${txt('autorizo', 'Autorizó')}</div></div></div>`;
-    return h;
+      <div class="mg-panel pendientes" data-pendientes ${editable ? '' : 'hidden'}>${pendientesHtml(plan)}</div>
+      <div class="card"><div class="lbl">Firmas del plan</div><div class="firma-cuadro">
+        <div class="firma-celda"><span class="firma-pos">Elaboró · Unidad</span><label class="campo"><span>Nombre completo</span><input type="text" data-campo="elaboro" maxlength="120" placeholder="${editable ? 'Nombre completo' : '—'}" value="${esc(C.elaboro || '')}"${dis}></label><label class="campo"><span>Cargo</span><input type="text" data-campo="elaboro_cargo" maxlength="120" placeholder="${editable ? 'Ej. Enfermera responsable de vacunación' : '—'}" value="${esc(C.elaboro_cargo || '')}"${dis}></label></div>
+        ${[['Revisó · Municipio', ['validado', 'autorizado'], 'validado', 'Se llena sola con la cuenta municipal que da el visto bueno.'], ['Autorizó · Jurisdicción', ['autorizado'], 'autorizado', 'Se llena sola con la cuenta jurisdiccional que autoriza.']].map(([t, en, k, ayuda]) => `<div class="firma-celda"><span class="firma-pos">${t}</span>${meta && en.includes(meta.estado) && meta[k + '_por'] ? `<b>${esc(meta[k + '_por'])}</b><small>${fechaCorta(meta[k + '_at'])}</small>` : `<p class="read">${ayuda}</p>`}</div>`).join('')}
+      </div></div></div>`;
+
+    const partes = h.split(/\u0000(\d)\u0000/), sec = {};
+    for (let i = 1; i < partes.length; i += 2) sec[partes[i]] = partes[i + 1]
+      .replace(/^(<h2>.*?<\/h2><p class="subtitulo">.*?<\/p>)([\s\S]*?<div class="card">)/, '$2$1')
+      .replace(/<div class="lbl">(.*?)<\/div>/g, '<h2>$1</h2>').replace(/<div class="card( pendientes)?"/g, '<div class="card tarjeta$1"');
+    const n = Math.min(5, Math.max(1, activo));
+    return partes[0] + `<div class="card stepper-tarjeta"><div class="stepper" data-stepper role="group" aria-label="Avance del plan de trabajo">${stepperHtml(plan, n, editable)}</div></div>` +
+      [[1], [2], [3, 5], [4, 6], [7]].map((g, i) => `<div data-sec="${i + 1}"${i + 1 === n ? '' : ' hidden'}>${g.map((k) => sec[k]).join('')}</div>`).join('');
   }
 
   /* ── visto bueno: borrador → enviado → validado o devuelto ── */
   const ESTADOS = {
     sin: ['Sin plan', '#94a3b8'], borrador: ['En elaboración', '#64748b'], enviado: ['Por validar', '#b87c00'],
-    devuelto: ['Devuelto con observaciones', '#d9463e'], validado: ['Validado', '#0f9d8a']
+    devuelto: ['Devuelto con observaciones', '#d9463e'], validado: ['Validado, falta autorizar', '#0284c7'], autorizado: ['Autorizado', '#0f9d8a']
   };
   const fechaCorta = (t) => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? d.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 
@@ -577,10 +612,11 @@
     const abierto = !estado || estado === 'borrador' || estado === 'devuelto';
     return {
       editar: juris || (unidad && abierto),
-      avance: unidad && estado === 'validado',
+      avance: unidad && (estado === 'validado' || estado === 'autorizado'),
       enviar: guardado && (juris || unidad) && (estado === 'borrador' || estado === 'devuelto'),
       validar: revisa && estado === 'enviado',
-      devolver: revisa && (estado === 'enviado' || estado === 'validado')
+      autorizar: juris && estado === 'validado',
+      devolver: (revisa && (estado === 'enviado' || estado === 'validado')) || (juris && estado === 'autorizado')
     };
   }
 
@@ -591,6 +627,7 @@
       borrador: u ? 'Cuando esté completo, envíalo a tu municipio para su visto bueno.' : 'La unidad lo está elaborando; todavía no lo envía.',
       enviado: `Enviado${meta.enviado_por ? ` por ${esc(meta.enviado_por)}` : ''}${meta.enviado_at ? ` el ${fechaCorta(meta.enviado_at)}` : ''}. ${u ? 'No se puede modificar mientras el municipio lo revisa.' : ''}`,
       devuelto: `<strong>Observaciones:</strong> ${esc(meta.observaciones || '')}`,
+      autorizado: `Autorizado${meta.autorizado_por ? ` por ${esc(meta.autorizado_por)}` : ''}${meta.autorizado_at ? ` el ${fechaCorta(meta.autorizado_at)}` : ''}. ${u ? 'Durante el año puedes marcar las actividades cumplidas en el cronograma.' : ''}`,
       validado: `Visto bueno${meta.validado_por ? ` de ${esc(meta.validado_por)}` : ''}${meta.validado_at ? ` el ${fechaCorta(meta.validado_at)}` : ''}. ${u ? 'Durante el año puedes marcar las actividades cumplidas en el cronograma.' : ''}`
     }[e];
     return `<div class="edo"><b><i style="background:${ESTADOS[e][1]}"></i>${ESTADOS[e][0]}</b><span>${txt}</span>${devolviendo ? `<label class="cp"><span>¿Qué debe corregir la unidad?</span><textarea data-obs rows="3" maxlength="2000" placeholder="Escribe las observaciones"></textarea></label><div class="edob"><button type="button" class="btn" data-confirma-devolver>Devolver a la unidad</button><button type="button" class="btn2" data-cancela-devolver>Cancelar</button></div>` : ''}</div>`;
@@ -620,12 +657,14 @@
     const des = (de, a2) => (a.apl(de) ? pct(Math.max(0, 1 - a.apl(a2) / a.apl(de))) + '%' : '—');
     const lista = (x) => (x && x.length ? x.map(esc).join('; ') : '—');
     const est = meta ? ESTADOS[meta.estado || 'borrador'][0] : ESTADOS.borrador[0];
-    const fr = resumenFrio(X.frio), areas = areasDe(X.ero), escuelas = escuelasDe(areas, X.escuelas);
+    const fr = resumenFrio(X.frio), areas = areasDe(X.ero), escuelas = escuelasDe(areas, X.escuelas, X.ajustes);
     const plano = (h) => h.replace(/<\/?b>/g, '');
-    let o = `<header><div class="inst">Servicios de Salud del Estado de Querétaro<br>Jurisdicción Sanitaria No. 1<br>Programa de Vacunación Universal</div>
-      <h1>Plan de trabajo anual ${anio}</h1><div class="uni">${esc(D.n)}</div>
+    let o = `<div class="marca-agua" aria-hidden="true"></div><header><div class="cab">
+      <img class="seseq" src="assets/Seseq_vertical_2025.png" alt="Secretaría de Salud de Querétaro (SESEQ), Jurisdicción Sanitaria 1">
+      <div class="tit"><div class="rot">Programa de Vacunación Universal</div><h1>Plan de trabajo anual ${anio}</h1><div class="uni">${esc(D.n)}</div></div>
+      <img class="sirevaq" src="assets/marca/logo_claro.png" alt="SIREVAQ"></div>
       <table class="ficha"><tbody><tr><th>CLUES</th><td>${esc(D.id)}</td><th>Municipio</th><td>${esc(D.mun || '—')}</td></tr>
-      <tr><th>Estado del plan</th><td>${est}${meta && meta.estado === 'validado' && meta.validado_por ? ` por ${esc(meta.validado_por)}, ${fechaCorta(meta.validado_at)}` : ''}</td><th>Fecha de impresión</th><td>${fechaCorta(hoy)}</td></tr></tbody></table></header>`;
+      <tr><th>Estado del plan</th><td>${est}${meta && meta.estado === 'validado' && meta.validado_por ? ` por ${esc(meta.validado_por)}, ${fechaCorta(meta.validado_at)}` : meta && meta.estado === 'autorizado' && meta.autorizado_por ? ` por ${esc(meta.autorizado_por)}, ${fechaCorta(meta.autorizado_at)}` : ''}</td><th>Fecha de impresión</th><td>${fechaCorta(hoy)}</td></tr></tbody></table></header>`;
 
     o += sec(1, 'Introducción', `<p>El presente plan organiza las actividades de vacunación de la unidad de salud ${esc(D.n)} para el año ${anio}, en el marco del Programa de Vacunación Universal. Parte de la información registrada en el SIS de enero a ${MESN[D.M - 1]} de ${D.y} y de la población asignada a la unidad.</p>
       <p>${plano(fraseHero(a))} Al corte, la cobertura es de ${pct(c.m1)}% en menores de 1 año, ${pct(c.a1)}% en niñas y niños de 1 año y ${pct(c.a4)}% en los de 4 años.</p>`);
@@ -658,7 +697,7 @@
       <h3>Otros requerimientos</h3><p>${plan.recursos ? esc(plan.recursos).replace(/\n/g, '<br>') : '<span class="nd">Sin información registrada</span>'}</p>`);
 
     let grupo = null;
-    o += sec(8, `Cronograma de actividades ${anio}`, `<table class="crono"><thead><tr><th>Actividad</th><th>Responsable</th>${MES1.map((m) => `<th>${m}</th>`).join('')}</tr></thead><tbody>${plan.acts.map((x) => {
+    o += sec(8, `Cronograma de actividades ${anio}`, `<table class="crono"><thead><tr><th>Actividad</th><th>Responsable</th>${MES1.map((m) => `<th>${m}</th>`).join('')}</tr></thead><tbody>${[...plan.acts].sort((p, q) => plan.acts.findIndex((y) => y.e === p.e) - plan.acts.findIndex((y) => y.e === q.e)).map((x) => {
       const cab = x.e !== grupo ? `<tr class="gr"><td colspan="14">${esc(x.e)}</td></tr>` : ''; grupo = x.e;
       return cab + `<tr><td>${esc(x.t)}</td><td>${esc(x.r || '')}</td>${TODOS.map((m) => `<td class="${x.m[m] || ''}">${x.m[m] === 'h' ? '✓' : ''}</td>`).join('')}</tr>`;
     }).join('')}</tbody></table><p class="leyenda"><i class="p"></i>Programada <i class="h"></i>Cumplida</p>`);
@@ -669,42 +708,51 @@
       ['Trimestral', 'Deserción por vacuna, avance en las colonias de riesgo alto y concordancia entre el censo nominal y la población asignada.'],
       ['Anual', `Comparación de ${anio} contra ${D.y}: coberturas, deserción, niñas y niños con cero dosis y casos de enfermedades prevenibles.`]]) + `<h3>Qué funcionó en ${D.y} y se debe repetir</h3><p>${v('lec_bien')}</p><h3>Qué limitó el trabajo en ${D.y}</h3><p>${v('lec_mal')}</p>`);
 
-    const firma = (rol, nombre) => `<div><div class="raya"></div><b>${rol}</b><span>${nombre ? esc(nombre) : 'Nombre, cargo y firma'}</span></div>`;
-    o += `<div class="firmas">${firma('Elaboró<br>Unidad de salud', C.elaboro)}${firma('Revisó y validó<br>Municipio', meta && meta.estado === 'validado' && meta.validado_por ? meta.validado_por : C.reviso)}${firma('Autorizó<br>Jurisdicción Sanitaria No. 1', C.autorizo)}</div>`;
+    const firma = (rol, nombre, cargo) => `<div><div class="raya"></div><b>${rol}</b><span>${nombre ? esc(nombre) : 'Nombre'}</span><span>${cargo ? esc(cargo) : 'Cargo'}</span></div>`;
+    o += `<div class="firmas">${firma('Elaboró<br>Unidad de salud', C.elaboro, C.elaboro_cargo)}${firma('Revisó y validó<br>Municipio', meta && ['validado', 'autorizado'].includes(meta.estado) ? meta.validado_por : '')}${firma('Autorizó<br>Jurisdicción Sanitaria No. 1', meta && meta.estado === 'autorizado' ? meta.autorizado_por : '')}</div>`;
 
-    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Plan de trabajo ${anio} - ${esc(D.n)}</title><style>
-      @page{size:letter portrait;margin:15mm 15mm 17mm;@bottom-left{content:"Plan de trabajo ${anio} · ${esc(D.id)}";font:8pt Inter,Arial,sans-serif;color:#64748b}@bottom-right{content:"Página " counter(page) " de " counter(pages);font:8pt Inter,Arial,sans-serif;color:#64748b}}
+    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Plan de trabajo ${anio} - ${esc(D.n)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="fuentes.css?v=1"><style>
+      @page{size:letter portrait;margin:15mm 15mm 17mm;@bottom-left{content:"Plan de trabajo ${anio} · ${esc(D.id)}";font:8pt var(--sq-fuente);color:#64748b}@bottom-right{content:"Página " counter(page) " de " counter(pages);font:8pt var(--sq-fuente);color:#64748b}}
       *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      body{margin:0;background:#fff;color:#0f172a;font:10pt/1.5 Inter,"Segoe UI",Arial,sans-serif}
-      header{text-align:center;border-bottom:2px solid #0f172a;padding-bottom:12px}
-      .inst{font-size:9pt;line-height:1.45;color:#334155;text-transform:uppercase;letter-spacing:.06em}
-      h1{font-size:19pt;margin:12px 0 2px;letter-spacing:-.01em}
-      .uni{font-size:13pt;font-weight:600;margin-bottom:10px}
-      h2{display:flex;align-items:center;gap:9px;font-size:11.5pt;margin:20px 0 8px;padding:6px 12px 6px 6px;background:#eef1f6;border-radius:99px;break-after:avoid}
-      h2 span{width:22px;height:22px;border-radius:99px;background:#0f172a;color:#fff;display:grid;place-items:center;font-size:9.5pt}
-      h3{font-size:10pt;margin:13px 0 5px;break-after:avoid}
+      body{margin:0;background:#fff;color:#0f172a;font:10pt/1.5 var(--sq-fuente)}
+      h1,h2,h3,h4{font-family:var(--sq-fuente-titulo)}
+      .marca-agua{position:fixed;inset:0;z-index:-1;opacity:.035;background:url('assets/marca/flor.png') 0 0/42mm auto repeat}
+      .cab{display:flex;align-items:center;gap:14px;border:1px solid #dbe4ef;border-radius:26px;padding:10px 18px}
+      .cab .seseq{height:23mm;width:auto;padding-right:14px;border-right:1px solid #dbe4ef}
+      .cab .tit{flex:1;min-width:0}
+      .cab .sirevaq{width:34mm;height:auto}
+      .rot{font-size:8pt;font-weight:700;color:#0284c7;text-transform:uppercase;letter-spacing:.06em}
+      h1{font-size:17pt;line-height:1.25;margin:2px 0}
+      .uni{font-size:11pt;font-weight:600;color:#475569}
+      h2{display:flex;align-items:center;gap:9px;font-size:11.5pt;margin:18px 0 8px;padding:5px 12px 5px 5px;background:#e0f2fe;color:#075985;border-radius:99px;break-after:avoid}
+      h2 span{width:22px;height:22px;border-radius:99px;background:#0284c7;color:#fff;display:grid;place-items:center;font-size:9.5pt}
+      h3{font-size:10pt;margin:13px 0 5px;color:#075985;break-after:avoid}
       h4{display:flex;align-items:center;gap:7px;font-size:9.5pt;margin:9px 0 2px;break-after:avoid}
       h4 i{width:10px;height:10px;border-radius:99px}
       p{margin:0 0 6px;text-align:justify} ol{margin:0;padding-left:18px} li{margin-bottom:3px}
       .nota{font-size:8.5pt;color:#475569;margin-top:5px;text-align:left} .nd{color:#94a3b8}
-      table{width:100%;border-collapse:collapse;font-size:9pt;font-variant-numeric:tabular-nums}
-      th,td{border:1px solid #cbd5e1;padding:4px 7px;text-align:left;vertical-align:top}
-      thead th{background:#0f172a;border-color:#0f172a;color:#fff;font-weight:600}
+      table{width:100%;border-collapse:separate;border-spacing:0;font-size:9pt;font-variant-numeric:tabular-nums}
+      th,td{border-bottom:1px solid #dbe4ef;padding:4px 9px;text-align:left;vertical-align:top}
+      thead th{background:#bae6fd;border-bottom:0;color:#075985;font-weight:700}
+      thead th:first-child{border-radius:10px 0 0 10px} thead th:last-child{border-radius:0 10px 10px 0}
+      tbody tr:nth-child(even) td{background:rgba(241,245,249,.7)}
       thead{display:table-header-group} tr{break-inside:avoid}
       table.num td:not(:first-child),table.num th:not(:first-child){text-align:center}
       table.chica{font-size:8pt}
-      .ficha{margin-top:4px} .ficha th{background:#f1f5f9;width:19%;font-weight:600}
+      .ficha{margin-top:8px} .ficha th{width:19%;font-weight:600;color:#475569;background:#f1f5f9}
+      .ficha tr:first-child th:first-child{border-radius:12px 0 0 0} .ficha tr:last-child th:first-child{border-radius:0 0 0 12px}
       figure{margin:6px auto 4px;max-width:128mm;break-inside:avoid} figure svg{display:block;width:100%;height:auto;max-height:118mm;background:#f4f6fa;border-radius:14px}
       figcaption{font-size:8pt;color:#475569;text-align:center;margin-top:4px}
       .riesgo p{font-size:8.5pt;text-align:left}
       .crono{font-size:8pt;table-layout:fixed} .crono th:nth-child(1){width:41%} .crono th:nth-child(2){width:17%}
       .crono th:nth-child(n+3){text-align:center;padding:4px 0} .crono td:nth-child(n+3){text-align:center;padding:2px 0;font-weight:700;color:#fff}
-      .crono td.p{background:#7fb6f5} .crono td.h{background:#0f9d8a}
-      .crono tr.gr td{background:#f1f5f9;color:#0f172a;text-align:left;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:7.5pt;padding:3px 7px}
+      .crono tbody td.p{background:#7dd3fc} .crono tbody td.h{background:#0f9d8a}
+      .crono tbody td:nth-child(n+3){border-left:1px solid #fff}
+      .crono tbody tr.gr td{background:#e0f2fe;color:#075985;text-align:left;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:7.5pt;padding:3px 7px}
       .leyenda{display:flex;gap:6px;align-items:center;font-size:8pt;color:#475569;margin-top:6px}
       .leyenda i{width:16px;height:9px;border-radius:99px;margin-left:8px} .leyenda i.p{background:#7fb6f5} .leyenda i.h{background:#0f9d8a}
       .firmas{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:34px;text-align:center;break-inside:avoid}
-      .firmas .raya{border-top:1px solid #0f172a;margin:46px 0 6px}
+      .firmas .raya{border-top:1px solid #64748b;margin:46px 0 6px}
       .firmas b{display:block;font-size:9pt;line-height:1.35} .firmas span{display:block;font-size:8.5pt;color:#475569;margin-top:3px}
     </style></head><body>${o}</body></html>`;
   }
@@ -829,7 +877,7 @@
   .dock-sis .dock-btn.pdb--sec{color:#334155 !important}
   .dock-sis .dock-btn.pdb--pri{color:#0369a1 !important}
   .dock-sis .dock-btn.pdb--ok{color:#047857 !important}
-  .dock-sis .hoja-tab,.dock-sis .dock-btn,.pasos button,.tab{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .dock-sis .hoja-tab,.dock-sis .dock-btn,.tab{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   .dock-sis .hoja-tab:focus,.dock-sis .dock-btn:focus{outline:none}
   .dock-sis .dock-btn{width:44px;height:44px;min-height:44px;padding:0 !important;border-radius:999px !important;justify-content:center;flex:none}
   .dock-sis > .dock-acciones{display:flex;flex-direction:row;align-items:center;width:max-content;height:auto}
@@ -839,12 +887,33 @@
     .lectura{padding:18px !important}
     :host(.pagina) .top [data-sel]{flex:1 1 100%;order:3}
     :host(.pagina) .top .badge{order:4}
-    .shell .dock-sis:not(.tut-dock) > .dock-acciones{position:static !important;background:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important;border:0 !important;padding:0 0 0 4px !important;margin:0 !important;border-left:1px solid rgba(15,23,42,.12) !important;border-radius:0 !important;gap:4px}
-    .dock-sis .tabs{flex:0 0 auto !important;order:0 !important;gap:4px}
-    .dock-sis .hoja-tab{flex:none !important;min-width:48px;height:44px;padding:0 14px !important;justify-content:center}
-    .dock-sis .hoja-tab[aria-selected="true"]{padding:0 16px !important}
     .body{padding-left:10px;padding-right:10px}
   }
+  /* Celular: una sola píldora como la de la app (solo la activa con nombre) y Guardar flotando arriba a la derecha */
+  :host(.movil) .dock-sis{padding:5px !important;gap:0 !important;bottom:calc(10px + env(safe-area-inset-bottom)) !important}
+  :host(.movil) .dock-sis .tabs{gap:2px}
+  :host(.movil) .dock-sis:not(:has(.hoja-tab + .hoja-tab)){background:none !important;border:0 !important;box-shadow:none !important}
+  :host(.movil) .dock-sis:not(:has(.hoja-tab + .hoja-tab))::before,:host(.movil) .dock-sis:not(:has(.hoja-tab + .hoja-tab)) .tabs{display:none !important}
+  :host(.movil) .dock-sis .hoja-tab{flex:none !important;min-width:48px;height:48px;padding:0 14px !important;gap:7px;justify-content:center;background:transparent !important;border:0 !important;color:#64748b !important;box-shadow:none !important}
+  :host(.movil) .dock-sis .hoja-tab[aria-selected="true"]{padding:0 18px 0 15px !important;background:rgba(2,132,199,.16) !important;color:#0f172a !important}
+  :host(.movil) .dock-sis .hoja-tab .material-symbols-rounded{font-size:23px !important}
+  :host(.movil) .dock-sis > .dock-acciones{position:absolute !important;right:0 !important;left:auto !important;bottom:calc(100% + 10px) !important;top:auto !important;background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+  :host(.movil) .dock-sis > .dock-acciones:has([data-guardar]:disabled){display:none !important}
+  :host(.movil) .dock-sis .dock-btn{width:44px;height:44px;box-shadow:0 6px 18px rgba(15,23,42,.22) !important;background:#fff !important;border:0 !important}
+  :host(.movil.dark) .dock-sis .hoja-tab{color:#94a3b8 !important}
+  :host(.movil.dark) .dock-sis .hoja-tab[aria-selected="true"]{color:#fff !important;background:rgba(56,189,248,.22) !important}
+  :host(.movil) .body{padding-bottom:calc(150px + env(safe-area-inset-bottom)) !important}
+  :host(.movil) .body .hero,:host(.movil) .body .two{grid-template-columns:minmax(0,1fr)}
+  :host(.movil) .body .hero>*,:host(.movil) .body .two>*,:host(.movil) .body .vitals>*{min-width:0;max-width:100%}
+  :host(.movil) .body .prio{grid-template-columns:minmax(0,1fr)}
+  :host(.movil) .body .prio>*,:host(.movil) .body .pb>*{min-width:0;max-width:100%}
+  :host(.movil) .body .pb svg{max-width:100%}
+  :host(.movil) .body .chip{max-width:100%;white-space:normal;text-align:left}
+  :host(.movil) .top{flex-wrap:nowrap !important;padding:8px !important;gap:6px !important}
+  :host(.movil) .top .badge{font-size:11px;padding:6px 8px}
+  :host(.movil) .top .sq-volver{flex:none}
+  :host(.movil) .top .brand{display:none}
+  :host(.movil) .top .badge{order:2;margin-left:auto}
   :host(.dark) .dock-sis{color:#eaf0fb}
   :host(.dark) .dock-sis:not(.tut-dock):has(> .dock-acciones)::before{background:var(--vd-bg, rgba(255,255,255,.38)) !important}
   :host(.dark) .dock-sis .hoja-tab{color:#cbd5e1}
@@ -860,8 +929,6 @@
   .shell .dock-sis:not(.tut-dock) > .dock-acciones{background:var(--vd-bg, rgba(255,255,255,.38)) !important;-webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7));backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7))}
     :host(.pagina) h2{width:fit-content;max-width:100%;margin-left:0;padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.82);box-shadow:0 0 0 1px rgba(15,23,42,.06)}
   :host(.pagina.dark) h2{background:rgba(20,28,51,.85)}
-  .pasos button{background:rgba(255,255,255,.94);border:1px solid rgba(15,23,42,.1);box-shadow:0 2px 8px rgba(15,23,42,.06)}
-  :host(.dark) .pasos button{background:rgba(20,28,51,.92);border-color:rgba(255,255,255,.12)}
   @keyframes pd-sube{from{transform:translate(-50%,26px) scale(.96)}to{transform:translate(-50%,0) scale(1)}}
   @keyframes pd-baja{from{transform:translateY(-22px) scale(.98)}to{transform:none}}
   @keyframes pd-entra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -928,8 +995,8 @@
   .gtop .lg2{margin:0}
   .av{font-size:12.5px;font-weight:650;background:var(--soft);border-radius:99px;padding:6px 13px}
   .gt{overflow-x:auto;padding-bottom:6px}
-  .gtg{min-width:940px;display:grid;gap:4px}
-  .gtr{display:grid;grid-template-columns:minmax(250px,1fr) 128px repeat(12,34px);align-items:center;border-radius:20px}
+  .gtg{min-width:960px;display:grid;gap:4px}
+  .gtr{display:grid;grid-template-columns:minmax(260px,1.3fr) minmax(200px,1fr) repeat(12,34px);align-items:center;border-radius:20px}
   .gtr:not(.gth){background:var(--soft);padding:5px 0}
   .gth>span{font-size:10.5px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;padding-left:14px}
   .gth>.gtm{padding:4px 0;text-align:center;border-radius:99px} .gth>.gtm.hoy{background:var(--ink);color:var(--bg)}
@@ -952,15 +1019,25 @@
   input:focus-visible,textarea:focus-visible{outline:3px solid var(--info);outline-offset:2px}
   .btn2{font:inherit;border:0;background:var(--soft);color:var(--ink);border-radius:99px;padding:10px 18px;font-weight:650;cursor:pointer}
   @media(max-width:600px){.tabs{order:3;flex:1 1 100%}.tab{flex:1;padding:8px 6px}.dock [data-imprimir]{display:none}}
-  .pasos{position:sticky;top:-16px;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:rgba(241,244,248,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:10px 4px;margin-top:6px;border-radius:999px}
-  :host(.dark) .pasos{background:rgba(0,0,0,.7)}
-  .pasos::-webkit-scrollbar{display:none}
-  .pasos button{font:inherit;font-size:12.5px;font-weight:600;flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:99px;padding:6px 12px 6px 6px;cursor:pointer}
-  .pasos button b,h2 i{width:22px;height:22px;border-radius:99px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:11.5px;font-style:normal;font-weight:750;letter-spacing:0}
-  .pasos button b{background:rgba(15,23,42,.1);color:inherit}
-  :host(.dark) .pasos button b{background:rgba(255,255,255,.16)}
-  .pasos button:hover{border-color:var(--ink3)}
-  [data-vista="plan"] h2{align-items:center;scroll-margin-top:58px}
+  .stepper-tarjeta{padding:12px 16px;margin:6px 0 4px}
+  [data-vista="plan"]{--primary:var(--ink);--text:var(--ink);--muted:var(--ink3);--surface-container:var(--soft);--warning:#b45309;--outline-variant:var(--line);--surface:var(--card)}
+  .tarjeta h1+.subtitulo{margin:2px 0 0}
+  [data-vista="plan"] .card .hint{margin:12px 0}
+  [data-vista="plan"] .card .hint:last-child{margin-bottom:0}
+  [data-vista="plan"] .btn2[data-ir-zonas]{justify-self:start;align-self:flex-start}
+  details>.campo{margin:10px 0} tr[hidden]{display:none}
+  :host(.dark) .mg-panel{background:var(--card);border-color:var(--line)} :host(.dark) .mg-panel :is(h3,b){color:var(--ink)} :host(.dark) .mg-panel li{border-color:var(--line)} :host(.dark) .mg-panel li span{color:var(--ink2)}
+  [data-vista="plan"] .gtr input{width:100%;max-width:none;min-width:0;box-sizing:border-box}
+  [data-vista="plan"] .card>.campo+.tw{margin-top:14px}
+  [data-vista="plan"] .firma-celda .campo+.campo{margin-top:10px}
+  .campos.tres,.campos.cuatro{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .pendientes table.mt{min-width:0} [data-vista="plan"] .firma-cuadro{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+  .campo input,.campo textarea{width:100%;min-width:0;box-sizing:border-box}
+  table.tbl.mt tbody th{position:static;background:none;text-transform:none;letter-spacing:0;font-size:13px;font-weight:650;border-bottom:1px solid var(--line)}
+  [data-vista="plan"] [data-sec]>:last-child,[data-vista="plan"] [data-sec] .stack:last-child>:last-child{margin-bottom:0}
+  .body [data-vista="plan"] .tarjeta h2{width:auto;background:none;box-shadow:none;padding:0;margin:0 0 4px}
+  [data-vista="plan"] .tarjeta{margin-bottom:14px} [data-vista="plan"] .stack{margin-bottom:0} .tarjeta .subtitulo{margin:0 0 14px}
+  .mt.tbl thead th:not(:first-child){text-align:right}
   .stack{display:grid;gap:14px}
   .stack .lbl{margin-bottom:10px}
   .mt.corta{min-width:380px} .mt.epv{min-width:420px}
@@ -974,8 +1051,10 @@
   :host(.en-panel) .shell{width:100%;border-radius:0;background:transparent;overflow:visible}
   :host(.en-panel) .top{margin:0 0 12px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 3px rgba(15,23,42,.06);position:static}
   :host(.en-panel) .tabs{background:var(--soft)}
-  :host(.en-panel) .body{overflow:visible;padding:0 0 120px}
-  :host(.en-panel) .frio{overflow:visible;padding:0 0 120px}
+  :host(.en-panel.con-botonera) .tabs{display:none}
+  :host(.en-panel.con-botonera) .top:not(:has(select)){display:none}
+  :host(.en-panel) .body{overflow:visible;padding:0}
+  :host(.en-panel) .frio{overflow:visible;padding:0}
   :host(.en-panel) .dock{display:none !important}
   :host(.en-panel.dark) .top{background:rgba(15,23,42,.55);border-color:rgba(255,255,255,.12)}
   @media(max-width:700px){:host(.en-panel) .top{border-radius:26px;flex-wrap:wrap}:host(.en-panel) .tabs{flex:1 1 100%;order:3}}
@@ -1021,10 +1100,13 @@
 
   async function cargarPlan(clues, anio) {
     try {
-      const { data, error } = await cfg.getClient().from('diagnostico_plan').select('datos,estado,observaciones,enviado_por,enviado_at,validado_por,validado_at').eq('clues', clues).eq('anio', anio);
-      if (error) throw error;
-      const f = (data && data[0]) || null;
-      return { datos: (f && f.datos) || null, meta: f, ok: true };
+      const base = 'datos,estado,observaciones,enviado_por,enviado_at,validado_por,validado_at';
+      const pide = (cols) => cfg.getClient().from('diagnostico_plan').select(cols).eq('clues', clues).eq('anio', anio);
+      let r = await pide(base + ',autorizado_por,autorizado_at'), sinAutorizacion = false;
+      if (r.error && /autorizado_/.test(r.error.message || '')) { sinAutorizacion = true; r = await pide(base); }
+      if (r.error) throw r.error;
+      const f = (r.data && r.data[0]) || null;
+      return { datos: (f && f.datos) || null, meta: f, ok: true, sinAutorizacion };
     } catch (e) { console.warn('[DiagnosticoUnidad] plan', e && e.message); return { datos: null, meta: null, ok: false }; }
   }
 
@@ -1089,6 +1171,11 @@
       const n = (data || []).filter((u) => u.estado === 'enviado').length;
       return n ? (n === 1 ? '1 plan de trabajo por validar' : n + ' planes de trabajo por validar') : null;
     }
+    if (rol === 'JURISDICCIONAL') {
+      const { data } = await client.rpc('diagnostico_plan_unidades', { p_anio: anio });
+      const n = (data || []).filter((u) => u.estado === 'validado').length;
+      return n ? (n === 1 ? '1 plan de trabajo por autorizar' : n + ' planes de trabajo por autorizar') : null;
+    }
     return null;
   }
 
@@ -1109,7 +1196,7 @@
       const D = prepara(raw), a = analiza(D);
       const [saved, pg] = a.sinPob ? [{}, { datos: null, meta: null, ok: true }] : await Promise.all([cargarCompromisos(clues, D.y, D.M), cargarPlan(clues, anioPlan(D))]);
       if (mio !== state.token || !host) return;
-      state.planBase = pg.datos; state.meta = pg.meta; state.devolviendo = false; state.planOk = pg.ok; state.plan = armaPlan(pg.datos, {}); state.planGuardado = JSON.stringify(state.plan);
+      state.planBase = pg.datos; state.meta = pg.meta; state.sinAutorizacion = pg.sinAutorizacion; state.paso = 1; state.devolviendo = false; state.planOk = pg.ok; state.plan = armaPlan(pg.datos, {}); state.planGuardado = JSON.stringify(state.plan);
       state.eleg = {}; state.D = D; state.a = a; state.clues = clues;
       body.innerHTML = `<div data-vista="diag">${contenidoHtml(a, saved)}</div><div data-vista="plan" hidden></div><div data-vista="unidades" hidden></div>`;
       root.querySelector('[data-corte]').textContent = `Corte: ${MESN[D.M - 1]} ${D.y}`;
@@ -1145,7 +1232,7 @@
     const root = host.shadowRoot, el = root.querySelector('[data-vista="plan"]'), body = root.querySelector('.body');
     const y = body.scrollTop, lista = el.querySelector('.areas'), yl = lista ? lista.scrollTop : 0;
     const p = permisos();
-    el.innerHTML = avisoEstadoHtml(state.meta, role(), state.devolviendo) + planHtml(state.a, state.plan, p.editar && state.planOk, new Date(), state.extra, p.avance && state.planOk);
+    el.innerHTML = avisoEstadoHtml(state.meta, role(), state.devolviendo) + planHtml(state.a, state.plan, p.editar && state.planOk, new Date(), state.extra, p.avance && state.planOk, state.meta, state.paso);
     body.scrollTop = y;
     const l2 = el.querySelector('.areas'); if (l2) l2.scrollTop = yl;
     actualizaDock();
@@ -1169,6 +1256,7 @@
     pon('frio', Promise.resolve().then(() => cfg.getClient().from('red_frio_equipos').select('tipo,datos').eq('clues', clues)).then((r) => { if (r.error) throw r.error; return r.data || []; }), []);
     pon('ero', archivoFijo('ero.json').then((e) => (e.unidades || {})[clues] || null), null);
     pon('escuelas', archivoFijo('escuelas.json'), null);
+    pon('ajustes', Promise.resolve().then(() => cfg.getClient().from('escuelas_ajustes').select('clave,ciclo,grados').eq('clues', clues)).then((r) => { if (r.error) throw r.error; return r.data || []; }), []);
   }
   async function pintaUnidades() {
     const el = host.shadowRoot.querySelector('[data-vista="unidades"]'), anio = anioPlan(state.D);
@@ -1180,7 +1268,7 @@
     } catch (e) { console.warn('[DiagnosticoUnidad] planes', e); el.innerHTML = '<div class="msg" role="alert">No se pudo consultar la lista de planes. Intenta de nuevo.</div>'; }
   }
   async function cambiaEstado(accion, observaciones) {
-    const D = state.D, avisos = { enviar: 'Plan enviado a tu municipio para su visto bueno', validar: 'Plan validado', devolver: 'Plan devuelto a la unidad' };
+    const D = state.D, avisos = { enviar: 'Plan enviado a tu municipio para su visto bueno', validar: 'Plan validado', autorizar: 'Plan autorizado', devolver: 'Plan devuelto a la unidad' };
     try {
       const c = cfg.getClient();
       const { error } = await c.rpc('diagnostico_plan_estado', { p_clues: D.id, p_anio: anioPlan(D), p_accion: accion, p_observaciones: observaciones || null });
@@ -1228,8 +1316,8 @@
       }
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.paso) {
-        const h2 = el.querySelector('#paso' + b.dataset.paso);
-        if (h2) h2.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        state.paso = Number(b.dataset.paso); pintaPlan();
+        el.querySelector('[data-stepper]').scrollIntoView({ block: 'nearest' });
         return;
       }
       const acts = state.plan.acts;
@@ -1252,7 +1340,18 @@
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && e.target.matches('[data-nueva]')) { e.preventDefault(); el.querySelector('[data-agregar]').click(); }
     });
+    el.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-ir-zonas]')) return;
+      if (typeof window.activateUnidadTab === 'function') window.activateUnidadTab('ZONAS'); else window.location.href = 'index.html?zonas=1';
+    });
     el.addEventListener('input', (e) => {
+      if (e.target.matches('[data-busca-escuela]')) {
+        const llano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = llano(e.target.value.trim()), caja = e.target.closest('details');
+        let hay = 0;
+        caja.querySelectorAll('tbody tr').forEach((tr) => { const si = llano(tr.textContent).includes(q); tr.hidden = !si; if (si) hay++; });
+        caja.querySelector('[data-sin-escuela]').hidden = hay > 0;
+        return;
+      }
       if (e.target.dataset.resp != null) state.plan.acts[Number(e.target.dataset.resp)].r = e.target.value;
       else if (e.target.hasAttribute('data-recursos')) state.plan.recursos = e.target.value;
       else if (e.target.dataset.campo) {
@@ -1285,7 +1384,18 @@
     d.write(documentoPlan(state.a, state.plan, state.extra, state.meta, state.eleg, new Date()));
     d.close();
     f.contentWindow.addEventListener('afterprint', () => f.remove());
-    setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); }, 150);
+    const listo = Promise.all([...d.images].map((i) => i.decode().catch(() => {})).concat(new Promise((r) => { if (d.readyState === 'complete') r(); else f.contentWindow.addEventListener('load', r); })))
+      .then(() => d.fonts && d.fonts.ready);
+    Promise.race([listo, new Promise((r) => setTimeout(r, 4000))]).then(() => { f.contentWindow.focus(); f.contentWindow.print(); });
+  }
+
+  /** La barra de pasos y los pendientes siguen lo que se va escribiendo, sin repintar los campos. */
+  function refrescaPasos() {
+    const el = host.shadowRoot.querySelector('[data-stepper]');
+    if (!el) return;
+    const editable = permisos().editar && state.planOk;
+    el.innerHTML = stepperHtml(state.plan, state.paso, editable);
+    const pe = host.shadowRoot.querySelector('[data-pendientes]'); if (pe) pe.innerHTML = pendientesHtml(state.plan);
   }
 
   function gruposConCompromiso() { return Object.keys(state.eleg).filter((k) => k[0] === 'm' && state.eleg[k].length).length; }
@@ -1294,12 +1404,15 @@
     const enPlan = state.vista === 'plan', btn = root.querySelector('[data-guardar]');
     root.querySelector('.dock').style.display = state.a.sinPob || state.vista === 'unidades' ? 'none' : 'flex';
     root.querySelector('[data-imprimir]').hidden = !enPlan;
+    root.querySelector('[data-siguiente]').hidden = !enPlan || state.paso >= 5;
     const p = permisos(), limpio = JSON.stringify(state.plan) === state.planGuardado;
     const acc = root.querySelector('[data-estado]'), dev = root.querySelector('[data-devolver]');
-    acc.hidden = !(enPlan && state.planOk && (p.validar || p.enviar));
-    acc.dataset.accion = p.validar ? 'validar' : 'enviar';
-    { const t = p.validar ? 'Dar visto bueno' : 'Enviar a mi municipio'; acc.title = t; acc.setAttribute('aria-label', t); acc.firstElementChild.textContent = p.validar ? 'verified' : 'send'; }
-    acc.disabled = !p.validar && !limpio;
+    const autoriza = p.autorizar && !state.sinAutorizacion, faltan = pendientesPlan(state.plan).reduce((s, x) => s + x, 0);
+    acc.hidden = !(enPlan && state.planOk && (p.validar || p.enviar || autoriza));
+    acc.dataset.accion = p.validar ? 'validar' : autoriza ? 'autorizar' : 'enviar';
+    { const t = p.validar ? 'Dar visto bueno' : autoriza ? 'Autorizar plan' : faltan ? `Faltan ${faltan} datos para enviar` : 'Enviar a mi municipio'; acc.title = t; acc.setAttribute('aria-label', t); acc.firstElementChild.textContent = p.validar || autoriza ? 'verified' : 'send'; }
+    acc.disabled = !p.validar && !autoriza && (!limpio || faltan > 0);
+    if (enPlan) refrescaPasos();
     dev.hidden = !(enPlan && state.planOk && p.devolver) || state.devolviendo;
     btn.hidden = enPlan && !puedeEditar();
     { const t = enPlan ? 'Guardar plan de trabajo' : 'Guardar compromisos del mes'; btn.title = t; btn.setAttribute('aria-label', t); }
@@ -1342,22 +1455,27 @@
     const enPanel = !!montar;
     const pagina = enPanel ? Object.assign({ panel: true }, (opts && opts.pagina) || {}) : ((opts && opts.pagina) || null);
     const enPagina = !!pagina && !enPanel;
+    // En celular no hay plan de trabajo (tablas y cronograma anchos): es solo de escritorio.
+    const movil = enPagina && window.matchMedia('(max-width:700px)').matches;
     let clues = (opts && opts.clues) || user.clues;
     host = document.createElement('div'); host.id = 'diagnosticoUnidadHost';
     host.classList.toggle('dark', isDark());
     host.classList.toggle('pagina', enPagina);
     host.classList.toggle('en-panel', enPanel);
+    host.classList.toggle('movil', movil);
     const root = host.attachShadow({ mode: 'open' });
-    const st = document.createElement('style'); st.textContent = CSS; root.append(st);
+    const hoja = document.createElement('link'); hoja.rel = 'stylesheet'; hoja.href = 'pasos.css?v=3';
+    const pn = document.createElement('link'); pn.rel = 'stylesheet'; pn.href = 'sis_claridad.css?v=13';
+    const st = document.createElement('style'); st.textContent = CSS; root.append(hoja, pn, st);
     { const dg = document.createElement('link'); dg.rel = 'stylesheet'; dg.href = 'dock_glass.css?v=47'; root.append(dg); }
     if (enPagina) { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'volver.css?v=5'; root.append(lk); }
     const tmp = document.createElement('div');
     const tab = (t, txt, ico, sel) => enPagina
       ? `<button class="tab hoja-tab" type="button" role="tab" data-tab="${t}" aria-selected="${sel}"><span class="material-symbols-rounded" aria-hidden="true">${ico}</span><span class="hoja-nombre">${txt}</span></button>`
       : `<button class="tab" type="button" role="tab" data-tab="${t}" aria-selected="${sel}">${txt}</button>`;
-    const tabsHtml = `<div class="tabs${enPagina ? ' dock-hojas' : ''}" role="tablist">${tab('diag', 'Diagnóstico', 'monitoring', true)}${tab('plan', 'Plan de trabajo', 'assignment', false)}${propia ? '' : tab('unidades', 'Planes por unidad', 'groups', false)}${pagina && pagina.frio ? tab('frio', 'Red de frío', 'ac_unit', false) : ''}</div>`;
+    const tabsHtml = `<div class="tabs${enPagina ? ' dock-hojas' : ''}" role="tablist">${tab('diag', 'Diagnóstico', 'monitoring', true)}${movil ? '' : tab('plan', 'Plan de trabajo', 'assignment', false)}${propia || movil ? '' : tab('unidades', 'Planes por unidad', 'groups', false)}${pagina && pagina.frio ? tab('frio', 'Red de frío', 'ac_unit', false) : ''}</div>`;
     const ico = (n) => `<span class="material-symbols-rounded" aria-hidden="true">${n}</span>`;
-    const dockHtml = `<div class="dock${enPagina ? ' dock-acciones' : ''}" style="display:none"><span data-dock-txt></span><button class="dock-btn pdb pdb--sec" type="button" data-imprimir title="Imprimir" aria-label="Imprimir" hidden>${ico('print')}</button><button class="dock-btn pdb pdb--sec" type="button" data-devolver title="Devolver" aria-label="Devolver" hidden>${ico('undo')}</button><button class="dock-btn dock-enviar pdb pdb--ok" type="button" data-estado title="Enviar a mi municipio" aria-label="Enviar a mi municipio" hidden>${ico('send')}</button><button class="dock-btn dock-guardar pdb pdb--pri" type="button" data-guardar title="Guardar compromisos del mes" aria-label="Guardar compromisos del mes" disabled>${ico('save')}</button></div>`;
+    const dockHtml = `<div class="dock${enPagina ? ' dock-acciones' : ''}" style="display:none"><span data-dock-txt></span><button class="dock-btn pdb pdb--sec" type="button" data-imprimir title="Imprimir" aria-label="Imprimir" hidden>${ico('print')}</button><button class="dock-btn pdb pdb--sec" type="button" data-devolver title="Devolver" aria-label="Devolver" hidden>${ico('undo')}</button><button class="dock-btn dock-enviar pdb pdb--ok" type="button" data-estado title="Enviar a mi municipio" aria-label="Enviar a mi municipio" hidden>${ico('send')}</button><button class="dock-btn pdb pdb--sec" type="button" data-siguiente title="Siguiente paso" aria-label="Siguiente paso" hidden>${ico('arrow_forward')}</button><button class="dock-btn dock-guardar pdb pdb--pri" type="button" data-guardar title="Guardar compromisos del mes" aria-label="Guardar compromisos del mes" disabled>${ico('save')}</button></div>`;
     tmp.innerHTML = `<div class="ov"><div class="shell" ${pagina ? 'role="main"' : 'role="dialog" aria-modal="true"'} aria-label="Diagnóstico de la unidad"><div class="top">${enPagina ? '<button class="volver sq-volver" type="button" data-x>Volver a SIREVAQ</button>' : ''}${enPanel ? '' : `<div class="brand">${enPagina ? '<img src="assets/marca/flor.png" alt="">' : '<div class="mark"><i></i></div>'}${enPagina ? 'Mi unidad' : 'Diagnóstico de la unidad'}</div>`}${enPagina ? '' : tabsHtml}<div class="sp"></div><span data-sel></span><span class="badge" data-corte></span>${pagina ? '' : '<button class="x" type="button" aria-label="Cerrar" data-x>×</button>'}</div>${pagina && pagina.frio ? '<div class="frio" data-frio hidden><div></div></div>' : ''}<div class="body"><div class="msg" role="status">Calculando el diagnóstico…</div></div>${enPagina ? `<nav class="dock-sis" aria-label="Secciones y acciones">${tabsHtml}${dockHtml}</nav>` : dockHtml}</div></div>`;
     root.append(tmp.firstElementChild);
     (montar || document.body).append(host);
@@ -1371,6 +1489,7 @@
     if (botonX) botonX.addEventListener('click', salir);
     root.querySelector('[data-guardar]').addEventListener('click', () => (state.vista === 'plan' ? guardarPlan() : guardar()));
     root.querySelector('[data-imprimir]').addEventListener('click', imprimirPlan);
+    root.querySelector('[data-siguiente]').addEventListener('click', () => { state.paso = Math.min(5, state.paso + 1); pintaPlan(); root.querySelector('[data-stepper]').scrollIntoView({ block: 'nearest' }); });
     root.querySelector('[data-estado]').addEventListener('click', (e) => { e.currentTarget.disabled = true; cambiaEstado(e.currentTarget.dataset.accion); });
     root.querySelector('[data-devolver]').addEventListener('click', () => { state.devolviendo = true; pintaPlan(); const b = root.querySelector('.body'); b.scrollTop = 0; const t = root.querySelector('[data-obs]'); if (t) t.focus(); });
     root.querySelector('.tabs').addEventListener('click', (e) => { const t = e.target.closest('.tab'); if (!t) return; if (t.dataset.tab === 'frio') { ponFrio(true); return; } ponFrio(false); if (state.a) ponVista(t.dataset.tab); else root.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', String(x === t))); });
@@ -1399,7 +1518,7 @@
     open,
     // puras (probadas en Node)
     prepara, analiza, coberturas, anteriorComparable, paresDe, hallazgos, fraseHero, contenidoHtml, VAC, KEYS, GRUPOS,
-    anioPlan, metasPlan, armaPlan, avancePlan, planHtml, indicadoresPlan, resumenFrio, areasDe, escuelasDe, permisosPlan, avisoEstadoHtml, unidadesPlanHtml, documentoPlan
+    anioPlan, metasPlan, armaPlan, avancePlan, planHtml, pendientesPlan, indicadoresPlan, resumenFrio, areasDe, escuelasDe, permisosPlan, avisoEstadoHtml, unidadesPlanHtml, documentoPlan
   };
   root.DiagnosticoUnidad = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
