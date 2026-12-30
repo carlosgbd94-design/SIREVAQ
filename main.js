@@ -18085,7 +18085,7 @@ const DEFERRED_LIB_URLS = {
   jspdf: "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
   autotable: "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js",
   jszip: "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
-  confetti: "https://unpkg.com/canvas-confetti@1.6.0/dist/confetti.browser.js",
+  confetti: "petalos_confeti.js?v=1",
 };
 const _deferredLibPromises = {};
 let _deferredLibsLoaded = false;
@@ -22201,72 +22201,8 @@ function renderHistoryMetrics(data) {
   }
 
   function triggerConfettiFallback() {
-    if (typeof window.confetti === "function") {
-      triggerConfetti(false);
-      return;
-    }
-
-    console.log("[Confetti] Running HTML5 fallback animation...");
-    const canvas = document.createElement("canvas");
-    canvas.style.position = "fixed";
-    canvas.style.top = "0";
-    canvas.style.left = "0";
-    canvas.style.width = "100%";
-    canvas.style.height = "100%";
-    canvas.style.pointerEvents = "none";
-    canvas.style.zIndex = "999999";
-    document.body.appendChild(canvas);
-
-    const ctx = canvas.getContext("2d");
-    let width = canvas.width = window.innerWidth;
-    let height = canvas.height = window.innerHeight;
-
-    const colors = ['#ffd700', '#cbd5e1', '#cd7f32', '#06b6d4', '#10b981', '#ff4b5c', '#3f72af'];
-    const particles = [];
-
-    for (let i = 0; i < 120; i++) {
-      particles.push({
-        x: width / 2,
-        y: height * 0.7,
-        vx: (Math.random() - 0.5) * 16,
-        vy: (Math.random() - 0.85) * 22,
-        size: Math.random() * 8 + 4,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        rotation: Math.random() * 360,
-        rotationSpeed: (Math.random() - 0.5) * 8
-      });
-    }
-
-    let startTime = Date.now();
-    function animate() {
-      ctx.clearRect(0, 0, width, height);
-      let alive = false;
-
-      particles.forEach(p => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.5;
-        p.vx *= 0.98;
-        p.rotation += p.rotationSpeed;
-
-        if (p.y < height && p.x > 0 && p.x < width) {
-          alive = true;
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rotation * Math.PI / 180);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
-          ctx.restore();
-        }
-      });
-
-      if (alive && Date.now() - startTime < 4000) {
-        requestAnimationFrame(animate);
-      } else {
-        canvas.remove();
-      }
-    }
-    animate();
+    if (typeof window.confetti === "function") { triggerConfetti(false); return; }
+    ensureLibsLoaded("confetti").then(() => triggerConfetti(false)).catch((e) => console.warn("[Confetti]", e));
   }
 
   // Festejo solo si hay algo que festejar (unidades al 100 %) y una vez por carga de página: antes saltaba en cada apertura.
@@ -27857,71 +27793,7 @@ function updateSearchableSelectOptions(selectEl) {
   }
 }
 
-// ===== CELEBRACIÓN CON CONFETTI PREMIUM (OPCIÓN 3 - CON PARCHADO DE CSP) =====
-const confettiLogoImg = new Image();
-fetch("assets/marca/flor.png")
-  .then(res => {
-    if (!res.ok) throw new Error("Network response was not ok");
-    return res.blob();
-  })
-  .then(blob => {
-    const objectURL = URL.createObjectURL(blob);
-    confettiLogoImg.onload = () => {
-      console.log("🟢 Confetti Logo loaded successfully from Blob URL");
-      try {
-        const palette = ['#003366', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
-        palette.forEach(color => getConfettiTintedLogo(color));
-        console.log("🟢 All confetti logos pre-tinted successfully");
-      } catch (err) {
-        console.error("🔴 Error pre-tinting logos:", err);
-      }
-    };
-    confettiLogoImg.src = objectURL;
-  })
-  .catch(err => {
-    console.error("🔴 Failed to fetch confetti logo:", err);
-  });
-
-const confettiColorCache = {};
-function getSolidRgb(colorStr) {
-  const norm = String(colorStr).trim().toLowerCase();
-  if (confettiColorCache[norm]) return confettiColorCache[norm];
-  
-  // High-performance parser: extract rgb values directly without touching the DOM
-  const match = norm.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
-  if (match) {
-    const result = `rgb(${match[1]},${match[2]},${match[3]})`;
-    confettiColorCache[norm] = result;
-    return result;
-  }
-  if (norm.startsWith('#')) {
-    confettiColorCache[norm] = norm;
-    return norm;
-  }
-  confettiColorCache[norm] = norm;
-  return norm;
-}
-
-const confettiTintCache = {};
-function getConfettiTintedLogo(colorStr) {
-  if (!confettiLogoImg.complete || confettiLogoImg.naturalWidth === 0) return null;
-
-  const baseColor = getSolidRgb(colorStr);
-  if (confettiTintCache[baseColor]) return confettiTintCache[baseColor];
-
-  const offscreen = document.createElement('canvas');
-  offscreen.width = 64;
-  offscreen.height = 64;
-  const oCtx = offscreen.getContext('2d');
-  oCtx.drawImage(confettiLogoImg, 0, 0, 64, 64);
-  oCtx.globalCompositeOperation = 'source-in';
-  oCtx.fillStyle = baseColor;
-  oCtx.fillRect(0, 0, 64, 64);
-
-  confettiTintCache[baseColor] = offscreen;
-  return offscreen;
-}
-
+// ===== CELEBRACIÓN: PÉTALOS DEL LOGO (petalos_confeti.js) =====
 let localConfetti = null;
 let _successCheckHideTimer = null;
 
@@ -27979,97 +27851,6 @@ function triggerConfetti(showBadge = true) {
         document.body.appendChild(canvas);
       }
 
-      const ctx = canvas.getContext('2d');
-      if (ctx && !ctx.fill._patched) {
-        let pathPoints = [];
-        let lastArcCenter = null;
-
-        const originalBeginPath = ctx.beginPath;
-        ctx.beginPath = function() {
-          pathPoints = [];
-          lastArcCenter = null;
-          originalBeginPath.apply(this, arguments);
-        };
-
-        const originalMoveTo = ctx.moveTo;
-        ctx.moveTo = function(x, y) {
-          pathPoints.push({ x, y });
-          originalMoveTo.apply(this, arguments);
-        };
-
-        const originalLineTo = ctx.lineTo;
-        ctx.lineTo = function(x, y) {
-          pathPoints.push({ x, y });
-          originalLineTo.apply(this, arguments);
-        };
-
-        const originalArc = ctx.arc;
-        ctx.arc = function(x, y, radius, ...args) {
-          lastArcCenter = { x, y, r: radius };
-          originalArc.apply(this, [x, y, radius, ...args]);
-        };
-
-        if (ctx.ellipse) {
-          const originalEllipse = ctx.ellipse;
-          ctx.ellipse = function(x, y, radiusX, radiusY, rotation, ...args) {
-            lastArcCenter = { x, y, r: radiusX, rotation };
-            originalEllipse.apply(this, [x, y, radiusX, radiusY, rotation, ...args]);
-          };
-        }
-
-        const originalFill = ctx.fill;
-        ctx.fill = function(...fillArgs) {
-          try {
-            const colorStr = ctx.fillStyle;
-            const tinted = getConfettiTintedLogo(colorStr);
-            if (tinted) {
-              let cx = 0, cy = 0, size = 16, angle = 0;
-              if (lastArcCenter) {
-                cx = lastArcCenter.x;
-                cy = lastArcCenter.y;
-                size = lastArcCenter.r * 2;
-                angle = lastArcCenter.rotation || 0;
-              } else if (pathPoints.length >= 3) {
-                let sumX = 0, sumY = 0;
-                pathPoints.forEach(p => {
-                  sumX += p.x;
-                  sumY += p.y;
-                });
-                cx = sumX / pathPoints.length;
-                cy = sumY / pathPoints.length;
-                const dx = pathPoints[1].x - pathPoints[0].x;
-                const dy = pathPoints[1].y - pathPoints[0].y;
-                size = Math.sqrt(dx*dx + dy*dy) * 1.2;
-                angle = Math.atan2(dy, dx);
-              } else {
-                originalFill.apply(ctx, fillArgs);
-                return;
-              }
-              
-              let alpha = 1;
-              const rgbaMatch = String(colorStr).match(/rgba?\(\s*\d+\s*,\s*\d+\s*,\s*([\d.]+)\)/);
-              if (rgbaMatch) {
-                alpha = parseFloat(rgbaMatch[1]);
-              }
-
-              ctx.save();
-              ctx.translate(cx, cy);
-              ctx.rotate(angle);
-              const prevAlpha = ctx.globalAlpha;
-              ctx.globalAlpha = prevAlpha * alpha;
-              ctx.drawImage(tinted, -size / 2, -size / 2, size, size);
-              ctx.restore();
-            } else {
-              originalFill.apply(ctx, fillArgs);
-            }
-          } catch (e) {
-            console.warn("Confetti drawImage failed, falling back to original fill:", e);
-            originalFill.apply(ctx, fillArgs);
-          }
-        };
-        ctx.fill._patched = true;
-      }
-
       if (!localConfetti) {
         localConfetti = window.confetti.create(canvas, {
           resize: true,
@@ -28077,20 +27858,16 @@ function triggerConfetti(showBadge = true) {
         });
       }
 
-      const palette = ['#003366', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
-
       // Fire bursts
       localConfetti({
         particleCount: 35,
         spread: 55,
-        origin: { x: 0.15, y: 0.8 },
-        colors: palette
+        origin: { x: 0.15, y: 0.8 }
       });
       localConfetti({
         particleCount: 35,
         spread: 55,
-        origin: { x: 0.85, y: 0.85 },
-        colors: palette
+        origin: { x: 0.85, y: 0.85 }
       });
 
       // Clear particles after 4.5s to free CPU/GPU rendering resources without removing canvas
