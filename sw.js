@@ -4,7 +4,7 @@
  * Versión: 2026.4
  */
 
-const CACHE_NAME = 'js1-reportes-v2026-488';
+const CACHE_NAME = 'js1-reportes-v2026-489';
 
 // IMPORTANTE: index.html YA NO carga main.js/rda_ui.js/etc. sueltos -- desde que existe
 // build-bundle.js carga dist/bundle-head.js y dist/bundle-body.js (empaquetados). Antes
@@ -17,7 +17,7 @@ const CACHE_NAME = 'js1-reportes-v2026-488';
 // a este respaldo -- vía el fallback "ignoreSearch" del fetch handler de abajo -- cuando
 // la red realmente falla.
 const STATIC_ASSETS = [
-  './carga_sirevaq.js?v=2026.5',
+  './carga_sirevaq.js?v=2027.1',
   './exito_sirevaq.js?v=2026.9',
   './',
   './index.html',
@@ -46,6 +46,7 @@ const STATIC_ASSETS = [
   './vendor/dayjs-1.11.10.min.js',
   './vendor/just-validate-4.3.0.min.js',
   './vendor/gsap-3.12.5.min.js',
+  './vendor/qrcode-generator-2.0.4.js',
   './assets/weather/clear-day.svg',
   './assets/weather/clear-night.svg',
   './assets/weather/partly-cloudy-day.svg',

@@ -15,6 +15,8 @@
             --cs-halo:255,255,255; --cs-velo:rgba(15,23,42,.38); }
     html.dark { --cs-fondo:#000; --cs-tinta:#f8fafc; --cs-suave:#a1a1aa; --cs-riel:#1e293b; --cs-hoja:#0b0f17;
                 --cs-halo:30,46,72; --cs-velo:rgba(0,0,0,.72); }
+    /* Centrada sobre el ancho completo: cuando aparece la barra de desplazamiento la carga no se mueve. */
+    .cs-pantalla:not(#_):not(#__) { width:100vw !important; max-width:none !important; right:auto !important; }
     .cs-pantalla:not(#_):not(#__) { background:var(--cs-fondo) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
     .cs-pantalla.cs-halo:not(#_):not(#__) { background:radial-gradient(ellipse farthest-corner at 50% 46%,
         rgba(var(--cs-halo),.94) 0,rgba(var(--cs-halo),.9) 12%,rgba(var(--cs-halo),.8) 24%,rgba(var(--cs-halo),.64) 37%,

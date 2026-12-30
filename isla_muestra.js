@@ -324,6 +324,7 @@
     }
 
     function revisar() {
+      if (window.sqCubierta && window.sqCubierta()) return; // la app todavía está cargando: entra al terminar
       avisos = escritorio.matches ? pendientes() : [];
       const nuevo = avisos[0] || null;
       if (!nuevo) {
@@ -358,6 +359,7 @@
       const n = $(id);
       if (n) new MutationObserver(() => programar()).observe(n, { childList: true, subtree: true, characterData: true });
     });
+    window.addEventListener('sq:listo', () => programar(350));
     window.addEventListener('sirevaq:capacitaciones', () => programar());
     window.addEventListener('sirevaq:programaciones', () => programar());
     window.addEventListener('sirevaq:rechazo-sis', () => programar());

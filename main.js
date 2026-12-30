@@ -28803,27 +28803,57 @@ document.addEventListener("keydown", (e) => {
 // 📁 GOOGLE DRIVE REPOSITORIO & QR GENERATOR MODULE
 // ==========================================
 
+// El QR se genera aquí mismo (vendor/qrcode-generator, MIT): el enlace de la carpeta no sale a ningún servicio y
+// funciona sin internet (el service worker precarga la librería). Se carga solo al abrir el cuadro.
+let _qrLibPromise = null;
+function ensureQrLibLoaded() {
+  if (window.qrcode) return Promise.resolve();
+  if (!_qrLibPromise) {
+    _qrLibPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "vendor/qrcode-generator-2.0.4.js";
+      script.onload = () => resolve();
+      script.onerror = () => {
+        _qrLibPromise = null; // el siguiente intento la vuelve a pedir
+        script.remove();
+        reject(new Error("No cargó la librería del código QR"));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return _qrLibPromise;
+}
+
 function renderDriveQRCodeOnCanvas(textUrl) {
   const canvas = document.getElementById("qrDriveCanvas");
   if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const size = 300;
-  canvas.width = size;
-  canvas.height = size;
 
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, size, size);
+  return ensureQrLibLoaded().then(() => {
+    const qr = window.qrcode(0, "H"); // corrección alta: el logo del centro no estorba
+    qr.addData(textUrl);
+    qr.make();
 
-  const qrImg = new Image();
-  qrImg.crossOrigin = "anonymous";
-  qrImg.onload = () => {
-    ctx.drawImage(qrImg, 0, 0, size, size);
+    const modulos = qr.getModuleCount();
+    const margen = 4; // zona blanca que pide la norma, para que se lea también impreso
+    const celda = 8;
+    const size = (modulos + margen * 2) * celda;
+    canvas.width = size;
+    canvas.height = size;
+
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#000000";
+    for (let fila = 0; fila < modulos; fila++) {
+      for (let col = 0; col < modulos; col++) {
+        if (qr.isDark(fila, col)) ctx.fillRect((col + margen) * celda, (fila + margen) * celda, celda, celda);
+      }
+    }
     drawCenterDriveLogo(ctx, size);
-  };
-  qrImg.onerror = () => {
-    drawCenterDriveLogo(ctx, size);
-  };
-  qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=2&ecc=H&data=${encodeURIComponent(textUrl)}`;
+  }).catch((err) => {
+    console.warn("[QR]", err);
+    showToast("No se pudo generar el código QR", false);
+  });
 }
 
 function drawCenterDriveLogo(ctx, size) {

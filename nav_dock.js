@@ -612,7 +612,9 @@
 
     const actual = secciones.find((s) => s.activo) || secciones[0];
     botonSeccion.style.display = actual ? '' : 'none';
-    raya.style.display = actual ? '' : 'none';
+    // La raya y el hueco de subopciones solo existen si hay subopciones que separar (Zonas, p. ej., no tiene).
+    raya.style.display = actual && pestanas.length ? '' : 'none';
+    hojas.style.display = pestanas.length ? '' : 'none';
     menu.replaceChildren(...secciones.map((s) => boton(s, 'nd-opcion')));
     if (actual) {
       botonSeccion.innerHTML = iconoHtml(actual) + '<span></span><span class="material-symbols-rounded" aria-hidden="true">expand_less</span>';
