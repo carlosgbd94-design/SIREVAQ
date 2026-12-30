@@ -1324,6 +1324,11 @@
     const D = state.D, avisos = { enviar: 'Plan enviado a tu municipio para su visto bueno', validar: 'Plan validado', autorizar: 'Plan firmado', devolver: 'Plan devuelto a la unidad' };
     try {
       let c = cfg.getClient();
+      if (accion === 'validar' || accion === 'autorizar') {
+        // se avisa antes de pedir nada; la base lo exige igual
+        const yo = cfg.getUser() || {}, { data } = yo.uid || yo.id ? await c.from('perfiles').select('nombre').eq('id', yo.uid || yo.id).maybeSingle() : { data: null };
+        if (data && !/^\S{2,}(\s+\S+)+$/.test(String(data.nombre || '').trim())) throw new Error('Captura tu nombre completo en Mi perfil → Cuenta antes de dar visto bueno o firmar');
+      }
       if (accion === 'validar' && window.SqDialogo && !(await window.SqDialogo.confirmar({ titulo: 'Dar visto bueno', mensaje: 'El plan pasa a la Jurisdicción para su firma.', aceptar: 'Dar visto bueno' }))) { actualizaDock(); return; }
       if (accion === 'autorizar') { c = await clienteConfirmado(); if (!c) { actualizaDock(); return; } }
       const { error } = await c.rpc('diagnostico_plan_estado', { p_clues: D.id, p_anio: anioPlan(D), p_accion: accion, p_observaciones: observaciones || null });
