@@ -217,7 +217,7 @@ test.describe('Mi unidad', () => {
     expect(vistos.flatMap((v, m) => (v ? [m + 1] : []))).toEqual([6, 12]);
   });
 
-  test('aviso de pendientes: plan devuelto para la unidad, planes por validar para el municipal', async () => {
+  test('aviso de pendientes: plan devuelto para la unidad, planes por revisar para el municipal', async () => {
     const hoy = new Date(2026, 11, 16);
     const unidad = (estado) => ({ from: () => ({ select: () => ({ eq: () => ({ eq: async () => ({ data: [{ estado }] }) }) }) }) });
     const muni = (estados) => ({ rpc: async () => ({ data: estados.map((estado) => ({ estado })) }) });
@@ -229,7 +229,7 @@ test.describe('Mi unidad', () => {
     await DU.pendiente(espia, 'UNIDAD', 'X', new Date(2026, 2, 10));
     expect(pedidos).toEqual([2027, 2026]);
     expect(await DU.pendiente(unidad('validado'), 'UNIDAD', 'X', hoy)).toBeNull();
-    expect(await DU.pendiente(muni(['enviado', 'enviado', 'validado']), 'MUNICIPAL', null, hoy)).toBe('2 planes de trabajo por validar');
+    expect(await DU.pendiente(muni(['enviado', 'enviado', 'validado']), 'MUNICIPAL', null, hoy)).toBe('2 planes de trabajo por revisar');
     expect(await DU.pendiente(muni([null]), 'MUNICIPAL', null, hoy)).toBeNull();
     expect(await DU.pendiente({}, 'ADMIN', null, hoy)).toBeNull();
   });

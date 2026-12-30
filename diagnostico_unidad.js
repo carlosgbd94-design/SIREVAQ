@@ -500,7 +500,7 @@
     const p = pendientesPlan(plan);
     return PASOS_PLAN.map(([t, tono], i) => {
       const hecho = sellado || (editable && !p[i]), n = i + 1;
-      return `${i ? `<span class="st-linea ${sellado || (editable && !p[i - 1]) ? 'hecho' : ''}"></span>` : ''}<button type="button" class="st-nodo ${hecho ? 'hecho' : ''} ${n === activo ? 'activo' : ''}" data-pd="fuera" data-paso="${n}"${n === activo ? ' aria-current="step"' : ''} style="--hoja:${tono}"><span class="st-circulo">${hecho ? '<span class="material-symbols-rounded">check</span>' : n}</span><span class="st-txt"><b>${t}</b><small>${sellado ? 'Sellado' : !editable ? 'Consulta' : p[i] ? `${p[i]} por llenar` : 'Completo'}</small></span></button>`;
+      return `${i ? `<span class="st-linea ${sellado || (editable && !p[i - 1]) ? 'hecho' : ''}"></span>` : ''}<button type="button" class="st-nodo ${hecho ? 'hecho' : ''} ${n === activo ? 'activo' : ''}" data-pd="fuera" data-paso="${n}"${n === activo ? ' aria-current="step"' : ''} style="--hoja:${tono}"><span class="st-circulo">${hecho ? '<span class="material-symbols-rounded">check</span>' : n}</span><span class="st-txt"><b>${t}</b><small>${sellado ? 'Firmado' : !editable ? 'Consulta' : p[i] ? `${p[i]} por llenar` : 'Completo'}</small></span></button>`;
     }).join('');
   }
   function pendientesHtml(plan) {
@@ -587,7 +587,7 @@
       <div class="mg-panel pendientes" data-pendientes ${editable ? '' : 'hidden'}>${pendientesHtml(plan)}</div>
       <div class="card"><div class="lbl">Firmas del plan</div><div class="firma-cuadro">
         <div class="firma-celda"><span class="firma-pos">Elaboró · Unidad</span><label class="campo"><span>Nombre completo</span><input type="text" data-campo="elaboro" maxlength="120" placeholder="${editable ? 'Nombre completo' : '—'}" value="${esc(C.elaboro || '')}"${dis}></label><label class="campo"><span>Cargo</span><input type="text" data-campo="elaboro_cargo" maxlength="120" placeholder="${editable ? 'Ej. Enfermera responsable de vacunación' : '—'}" value="${esc(C.elaboro_cargo || '')}"${dis}></label></div>
-        ${[['Revisó · Municipio', ['validado', 'autorizado'], 'validado', 'Se llena sola con la cuenta municipal que da el visto bueno.'], ['Autorizó · Jurisdicción', ['autorizado'], 'autorizado', 'Se llena sola con la cuenta jurisdiccional que autoriza.']].map(([t, en, k, ayuda]) => `<div class="firma-celda"><span class="firma-pos">${t}</span>${meta && en.includes(meta.estado) && meta[k + '_por'] ? `<b>${esc(meta[k + '_por'])}</b><small>${fechaCorta(meta[k + '_at'])}</small>` : `<p class="read">${ayuda}</p>`}</div>`).join('')}
+        ${[['Revisó · Municipio', ['validado', 'autorizado'], 'validado', 'Se llena sola con la cuenta municipal que da el visto bueno.'], ['Firmó · Jurisdicción', ['autorizado'], 'autorizado', 'Se llena sola con la cuenta jurisdiccional que firma.']].map(([t, en, k, ayuda]) => `<div class="firma-celda"><span class="firma-pos">${t}</span>${meta && en.includes(meta.estado) && meta[k + '_por'] ? `<b>${esc(meta[k + '_por'])}</b><small>${fechaCorta(meta[k + '_at'])}</small>` : `<p class="read">${ayuda}</p>`}</div>`).join('')}
       </div></div></div>`;
 
     const partes = h.split(/\u0000(\d)\u0000/), sec = {};
@@ -595,14 +595,14 @@
       .replace(/^(<h2>.*?<\/h2><p class="subtitulo">.*?<\/p>)([\s\S]*?<div class="card">)/, '$2$1')
       .replace(/<div class="lbl">(.*?)<\/div>/g, '<h2>$1</h2>').replace(/<div class="card( pendientes)?"/g, '<div class="card tarjeta$1"');
     const n = Math.min(5, Math.max(1, activo));
-    return partes[0] + `<div class="card stepper-tarjeta"><div class="stepper" data-stepper role="group" aria-label="Avance del plan de trabajo">${stepperHtml(plan, n, editable, !!meta && meta.estado === 'autorizado')}</div></div>` +
+    return partes[0] + `<div class="pasos-fijos"><div class="card stepper-tarjeta"><div class="stepper" data-stepper role="group" aria-label="Avance del plan de trabajo">${stepperHtml(plan, n, editable, !!meta && meta.estado === 'autorizado')}</div></div></div>` +
       [[1], [2], [3, 5], [4, 6], [7]].map((g, i) => `<div data-sec="${i + 1}"${i + 1 === n ? '' : ' hidden'}>${g.map((k) => sec[k]).join('')}</div>`).join('');
   }
 
   /* ── visto bueno: borrador → enviado → validado o devuelto ── */
   const ESTADOS = {
-    sin: ['Sin plan', '#94a3b8'], borrador: ['En elaboración', '#64748b'], enviado: ['Por validar', '#b87c00'],
-    devuelto: ['Devuelto con observaciones', '#d9463e'], validado: ['Validado, falta autorizar', '#0284c7'], autorizado: ['Autorizado', '#0f9d8a']
+    sin: ['Sin plan', '#94a3b8'], borrador: ['En elaboración', '#64748b'], enviado: ['Por revisar', '#b87c00'],
+    devuelto: ['Devuelto con observaciones', '#d9463e'], validado: ['Validado, falta firmar', '#0284c7'], autorizado: ['Firmado', '#0f9d8a']
   };
   const fechaCorta = (t) => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? d.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 
@@ -620,17 +620,20 @@
     };
   }
 
+  const ICONO_ESTADO = { sin: 'remove', borrador: 'edit_note', enviado: 'schedule', devuelto: 'undo', validado: 'signature', autorizado: 'verified' };
+  const avisoPlan = (e, titulo, texto, extra = '') => `<div class="mg-panel edo"><div class="mg-cab ${e === 'devuelto' ? 'sobra' : e === 'validado' || e === 'autorizado' ? 'ok' : 'falta'}"><span class="material-symbols-rounded" aria-hidden="true">${ICONO_ESTADO[e]}</span><h3>${titulo}</h3></div><ul><li><div>${texto}${extra}</div></li></ul></div>`;
+
   function avisoEstadoHtml(meta, rol, devolviendo) {
-    if (!meta) return `<div class="edo"><b><i style="background:${ESTADOS.sin[1]}"></i>${rol === 'UNIDAD' ? 'Plan sin guardar' : 'La unidad todavía no ha guardado su plan'}</b><span>${rol === 'UNIDAD' ? 'Complétalo, guárdalo y después envíalo a tu municipio para su visto bueno.' : 'Lo que se muestra es el plan sugerido por SIREVAQ.'}</span></div>`;
+    if (!meta) return avisoPlan('sin', rol === 'UNIDAD' ? 'Plan sin guardar' : 'La unidad todavía no ha guardado su plan', `${rol === 'UNIDAD' ? 'Complétalo, guárdalo y después envíalo a tu municipio para su visto bueno.' : 'Lo que se muestra es el plan sugerido por SIREVAQ.'}`);
     const e = meta.estado || 'borrador', u = rol === 'UNIDAD';
     const txt = {
       borrador: u ? 'Cuando esté completo, envíalo a tu municipio para su visto bueno.' : 'La unidad lo está elaborando; todavía no lo envía.',
       enviado: `Enviado${meta.enviado_por ? ` por ${esc(meta.enviado_por)}` : ''}${meta.enviado_at ? ` el ${fechaCorta(meta.enviado_at)}` : ''}. ${u ? 'No se puede modificar mientras el municipio lo revisa.' : ''}`,
       devuelto: `<strong>Observaciones:</strong> ${esc(meta.observaciones || '')}`,
-      autorizado: `Autorizado${meta.autorizado_por ? ` por ${esc(meta.autorizado_por)}` : ''}${meta.autorizado_at ? ` el ${fechaCorta(meta.autorizado_at)}` : ''}. ${u ? 'Durante el año puedes marcar las actividades cumplidas en el cronograma.' : ''}`,
+      autorizado: `Firmado${meta.autorizado_por ? ` por ${esc(meta.autorizado_por)}` : ''}${meta.autorizado_at ? ` el ${fechaCorta(meta.autorizado_at)}` : ''}. ${u ? 'Durante el año puedes marcar las actividades cumplidas en el cronograma.' : ''}`,
       validado: `Visto bueno${meta.validado_por ? ` de ${esc(meta.validado_por)}` : ''}${meta.validado_at ? ` el ${fechaCorta(meta.validado_at)}` : ''}. ${u ? 'Durante el año puedes marcar las actividades cumplidas en el cronograma.' : ''}`
     }[e];
-    return `<div class="edo"><b><i style="background:${ESTADOS[e][1]}"></i>${ESTADOS[e][0]}</b><span>${txt}</span>${devolviendo ? `<label class="cp"><span>¿Qué debe corregir la unidad?</span><textarea data-obs rows="3" maxlength="2000" placeholder="Escribe las observaciones"></textarea></label><div class="edob"><button type="button" class="btn" data-confirma-devolver>Devolver a la unidad</button><button type="button" class="btn2" data-cancela-devolver>Cancelar</button></div>` : ''}</div>`;
+    return avisoPlan(e, ESTADOS[e][0], txt, `${devolviendo ? `<label class="cp"><span>¿Qué debe corregir la unidad?</span><textarea data-obs rows="3" maxlength="2000" placeholder="Escribe las observaciones"></textarea></label><div class="edob"><button type="button" class="btn" data-confirma-devolver>Devolver a la unidad</button><button type="button" class="btn2" data-cancela-devolver>Cancelar</button></div>` : ''}`);
   }
 
   /** Lista de unidades con el estado de su plan, por municipio y dentro de cada uno por CLUES. */
@@ -641,15 +644,18 @@
     const muns = new Map();
     const ver = filtro && n[filtro] ? filtro : '';
     filas.filter((f) => !ver || (f.estado || 'sin') === ver).sort((x, y) => String(x.clues).localeCompare(String(y.clues))).forEach((f) => { const m = f.municipio || 'Sin municipio'; if (!muns.has(m)) muns.set(m, []); muns.get(m).push(f); });
-    let h = `<div class="pres"><div class="lbl">Planes de trabajo ${anio}</div><div class="lg2" role="group" aria-label="Filtrar por estado">${[['', 'Todos', filas.length], ['enviado', 'Por revisar'], ['validado', 'Por autorizar'], ['devuelto', 'Devueltos'], ['autorizado', 'Autorizados'], ['borrador', 'En elaboración'], ['sin', 'Sin guardar']].map(([e, t, total]) => `<button type="button" class="pdc" data-filtro="${e}" aria-pressed="${e === ver}"${e && !n[e] ? ' disabled' : ''}>${e ? `<i style="background:${ESTADOS[e][1]}"></i>` : ''}${t} <b>${total != null ? total : n[e] || 0}</b></button>`).join('')}</div></div>`;
+    let h = `<div class="pres"><div class="lbl">Planes de trabajo ${anio}</div><div class="filtros" role="group" aria-label="Filtrar por estado">${[['', 'Todos', filas.length], ['enviado', 'Por revisar'], ['validado', 'Por firmar'], ['devuelto', 'Devueltos'], ['autorizado', 'Firmados'], ['borrador', 'En elaboración'], ['sin', 'Sin guardar']].map(([k, t, total]) => { const c = total ?? (n[k] || 0); return c ? `<button type="button" class="pdc" data-filtro="${k}" aria-pressed="${ver === k}">${t}<b>${c}</b></button>` : ''; }).join('')}</div></div>`;
+    h = h.slice(0, -'</div>'.length) + `<div class="tw"><table class="tbl plan-lista"><thead><tr><th scope="col">CLUES</th><th scope="col">Unidad</th><th scope="col">Estado del plan</th></tr></thead><tbody>`;
     [...muns.keys()].sort((x, y) => x.localeCompare(y)).forEach((m) => {
-      h += `<h2>${esc(m)}</h2><div class="card plista">${muns.get(m).map((f) => { const e = ESTADOS[f.estado || 'sin']; return `<button type="button" class="pu" data-abrir="${esc(f.clues)}"><span>${esc(f.nombre)}<small>${esc(f.clues)}</small></span><em><i style="background:${e[1]}"></i>${e[0]}</em></button>`; }).join('')}</div>`;
+      h += `<tr class="grupo"><th scope="rowgroup" colspan="3">${esc(m)} <small>${muns.get(m).length} ${muns.get(m).length === 1 ? 'unidad' : 'unidades'}</small></th></tr>`;
+      h += muns.get(m).map((f) => { const k = f.estado || 'sin', e = ESTADOS[k]; return `<tr class="pu" data-abrir="${esc(f.clues)}"><td>${esc(f.clues)}</td><td><button type="button" data-pd="fuera">${esc(f.nombre)}</button></td><td><span style="color:${e[1]}"><span class="material-symbols-rounded" aria-hidden="true">${ICONO_ESTADO[k]}</span>${e[0]}</span></td></tr>`; }).join('');
     });
+    h += '</tbody></table></div></div>';
     return h;
   }
 
   const VERIFICAR = 'https://sirevaq.com/verificar#';
-  const selloHtml = (S) => `<div class="sello">${S.qr || ''}<div><b>Documento autorizado · folio ${esc(S.folio)}</b>Escanea el código para comprobar que es auténtico y que sigue vigente. Compara los datos de la pantalla con este documento.<small>Sello: ${esc(S.sello)}</small></div></div>`;
+  const selloHtml = (S) => `<div class="sello">${S.qr || ''}<div><b>Documento firmado digitalmente · folio ${esc(S.folio)}</b>Escanea el código para comprobar que es auténtico y que sigue vigente. Compara los datos de la pantalla con este documento.<small>Sello: ${esc(S.sello)}</small></div></div>`;
   function qrSvg(texto) {
     const q = root.qrcode(0, 'M'); q.addData(texto); q.make();
     const n = q.getModuleCount(); let d = '';
@@ -657,10 +663,10 @@
     return `<svg viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges" role="img" aria-label="Código QR de verificación"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0f172a"/></svg>`;
   }
 
-  /** Constancia que encabeza en pantalla un plan ya sellado. */
+  /** Constancia que encabeza en pantalla un plan ya firmado: los mismos cuadros de firma del paso 5. */
   function constanciaHtml(S, meta) {
-    const filas = (S.cadena || []).filter((p) => p.nombre).map((p) => `<li><small>${esc(p.paso)}</small><b>${esc(p.nombre)}</b><span>${esc(p.cargo || '')}${p.cuando ? ` · ${fechaCorta(p.cuando)}` : ''}</span></li>`).join('');
-    return `<div class="card tarjeta constancia"><div class="cqr">${S.qr || ''}</div><div><div class="ctit"><span class="material-symbols-rounded" aria-hidden="true">verified</span><h2>Plan sellado · folio ${esc(S.folio)}</h2></div><p>Autorizado${meta && meta.autorizado_at ? ` el ${fechaCorta(meta.autorizado_at)}` : ''}. Es el documento definitivo del año: ya no puede modificarse; solo se marcan las actividades cumplidas.</p><ol>${filas}</ol></div></div>`;
+    const firmas = (S.cadena || []).filter((p) => p.nombre).map((p) => `<div class="firma-celda"><span class="firma-pos">${esc(p.paso)}</span><b>${esc(p.nombre)}</b><small>${esc(p.cargo || '')}${p.cuando ? ` · ${fechaCorta(p.cuando)}` : ''}</small></div>`).join('');
+    return `<div class="card tarjeta constancia"><h2><span class="material-symbols-rounded" aria-hidden="true">verified</span>Plan firmado digitalmente</h2><p class="subtitulo">Folio ${esc(S.folio)}${meta && meta.autorizado_at ? ` · firmado el ${fechaCorta(meta.autorizado_at)}` : ''}. Es el documento definitivo del año: ya no puede modificarse.</p><div class="firma-cuadro">${firmas}<div class="firma-celda"><span class="firma-pos">Verificación</span>${S.qr || ''}</div></div></div>`;
   }
 
   /** Documento para imprimir: carta vertical, secciones numeradas, tablas y firmas. No depende de la pantalla. */
@@ -726,7 +732,7 @@
 
     const S = meta && meta.estado === 'autorizado' ? meta.sello : null, P = (S && S.cadena) || [];
     const firma = (rol, nombre, cargo) => `<div><div class="raya"></div><b>${rol}</b><span>${nombre ? esc(nombre) : 'Nombre'}</span><span>${cargo ? esc(cargo) : 'Cargo'}</span></div>`;
-    o += `<div class="cierre"><div class="firmas">${firma('Elaboró<br>Unidad de salud', C.elaboro, C.elaboro_cargo)}${firma('Revisó y validó<br>Municipio', meta && ['validado', 'autorizado'].includes(meta.estado) ? meta.validado_por : '', P[1] && P[1].cargo)}${firma('Autorizó<br>Jurisdicción Sanitaria No. 1', meta && meta.estado === 'autorizado' ? meta.autorizado_por : '', P[2] && P[2].cargo)}</div>${S ? selloHtml(S) : ''}</div>`;
+    o += `<div class="cierre"><div class="firmas">${firma('Elaboró<br>Unidad de salud', C.elaboro, C.elaboro_cargo)}${firma('Revisó y validó<br>Municipio', meta && ['validado', 'autorizado'].includes(meta.estado) ? meta.validado_por : '', P[1] && P[1].cargo)}${firma('Firmó<br>Jurisdicción Sanitaria No. 1', meta && meta.estado === 'autorizado' ? meta.autorizado_por : '', P[2] && P[2].cargo)}</div>${S ? selloHtml(S) : ''}</div>`;
 
     return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Plan de trabajo ${anio} - ${esc(D.n)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="fuentes.css?v=1"><style>
       @page{size:letter portrait;margin:15mm 15mm 17mm;@bottom-left{content:"Plan de trabajo ${anio} · ${esc(D.id)}";font:8pt var(--sq-fuente);color:#64748b}@bottom-right{content:"Página " counter(page) " de " counter(pages);font:8pt var(--sq-fuente);color:#64748b}}
@@ -1072,7 +1078,7 @@
   :host(.en-panel) .top{margin:0 0 12px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 3px rgba(15,23,42,.06);position:static}
   :host(.en-panel) .tabs{background:var(--soft)}
   :host(.en-panel.con-botonera) .tabs{display:none}
-  :host(.en-panel.con-botonera) .top:not(:has(select)){display:none}
+  :host(.en-panel.con-botonera) .top{display:none}
   :host(.en-panel) .body{overflow:visible;padding:0}
   :host(.en-panel) .frio{overflow:visible;padding:0}
   :host(.en-panel) .dock{display:none !important}
@@ -1099,29 +1105,24 @@
   .ar small{display:block;font-size:11px;font-weight:500;color:var(--ink3)}
   details{margin-top:12px} summary{font-size:13px;font-weight:650;color:var(--ink2);cursor:pointer}
   @media(max-width:860px){.mapabox,.campos.tres{grid-template-columns:1fr}.campos.cuatro,.tiles.cuatro{grid-template-columns:repeat(2,1fr)}.tiles.tres{grid-template-columns:1fr}.areas{max-height:300px}}
-  .constancia{display:flex;gap:22px;align-items:center;margin-bottom:14px}
-  .constancia .cqr svg{display:block;width:150px;height:150px;border-radius:14px;border:1px solid var(--line)}
-  .constancia .ctit{display:flex;align-items:center;gap:8px;color:var(--ok)} .body [data-vista="plan"] .constancia h2{margin:0;color:var(--ok)}
-  .constancia p{margin:6px 0 10px;font-size:13.5px;color:var(--ink2)}
-  .constancia ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-  .constancia li{display:grid;background:var(--soft);border-radius:16px;padding:8px 14px;font-size:12px;color:var(--ink2)} .constancia li b{font-size:13px;color:var(--ink)} .constancia li small{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
-  @media(max-width:700px){.constancia{flex-direction:column;text-align:center}}
+  .constancia .firma-cuadro{margin-top:12px} .constancia .firma-celda svg{width:120px;height:120px}
+  .tarjeta.constancia .subtitulo{margin:4px 0 0}
   /* plan sellado: se lee como documento, no como formulario */
   [data-vista="plan"].sellado :is(input,textarea,select):disabled{background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:var(--ink) !important;-webkit-text-fill-color:var(--ink);opacity:1 !important;resize:none;padding-left:0 !important;cursor:default}
   /* los pasos se quedan a la vista al bajar */
-  .body [data-vista="plan"] > .stepper-tarjeta{position:sticky;top:-16px;z-index:20}
-  :host(.en-panel) .body [data-vista="plan"] > .stepper-tarjeta{top:var(--bajo-cabecera,96px)}
-  .edo{display:grid;gap:6px;background:var(--card);border-radius:var(--r);padding:16px 20px;margin-bottom:14px}
-  .edo>b{display:flex;align-items:center;gap:10px;font-size:14.5px}
-  .edo>b i,.pu em i{width:11px;height:11px;border-radius:99px;flex:none}
-  .edo>span{font-size:13.5px;color:var(--ink2)} .edo strong{color:var(--ink)}
-  .edo .cp{margin-top:8px}
+  .pasos-fijos{position:sticky;top:-16px;z-index:20;margin:0 -18px;padding:8px 18px;background:var(--card)}
+  .pasos-fijos .stepper-tarjeta{margin:0;box-shadow:none;border:1px solid var(--line)}
+  :host(.pagina) .pasos-fijos{margin:0;padding:8px 0;background:transparent}
+  :host(.en-panel) .pasos-fijos{top:var(--bajo-cabecera,96px);margin:0;padding:0;background:transparent}
+  .filtros{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .edo li .cp{display:grid;margin-top:10px}
+  .edo li div{font-size:13.5px;color:var(--ink2)}
+  .plan-lista{--outline-variant:var(--line);margin-top:12px}
   .edob{display:flex;gap:8px;flex-wrap:wrap}
   .pres{display:grid;gap:4px;padding:14px 20px;background:var(--card);border-radius:var(--r)} .pres .lbl{margin:0} .pres .lg2{margin-top:4px} .pres b{color:var(--ink)}
-  .plista{display:grid;gap:6px;padding:12px}
-  .pu{font:inherit;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;border:0;background:var(--soft);color:var(--ink);border-radius:99px;padding:9px 18px;cursor:pointer}
-  .pu span{font-size:13.5px;font-weight:600;min-width:0} .pu small{display:block;font-size:11px;font-weight:500;color:var(--ink3)}
-  .pu em{display:flex;align-items:center;gap:8px;font-style:normal;font-size:12.5px;color:var(--ink2);text-align:right}
+  .plan-lista tbody tr.grupo th{text-align:left;font:800 14px var(--sq-fuente-titulo);color:var(--ink);padding:16px 14px 8px} .plan-lista tr.grupo small{font-weight:600;color:var(--ink3)}
+  .plan-lista tr.pu{cursor:pointer} .plan-lista tr.pu td:first-child{font-size:12px;color:var(--ink3)} .plan-lista tr.pu button{font:inherit;font-weight:800;border:0;background:none;color:var(--ink);padding:0;cursor:pointer;text-align:left}
+  .plan-lista td span span{font-size:18px;vertical-align:-4px;margin-right:6px}
   @media(prefers-reduced-motion:no-preference){.chip,.btn,.tab,.gtb,.btn2{transition:background .15s,border-color .15s,opacity .15s}}
   `;
 
@@ -1201,7 +1202,7 @@
     if (rol === 'MUNICIPAL') {
       const { data } = await client.rpc('diagnostico_plan_unidades', { p_anio: anio });
       const n = (data || []).filter((u) => u.estado === 'enviado').length;
-      return n ? (n === 1 ? '1 plan de trabajo por validar' : n + ' planes de trabajo por validar') : null;
+      return n ? (n === 1 ? '1 plan de trabajo por revisar' : n + ' planes de trabajo por revisar') : null;
     }
     if (rol === 'JURISDICCIONAL') {
       const { data } = await client.rpc('diagnostico_plan_unidades', { p_anio: anio });
@@ -1311,7 +1312,7 @@
   /** Autorizar pide la contraseña: se inicia una sesión aparte, que no toca la de la app, y con ella se autoriza. */
   async function clienteConfirmado() {
     const c = cfg.getClient();
-    const pass = await window.SqDialogo.pedir({ titulo: 'Autorizar plan', mensaje: 'Es definitivo: se emite el sello con código QR y el plan ya no podrá modificarse ni devolverse. Escribe tu contraseña para confirmar.', etiqueta: 'Contraseña', placeholder: 'Contraseña', tipo: 'password', aceptar: 'Autorizar' });
+    const pass = await window.SqDialogo.pedir({ titulo: 'Firmar plan', mensaje: 'Es definitivo: se firma digitalmente con sello y código QR y el plan ya no podrá modificarse ni devolverse. Escribe tu contraseña para confirmar.', etiqueta: 'Contraseña', placeholder: 'Contraseña', tipo: 'password', aceptar: 'Firmar' });
     if (!pass) return null;
     const { data } = await c.auth.getUser();
     const aparte = window.supabase.createClient(c.supabaseUrl, c.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sq-autoriza' } });
@@ -1320,10 +1321,10 @@
     return aparte;
   }
   async function cambiaEstado(accion, observaciones) {
-    const D = state.D, avisos = { enviar: 'Plan enviado a tu municipio para su visto bueno', validar: 'Plan validado', autorizar: 'Plan autorizado', devolver: 'Plan devuelto a la unidad' };
+    const D = state.D, avisos = { enviar: 'Plan enviado a tu municipio para su visto bueno', validar: 'Plan validado', autorizar: 'Plan firmado', devolver: 'Plan devuelto a la unidad' };
     try {
       let c = cfg.getClient();
-      if (accion === 'validar' && window.SqDialogo && !(await window.SqDialogo.confirmar({ titulo: 'Dar visto bueno', mensaje: 'El plan pasa a la Jurisdicción para su autorización.', aceptar: 'Dar visto bueno' }))) { actualizaDock(); return; }
+      if (accion === 'validar' && window.SqDialogo && !(await window.SqDialogo.confirmar({ titulo: 'Dar visto bueno', mensaje: 'El plan pasa a la Jurisdicción para su firma.', aceptar: 'Dar visto bueno' }))) { actualizaDock(); return; }
       if (accion === 'autorizar') { c = await clienteConfirmado(); if (!c) { actualizaDock(); return; } }
       const { error } = await c.rpc('diagnostico_plan_estado', { p_clues: D.id, p_anio: anioPlan(D), p_accion: accion, p_observaciones: observaciones || null });
       if (c !== cfg.getClient()) c.auth.signOut({ scope: 'local' }).catch(() => {});
@@ -1332,6 +1333,13 @@
       if (!host || state.D !== D) return;
       if (pg.ok) state.meta = pg.meta;
       state.devolviendo = false;
+      if (accion === 'autorizar' && window.SqDialogo) {
+        // firmar es definitivo: se anuncia en un cuadro y se lleva a la constancia
+        if (state.vista === 'plan') { pintaPlan(); host.shadowRoot.querySelector('.body').scrollTop = 0; if (host.classList.contains('en-panel')) window.scrollTo({ top: 0 }); }
+        await new Promise((r) => setTimeout(r, 250));   // que el Enter de la contraseña no cierre este cuadro
+        await window.SqDialogo.aviso({ titulo: 'Plan firmado', mensaje: `El plan de ${D.n} quedó firmado digitalmente y ya no puede modificarse. Arriba está la constancia con folio y código QR.`, aceptar: 'Ver la constancia' });
+        return;
+      }
       toast(avisos[accion], 'good');
     } catch (e) {
       console.warn('[DiagnosticoUnidad] estado', e);
@@ -1451,7 +1459,7 @@
     let meta = state.meta;
     if (meta && meta.estado === 'autorizado') {
       try { meta = Object.assign({}, meta, { sello: await leeSello(state.D) }); }
-      catch (e) { console.warn('[DiagnosticoUnidad] sello', e); toast('No se pudo leer el sello del plan autorizado. Intenta imprimir de nuevo.', 'bad'); return; }
+      catch (e) { console.warn('[DiagnosticoUnidad] sello', e); toast('No se pudo leer el sello del plan firmado. Intenta imprimir de nuevo.', 'bad'); return; }
     }
     const f = document.createElement('iframe');
     f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
@@ -1487,7 +1495,7 @@
     const autoriza = p.autorizar && !state.sinAutorizacion, faltan = pendientesPlan(state.plan).reduce((s, x) => s + x, 0);
     acc.hidden = !(enPlan && state.planOk && (p.validar || p.enviar || autoriza));
     acc.dataset.accion = p.validar ? 'validar' : autoriza ? 'autorizar' : 'enviar';
-    { const t = p.validar ? 'Dar visto bueno' : autoriza ? 'Autorizar plan' : faltan ? `Faltan ${faltan} datos para enviar` : 'Enviar a mi municipio'; acc.title = t; acc.setAttribute('aria-label', t); acc.firstElementChild.textContent = p.validar || autoriza ? 'verified' : 'send'; }
+    { const t = p.validar ? 'Dar visto bueno' : autoriza ? 'Firmar plan' : faltan ? `Faltan ${faltan} datos para enviar` : 'Enviar a mi municipio'; acc.title = t; acc.setAttribute('aria-label', t); acc.firstElementChild.textContent = autoriza ? 'signature' : p.validar ? 'verified' : 'send'; }
     acc.disabled = !p.validar && !autoriza && (!limpio || faltan > 0);
     if (enPlan) refrescaPasos();
     dev.hidden = !(enPlan && state.planOk && p.devolver) || state.devolviendo;

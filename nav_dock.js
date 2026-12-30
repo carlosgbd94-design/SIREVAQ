@@ -134,6 +134,8 @@
     #ndAcciones .nd-fuera { display:none !important; }
     body:has(#panelMIUNIDAD:not(.hidden)) #contenidoPrincipal { padding-bottom:0 !important; }
     body:has(#panelMIUNIDAD:not(.hidden)) .appFooter { margin-top:16px !important; padding-top:16px !important; padding-bottom:0 !important; }
+    #ndAcciones select.nd-unidad { height:42px !important; min-height:42px !important; max-width:220px; width:auto !important; margin:0 !important; padding:0 34px 0 14px !important; border:0 !important; border-radius:999px !important; background-color:rgba(15,23,42,.08) !important; color:#0f172a !important; font:800 12.5px var(--sq-fuente-titulo,Poppins,sans-serif) !important; cursor:pointer; box-shadow:none !important; }
+    html.dark #ndAcciones select.nd-unidad { background-color:rgba(148,163,184,.18) !important; color:#e2e8f0 !important; }
     #ndAcciones .nd-puente { display:flex; align-items:center; gap:6px; position:relative; }
     #ndAcciones .nd-menu-puente { position:absolute; z-index:5; }
     #ndAcciones .nd-menu-puente .pdb { justify-content:flex-start; width:100%; white-space:nowrap; }
@@ -367,8 +369,8 @@
       { panel: 'panelADMIN', sel: '.adm-head-acc button, .spm-btn-group button:not([id$="InfoBtn"]), #jerExportWrap button, button.mp-accion',
         extra: (b) => /Asignador visual|A[ñn]o nuevo|Vaciar BD/i.test(b.textContent) && !b.closest('[class*="modal"], [id$="Overlay"]') }
     ];
-    const ICONO_PUENTE = [[/^siguiente/i, 'arrow_forward'], [/mapa/i, 'map'], [/imprimir/i, 'print'], [/devolver/i, 'undo'], [/actualizar|refresh/i, 'refresh'], [/exportar|descargar|excel|zip/i, 'download'], [/guardar/i, 'save'], [/enviar/i, 'send'], [/sugerenc/i, 'notifications_active'], [/calcul/i, 'calculate'], [/auditor/i, 'fact_check'], [/vaciar/i, 'delete_sweep'], [/asignador/i, 'drag_indicator'], [/a[ñn]o nuevo/i, 'event_upcoming'], [/nuev[oa]|agregar|a[nñ]adir/i, 'add'], [/mapa/i, 'map']];
-    const ETIQ_TITULO = [[/guardar/i, 'Guardar'], [/enviar/i, 'Enviar'], [/imprimir/i, 'Imprimir'], [/devolver/i, 'Devolver'], [/exportar/i, 'Exportar'], [/sugerenc/i, 'Sugerencias'], [/calcul|ejecutar/i, 'Calcular']];
+    const ICONO_PUENTE = [[/^dar visto/i, 'verified'], [/^firmar/i, 'signature'], [/^siguiente/i, 'arrow_forward'], [/mapa/i, 'map'], [/imprimir/i, 'print'], [/devolver/i, 'undo'], [/actualizar|refresh/i, 'refresh'], [/exportar|descargar|excel|zip/i, 'download'], [/guardar/i, 'save'], [/enviar/i, 'send'], [/sugerenc/i, 'notifications_active'], [/calcul/i, 'calculate'], [/auditor/i, 'fact_check'], [/vaciar/i, 'delete_sweep'], [/asignador/i, 'drag_indicator'], [/a[ñn]o nuevo/i, 'event_upcoming'], [/nuev[oa]|agregar|a[nñ]adir/i, 'add'], [/mapa/i, 'map']];
+    const ETIQ_TITULO = [[/visto bueno/i, 'Dar visto bueno'], [/^firmar/i, 'Firmar plan'], [/guardar/i, 'Guardar'], [/enviar/i, 'Enviar'], [/imprimir/i, 'Imprimir'], [/devolver/i, 'Devolver'], [/exportar/i, 'Exportar'], [/sugerenc/i, 'Sugerencias'], [/calcul|ejecutar/i, 'Calcular']];
     const limpio = (n) => {
       const c = n.cloneNode(true); c.querySelectorAll('svg, .material-symbols-rounded, .ico').forEach((x) => x.remove());
       const t = c.textContent.replace(/^\s*\+\s*/, '').replace(/\s+/g, ' ').trim();
@@ -383,6 +385,32 @@
     const cerrarMenuPuente = () => { if (menuPuente) { menuPuente.remove(); menuPuente = null; } };
     document.addEventListener('click', (e) => { if (menuPuente && !e.target.closest('.nd-puente')) cerrarMenuPuente(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenuPuente(); });
+    // «Mi unidad» en supervisión: el selector de unidad baja a la píldora (arriba ya no queda barra). Es una copia del de verdad.
+    {
+      const panel = $('panelMIUNIDAD');
+      if (panel) {
+        const grupo = document.createElement('div');
+        grupo.className = 'nd-puente nd-fuera';
+        grupo.dataset.panel = 'panelMIUNIDAD';
+        const sel = document.createElement('select');
+        sel.className = 'nd-unidad';
+        sel.setAttribute('aria-label', 'Unidad');
+        sel.setAttribute('data-pd', 'fuera');
+        acciones.appendChild(grupo);
+        fuentes.push({ nodo: grupo, ancla: panel });
+        const origen = () => panel.querySelector('#diagnosticoUnidadHost')?.shadowRoot?.querySelector('[data-sel] select');
+        sel.addEventListener('change', () => { const o = origen(); if (o) { o.value = sel.value; o.dispatchEvent(new Event('change')); } });
+        setInterval(() => {
+          const o = origen();
+          // en «Planes por unidad» se elige tocando el renglón: ahí el selector sobra
+          const enLista = !!panel.querySelector('#diagnosticoUnidadHost')?.shadowRoot?.querySelector('.tab[data-tab="unidades"][aria-selected="true"]');
+          if (!o || enLista || !aLaVista(panel)) { if (sel.isConnected) { sel.remove(); revisar(); } return; }
+          if (sel.innerHTML !== o.innerHTML) sel.innerHTML = o.innerHTML;
+          if (sel.value !== o.value) sel.value = o.value;
+          if (!sel.isConnected) { grupo.append(sel); revisar(); }
+        }, 400);
+      }
+    }
     PUENTES.forEach(({ panel, sel, extra, filtro, raices }) => {
       const host = $(panel);
       if (!host) return;
@@ -600,6 +628,10 @@
       if (!pestanas.length) pestanas = pestanasMiUnidad();
     } else if (ops && aLaVista(ops)) {
       ({ secciones, pestanas } = agrupar(leer(ops.querySelector('.nav-container'))));
+      // «Mi unidad» abierta: igual que en la cuenta de unidad, la sección se cambia en la lista (con las hermanas de su grupo)
+      // y a su lado van sus paneles (Diagnóstico, Plan de trabajo, Planes por unidad).
+      const propias = pestanasMiUnidad();
+      if (propias.length) { secciones = secciones.flatMap((x) => (x.activo ? pestanas : [x])); pestanas = propias; }
     }
 
     const nueva = JSON.stringify([secciones, pestanas], (k, v) => (k === 'el' ? undefined : v));

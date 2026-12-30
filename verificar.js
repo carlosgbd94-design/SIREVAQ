@@ -42,12 +42,12 @@
       return;
     }
     if (r.estado === 'invalido') {
-      app.replaceChildren(estado('invalido', 'Documento no válido', 'Este código no corresponde a ningún documento autorizado, o fue alterado. No lo aceptes como oficial.'));
+      app.replaceChildren(estado('invalido', 'Documento no válido', 'Este código no corresponde a ningún documento firmado, o fue alterado. No lo aceptes como oficial.'));
       return;
     }
     const d = r.documento, ok = r.estado === 'valido';
     app.replaceChildren(
-      ok ? estado('valido', 'Documento válido', 'Fue autorizado en SIREVAQ y este es su sello vigente.', r.folio)
+      ok ? estado('valido', 'Documento válido', 'Fue firmado digitalmente en SIREVAQ y este es su sello vigente.', r.folio)
         : estado('sustituido', r.folioVigente ? 'Sello sustituido' : 'Sello anulado', r.folioVigente ? `Este sello dejó de tener validez el ${fecha(r.anuladoEl)}. El vigente es el folio ${r.folioVigente}: pide la versión actual.` : `Este sello se anuló el ${fecha(r.anuladoEl)}: el plan fue devuelto para corrección.`, r.folio),
       datos('Compara con el documento impreso', [['Documento', `${d.tipo} ${d.anio}`, true], ['Unidad', d.unidad, true], ['CLUES', d.clues], ['Municipio', d.municipio], ['Actividades del cronograma', d.actividades], ['Personal de vacunación', d.personal], ['Objetivo', d.objetivo, true]].filter((f) => f[1] != null && f[1] !== '')),
       firmas(r.cadena),
