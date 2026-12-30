@@ -69,6 +69,15 @@ test('carpetas ajenas a la app se rechazan siempre (no se puede escribir en cual
     }
 });
 
+test('reemplazar: el archivo de otra cuenta solo lo pisa supervisión', async () => {
+  const otro = { duenoId: 'a', usuarioId: 'b' };
+  expect(V.puedeReemplazar({ ...otro, rol: 'UNIDAD' })).toBe(false);
+  expect(V.puedeReemplazar({ ...otro, rol: '' })).toBe(false);
+  for (const rol of ['ADMIN', 'JURISDICCIONAL', 'MUNICIPAL']) expect(V.puedeReemplazar({ ...otro, rol }), rol).toBe(true);
+  expect(V.puedeReemplazar({ duenoId: 'a', usuarioId: 'a', rol: 'UNIDAD' })).toBe(true);
+  expect(V.puedeReemplazar({ duenoId: null, usuarioId: 'a', rol: 'UNIDAD' })).toBe(true);
+});
+
 test('tamaño máximo: 40 MB', async () => {
   expect(V.MAX_BYTES).toBe(40 * 1024 * 1024);
 });

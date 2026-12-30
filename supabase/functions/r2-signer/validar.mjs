@@ -35,6 +35,12 @@ const EVIDENCIAS = {
 };
 const ROLES_TRANSFERENCIAS = ['ADMIN', 'JURISDICCIONAL'];
 
+// Reemplazar (misma ruta) un archivo que registró otra cuenta: solo los perfiles de supervisión.
+export function puedeReemplazar({ duenoId, usuarioId, rol }) {
+  if (!duenoId || duenoId === usuarioId) return true;
+  return ['ADMIN', 'JURISDICCIONAL', 'MUNICIPAL'].includes(String(rol || '').toUpperCase());
+}
+
 export function validarRuta(rutaCruda) {
   const ruta = String(rutaCruda == null ? '' : rutaCruda).trim();
   if (!ruta) return { ok: false, estado: 400, error: 'Falta la ruta del archivo (folderPath).' };
