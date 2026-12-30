@@ -12048,6 +12048,13 @@ function escapeHtml(s) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 function escapeAttr(s) { return escapeHtml(s); }
+// Enlaces que vienen de la base: solo web (nada de javascript:) y sin poder salirse del atributo.
+// No usa escapeHtml porque ese renombra hospitales y rompería la dirección del archivo.
+function hrefSeguro(u) {
+  const s = String(u == null ? '' : u).trim();
+  if (!/^(https?:\/\/|\/|\.\/)/i.test(s)) return '#';
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
 // Crear un Intl.DateTimeFormat cuesta (inicializa datos de idioma): se crea una vez y se reutiliza.
 let _FMT_FECHA_MX = null;
@@ -26229,7 +26236,7 @@ function renderArchivosTable(items, opts) {
     }
     cells += `<div class="evd-gt-cell evd-gt-date">${f.dateStr}</div>`;
     cells += `<div class="evd-gt-cell evd-gt-actions">
-      <a href="${f.url}" target="_blank" rel="noopener" class="evd-view-btn" title="Ver archivo">
+      <a href="${hrefSeguro(f.url)}" target="_blank" rel="noopener" class="evd-view-btn" title="Ver archivo">
         <span class="material-symbols-rounded">visibility</span>
       </a>
     </div>`;

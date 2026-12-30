@@ -7535,13 +7535,18 @@ function frascoLotesDe(numero, clues) {
   return lotesVista().filter(l => Number(l.numero_entrega) === Number(numero) && l.clues === clues);
 }
 
+// Lote y nombres los escriben las personas: se pintan como texto.
+function frascoTexto(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 // Celda de lote (solo lectura): "Pendiente" si aún no llega, o lote(s) con caducidad.
 function frascoLoteHtml(numero, clues) {
   const lotes = frascoLotesDe(numero, clues);
   if (!lotes.length) return '<span class="frs-muted" title="Aún no está en Requisiciones">—</span>';
   return lotes.map(l => l.lote === "POR DEFINIR"
     ? '<span class="frs-lote frs-lote--pend" title="El lote se asigna en Requisiciones cuando llegue la entrega">Pendiente</span>'
-    : `<span class="frs-lote" title="${l.cantidad} frascos">${l.lote}${l.caducidad ? ` <small>${frascoMmmAa(l.caducidad)}</small>` : ""}</span>`).join(" ");
+    : `<span class="frs-lote" title="${frascoTexto(l.cantidad)} frascos">${frascoTexto(l.lote)}${l.caducidad ? ` <small>${frascoMmmAa(l.caducidad)}</small>` : ""}</span>`).join(" ");
 }
 
 // Resumen para la barra de la entrega: cuántos frascos ya tienen lote real.
@@ -9807,7 +9812,7 @@ function renderFrascosDistribution() {
           <td class="p-3 text-center text-xs font-bold text-violet-900">${d.cantidad_frascos}</td>
           <td class="p-3 text-center text-xs font-bold text-slate-600">${d.cantidad_frascos * dosisFrasco()} dosis</td>
           <td class="p-3 text-center text-xs">${d.fecha_entrega}</td>
-          <td class="p-3 text-xs text-slate-500">${d.entregado_por}</td>
+          <td class="p-3 text-xs text-slate-500">${frascoTexto(d.entregado_por)}</td>
         `;
         historyTbody.appendChild(row);
       });

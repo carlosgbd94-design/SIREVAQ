@@ -1,4 +1,7 @@
 (() => {
+    // Lote y caducidad los escriben las personas: se pintan como texto.
+    function escLote(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
     // 💉 SIREVAQ_CATALOG: Copia local del catálogo único de biológicos (main.js no se carga en mobile.html).
     // Debe mantenerse en sincronía con la definición homónima en main.js.
     if (!window.SIREVAQ_CATALOG) {
@@ -1246,7 +1249,7 @@
             }
 
             loteSelect.innerHTML = '<option value="">Selecciona lote...</option>' + filteredLotes.map(l =>
-                `<option value="${l.lote}" data-cad="${l.caducidad}" data-municipio="${l.municipio || ''}" ${preselectedLote === l.lote ? 'selected' : ''}>${esPrestamo ? `${l.lote} — ${l.municipio || '?'}` : l.lote}</option>`
+                `<option value="${escLote(l.lote)}" data-cad="${escLote(l.caducidad)}" data-municipio="${escLote(l.municipio || '')}" ${preselectedLote === l.lote ? 'selected' : ''}>${escLote(esPrestamo ? `${l.lote} — ${l.municipio || '?'}` : l.lote)}</option>`
             ).join('');
             loteSelect.disabled = false;
             window.CaducidadLotes?.etiquetarOpciones(loteSelect);
@@ -2468,7 +2471,7 @@
                     <a href="${publicUrl}" target="_blank" class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-slate-700 hover:bg-slate-100 transition-all">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <span class="material-symbols-rounded text-slate-400 text-lg flex-shrink-0">description</span>
-                            <span class="text-xs font-bold truncate">${fileName}</span>
+                            <span class="text-xs font-bold truncate">${String(fileName).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</span>
                         </div>
                         <span class="material-symbols-rounded text-slate-400 text-sm">open_in_new</span>
                     </a>
@@ -3069,7 +3072,7 @@
                 <div class="apertura-batch-item">
                     <div class="apertura-batch-item-label">
                         ${p.biologico}
-                        <small>Lote ${p.lote || "—"}</small>
+                        <small>Lote ${escLote(p.lote || "—")}</small>
                     </div>
                     <input type="date" class="apertura-batch-date-input" data-idx="${i}" value="${hoy}" min="${p.fechaRecepcion || ""}" max="${hoy}">
                 </div>

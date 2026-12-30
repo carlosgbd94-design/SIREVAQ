@@ -82,7 +82,7 @@ const SUPABASE_URL="https://utclfqjietlxzlorxhrs.supabase.co",SUPABASE_KEY="sb_p
     <td colspan="2"></td>
   </tr></tfoot>`}function renderFilaConcentrado(e){const o=Number(e.existencia_final_frascos)<0,a=e.unidades_cerradas<e.unidades_reportando,i=e.regla_especial==="SPLIT_DOSE"?`${e.aplicadas_a} / ${e.aplicadas_b}`:e.aplicadas_a,n=e.regla_especial==="SPLIT_DOSE"?`${e.desechadas_a} / ${e.desechadas_b}`:e.desechadas_a,t=semaforoCaducidad(e.caducidad);let c=`<tr class="${e.categoria==="ARF"?"categoria-arf":e.categoria==="CANJE"?"categoria-canje":""}">
     <td>
-      <div class="lote-texto">${e.numero_lote}<span data-corr-chip="${e.lote_id}|${e.categoria}"></span></div>
+      <div class="lote-texto">${escJ(e.numero_lote)}<span data-corr-chip="${e.lote_id}|${e.categoria}"></span></div>
       ${e.categoria!=="NORMAL"?`<span class="tag-${e.categoria.toLowerCase()}">${e.categoria}</span>`:""}
       ${e.es_provisional?'<span class="tag-provisional" title="Al menos una unidad de este municipio todavía no envía su SINBA-SIS — el número puede cambiar">Provisional</span>':""}
     </td>
@@ -132,7 +132,7 @@ const SUPABASE_URL="https://utclfqjietlxzlorxhrs.supabase.co",SUPABASE_KEY="sb_p
     <td>${l("aplicadas_a",e.aplicadas_a,"aplicadas_b",e.aplicadas_b)}</td>
     <td>${l("desechadas_a",e.desechadas_a,"desechadas_b",e.desechadas_b)}</td>
     <td class="existencia-final" data-drill-final="${e.renglon_id}">${redondearFrascos(e.existencia_final_frascos)}</td>
-    <td>${r?`<input type="text" data-corr-renglon="${e.renglon_id}" data-corr-campo="observaciones" data-corr-movimiento="${e.movimiento_id}" value="${(e.observaciones||"").replace(/"/g,"&quot;")}">`:escJ(e.observaciones||"")}</td>
+    <td>${r?`<input type="text" data-corr-renglon="${e.renglon_id}" data-corr-campo="observaciones" data-corr-movimiento="${e.movimiento_id}" value="${escJ(e.observaciones||"")}">`:escJ(e.observaciones||"")}</td>
     <td>
       ${botonVerPdfUnidad(e,o,a)}
       ${s&&puedeEditar()?`<button class="btn-mini btn-secundario" data-action="abrir-correccion-mov" data-movimiento="${e.movimiento_id}" title="Uso excepcional: reabre este renglón para corregirlo, con motivo"><span class="material-symbols-rounded">edit</span> Corregir</button>`:""}

@@ -1299,9 +1299,9 @@ function renderCorreccionesPendientes() {
   document.getElementById('alertaCorreccionesLista').innerHTML = lista.map((c) => `
     <div class="correccion-pendiente-item">
       <div class="info">
-        <b>${(c.biologico || 'Biológico').replace(/\n/g, ' ')}</b> — lote ${c.numero_lote || '—'} (${CATEGORIA_LABEL_CORTA[c.categoria] || c.categoria || '—'}) — ${estado.unidades.length > 1 ? c.unidad_nombre + ' — ' : ''}${MESES.find((m) => m.v === c.mes)?.l || c.mes} ${c.anio}
-        <span class="detalle">${FIELD_LABEL[c.campo] || c.campo}: <span class="cambio">${c.valor_anterior ?? '—'} → ${c.valor_nuevo ?? '—'}</span></span>
-        <span class="meta">Por ${c.usuario} el ${new Date(c.creado_en).toLocaleString('es-MX')} · Motivo: ${c.motivo}</span>
+        <b>${(c.biologico || 'Biológico').replace(/\n/g, ' ')}</b> — lote ${escHtmlBV(c.numero_lote || '—')} (${CATEGORIA_LABEL_CORTA[c.categoria] || c.categoria || '—'}) — ${estado.unidades.length > 1 ? escHtmlBV(c.unidad_nombre) + ' — ' : ''}${MESES.find((m) => m.v === c.mes)?.l || c.mes} ${c.anio}
+        <span class="detalle">${FIELD_LABEL[c.campo] || c.campo}: <span class="cambio">${escHtmlBV(c.valor_anterior ?? '—')} → ${escHtmlBV(c.valor_nuevo ?? '—')}</span></span>
+        <span class="meta">Por ${escHtmlBV(c.usuario)} el ${new Date(c.creado_en).toLocaleString('es-MX')} · Motivo: ${escHtmlBV(c.motivo)}</span>
       </div>
       ${leToca(c) ? `<button class="btn-mini btn-secundario" data-action="reconocer-correccion" data-correccion="${c.correccion_id}"><span class="material-symbols-rounded">check</span> Enterado</button>` : ''}
     </div>`).join('');
@@ -1746,7 +1746,7 @@ function _detalleHtmlCandidatos(candidatos) {
   return candidatos.map((c) => `
     <div class="modal-detalle-item">
       <span class="bio">${c.requi_catalogo_biologicos.nombre}</span>
-      <div class="detalle-fila"><span>Lote ${c.requi_lotes.numero_lote}</span><b>${c.frascos} frasco(s)</b></div>
+      <div class="detalle-fila"><span>Lote ${escHtmlBV(c.requi_lotes.numero_lote)}</span><b>${c.frascos} frasco(s)</b></div>
     </div>
   `).join('');
 }
@@ -2581,7 +2581,7 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
 
   const edicionJurisdiccion = estado.ultimasEdicionesJurisdiccion.get(r.id);
   const tagEditado = edicionJurisdiccion
-    ? `<span class="tag-editado-jurisdiccion" title="${new Date(edicionJurisdiccion.creado_en).toLocaleString('es-MX')}">Editado por ${edicionJurisdiccion.usuario}</span>`
+    ? `<span class="tag-editado-jurisdiccion" title="${new Date(edicionJurisdiccion.creado_en).toLocaleString('es-MX')}">Editado por ${escHtmlBV(edicionJurisdiccion.usuario)}</span>`
     : '';
 
   const apartado = Boolean(subcategoria) && editable && !Number(r.aplicadas_a) && !Number(r.aplicadas_b) && !Number(r.desechadas_a) && !Number(r.desechadas_b);
@@ -2594,7 +2594,7 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
 
   return `<tr class="${subcategoria ? 'categoria-' + subcategoria : ''}">
     <td>
-      <div class="lote-texto"><span class="lote-num" role="button" tabindex="0" data-lote-recep="${BiovacEngine.claveLote(lote.biologico_id, lote.numero_lote)}" aria-expanded="false" title="Toca para ver cuándo se recibió este lote">${lote.numero_lote}</span>${tagEditado}<span data-etiqueta-corr="${lote.id}|${r.categoria}"></span>${botonResolver}${botonMover}${porUnidades ? `<button type="button" class="btn-resolver unidades" data-action="ver-por-unidad" data-renglon="${r.id}" aria-expanded="${estado.unidadesAbiertas && estado.unidadesAbiertas.has(r.id) ? 'true' : 'false'}" title="Qué aportó cada unidad a este lote; ahí se corrige"><span class="material-symbols-rounded" aria-hidden="true">groups</span> Por unidad</button>` : ''}</div>
+      <div class="lote-texto"><span class="lote-num" role="button" tabindex="0" data-lote-recep="${escHtmlBV(BiovacEngine.claveLote(lote.biologico_id, lote.numero_lote))}" aria-expanded="false" title="Toca para ver cuándo se recibió este lote">${escHtmlBV(lote.numero_lote)}</span>${tagEditado}<span data-etiqueta-corr="${lote.id}|${r.categoria}"></span>${botonResolver}${botonMover}${porUnidades ? `<button type="button" class="btn-resolver unidades" data-action="ver-por-unidad" data-renglon="${r.id}" aria-expanded="${estado.unidadesAbiertas && estado.unidadesAbiertas.has(r.id) ? 'true' : 'false'}" title="Qué aportó cada unidad a este lote; ahí se corrige"><span class="material-symbols-rounded" aria-hidden="true">groups</span> Por unidad</button>` : ''}</div>
     </td>
     <td>
       <div class="caducidad-chip ${semaforo}"><span class="semaforo"></span>${formatMmmAa(lote.caducidad)}</div>
@@ -2605,7 +2605,7 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
     <td class="col-mov c-rec" data-et="Recibido">${campo('recibido_frascos', r.recibido_frascos)}</td>
     ${celdasSalida}
     <td class="col-final c-fin" data-et="Final"><span class="valor-final ${negativa ? 'existencia-negativa' : ''}"${negativa ? ` title="${TEXTO_NEGATIVA}"` : ''} data-existencia-final="${r.id}">${dosis}</span></td>
-    <td>${editable ? `<input type="text" data-renglon="${r.id}" data-campo="observaciones" value="${(r.observaciones || '').replace(/"/g, '&quot;')}">` : (r.observaciones || '')}${notaUnidadesHtml}</td>
+    <td>${editable ? `<input type="text" data-renglon="${r.id}" data-campo="observaciones" value="${escHtmlBV(r.observaciones || '')}">` : escHtmlBV(r.observaciones || '')}${notaUnidadesHtml}</td>
     <td>${editable && unidadSoloAplicadasYDesechadas() ? `<div class="acciones-fila"><span class="nota-lote-requi" role="img" aria-label="Los lotes no se quitan ni se cambian: solo registras aplicadas y desechadas" title="Los lotes no se quitan ni se cambian: solo registras aplicadas y desechadas. Si algo no coincide, avisa al municipal."><span class="material-symbols-rounded" aria-hidden="true">lock</span></span></div>` : editable && recibidoDeRequisicion && Number(r.recibido_frascos) > 0 ? `<div class="acciones-fila">${puedeEditarAnt ? `<button class="btn-fantasma" data-action="editar-ant" data-renglon="${r.id}" title="Anotar o corregir lo que tenías de este lote del mes pasado (solo este primer mes)" aria-label="Anotar o corregir la existencia anterior de este lote"><span class="material-symbols-rounded">edit</span></button>` : ''}<span class="nota-lote-requi" role="img" aria-label="Este lote llegó por Requisiciones: no se quita aquí" title="Este lote llegó por Requisiciones: no se quita aquí."><span class="material-symbols-rounded" aria-hidden="true">lock</span></span></div>` : editable ? `<div class="acciones-fila">${puedeEditarAnt ? `<button class="btn-fantasma" data-action="editar-ant" data-renglon="${r.id}" title="Corregir la existencia anterior de este lote"><span class="material-symbols-rounded">edit</span></button>` : ''}${(porUnidades || estado.anteriorEditable === false || Number(r.recibido_frascos) > 0) ? '' : `<button class="btn-fantasma" data-action="cambiar-lote" data-renglon="${r.id}" title="Cambiar el lote de esta existencia anterior (por ejemplo, si se capturó el lote 1 y era el 2): conserva las cantidades" aria-label="Cambiar el lote ${escHtmlBV(String(lote.numero_lote || ''))} sin perder las cantidades"><span class="material-symbols-rounded">sync</span></button>`}<button class="btn-fantasma" data-action="eliminar-renglon" data-renglon="${r.id}" title="Quitar este lote del SINBA-SIS (se pierden sus cantidades). Si solo el lote está mal, usa «Cambiar lote»."><span class="material-symbols-rounded">delete</span></button></div>` : ''}</td>
   </tr>${filaResolver}${filaMover}${porUnidades ? filaPorUnidadHtml(r, aporte, cols) : ''}`;
 }
@@ -3171,7 +3171,7 @@ function avisarLoteRepetido(panel) {
     poner('Añadir existencia anterior');
     if (antActual > 0) {
       poner('Ya tiene existencia anterior');
-      aviso.querySelector('[data-alerta-repetido-texto]').innerHTML = `<b>El lote ${r.biovac_lotes.numero_lote} ya tiene ${redondearFrascos(antActual)} frasco(s) de existencia anterior.</b> `
+      aviso.querySelector('[data-alerta-repetido-texto]').innerHTML = `<b>El lote ${escHtmlBV(r.biovac_lotes.numero_lote)} ya tiene ${redondearFrascos(antActual)} frasco(s) de existencia anterior.</b> `
         + 'Ya la anotaste, por eso este botón está apagado: no hay nada más que añadir. Si la cantidad es otra, corrígela con el lápiz ✏️ de su fila (la resaltamos arriba).';
       if (icono) icono.textContent = 'warning';
       if (btnConfirmar) btnConfirmar.disabled = true;
@@ -3190,7 +3190,7 @@ function avisarLoteRepetido(panel) {
   if (icono) icono.textContent = 'warning';
   poner('Agregar lote');
   if (btnIr) btnIr.style.display = '';
-  aviso.querySelector('[data-alerta-repetido-texto]').innerHTML = `<b>El lote ${r.biovac_lotes.numero_lote} ya está dado de alta en este movimiento</b> `
+  aviso.querySelector('[data-alerta-repetido-texto]').innerHTML = `<b>El lote ${escHtmlBV(r.biovac_lotes.numero_lote)} ya está dado de alta en este movimiento</b> `
     + `(existencia anterior: ${redondearFrascos(r.existencia_anterior_frascos) || 0}, recibido: ${r.recibido_frascos || 0}).<br>`
     + 'No lo agregues otra vez: si <b>recibiste ese mismo lote</b>, captura la cantidad en la casilla <b>RECIBIDO</b> de su renglón (la resaltamos por ti).';
   aviso.querySelector('[data-action="ir-a-recibido"]').dataset.renglon = r.id;
@@ -3331,11 +3331,11 @@ async function cargarCorreccionesJurisdiccion(avisarCumplidas) {
     const desFalta = split ? `${falta(c.obj_desechadas_a, c.act_desechadas_a)} / ${falta(c.obj_desechadas_b, c.act_desechadas_b)}` : falta(c.obj_desechadas_a, c.act_desechadas_a);
     const unidades = (detalles[i] || []).map((d) => {
       const uu = (estado.unidades || []).find((x) => x.id === d.unidad_id);
-      return `<b>${(uu && uu.nombre) || d.unidad_nombre}</b>: recibido ${n(d.recibido_frascos)}, aplicadas ${par(n(d.aplicadas_a), n(d.aplicadas_b), split)}, desechadas ${par(n(d.desechadas_a), n(d.desechadas_b), split)}`;
+      return `<b>${escHtmlBV((uu && uu.nombre) || d.unidad_nombre)}</b>: recibido ${n(d.recibido_frascos)}, aplicadas ${par(n(d.aplicadas_a), n(d.aplicadas_b), split)}, desechadas ${par(n(d.desechadas_a), n(d.desechadas_b), split)}`;
     }).join(' · ');
     return `<div class="corr-item">
-      <h4>${String(c.nombre_excel || '').replace(/\n/g, ' ')} · lote ${c.numero_lote} <small>(${c.categoria})</small></h4>
-      <div class="corr-motivo">Motivo: ${c.motivo} — ${c.creado_por}, ${new Date(c.creado_en).toLocaleDateString('es-MX')}</div>
+      <h4>${String(c.nombre_excel || '').replace(/\n/g, ' ')} · lote ${escHtmlBV(c.numero_lote)} <small>(${escHtmlBV(c.categoria)})</small></h4>
+      <div class="corr-motivo">Motivo: ${escHtmlBV(c.motivo)} — ${escHtmlBV(c.creado_por)}, ${new Date(c.creado_en).toLocaleDateString('es-MX')}</div>
       <table class="corr-tabla"><thead><tr><th></th><th>Recibido</th><th>${split ? 'Aplicadas (A / B)' : 'Aplicadas'}</th><th>${split ? 'Desechadas (A / B)' : 'Desechadas'}</th></tr></thead><tbody>
         <tr class="hoy"><td>Hoy: suma de tus unidades</td><td>${n(c.act_recibido)}</td><td>${par(n(c.act_aplicadas_a), n(c.act_aplicadas_b), split)}</td><td>${par(n(c.act_desechadas_a), n(c.act_desechadas_b), split)}</td></tr>
         <tr class="objetivo"><td>Corrección de Jurisdicción</td><td>${celda(c.obj_recibido)}</td><td>${aplObj}</td><td>${desObj}</td></tr>
@@ -3888,7 +3888,7 @@ async function poblarSelectLote(bio, categoria, selectEl) {
       const usado = yaUsados.has(clave);
       const fila = usado ? estado.renglones.find((r) => r.categoria === categoria && r.biovac_lotes.biologico_id === bio.id && String(r.biovac_lotes.numero_lote || '').trim().toUpperCase() === clave) : null;
       const marca = !usado ? '' : (fila && Number(fila.recibido_frascos) > 0 ? ' (lo recibiste este mes)' : ' (ya tiene fila arriba)');
-      return `<option value="${l.lote}" data-cad="${l.caducidad || ''}">${l.lote}${l.caducidad ? ' — ' + formatMmmAa(l.caducidad) : ''}${marca}</option>`;
+      return `<option value="${escHtmlBV(l.lote)}" data-cad="${escHtmlBV(l.caducidad || '')}">${escHtmlBV(l.lote)}${l.caducidad ? ' — ' + formatMmmAa(l.caducidad) : ''}${marca}</option>`;
     })
     .join('');
   const vacio = !lista.length ? '<option value="" disabled>Sin lotes con este Estatus dados de alta para este municipio — regístralo en Carga de lotes por municipio</option>' : '';
@@ -4507,7 +4507,7 @@ function filaRevisionHtml(mi, bi, ri, r) {
     <td><input type="number" step="any" ${d('aplicadasB')} value="${r.aplicadasB || 0}"></td>
     <td><input type="number" step="any" ${d('desechadasA')} value="${r.desechadasA || 0}"></td>
     <td><input type="number" step="any" ${d('desechadasB')} value="${r.desechadasB || 0}"></td>
-    <td><input type="text" ${d('observaciones')} value="${(r.observaciones || '').replace(/"/g, '&quot;')}"></td>
+    <td><input type="text" ${d('observaciones')} value="${escHtmlBV(r.observaciones || '')}"></td>
     <td><button type="button" class="btn-fantasma" data-action="eliminar-renglon-import" data-mes="${mi}" data-bloque="${bi}" data-renglon="${ri}" title="Quitar este renglón de la importación"><span class="material-symbols-rounded">delete</span></button></td>
   </tr>`;
 }

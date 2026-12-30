@@ -962,7 +962,7 @@ function renderFilaConcentrado(f) {
   const semaforo = semaforoCaducidad(f.caducidad);
   let html = `<tr class="${f.categoria === 'ARF' ? 'categoria-arf' : f.categoria === 'CANJE' ? 'categoria-canje' : ''}">
     <td>
-      <div class="lote-texto">${f.numero_lote}<span data-corr-chip="${f.lote_id}|${f.categoria}"></span></div>
+      <div class="lote-texto">${escJ(f.numero_lote)}<span data-corr-chip="${f.lote_id}|${f.categoria}"></span></div>
       ${f.categoria !== 'NORMAL' ? `<span class="tag-${f.categoria.toLowerCase()}">${f.categoria}</span>` : ''}
       ${f.es_provisional ? `<span class="tag-provisional" title="Al menos una unidad de este municipio todavía no envía su SINBA-SIS — el número puede cambiar">Provisional</span>` : ''}
     </td>
@@ -1189,7 +1189,7 @@ function renderFilaDrilldown(d, anio, mes, split, etiqueta, subDe, visible) {
     <td>${celdaAB('aplicadas_a', d.aplicadas_a, 'aplicadas_b', d.aplicadas_b)}</td>
     <td>${celdaAB('desechadas_a', d.desechadas_a, 'desechadas_b', d.desechadas_b)}</td>
     <td class="existencia-final" data-drill-final="${d.renglon_id}">${redondearFrascos(d.existencia_final_frascos)}</td>
-    <td>${enCorreccion ? `<input type="text" data-corr-renglon="${d.renglon_id}" data-corr-campo="observaciones" data-corr-movimiento="${d.movimiento_id}" value="${(d.observaciones || '').replace(/"/g, '&quot;')}">` : escJ(d.observaciones || '')}</td>
+    <td>${enCorreccion ? `<input type="text" data-corr-renglon="${d.renglon_id}" data-corr-campo="observaciones" data-corr-movimiento="${d.movimiento_id}" value="${escJ(d.observaciones || '')}">` : escJ(d.observaciones || '')}</td>
     <td>
       ${botonVerPdfUnidad(d, anio, mes)}
       ${cerrado && puedeEditar() ? `<button class="btn-mini btn-secundario" data-action="abrir-correccion-mov" data-movimiento="${d.movimiento_id}" title="Uso excepcional: reabre este renglón para corregirlo, con motivo"><span class="material-symbols-rounded">edit</span> Corregir</button>` : ''}

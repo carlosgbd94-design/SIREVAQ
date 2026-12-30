@@ -69,7 +69,7 @@ function encabezadoHtml(pagina, datos) {
       <td class="campo-etiqueta" colspan="2">Unidad de salud:</td>
       <td colspan="5">${datos.municipio}</td>
     </tr>
-    <tr><td class="campo-etiqueta" colspan="2">Responsable de la elaboración:</td><td colspan="9">${datos.responsable || ''}</td></tr>
+    <tr><td class="campo-etiqueta" colspan="2">Responsable de la elaboración:</td><td colspan="9">${escP(datos.responsable)}</td></tr>
   </table>`;
 }
 
@@ -98,6 +98,9 @@ function calcExistenciaFinal(bio, lote, r) {
   return BiovacEngineCalc(bio, lote, r);
 }
 
+// Lo que capturan las personas se pinta como texto, nunca como HTML.
+function escP(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
 function BiovacEngineCalc(bio, lote, r) {
   const dosis = lote.dosis_por_frasco_override != null ? lote.dosis_por_frasco_override : bio.dosis_por_frasco;
   const split = bio.regla_especial === 'SPLIT_DOSE';
@@ -116,12 +119,12 @@ function filaRenglonHtml(bio, r, mostrarNombre) {
   const caducidad = formatMmmAa(lote.caducidad);
   return `<tr class="${r.categoria !== 'NORMAL' ? 'fila-arf' : ''}">
     <td class="nombre-bio">${mostrarNombre ? bio.nombre_excel.replace(/\n/g, ' ') : ''}</td>
-    <td>${r.existencia_anterior_frascos || ''}</td><td>${lote.numero_lote}</td><td>${caducidad}</td>
-    <td>${r.recibido_frascos || ''}</td><td>${lote.numero_lote}</td><td>${caducidad}</td>
+    <td>${r.existencia_anterior_frascos || ''}</td><td>${escP(lote.numero_lote)}</td><td>${caducidad}</td>
+    <td>${r.recibido_frascos || ''}</td><td>${escP(lote.numero_lote)}</td><td>${caducidad}</td>
     <td>${r.aplicadas_a || ''}</td><td>${split ? (r.aplicadas_b || '') : ''}</td>
     <td>${r.desechadas_a || ''}</td><td>${split ? (r.desechadas_b || '') : ''}</td>
-    <td>${final}</td><td>${lote.numero_lote}</td><td>${caducidad}</td>
-    <td class="obs">${r.observaciones || ''}</td>
+    <td>${final}</td><td>${escP(lote.numero_lote)}</td><td>${caducidad}</td>
+    <td class="obs">${escP(r.observaciones)}</td>
   </tr>`;
 }
 

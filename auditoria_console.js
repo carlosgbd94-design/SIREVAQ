@@ -5,6 +5,9 @@
  * corrige manualmente después de revisarlo (igual que se hizo hoy a mano para varios casos reales).
  */
 
+// La descripción trae datos capturados por las unidades: siempre como texto.
+function escA(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
 const AUDIT_SEVERIDAD_LABEL = { alta: 'Alta', media: 'Media', baja: 'Baja' };
 const AUDIT_SEVERIDAD_COLOR = { alta: '#dc2626', media: '#d97706', baja: '#64748b' };
 const AUDIT_CATEGORIA_LABEL = {
@@ -75,8 +78,8 @@ window.auditRunFindings = async function() {
                     <tr>
                         <td class="px-6 py-3"><span style="display:inline-block; padding:3px 10px; border-radius:999px; font-size:10.5px; font-weight:800; color:#fff; background:${color};">${sevLabel}</span></td>
                         <td class="px-6 py-3" style="font-weight:700; font-size:12.5px; color:#0f172a;">${catLabel}</td>
-                        <td class="px-6 py-3" style="font-family:monospace; font-size:12px; color:#475569;">${f.clues || '—'}</td>
-                        <td class="px-6 py-3" style="font-size:12.5px; color:#334155;">${f.descripcion || ''}</td>
+                        <td class="px-6 py-3" style="font-family:monospace; font-size:12px; color:#475569;">${escA(f.clues || '—')}</td>
+                        <td class="px-6 py-3" style="font-size:12.5px; color:#334155;">${escA(f.descripcion || '')}</td>
                     </tr>
                 `;
             }).join('');

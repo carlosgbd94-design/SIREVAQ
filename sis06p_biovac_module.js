@@ -463,11 +463,11 @@
     lista.innerHTML = netas.map((c) => `
       <div style="background:#fff; border:1px solid var(--warning-border); border-radius:10px; padding:8px 12px;">
         <div style="font-size:11.5px;">
-          <strong>${c.fila_excel != null ? labelDeFila(c.fila_excel) : (c.detalle || 'Ajuste')}</strong>${c.subconteo ? ' — ' + (SUBCONTEO_LABEL[c.subconteo] || c.subconteo) : ''}:
-          <span style="color:var(--muted); text-decoration:line-through;">${c.valor_inicial}</span>
+          <strong>${c.fila_excel != null ? labelDeFila(c.fila_excel) : escHtmlBV(c.detalle || 'Ajuste')}</strong>${c.subconteo ? ' — ' + (SUBCONTEO_LABEL[c.subconteo] || c.subconteo) : ''}:
+          <span style="color:var(--muted); text-decoration:line-through;">${escHtmlBV(c.valor_inicial)}</span>
           <span class="material-symbols-rounded" style="font-size:12px; vertical-align:middle;">arrow_forward</span>
-          <strong style="color:var(--warning);">${c.valor_nuevo}</strong>
-          <span style="color:var(--muted);"> — ${c.usuario}, ${new Date(c.creado_en).toLocaleDateString('es-MX')}</span>
+          <strong style="color:var(--warning);">${escHtmlBV(c.valor_nuevo)}</strong>
+          <span style="color:var(--muted);"> — ${escHtmlBV(c.usuario)}, ${new Date(c.creado_en).toLocaleDateString('es-MX')}</span>
         </div>
       </div>
     `).join('');

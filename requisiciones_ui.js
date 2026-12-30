@@ -3440,7 +3440,7 @@ async function cargarTransferencias() {
     const m = MESES.find((x) => x.v === t.mes);
     return `<tr>
       <td><strong>${esc(m ? m.l : t.mes)} ${t.anio}</strong><br><small style="color:var(--muted)">Entrega ${t.entrega || 1}</small></td>
-      <td><a class="trans-ver" href="${esc(t.public_url)}" target="_blank" rel="noopener"><span class="material-symbols-rounded" style="font-size:16px">picture_as_pdf</span>${esc(t.nombre_archivo)}</a></td>
+      <td><a class="trans-ver" href="${/^https?:\/\//i.test(t.public_url || '') ? esc(t.public_url) : '#'}" target="_blank" rel="noopener"><span class="material-symbols-rounded" style="font-size:16px">picture_as_pdf</span>${esc(t.nombre_archivo)}</a></td>
       <td>${t.tamano_bytes ? kb(t.tamano_bytes) : '—'}</td>
       <td>${esc(t.subido_por || '—')}<br><small style="color:var(--muted)">${esc(new Date(t.subido_en).toLocaleDateString('es-MX'))}</small></td>
     </tr>`;
