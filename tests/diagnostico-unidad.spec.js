@@ -361,3 +361,18 @@ test.describe('Ventana', () => {
     expect(await page.evaluate(() => window.__deletes[0])).toMatchObject({ t: 'diagnostico_compromisos', c: 'grupo', v: ['ref'] });
   });
 });
+
+test('plan: usa la población del año que se planea y la conserva desde que se envía', () => {
+  const r = clonar(RAW), y = Number(r.anio);
+  r.mes = 11;
+  r.pob[String(y + 1)] = [200, 210, 220];
+  const D = DU.prepara(r), a = DU.analiza(D);
+  expect(D.pobPlan).toEqual({ anio: y + 1, v: [200, 210, 220] });
+  expect(a.pobPlan('h1')).toBe(200);
+  const datos = { poblacion: { anio: y, v: [90, 91, 92] } };
+  DU.fijaPoblacion(D, datos, { estado: 'enviado' });
+  expect(a.pobPlan('h1')).toBe(90);
+  DU.fijaPoblacion(D, datos, { estado: 'devuelto' });
+  expect(a.pobPlan('h1')).toBe(200);
+  expect(DU.armaPlan(datos, {}).poblacion).toEqual(datos.poblacion);
+});

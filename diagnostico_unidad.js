@@ -60,7 +60,11 @@
     const z = () => Object.fromEntries(KEYS.map((k) => [k, Array(12).fill(null)]));
     const fill = (o) => { const base = z(); KEYS.forEach((k) => { if (o && Array.isArray(o[k])) base[k] = o[k].slice(0, 12); }); return base; };
     const pobs = raw.pob || {};
+    // las metas usan la población del año que se planea; si aún no se carga, la del año de los datos
+    const ap = String(anioPlan({ y, M: Number(raw.mes) || 1 }));
+    const viva = pobs[ap] ? { anio: Number(ap), v: pobs[ap] } : { anio: y, v: pobs[c] || [0, 0, 0] };
     return {
+      pobViva: viva, pobPlan: viva,
       id: raw.clues, n: raw.nombre, mun: raw.municipio, y, M: Number(raw.mes) || 1,
       pob: { cur: pobs[c] || [0, 0, 0], ant: pobs[a] || [0, 0, 0] },
       s: { cur: fill((raw.s || {})[c]), ant: fill((raw.s || {})[a]) },
@@ -74,6 +78,7 @@
     const M = D.M, Sc = D.s.cur, Sa = D.s.ant;
     const pob = (v, ant) => (ant ? D.pob.ant : D.pob.cur)[POBIDX[VAC[v][1]]] || 0;
     const esp = (v, m = M) => pob(v) * F * m;
+    const pobPlan = (v) => D.pobPlan.v[POBIDX[VAC[v][1]]] || 0;
     const apl = (v) => sum(Sc[v], 0, M);
     const cov = (v) => (esp(v) ? apl(v) / esp(v) : 0);
     const imputa = (s) => s.map((x, i) => (x != null ? x : Math.round(((s[i - 1] || 0) + (s[i + 1] || 0)) / 2)));
@@ -98,7 +103,7 @@
     }).sort((a, b) => b.score - a.score);
     const h3lag = lag('h3', 12), s1lag = lag('s1', 6);
     const sinPob = !(D.pob.cur[0] > 0);
-    return { D, pob, esp, apl, cov, G, Sa, Sc, h3lag, s1lag, sinPob };
+    return { D, pob, pobPlan, esp, apl, cov, G, Sa, Sc, h3lag, s1lag, sinPob };
   }
 
   const sev = (p) => (p < 0.05 ? 'var(--ok)' : p < 0.10 ? 'var(--mid)' : p < 0.20 ? 'var(--bad)' : 'var(--worst)');
@@ -326,7 +331,7 @@
   function metasPlan(a) {
     const M = a.D.M, n = Math.min(3, M);
     return METAS.map(([k, meta]) => {
-      const porMes = Math.ceil(a.pob(k) * F * meta - 1e-9), ritmo = Math.round(sum(a.Sc[k], M - n, M) / n);
+      const porMes = Math.ceil(a.pobPlan(k) * F * meta - 1e-9), ritmo = Math.round(sum(a.Sc[k], M - n, M) / n);
       return { k, nombre: VAC[k][0], meta, hoy: a.cov(k), porMes, ritmo, faltan: Math.max(0, porMes - ritmo) };
     });
   }
@@ -352,7 +357,15 @@
     const campos = {}, riesgo = {};
     Object.entries((guardado && guardado.campos) || {}).forEach(([k, v]) => { if (v != null && v !== '') campos[k] = String(v); });
     Object.entries((guardado && guardado.riesgo) || {}).forEach(([k, v]) => { if (RIESGO[v]) riesgo[k] = v; });
-    return { acts, recursos: String((guardado && guardado.recursos) || ''), campos, riesgo };
+    // la población fijada al enviar la pone la base; se conserva tal cual
+    const poblacion = guardado && guardado.poblacion;
+    return { acts, recursos: String((guardado && guardado.recursos) || ''), campos, riesgo, ...(poblacion ? { poblacion } : {}) };
+  }
+
+  /** Desde que se envía a revisión, el plan conserva la población con la que se envió. */
+  function fijaPoblacion(D, datos, meta) {
+    const fija = !!meta && ['enviado', 'validado', 'autorizado'].includes(meta.estado) && datos && datos.poblacion;
+    D.pobPlan = fija ? datos.poblacion : D.pobViva;
   }
 
   function avancePlan(plan) {
@@ -526,8 +539,8 @@
     // 1. Situación
     const P0 = [['Menores de 1 año', 0], ['1 año', 1], ['4 años', 2]];
     h += paso(1, 'Análisis de situación', 'con qué población se cuenta y cómo le fue a la unidad');
-    h += `<div class="stack"><div class="card"><div class="lbl">Población asignada</div><div class="tw"><table class="mt tbl corta"><thead><tr><th scope="col">Grupo</th><th scope="col">${yA}</th><th scope="col">${D.y}</th><th scope="col">Cambio</th></tr></thead><tbody>${P0.map(([t, i]) => { const x = D.pob.ant[i], y = D.pob.cur[i], d = x ? Math.round((y / x - 1) * 100) : null; return `<tr><th scope="row">${t}</th><td>${x ? fmt(x) : '—'}</td><td><b>${fmt(y)}</b></td><td>${d == null ? '—' : `${d > 0 ? '+' : ''}${d}%`}</td></tr>`; }).join('')}</tbody></table></div>
-      ${anio !== D.y ? `<div class="hint">La población de ${anio} todavía no está cargada en SIREVAQ. El plan se calcula con la de ${D.y} y se ajusta solo cuando llegue.</div>` : ''}</div>
+    h += `<div class="stack"><div class="card"><div class="lbl">Población asignada</div><div class="tw"><table class="mt tbl corta"><thead><tr><th scope="col">Grupo</th><th scope="col">${yA}</th><th scope="col">${D.y}</th><th scope="col">Cambio</th>${D.pobPlan.anio !== D.y ? `<th scope="col">${D.pobPlan.anio} (metas)</th>` : ''}</tr></thead><tbody>${P0.map(([t, i]) => { const x = D.pob.ant[i], y = D.pob.cur[i], d = x ? Math.round((y / x - 1) * 100) : null; return `<tr><th scope="row">${t}</th><td>${x ? fmt(x) : '—'}</td><td><b>${fmt(y)}</b></td><td>${d == null ? '—' : `${d > 0 ? '+' : ''}${d}%`}</td>${D.pobPlan.anio !== D.y ? `<td><b>${fmt(D.pobPlan.v[i])}</b></td>` : ''}</tr>`; }).join('')}</tbody></table></div>
+      ${anio === D.y ? '' : `<div class="hint">${D.pobPlan.anio === anio ? `Las metas e insumos usan la población de ${anio}.` : `La población de ${anio} todavía no está cargada en SIREVAQ: las metas e insumos se calculan con la de ${D.pobPlan.anio}.`} Al enviar el plan a revisión, la población queda fija.</div>`}</div>
       <div class="card"><div class="lbl">Indicadores de vacunación</div><div class="tw"><table class="mt tbl"><thead><tr><th scope="col">Vacuna</th><th scope="col">Dosis ${yA}</th><th scope="col">Cobertura ${yA}</th><th scope="col">Dosis ${corte}</th><th scope="col">Cobertura al corte</th>${D.M < 12 ? `<th scope="col">Cierre estimado</th>` : ''}<th scope="col">Meta 95%</th></tr></thead><tbody>${indicadoresPlan(a).map((r) => `<tr><th scope="row">${r.nombre}</th><td>${fmt(r.dA)}</td><td>${r.cA == null ? '—' : pct(r.cA) + '%'}</td><td>${fmt(r.dC)}</td><td>${r.cC == null ? '—' : `<span class="cob" style="color:${col(r.cC)}">${pct(r.cC)}%</span>`}</td>${D.M < 12 ? `<td>${fmt(Math.round(r.dC * 12 / D.M))}</td>` : ''}<td>${fmt(Math.ceil(a.pob(r.k) * 0.95 - 1e-9))}</td></tr>`).join('')}</tbody></table></div>
       <div class="hint">Del SIS de la unidad, con la fórmula del RDA.${D.s.ant.h1.includes(null) ? ` A ${yA} le faltan meses de captura, así que su cobertura sale más baja de lo real.` : ''}${yA <= 2025 ? ` La SRP 2ª de ${yA} no se compara: se aplicaba a los 6 años.` : ''}</div>
       <div class="tiles tres">${[['Hexavalente 1ª → 3ª', dH], ['Rotavirus 2ª vs Hexa 1ª', des('h1', 'r2')], ['Neumococo 1ª → 2ª', des('n1', 'n2')]].map(([t, v]) => `<div class="tile ${v == null ? '' : tone(1 - v, 0.9, 0.95)}"><div class="l">Deserción · ${t}</div><div class="v">${v == null ? '—' : pct(v) + '%'}</div></div>`).join('')}</div></div>`;
@@ -571,8 +584,8 @@
 
     // 5. Recursos
     h += paso(5, 'Recursos e insumos', `biológico y jeringas para llegar a la meta en ${anio}`);
-    h += `<div class="stack"><div class="card"><div class="tw"><table class="mt tbl"><thead><tr><th scope="col">Vacuna</th><th scope="col">Dosis al año</th><th scope="col">Dosis al mes</th><th scope="col">Jeringas al año</th></tr></thead><tbody>${INDICADORES.map((k) => { const anual = Math.ceil(a.pob(k) * metaDe(k) - 1e-9); return `<tr><th scope="row">${VAC[k][0]}</th><td><b>${fmt(anual)}</b></td><td>${fmt(Math.ceil(anual / 12))}</td><td>${ORAL.includes(k) ? 'vía oral' : fmt(anual)}</td></tr>`; }).join('')}</tbody></table></div>
-      <div class="hint">Población ${D.y} por la meta (95% en cada biológico). No incluye desperdicio de frasco abierto, jeringas de reconstitución ni niños de otras áreas.</div>
+    h += `<div class="stack"><div class="card"><div class="tw"><table class="mt tbl"><thead><tr><th scope="col">Vacuna</th><th scope="col">Dosis al año</th><th scope="col">Dosis al mes</th><th scope="col">Jeringas al año</th></tr></thead><tbody>${INDICADORES.map((k) => { const anual = Math.ceil(a.pobPlan(k) * metaDe(k) - 1e-9); return `<tr><th scope="row">${VAC[k][0]}</th><td><b>${fmt(anual)}</b></td><td>${fmt(Math.ceil(anual / 12))}</td><td>${ORAL.includes(k) ? 'vía oral' : fmt(anual)}</td></tr>`; }).join('')}</tbody></table></div>
+      <div class="hint">Población ${D.pobPlan.anio} por la meta (95% en cada biológico). No incluye desperdicio de frasco abierto, jeringas de reconstitución ni niños de otras áreas.</div>
       <label class="campo"><span>Qué más necesita la unidad</span><textarea data-recursos rows="3" maxlength="4000" placeholder="${editable ? 'Ej. 2 enfermeras los martes para casa a casa, 1 termo adicional, apoyo de vehículo en marzo…' : 'Sin recursos anotados'}"${dis}>${esc(plan.recursos)}</textarea></label></div></div>`;
 
     // 6. Cronograma
@@ -694,8 +707,8 @@
     o += sec(2, 'Objetivos', `<h3>Objetivo general</h3><p>${C.objetivo ? v('objetivo') : `Alcanzar en ${anio} coberturas de 90% o más en el esquema de vacunación, y de 95% o más en SRP, en la población asignada a la unidad ${esc(D.n)}.`}</p>
       <h3>Objetivos específicos</h3><ol>${G.map((g) => `<li>Recuperar ${/^[A-ZÁÉÍÓÚ]{2}/.test(g.nombre) ? g.nombre : g.nombre.charAt(0).toLowerCase() + g.nombre.slice(1)}: en ${D.y} van ${fmt(g.falta)} dosis por debajo de lo esperado.</li>`).join('')}<li>Mantener la deserción por debajo de 5% entre la primera y la última dosis de cada esquema.</li><li>Priorizar las actividades extramuros en las colonias y localidades que Epidemiología determine de riesgo alto.</li></ol>`);
 
-    o += sec(3, 'Análisis de situación', `<h3>3.1 Población asignada</h3>${tabla(['Grupo', yA, D.y], [['Menores de 1 año', 0], ['1 año', 1], ['4 años', 2]].map(([t, i]) => [t, D.pob.ant[i] ? fmt(D.pob.ant[i]) : '—', fmt(D.pob.cur[i])]), 'num')}
-      ${anio !== D.y ? `<p class="nota">A la fecha de impresión no está cargada la población de ${anio}; los cálculos usan la de ${D.y}.</p>` : ''}
+    o += sec(3, 'Análisis de situación', `<h3>3.1 Población asignada</h3>${tabla(['Grupo', yA, D.y, ...(D.pobPlan.anio !== D.y ? [`${D.pobPlan.anio} (metas)`] : [])], [['Menores de 1 año', 0], ['1 año', 1], ['4 años', 2]].map(([t, i]) => [t, D.pob.ant[i] ? fmt(D.pob.ant[i]) : '—', fmt(D.pob.cur[i]), ...(D.pobPlan.anio !== D.y ? [fmt(D.pobPlan.v[i])] : [])]), 'num')}
+      ${D.pobPlan.anio !== anio ? `<p class="nota">No estaba cargada la población de ${anio}; las metas e insumos usan la de ${D.pobPlan.anio}.</p>` : ''}
       <h3>3.2 Indicadores de vacunación</h3>${tabla(['Vacuna', `Dosis ${yA}`, `Cobertura ${yA}`, `Dosis ${D.y} (ene–${MESN[D.M - 1].slice(0, 3)})`, 'Cobertura al corte'], indicadoresPlan(a).map((r) => [r.nombre, fmt(r.dA), r.cA == null ? '—' : pct(r.cA) + '%', fmt(r.dC), r.cC == null ? '—' : pct(r.cC) + '%']), 'num')}
       <h3>3.3 Deserción</h3>${tabla(['Esquema', `Deserción ${D.y}`], [['Hexavalente, 1ª a 3ª dosis', des('h1', 'h3')], ['Neumococo, 1ª a 2ª dosis', des('n1', 'n2')], ['Hexavalente 1ª contra Rotavirus 2ª', des('h1', 'r2')]], 'num')}
       <h3>3.4 Problemas prioritarios</h3>${G.length ? tabla(['Prioridad', 'Dosis por debajo de lo esperado', 'Causas identificadas', 'Compromisos'], G.map((g, i) => [`${i + 1}. ${g.nombre}`, fmt(g.falta), lista(E[`c|${g.id}`]), lista(E[`m|${g.id}`])])) : '<p>Ningún grupo está por debajo de lo esperado al corte.</p>'}
@@ -715,7 +728,7 @@
     o += sec(6, 'Estrategias y tácticas', TACTICAS.map(([k, t], i) => `<h3>6.${i + 1} ${t}</h3><p>${v(k)}</p>`).join('') + `<h3>6.6 Otros lugares a intervenir y aliados</h3><p>${v('lugares')}</p>
       ${escuelas.length ? `<h3>6.7 Instituciones educativas y guarderías en el área</h3>${tabla(['Institución', 'Nivel', 'Colonia', 'Alumnos'], escuelas.map((e) => [esc(e.nombre), esc(e.tipo), esc(e.colonia), e.alumnos ? fmt(e.alumnos) : '—']), 'chica')}<p class="nota">Fuente: INEGI (DENUE) y matrícula SEP, según los contornos de las colonias de la unidad.</p>` : ''}`);
 
-    o += sec(7, 'Recursos e insumos', tabla(['Vacuna', 'Dosis al año', 'Dosis al mes', 'Jeringas al año'], INDICADORES.map((k) => { const n = Math.ceil(a.pob(k) * metaDe(k) - 1e-9); return [VAC[k][0], fmt(n), fmt(Math.ceil(n / 12)), ORAL.includes(k) ? 'Vía oral' : fmt(n)]; }), 'num') + `<p class="nota">Población ${D.y} por la meta. No incluye desperdicio de frasco abierto, jeringas de reconstitución ni población de otras áreas.</p>
+    o += sec(7, 'Recursos e insumos', tabla(['Vacuna', 'Dosis al año', 'Dosis al mes', 'Jeringas al año'], INDICADORES.map((k) => { const n = Math.ceil(a.pobPlan(k) * metaDe(k) - 1e-9); return [VAC[k][0], fmt(n), fmt(Math.ceil(n / 12)), ORAL.includes(k) ? 'Vía oral' : fmt(n)]; }), 'num') + `<p class="nota">Población ${D.pobPlan.anio} por la meta. No incluye desperdicio de frasco abierto, jeringas de reconstitución ni población de otras áreas.</p>
       <h3>Otros requerimientos</h3><p>${plan.recursos ? esc(plan.recursos).replace(/\n/g, '<br>') : '<span class="nd">Sin información registrada</span>'}</p>`);
 
     let grupo = null;
@@ -1110,10 +1123,10 @@
   /* plan sellado: se lee como documento, no como formulario */
   [data-vista="plan"].sellado :is(input,textarea,select):disabled{background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:var(--ink) !important;-webkit-text-fill-color:var(--ink);opacity:1 !important;resize:none;padding-left:0 !important;cursor:default}
   /* los pasos se quedan a la vista al bajar */
-  .pasos-fijos{position:sticky;top:-16px;z-index:20;margin:0 -18px;padding:8px 18px;background:var(--card)}
+  .pasos-fijos{position:sticky;top:-16px;z-index:20;margin:0 -18px 14px;padding:8px 18px;background:var(--card)}
   .pasos-fijos .stepper-tarjeta{margin:0;box-shadow:none;border:1px solid var(--line)}
-  :host(.pagina) .pasos-fijos{margin:0;padding:8px 0;background:transparent}
-  :host(.en-panel) .pasos-fijos{top:var(--bajo-cabecera,96px);margin:0;padding:0;background:transparent}
+  :host(.pagina) .pasos-fijos{margin:0 0 10px;padding:8px 0;background:transparent}
+  :host(.en-panel) .pasos-fijos{top:var(--bajo-cabecera,96px);margin:0 0 14px;padding:0;background:transparent}
   .filtros{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .edo li .cp{display:grid;margin-top:10px}
   .edo li div{font-size:13.5px;color:var(--ink2)}
@@ -1229,7 +1242,7 @@
       const D = prepara(raw), a = analiza(D);
       const [saved, pg] = a.sinPob ? [{}, { datos: null, meta: null, ok: true }] : await Promise.all([cargarCompromisos(clues, D.y, D.M), cargarPlan(clues, anioPlan(D))]);
       if (mio !== state.token || !host) return;
-      state.planBase = pg.datos; state.meta = pg.meta; state.sinAutorizacion = pg.sinAutorizacion; state.paso = 1; state.devolviendo = false; state.planOk = pg.ok; state.plan = armaPlan(pg.datos, {}); state.planGuardado = JSON.stringify(state.plan);
+      state.planBase = pg.datos; state.meta = pg.meta; state.sinAutorizacion = pg.sinAutorizacion; state.paso = 1; state.devolviendo = false; state.planOk = pg.ok; state.plan = armaPlan(pg.datos, {}); fijaPoblacion(D, pg.datos, pg.meta); state.planGuardado = JSON.stringify(state.plan);
       state.eleg = {}; state.D = D; state.a = a; state.clues = clues;
       body.innerHTML = `<div data-vista="diag">${contenidoHtml(a, saved)}</div><div data-vista="plan" hidden></div><div data-vista="unidades" hidden></div>`;
       root.querySelector('[data-corte]').textContent = `Corte: ${MESN[D.M - 1]} ${D.y}`;
@@ -1336,7 +1349,12 @@
       if (error) throw error;
       const pg = await cargarPlan(D.id, anioPlan(D));
       if (!host || state.D !== D) return;
-      if (pg.ok) state.meta = pg.meta;
+      if (pg.ok) {
+        state.meta = pg.meta;
+        const fija = pg.datos && pg.datos.poblacion;   // la que la base guardó al enviar
+        if (fija) { state.plan.poblacion = fija; state.planGuardado = JSON.stringify(state.plan); }
+        fijaPoblacion(D, pg.datos, pg.meta);
+      }
       state.devolviendo = false;
       if (accion === 'autorizar' && window.SqDialogo) {
         // firmar es definitivo: se anuncia en un cuadro y se lleva a la constancia
@@ -1608,7 +1626,7 @@
     open,
     // puras (probadas en Node)
     prepara, analiza, coberturas, anteriorComparable, paresDe, hallazgos, fraseHero, contenidoHtml, VAC, KEYS, GRUPOS,
-    anioPlan, metasPlan, armaPlan, avancePlan, planHtml, pendientesPlan, indicadoresPlan, resumenFrio, areasDe, escuelasDe, permisosPlan, avisoEstadoHtml, unidadesPlanHtml, documentoPlan
+    anioPlan, fijaPoblacion, metasPlan, armaPlan, avancePlan, planHtml, pendientesPlan, indicadoresPlan, resumenFrio, areasDe, escuelasDe, permisosPlan, avisoEstadoHtml, unidadesPlanHtml, documentoPlan
   };
   root.DiagnosticoUnidad = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

@@ -628,10 +628,10 @@
       if (!pestanas.length) pestanas = pestanasMiUnidad();
     } else if (ops && aLaVista(ops)) {
       ({ secciones, pestanas } = agrupar(leer(ops.querySelector('.nav-container'))));
-      // «Mi unidad» abierta: igual que en la cuenta de unidad, la sección se cambia en la lista (con las hermanas de su grupo)
-      // y a su lado van sus paneles (Diagnóstico, Plan de trabajo, Planes por unidad).
+      // «Mi unidad» abierta: a un lado van sus paneles; la lista conserva las secciones de siempre
+      // («Gestión» regresa a sus otras pantallas).
       const propias = pestanasMiUnidad();
-      if (propias.length) { secciones = secciones.flatMap((x) => (x.activo ? pestanas : [x])); pestanas = propias; }
+      if (propias.length) pestanas = propias;
     }
 
     const nueva = JSON.stringify([secciones, pestanas], (k, v) => (k === 'el' ? undefined : v));
