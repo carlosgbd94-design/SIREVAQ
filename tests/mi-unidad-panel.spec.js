@@ -21,7 +21,7 @@ const abierto = (page) => page.evaluate(() => {
   const s = h && h.shadowRoot;
   return {
     visible: !!p && getComputedStyle(p).display !== 'none',
-    host: !!h, panel: !!h && h.classList.contains('panel'),
+    host: !!h, panel: !!h && h.classList.contains('en-panel'),
     sinVolver: !!s && !s.querySelector('.volver'), sinCerrar: !!s && !s.querySelector('.x'),
     ventana: !!s && getComputedStyle(s.querySelector('.ov')).position
   };

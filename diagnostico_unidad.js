@@ -969,16 +969,16 @@
   .cob{font-weight:700}
   /* Modo panel: vive DENTRO de index.html (sección «Mi unidad» de la botonera), sin ventana propia ni botonera propia.
      Las acciones (imprimir, devolver, enviar, guardar) las muestra la píldora de acciones inferior de la página. */
-  :host(.panel){display:block;width:100%}
-  :host(.panel) .ov{position:static;inset:auto;z-index:auto;background:none;padding:0;display:block}
-  :host(.panel) .shell{width:100%;border-radius:0;background:transparent;overflow:visible}
-  :host(.panel) .top{margin:0 0 12px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 3px rgba(15,23,42,.06);position:static}
-  :host(.panel) .tabs{background:var(--soft)}
-  :host(.panel) .body{overflow:visible;padding:0 0 120px}
-  :host(.panel) .frio{overflow:visible;padding:0 0 120px}
-  :host(.panel) .dock{display:none !important}
-  :host(.panel.dark) .top{background:rgba(15,23,42,.55);border-color:rgba(255,255,255,.12)}
-  @media(max-width:700px){:host(.panel) .top{border-radius:26px;flex-wrap:wrap}:host(.panel) .tabs{flex:1 1 100%;order:3}}
+  :host(.en-panel){display:block;width:100%}
+  :host(.en-panel) .ov{position:static;inset:auto;z-index:auto;background:none;padding:0;display:block}
+  :host(.en-panel) .shell{width:100%;border-radius:0;background:transparent;overflow:visible}
+  :host(.en-panel) .top{margin:0 0 12px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 3px rgba(15,23,42,.06);position:static}
+  :host(.en-panel) .tabs{background:var(--soft)}
+  :host(.en-panel) .body{overflow:visible;padding:0 0 120px}
+  :host(.en-panel) .frio{overflow:visible;padding:0 0 120px}
+  :host(.en-panel) .dock{display:none !important}
+  :host(.en-panel.dark) .top{background:rgba(15,23,42,.55);border-color:rgba(255,255,255,.12)}
+  @media(max-width:700px){:host(.en-panel) .top{border-radius:26px;flex-wrap:wrap}:host(.en-panel) .tabs{flex:1 1 100%;order:3}}
   .tiles.tres{grid-template-columns:repeat(3,1fr);margin-top:14px}
   .tiles.cuatro{grid-template-columns:repeat(4,1fr)}
   .lbl+.tiles.tres{margin-top:0}
@@ -1346,7 +1346,7 @@
     host = document.createElement('div'); host.id = 'diagnosticoUnidadHost';
     host.classList.toggle('dark', isDark());
     host.classList.toggle('pagina', enPagina);
-    host.classList.toggle('panel', enPanel);
+    host.classList.toggle('en-panel', enPanel);
     const root = host.attachShadow({ mode: 'open' });
     const st = document.createElement('style'); st.textContent = CSS; root.append(st);
     { const dg = document.createElement('link'); dg.rel = 'stylesheet'; dg.href = 'dock_glass.css?v=47'; root.append(dg); }
