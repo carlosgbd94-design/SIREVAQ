@@ -241,8 +241,8 @@
       if (visibles.length > 1) caja.append(el('div', { class: 'back' }, boton('Volver a unidades', IC_ATRAS, 'sec sm sq-volver', () => { abierta = null; lista(); })));
       const editar = puedeEditar();
       caja.append(cabecera(R.u, R.mov ? 'Caravana: recorre estas localidades y colonias según la microrregionalización 2025 de la Jurisdicción I.' : 'Estas son las comunidades y colonias que le tocan a la unidad según la microrregionalización 2025.', [
-        boton('Descargar lista', IC_DESC, 'sec sm', () => bajar(`lo_que_le_toca_${clues}.csv`, csv(clues, filas))),
         boton(editar ? 'Abrir mapa y marcar colonias' : 'Ver en el mapa', IC_MAPA, 'pri', () => abrirMapa(clues)),
+        boton('Descargar lista', IC_DESC, 'sec sm', () => bajar(`lo_que_le_toca_${clues}.csv`, csv(clues, filas))),
       ]));
       const pct = e.total ? Math.round(e.listas / e.total * 100) : 100;
       caja.append(el('div', { class: 'tiles' },
@@ -285,8 +285,8 @@
       const sum = (f) => est.reduce((a, x) => a + f(x.e), 0);
       const tot = sum((e) => e.total), listas = sum((e) => e.listas), rev = sum((e) => e.porRevisar), dib = sum((e) => e.porDibujar);
       caja.append(cabecera('Zonas por colonia', 'Qué comunidades y colonias atiende cada unidad de salud (microrregionalización 2025) y cuántas faltan por marcar en el mapa.', [
-        boton('Descargar todo', IC_DESC, 'sec sm', () => { const rows = []; visibles.forEach((c, i) => { const r = csv(c, filas); rows.push(...(i ? r.slice(1) : r)); }); bajar('zonas_por_colonia.csv', rows); }),
         puedeEditar() ? boton('Abrir el mapa', IC_MAPA, 'pri', () => abrirMapa(visibles[0])) : boton('Ver el mapa', IC_MAPA, 'pri', () => abrirMapa(visibles[0])),
+        boton('Descargar todo', IC_DESC, 'sec sm', () => { const rows = []; visibles.forEach((c, i) => { const r = csv(c, filas); rows.push(...(i ? r.slice(1) : r)); }); bajar('zonas_por_colonia.csv', rows); }),
       ]));
       caja.append(el('div', { class: 'tiles' }, tile(visibles.length, 'Unidades'), tile(tot, 'Colonias que les tocan'), tile(listas, 'Listas'), tile(rev, 'Con borrador por revisar'), tile(dib, 'Por dibujar')));
       const muns = [...new Set(visibles.map((c) => resumen[c].m))];
