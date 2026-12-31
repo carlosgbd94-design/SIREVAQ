@@ -299,6 +299,22 @@ function invalidateActiveCampaign() {
 }
 
 /**
+ * Lee el perfil con reintentos. Nunca se inventa uno: sin perfil no hay sesión utilizable (con la base saturada se
+ * entraba con una CLUES de relleno, la pantalla salía vacía y los guardados se rechazaban).
+ */
+async function leerPerfil(uid) {
+  let res = null;
+  for (let intento = 0; intento < 3; intento++) {
+    if (intento) await new Promise((r) => setTimeout(r, intento * 1500));
+    res = await window.supabase.from('perfiles').select('*').eq('id', uid).single();
+    if (!res.error || res.error.code === 'PGRST116') break; // PGRST116: no existe; reintentar no sirve
+  }
+  return res;
+}
+
+const AVISO_SIN_PERFIL = "No pudimos cargar tu perfil (el servidor está ocupado). Intenta entrar de nuevo en un momento.";
+
+/**
  * 🔐 handleLoginFlow: Unified Authentication Bridge
  * Used by desktop views.
  */
@@ -318,13 +334,11 @@ async function handleLoginFlow(email, password) {
 
     if (error) throw new Error("Supabase dice: " + error.message);
 
-    const { data: perfil, error: perfilError } = await window.supabase
-      .from('perfiles')
-      .select('*')
-      .eq('id', data.user.id)
-      .single();
-
-    if (perfilError) console.warn("[Auth] Error en perfil:", perfilError);
+    const { data: perfil, error: perfilError } = await leerPerfil(data.user.id);
+    if (perfilError || !perfil) {
+      console.warn("[Auth] Error en perfil:", perfilError);
+      throw new Error(AVISO_SIN_PERFIL);
+    }
 
     const mustChange = !!data.user.user_metadata?.force_password_change;
     if (!data.session) throw new Error("No se pudo establecer la sesión.");
@@ -12227,12 +12241,14 @@ async function whoami() {
       ]);
       user = userRes && userRes.data && userRes.data.user;
       if (esFalloDeRed(userRes && userRes.error)) { redFallida = true; continue; }
+      // El perfil no se pudo leer (saturación, tiempo agotado): igual que sin red, se reintenta y la sesión se conserva
+      if (perfilRes.error && perfilRes.error.code !== 'PGRST116') { redFallida = true; continue; }
       break;
     }
     if (redFallida) {
-      console.warn("[whoami] Sin red para validar la sesión; se conserva la sesión guardada");
+      console.warn("[whoami] No se pudo validar la sesión o leer el perfil; se conserva la sesión guardada");
       window.__JS1_AUTH_NETWORK_FAIL = true;
-      try { showToast("Sin conexión estable. Tu sesión sigue guardada: recarga la página cuando tengas internet.", false, "warn"); } catch (_) { /* aún sin UI */ }
+      try { showToast("No pudimos cargar tu sesión (conexión inestable o servidor ocupado). Sigue guardada: recarga la página en un momento.", false, "warn"); } catch (_) { /* aún sin UI */ }
       return null;
     }
     window.__JS1_AUTH_NETWORK_FAIL = false;
@@ -12248,30 +12264,25 @@ async function whoami() {
     const { data: perfil, error: perfilError } = perfilRes;
 
     if (perfilError || !perfil) {
-      console.warn("[whoami] Perfil no encontrado en DB, usando fallback de metadata:", session.user.id, perfilError);
-      const fallbackPerfil = {
-        id: session.user.id,
-        rol: session.user.user_metadata?.rol || "UNIDAD",
-        clues: session.user.user_metadata?.clues || "FALLBACK",
-        unidad: session.user.user_metadata?.unidad || "Unidad Fallback",
-        municipio: session.user.user_metadata?.municipio || "",
-        activo: "SI"
-      };
-      USER = buildUserFromPerfil(session.user.id, session.user.email, fallbackPerfil);
-    } else {
-      // 4. Verificar que el usuario esté activo
-      if (String(perfil.activo || "SI").toUpperCase() !== "SI") {
-        console.warn("[whoami] Usuario desactivado:", perfil.usuario);
-        await window.supabase.auth.signOut();
-        clearSession();
-        return null;
-      }
-      // 5. Construir USER de forma canónica y persistir
-      USER = buildUserFromPerfil(session.user.id, session.user.email, perfil);
+      console.warn("[whoami] La cuenta no tiene perfil:", session.user.id, perfilError);
+      try { showToast("Tu cuenta no tiene un perfil asignado. Avisa a la jurisdicción.", false, "bad"); } catch (_) { /* aún sin UI */ }
+      await window.supabase.auth.signOut({ scope: "local" });
+      clearSession();
+      return null;
     }
 
+    // 4. Verificar que el usuario esté activo
+    if (String(perfil.activo || "SI").toUpperCase() !== "SI") {
+      console.warn("[whoami] Usuario desactivado:", perfil.usuario);
+      await window.supabase.auth.signOut();
+      clearSession();
+      return null;
+    }
+    // 5. Construir USER de forma canónica y persistir
+    USER = buildUserFromPerfil(session.user.id, session.user.email, perfil);
+
     // 🛡️ Verificar cambio obligatorio desde metadata fresca de Auth o base de datos
-    if (user.user_metadata?.force_password_change || (perfil && perfil.must_change)) {
+    if (user.user_metadata?.force_password_change || perfil.must_change) {
       USER.mustChange = true;
     }
 
@@ -27122,13 +27133,11 @@ async function loginWithPasskey() {
 
     if (!data.session) throw new Error("No se pudo establecer la sesión.");
 
-    const { data: perfil, error: perfilError } = await window.supabase
-      .from('perfiles')
-      .select('*')
-      .eq('id', data.user.id)
-      .single();
-
-    if (perfilError) console.warn("[Auth] Error en perfil:", perfilError);
+    const { data: perfil, error: perfilError } = await leerPerfil(data.user.id);
+    if (perfilError || !perfil) {
+      console.warn("[Auth] Error en perfil:", perfilError);
+      throw new Error(AVISO_SIN_PERFIL);
+    }
 
     TOKEN = data.session.access_token;
     USER = buildUserFromPerfil(data.user.id, data.user.email, perfil);
