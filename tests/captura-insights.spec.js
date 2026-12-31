@@ -435,6 +435,23 @@ test.describe('Resumen de captura con indicadores', () => {
     expect(errores).toEqual([]);
   });
 
+  test('Influenza: con corte de mes entre semana, del 28 al 31 busca el reporte del corte', async ({ page }) => {
+    const estado = estadoBase();
+    Object.assign(estado.db.campanas[0], { fecha_inicio: '2026-10-01', fecha_fin: '2027-04-02' });
+    const camp = 'Campaña Influenza 2026-2027';
+    estado.db.influenza_capturas.push(
+      { id: 'corte', clues: 'C1', fecha: '2026-12-31', anio_campana: camp, valores: { r1: 7 } },
+      { id: 'resto', clues: 'C1', fecha: '2027-01-01', anio_campana: camp, valores: { r1: 3 } }
+    );
+    const { errores } = await preparar(page, estado);
+    const dosis = page.locator('#captureInsights .ci-tile', { hasText: 'Dosis de la semana' }).locator('.ci-val');
+    await pintarResumen(page, 'INF', '2026-12-31');
+    await expect(dosis).toHaveText('7');
+    await pintarResumen(page, 'INF', '2027-01-01');
+    await expect(dosis).toHaveText('3');
+    expect(errores).toEqual([]);
+  });
+
   test('Vista en vivo: tira de indicadores en Existencia, Consumibles y Pedido', async ({ page }) => {
     const { errores } = await preparar(page, estadoBase());
     const abrir = async (tipo, fecha, clues, unidad) => {

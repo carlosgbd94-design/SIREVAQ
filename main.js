@@ -256,6 +256,22 @@ const ACTIVE_CAMPAIGN_TTL_MS = 60000;
 let _activeCampaignPromise = null;
 let _activeCampaignAt = 0;
 
+/** Reporte invernal que corresponde a una fecha: `clave` es la fecha con que se guarda (viernes, o el corte de fin de
+ *  mes si cae entre semana y la fecha elegida no lo ha pasado) y `desde`/`hasta` los días que cubre. */
+function reporteInvernalDe(ymd, camp) {
+  const R = window.InfluenzaReglas;
+  const lunes = R.sumaDias(ymd, -((R.diaSemana(ymd) + 6) % 7));
+  const domingo = R.sumaDias(lunes, 6);
+  const cortes = R.cortes(camp?.fecha_inicio, camp?.fecha_fin).filter(c => c >= lunes && c <= domingo);
+  const corte = cortes.find(c => c >= ymd);
+  const previo = cortes.filter(c => c < ymd).pop();
+  return {
+    clave: corte || R.sumaDias(lunes, 4),
+    desde: previo ? R.sumaDias(previo, 1) : lunes,
+    hasta: corte || domingo
+  };
+}
+
 function getActiveCampaign() {
   const now = Date.now();
   if (_activeCampaignPromise && now - _activeCampaignAt < ACTIVE_CAMPAIGN_TTL_MS) {
@@ -6491,11 +6507,8 @@ async function supabaseRequest(action = "", payload, options = {}) {
           fIniStr = dateToLocalYmd(firstDay);
           fFinStr = dateToLocalYmd(lastDay);
         } else if (tipo === "INF") {
-          const day = dateObj.getDay();
-          const diffToFriday = day === 0 ? -2 : 5 - day;
-          const friday = new Date(dateObj);
-          friday.setDate(dateObj.getDate() + diffToFriday);
-          fIniStr = dateToLocalYmd(friday);
+          const { data: campSem } = await getActiveCampaign();
+          fIniStr = reporteInvernalDe(fecha, campSem).clave;
           fFinStr = fIniStr;
         }
 
@@ -7900,14 +7913,8 @@ async function supabaseRequest(action = "", payload, options = {}) {
           return { ok: true, data: filteredData, extra: { pedidoAnterior }, meta: { fecha: filteredData.length ? filteredData[0].fecha_pedido_programada : targetFecha, tipo } };
         } else if (tipo === "INF" && payload.vacuna === "COVID") {
           // COVID-19: reporte semanal por marca (valores = { MODERNA: {c1..c6}, PFIZER: {c3..c6} }), lunes a domingo fechado el viernes
-          const diaSem = dateObj.getDay();
-          const lunes = new Date(dateObj);
-          lunes.setDate(dateObj.getDate() + (diaSem === 0 ? -6 : 1 - diaSem));
-          const domingo = new Date(lunes);
-          domingo.setDate(lunes.getDate() + 6);
-          const semIni = dateToLocalYmd(lunes);
-          const semFin = dateToLocalYmd(domingo);
           const { data: activeCampC } = await getActiveCampaign();
+          const { desde: semIni, hasta: semFin } = reporteInvernalDe(targetFecha, activeCampC);
           const campC = activeCampC ? activeCampC.nombre : "";
           let qC = window.supabase.from('covid_capturas').select('*').eq('clues', payload.clues).gte('fecha', semIni).lte('fecha', semFin).order('fecha', { ascending: false }).limit(1);
           if (campC) qC = qC.eq('anio_campana', campC);
@@ -7957,17 +7964,11 @@ async function supabaseRequest(action = "", payload, options = {}) {
           } catch (e) { console.warn("[adminGetUnitDetail] avance COVID:", e); }
           return { ok: true, data: rowsC, extra: extraC, meta: { fecha: rc ? rc.fecha : semIni, tipo, vacuna: "COVID", semana: `${semIni} / ${semFin}` } };
         } else if (tipo === "INF") {
-          // Los reportes de Influenza son SEMANALES (lunes a domingo, fechados el viernes): se busca la captura
-          // de la semana que contiene la fecha elegida, no una fecha exacta.
-          const diaSem = dateObj.getDay();
-          const lunes = new Date(dateObj);
-          lunes.setDate(dateObj.getDate() + (diaSem === 0 ? -6 : 1 - diaSem));
-          const domingo = new Date(lunes);
-          domingo.setDate(lunes.getDate() + 6);
-          const semIni = dateToLocalYmd(lunes);
-          const semFin = dateToLocalYmd(domingo);
-
+          // Los reportes de Influenza son SEMANALES (lunes a domingo, fechados el viernes; con corte de mes son dos):
+          // se busca la captura dentro del rango que contiene la fecha elegida, no una fecha exacta.
           const { data: activeCamp } = await getActiveCampaign();
+          const { desde: semIni, hasta: semFin } = reporteInvernalDe(targetFecha, activeCamp);
+
           const campSel = document.getElementById("metaCampaignSelect")?.value || "";
           const campanas = [...new Set([campSel, activeCamp ? activeCamp.nombre : ""].filter(Boolean))];
 
