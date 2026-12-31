@@ -343,6 +343,8 @@ test.describe('Resumen de captura en pantallas angostas', () => {
   for (const [ancho, alto] of [[900, 800], [960, 720], [1000, 800], [1024, 705], [1100, 900], [1280, 1024]]) {
     test(`a ${ancho}×${alto} el ojo de la Vista en vivo se ve en cada unidad capturada`, async ({ page }) => {
       await page.setViewportSize({ width: ancho, height: alto });
+      // Computadora sin pantalla táctil: si el equipo que corre la prueba tiene una, a ≤1024 px la app abriría mobile.html
+      await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 0 }));
       // CLUES de tamaño real: con «C1» la primera columna mide la tercera parte y la prueba no vería el corte
       const estado = JSON.parse(JSON.stringify(estadoBase()).replace(/"C([1-4])"/g, '"QTSSA00085$1"'));
       estado.rpc = { get_server_today: () => HOY };

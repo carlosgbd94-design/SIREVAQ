@@ -41,8 +41,14 @@ test('sin conexión con la base se usa la última diferencia conocida', async ({
 });
 
 test('una fecha escrita a mano no se altera', async ({ page }) => {
+  // Con otro día la página se recarga una vez: hay que esperar la ya recargada, o la recarga interrumpe la lectura.
+  await page.addInitScript(() => {
+    window.__cargas = Number(sessionStorage.getItem('cargas') || 0) + 1;
+    sessionStorage.setItem('cargas', String(window.__cargas));
+  });
   await preparar(page, { equipo: '2026-01-05T18:00:00Z' });
-  await expect.poll(() => dia(page)).toBe('2026-12-16');
+  await page.waitForFunction(() => window.__cargas === 2 && window.SirevaqReloj && window.SirevaqReloj.verificado());
+  expect(await dia(page)).toBe('2026-12-16');
   expect(await page.evaluate(() => [
     new Date('2026-03-04T12:00:00Z').toISOString(), new Date(2026, 2, 4) instanceof Date,
   ])).toEqual(['2026-03-04T12:00:00.000Z', true]);
