@@ -54,5 +54,8 @@
 /* Resumen de captura: las dos tablas van lado a lado solo si caben (≥ 420 px cada una); si no, una debajo de la otra */
 .cs-tablas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .cs-tablas > * { min-width: 0; }
+/* El nombre de la unidad y sus avisos bajan de renglón; sin esto la tabla no cabía y se recortaba el ojo (Vista en vivo) */
+.cs-tablas tbody td:nth-child(2), .cs-tablas tbody td:nth-child(2) .ci-fichas { white-space: normal !important; }
+.cs-tablas tbody td:nth-child(3) > div { flex-wrap: wrap; row-gap: 3px; }  /* si falta espacio, el estatus escrito va bajo su ícono */
 @media (max-width: 700px) { .cs-tablas { padding: 14px 10px !important; } }
 #panelCaptureSummary #summaryFecha { width: 165px; }

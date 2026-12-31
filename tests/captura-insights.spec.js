@@ -338,6 +338,29 @@ const axe = (page, sel) => page.evaluate(async (s) => {
   return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
 }, sel);
 
+// En pantallas casi cuadradas la tabla no cabía en su columna y se recortaba justo el botón «ojo» (Vista en vivo).
+test.describe('Resumen de captura en pantallas angostas', () => {
+  for (const [ancho, alto] of [[900, 800], [960, 720], [1000, 800], [1024, 705], [1100, 900], [1280, 1024]]) {
+    test(`a ${ancho}×${alto} el ojo de la Vista en vivo se ve en cada unidad capturada`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: alto });
+      // CLUES de tamaño real: con «C1» la primera columna mide la tercera parte y la prueba no vería el corte
+      const estado = JSON.parse(JSON.stringify(estadoBase()).replace(/"C([1-4])"/g, '"QTSSA00085$1"'));
+      estado.rpc = { get_server_today: () => HOY };
+      estado.db.unidades[0].unidad = 'JOAQUIN HERRERA ( LA CUEVA )';
+      estado.db.unidades[1].unidad = 'SANTA MARÍA MAGDALENA DE LOS OLVERA';
+      await preparar(page, estado);
+      await pintarResumen(page, 'SR', HOY);
+      const ojos = page.locator('#capturadasTbody button[aria-label^="Inspeccionar en vivo"]');
+      await expect(ojos).toHaveCount(3);
+      const fuera = () => ojos.evaluateAll((bs) => bs.filter((b) => {
+        const r = b.getBoundingClientRect(), caja = b.closest('.src-custom-scroll').getBoundingClientRect();
+        return r.width < 18 || r.left < caja.left || r.right > caja.right;
+      }).map((b) => b.getAttribute('aria-label')));
+      await expect.poll(fuera).toEqual([]);
+    });
+  }
+});
+
 test.describe('Resumen de captura con indicadores', () => {
   test.use({ viewport: { width: 1360, height: 1000 } });
 
