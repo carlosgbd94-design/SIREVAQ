@@ -355,8 +355,11 @@
         ${avisos.map(r => `<div class="ic-aviso"><b>${r.tipo === "segunda" ? "2ª dosis" : "1ª dosis"} no disponible esta semana.</b> ${esc(r.texto)}</div>`).join("")}
 
         <label class="ic-switch${S.sinMov ? " ic-switch--on" : ""}">
+          <span class="premium-switch">
+            <input type="checkbox" id="icSinMov" role="switch"${S.sinMov ? " checked" : ""}${!editable || (rep && !sinMovGuardado) ? " disabled" : ""}>
+            <span class="premium-switch-track" aria-hidden="true"><span class="premium-switch-thumb"><span class="material-symbols-rounded premium-switch-icon">done</span></span></span>
+          </span>
           <span class="ic-switch-txt"><b>Sin movimiento</b><span>No se aplicó ninguna dosis de ${esCovid() ? "COVID-19" : "influenza"} esta semana.</span></span>
-          <input type="checkbox" id="icSinMov" role="switch"${S.sinMov ? " checked" : ""}${!editable || (rep && !sinMovGuardado) ? " disabled" : ""}>
         </label>
         ${rep && !sinMovGuardado ? `<p class="ic-nota">Este reporte ya tiene dosis: para ponerlo en ceros corrige las cantidades.</p>` : ""}
 
