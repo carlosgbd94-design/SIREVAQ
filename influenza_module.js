@@ -945,6 +945,9 @@ const CENSIA_CODIGOS = [
   "BIE51", "BIE52", "BIE53", "BIE54", "BIE55", "BIE56", "BIE57", "BIE58", "BIE59", "BIE60", "BIE61"
 ];
 const CENSIA_URL = "https://siscensia.salud.gob.mx/influenza26/ssa/captura.php";
+// Unidades que CeNSIA tiene dadas de alta con otro CLUES (el de SIREVAQ no aparece en su lista). Tlacote el Bajo.
+const CENSIA_CLUES = { QTSSA013034: "QTSSA002020" };
+const censiaClues = (clues) => CENSIA_CLUES[clues] || clues;
 // Ficha del complemento en la Chrome Web Store (se llena al publicarlo); vacío = aún no disponible.
 const CENSIA_EXT_URL = "https://chromewebstore.google.com/detail/noofpbkapekpjcfegnmcndjejmkpmbin";
 // Chrome no deja que una página abra chrome:// con un enlace: se copia la dirección para pegarla en otra pestaña.
@@ -1275,7 +1278,7 @@ function renderPasoCensia(container, fechaSemana, reporte) {
   const clave = `sirevaq_censia_${USER?.clues}_${fechaSemana}`;
   const { valores, totalInf, totalCov } = censiaValoresSemana(fechaSemana, reporte);
   const total = totalInf + totalCov;
-  const armar = () => btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, t: Date.now(), clues: USER?.clues, fecha, valores }))));
+  const armar = () => btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, t: Date.now(), clues: censiaClues(USER?.clues), fecha, valores }))));
   const enlace = `${CENSIA_URL}#sirevaq=${encodeURIComponent(armar())}`;
   // El paquete lleva Influenza + COVID-19: si cualquiera de los dos ya se abrió en CeNSIA, volver a abrirlo duplicaría casillas
   const claveCov = `sirevaq_censia_covid_${USER?.clues}_${fechaSemana}`;
@@ -1319,7 +1322,7 @@ function renderPasoCensia(container, fechaSemana, reporte) {
     abrir.href = `${CENSIA_URL}#sirevaq=${encodeURIComponent(token)}`;
     // Con el complemento: el paquete se entrega directo (no depende de la dirección ni del portapapeles)
     if (censiaExtInstalada()) {
-      censiaEntregarPaquete({ v: 1, clues: USER?.clues, fecha, valores });
+      censiaEntregarPaquete({ v: 1, clues: censiaClues(USER?.clues), fecha, valores });
     }
     // Respaldo para el marcador: CeNSIA borra el «#» al iniciar sesión, así que también va al portapapeles
     try { navigator.clipboard?.writeText("SIREVAQ1:" + token).catch(() => { }); } catch (e) { /* sin portapapeles */ }
@@ -9526,7 +9529,7 @@ function renderCovidCaptura() {
       enviarPaquete: (paquete) => {
         // Un solo paquete con COVID-19 + lo de Influenza guardado esa semana (si lo hay)
         const repInf = (_influenzaCapturasCache || []).find((r) => r.fecha === fecha) || null;
-        paquete = { ...paquete, valores: censiaValoresSemana(fecha, repInf).valores };
+        paquete = { ...paquete, clues: censiaClues(paquete.clues), valores: censiaValoresSemana(fecha, repInf).valores };
         const token = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, t: Date.now(), clues: paquete.clues, fecha: paquete.fecha, valores: paquete.valores }))));
         if (censiaExtInstalada()) censiaEntregarPaquete(paquete);
         try { navigator.clipboard?.writeText("SIREVAQ1:" + token).catch(() => { }); } catch (e) { /* sin portapapeles */ }

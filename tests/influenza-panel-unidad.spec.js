@@ -677,6 +677,16 @@ test.describe('Paso a CeNSIA', () => {
     expect(errores).toEqual([]);
   });
 
+  test('Tlacote el Bajo viaja a CeNSIA con el CLUES que tiene allá', async ({ page }) => {
+    const { errores } = await abrirPanel(page, { fecha: '2026-10-17T11:00:00' });
+    await page.evaluate(() => { USER.clues = 'QTSSA013034'; renderCaptureGrid(); });
+    const href = await page.locator('#infCensiaAbrir').getAttribute('href');
+    const paquete = JSON.parse(Buffer.from(decodeURIComponent(href.split('#sirevaq=')[1]), 'base64').toString('utf8'));
+    expect(paquete.clues).toBe('QTSSA002020');
+    expect(await page.evaluate(() => censiaClues('QTSSA001904'))).toBe('QTSSA001904');
+    expect(errores).toEqual([]);
+  });
+
   test('la tarjeta aparece con enlace a CeNSIA y, con el complemento, entrega el paquete', async ({ page }) => {
     const { errores } = await abrirPanel(page, { fecha: '2026-10-17T11:00:00' });
     await expect(page.locator('.inf-censia')).toBeVisible();
