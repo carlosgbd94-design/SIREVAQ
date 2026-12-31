@@ -93,6 +93,28 @@ if (window.location.hash && window.location.hash.includes('type=recovery')) {
 }
 const SUPABASE_URL = "https://utclfqjietlxzlorxhrs.supabase.co";
 const SUPABASE_KEY = "sb_publishable_0QwQuFL1ruoURS8zkBl_Uw_bLH1X0ZH";
+// MEMORIA DE ESTADO
+// Lecturas que se repetían en cada actualización de estado («unitstatus»): las capturas del mes (cumplimiento) y las
+// aperturas/calendario. Una escritura de este equipo en esas tablas las olvida (ver _bootDedupeFetch); al recargar la
+// página siempre se leen de nuevo.
+const MEMORIA_ESTADO = { mes: null, aperturas: null };
+function olvidarMemoriaEstado(url) {
+  if (/\/rest\/v1\/(biologicos_existencia|consumibles|biologicos_pedido|existencia_detalle|rpc\/guardar_existencia)(\?|$)/.test(url)) MEMORIA_ESTADO.mes = null;
+  if (/\/rest\/v1\/(aperturas_consumibles|aperturas_existencia|calendario_pedidos|pedidos_extraordinarios)(\?|$)/.test(url)) MEMORIA_ESTADO.aperturas = null;
+}
+async function conMemoria(campo, clave, plazoMs, leer) {
+  const previa = MEMORIA_ESTADO[campo];
+  if (previa && previa.clave === clave && Date.now() - previa.t < plazoMs) return previa.p;
+  const nueva = { clave, t: Date.now(), p: leer() };
+  MEMORIA_ESTADO[campo] = nueva;
+  try {
+    return await nueva.p;
+  } catch (e) {
+    if (MEMORIA_ESTADO[campo] === nueva) MEMORIA_ESTADO[campo] = null;
+    throw e;
+  }
+}
+// FIN MEMORIA DE ESTADO
 if (!window.supabase || typeof window.supabase.createClient !== 'function') {
   console.error('[INIT] Supabase SDK no disponible. Verifica tu conexión a internet.');
   document.addEventListener('DOMContentLoaded', () => {
@@ -183,9 +205,10 @@ if (!window.supabase || typeof window.supabase.createClient !== 'function') {
       }
       // Las RPC de solo lectura (get_*, influenza_capture_hits_rpc) no cambian datos: no vacían la caché.
       if (method !== "GET" && !(method === "POST" && _BOOT_DEDUPE_RPC_LECTURA.test(url))) {
-        _bootDedupeCache.clear(); _rpcLecturaVaciar();
+        _bootDedupeCache.clear(); _rpcLecturaVaciar(); olvidarMemoriaEstado(url);
         const pr = _fetchSeguro(input, init);
-        pr.then(_rpcLecturaVaciar, _rpcLecturaVaciar);
+        const alTerminar = () => { _rpcLecturaVaciar(); olvidarMemoriaEstado(url); };
+        pr.then(alTerminar, alTerminar);
         return pr;
       }
       if (method !== "GET") return _fetchSeguro(input, init);
@@ -2137,6 +2160,7 @@ function initPinolRealtime() {
         console.log("[Realtime] Cambio detectado en pinol_solicitudes:", payload.eventType);
         invalidatePinolCache();
         listPinol(true).then(() => {
+          watchPinolRealtime(); // insignia y aviso de pendientes
           applyPinolFormLock();
           syncCommandHub();
         }).catch(err => {
@@ -6935,43 +6959,30 @@ async function supabaseRequest(action = "", payload, options = {}) {
         const role = (USER.rol || "UNIDAD").trim().toUpperCase();
         const userMuniStr = USER.municipio || "";
 
-        // 1. Verificar Apertura Manual (Consumibles)
-        const { data: consOverride, error: consErr } = await supabase
-          .from('aperturas_consumibles')
-          .select('*')
-          .eq('fecha', today)
-          .eq('activo', 'SI')
-          .maybeSingle();
-
-        if (consErr) console.warn("[Supabase] Fallo al consultar aperturas_consumibles:", consErr);
-
-        // 1.5 Verificar Apertura Manual (Existencia Semanal)
-        const { data: extOverride, error: extErr } = await supabase
-          .from('aperturas_existencia')
-          .select('*')
-          .eq('fecha', today)
-          .eq('activo', 'SI')
-          .maybeSingle();
-
-        if (extErr) console.warn("[Supabase] Fallo al consultar aperturas_existencia:", extErr);
-
-        // 2. Verificar Apertura Manual (Biológicos - Calendario Pedidos)
+        // Aperturas manuales (consumibles, existencia semanal y pedido mensual) y pedidos extraordinarios.
+        // La unidad las recuerda 5 minutos; quien las administra siempre las lee frescas.
         const currentMonth = today.substring(0, 7);
-        const { data: bioOverride } = await supabase
-          .from('calendario_pedidos')
-          .select('*')
-          .eq('anio_mes', currentMonth)
-          .eq('activo', 'SI')
-          .maybeSingle();
+        const [resAperturaCons, resAperturaExt, resCalendario, resExtras] = await conMemoria(
+          'aperturas', `${USER.usuario}|${today}`, role === "UNIDAD" ? 300000 : 0,
+          () => Promise.all([
+            supabase.from('aperturas_consumibles').select('*').eq('fecha', today).eq('activo', 'SI').maybeSingle(),
+            supabase.from('aperturas_existencia').select('*').eq('fecha', today).eq('activo', 'SI').maybeSingle(),
+            supabase.from('calendario_pedidos').select('*').eq('anio_mes', currentMonth).eq('activo', 'SI').maybeSingle(),
+            // Cada pedido extraordinario es un pedido aparte, con su fecha
+            supabase.from('pedidos_extraordinarios').select('id, fecha_programada, habilitar_hasta, motivo')
+              .eq('activo', true).lte('habilitar_desde', today).gte('habilitar_hasta', today)
+              .order('fecha_programada', { ascending: true })
+          ])
+        );
+        // Si algo falló no se recuerda: la siguiente vuelta lo intenta otra vez.
+        if ([resAperturaCons, resAperturaExt, resCalendario, resExtras].some(r => r.error)) MEMORIA_ESTADO.aperturas = null;
 
-        // 2.5 Pedidos extraordinarios abiertos por el Administrador (cada uno es un pedido aparte, con su fecha)
-        const { data: bioExtrasRaw, error: bioExtrasErr } = await supabase
-          .from('pedidos_extraordinarios')
-          .select('id, fecha_programada, habilitar_hasta, motivo')
-          .eq('activo', true)
-          .lte('habilitar_desde', today)
-          .gte('habilitar_hasta', today)
-          .order('fecha_programada', { ascending: true });
+        const { data: consOverride, error: consErr } = resAperturaCons;
+        if (consErr) console.warn("[Supabase] Fallo al consultar aperturas_consumibles:", consErr);
+        const { data: extOverride, error: extErr } = resAperturaExt;
+        if (extErr) console.warn("[Supabase] Fallo al consultar aperturas_existencia:", extErr);
+        const { data: bioOverride } = resCalendario;
+        const { data: bioExtrasRaw, error: bioExtrasErr } = resExtras;
         if (bioExtrasErr) console.warn("[Supabase] Fallo al consultar pedidos_extraordinarios:", bioExtrasErr);
         const bioExtras = bioExtrasRaw || [];
 
@@ -7049,12 +7060,17 @@ async function supabaseRequest(action = "", payload, options = {}) {
           const totalExpectedPerUnit = expectedSR + expectedCons;
 
           // Fetch all active units and their captures for the month
-          const [resUnits, rawBio, rawCons, rawPedidos] = await Promise.all([
-            supabase.from('unidades').select('clues, unidad, municipio').eq('activo', 'SI'),
-            fetchAllRows(() => supabase.from('biologicos_existencia').select('id, clues, fecha').gte('fecha', monthStartStr).lte('fecha', today).order('id')),
-            fetchAllRows(() => supabase.from('consumibles').select('id, clues, fecha').gte('fecha', monthStartStr).lte('fecha', today).order('id')),
-            fetchAllRows(() => supabase.from('biologicos_pedido').select('id, clues').gte('fecha_captura', monthStartStr).eq('tipo_pedido', 'MENSUAL').order('id'))
-          ]);
+          // La unidad vuelve a leer el mes solo cuando guarda una captura (o recarga); los demás roles, a los 5 minutos.
+          const [resUnits, rawBio, rawCons, rawPedidos] = await conMemoria(
+            'mes', `${USER.usuario}|${today}`, role === "UNIDAD" ? Infinity : 300000,
+            () => Promise.all([
+              supabase.from('unidades').select('clues, unidad, municipio').eq('activo', 'SI'),
+              fetchAllRows(() => supabase.from('biologicos_existencia').select('id, clues, fecha').gte('fecha', monthStartStr).lte('fecha', today).order('id')),
+              fetchAllRows(() => supabase.from('consumibles').select('id, clues, fecha').gte('fecha', monthStartStr).lte('fecha', today).order('id')),
+              fetchAllRows(() => supabase.from('biologicos_pedido').select('id, clues').gte('fecha_captura', monthStartStr).eq('tipo_pedido', 'MENSUAL').order('id'))
+            ])
+          );
+          if (resUnits.error) MEMORIA_ESTADO.mes = null;
 
           const units = resUnits.data || [];
 
@@ -10384,12 +10400,7 @@ function handleRealtimeChange(payload) {
   realtimeDebounceTimer = setTimeout(() => {
     // Show premium subtle toast
     if (typeof showToast === 'function') {
-      showToast("Nueva información recibida en la red. Actualizando...", true, "ok");
-    }
-    
-    // Refresh only the dashboard numbers silently
-    if (typeof reloadCaptureSummarySilent === 'function') {
-      reloadCaptureSummarySilent();
+      showToast("Hay capturas nuevas. Usa «Actualizar» para verlas.", true, "ok");
     }
   }, 2500);
 }
@@ -22026,213 +22037,15 @@ async function watchPinolRealtime() {
   }
 }
 
-async function watchCaptureSummaryRealtime() {
-  if (!USER || (USER.rol !== "ADMIN" && USER.rol !== "MUNICIPAL" && USER.rol !== "JURISDICCIONAL" && USER.rol !== "VISUALIZADOR_JURISDICCIONAL")) return;
-
-  if (!$("panelCaptureSummary")) return;
-  if (LIVE_STATE.summaryWatching) return;
-
-  LIVE_STATE.summaryWatching = true;
-
-  try {
-    const fecha = $("summaryFecha")?.value || todayYmdLocal();
-    const tipo = $("summaryTipo")?.value || "SR";
-    const data = await getCaptureOverview(fecha, tipo);
-    if (!data) return;
-
-    const capturadas = Number(data.total_capturadas || 0);
-    const faltantes = Number(data.total_faltantes || 0);
-    const keyNow = `${tipo}_${fecha}`;
-
-    if (LIVE_STATE.summaryKey !== keyNow) {
-      LIVE_STATE.summaryKey = keyNow;
-      LIVE_STATE.summaryCapturadas = capturadas;
-      LIVE_STATE.summaryFaltantes = faltantes;
-      return;
-    }
-
-    const prevCapturadas = Number(LIVE_STATE.summaryCapturadas ?? capturadas);
-    const prevFaltantes = Number(LIVE_STATE.summaryFaltantes ?? faltantes);
-
-    if (
-      LIVE_STATE.summaryCapturadas !== null &&
-      (capturadas !== LIVE_STATE.summaryCapturadas || faltantes !== LIVE_STATE.summaryFaltantes)
-    ) {
-      LIVE_STATE.summaryCapturadas = capturadas;
-      LIVE_STATE.summaryFaltantes = faltantes;
-
-      renderCaptureSummary(data);
-      flashElement("panelCaptureSummary");
-
-      if (capturadas !== prevCapturadas) {
-        pulseBadge("capturadasCount");
-        pulseValueChange("capturadasCount", capturadas > prevCapturadas ? "rise" : "drop");
-      }
-
-      if (faltantes !== prevFaltantes) {
-        pulseBadge("faltantesCount");
-        pulseValueChange("faltantesCount", faltantes < prevFaltantes ? "rise" : "drop");
-      }
-
-      if (capturadas > prevCapturadas) {
-        showToast(
-          `Nueva captura detectada en ${tipo === "CONS" ? "Consumibles" : "Existencia de biológicos"}`,
-          true,
-          "good"
-        );
-      }
-    }
-  } catch (e) {
-    console.error("watchCaptureSummaryRealtime error:", e);
-  } finally {
-    LIVE_STATE.summaryWatching = false;
-  }
-}
-
-let LAST_TODAY_SNAPSHOT = "";
-
-async function watchUnidadTodayRealtime() {
-  if (!USER || USER.rol !== "UNIDAD") return;
-  if (LIVE_STATE.unidadWatching) return;
-
-  LIVE_STATE.unidadWatching = true;
-
-  try {
-    const today = await getTodayReports(todayYmdLocal());
-    const snapshot = JSON.stringify(today || null);
-
-    if (snapshot === LAST_TODAY_SNAPSHOT) {
-      return;
-    }
-
-    LAST_TODAY_SNAPSHOT = snapshot;
-
-    const normalized = normalizeTodayReports(today);
-
-    const existenciaNow = !!normalized.sr;
-    const consNow = !!normalized.cons;
-
-    if (LIVE_STATE.todayExistenciaCaptured === null) {
-      LIVE_STATE.todayExistenciaCaptured = existenciaNow;
-      LIVE_STATE.todayConsCaptured = consNow;
-      return;
-    }
-
-    const existenciaChanged = existenciaNow !== LIVE_STATE.todayExistenciaCaptured;
-    const consChanged = consNow !== LIVE_STATE.todayConsCaptured;
-
-    if (!existenciaChanged && !consChanged) {
-      return;
-    }
-
-    LIVE_STATE.todayExistenciaCaptured = existenciaNow;
-    LIVE_STATE.todayConsCaptured = consNow;
-
-    if (existenciaChanged || consChanged) {
-      hydrateTodayForms(today, { conservarSinGuardar: true });
-    }
-
-    if (existenciaChanged) {
-      flashElement("formSR");
-      pulseValueChange("tabSR", "rise");
-
-      if (existenciaNow) {
-        showToast("Tu captura de existencia de biológicos ya quedó reflejada en tiempo real");
-        pushLiveEvent("Existencia de biológicos", "El estado de la captura de hoy cambió automáticamente.", "good", "formSR");
-      }
-    }
-
-    if (consChanged) {
-      flashElement("formCONS");
-      pulseValueChange("tabCONS", "rise");
-
-      if (consNow) {
-        showToast("Tu reporte de consumibles ya quedó reflejado en tiempo real");
-        pushLiveEvent("Consumibles", "El estado del reporte de hoy cambió automáticamente.", "good", "formCONS");
-      }
-    }
-  } catch (e) {
-    console.error("watchUnidadTodayRealtime error:", e);
-  } finally {
-    LIVE_STATE.unidadWatching = false;
-  }
-}
-
-async function watchHistoryRealtimeLight() {
-  if (!USER || (USER.rol !== "ADMIN" && USER.rol !== "MUNICIPAL" && USER.rol !== "JURISDICCIONAL" && USER.rol !== "VISUALIZADOR_JURISDICCIONAL")) return;
-
-  if (LIVE_STATE.historyWatching) return;
-
-  LIVE_STATE.historyWatching = true;
-
-  try {
-    const mes = $("histMesEvaluacion")?.value || todayYmdLocal().substring(0, 7);
-    const data = await getHistoryMetrics(mes, null);
-    if (!data) return;
-
-    const rows = Array.isArray(data.rows) ? data.rows.length : 0;
-
-    if (LIVE_STATE.lastHistoryRows === null) {
-      LIVE_STATE.lastHistoryRows = rows;
-      return;
-    }
-
-    if (rows !== LIVE_STATE.lastHistoryRows) {
-      LIVE_STATE.lastHistoryRows = rows;
-
-      if ($("panelHISTORY")?.style.display !== "none") {
-        renderHistoryMetrics(data);
-        flashElement("panelHISTORY");
-      }
-
-      pulseTabBadge("tabOPS_HISTORY", {
-        hot: rows > 0
-      });
-
-      pulseTabBadge("tabCAP", {
-        hot: false
-      });
-
-      pushLiveEvent(
-        "Métricas históricas",
-        "Se actualizó la información del panel histórico.",
-        "good",
-        "panelHISTORY"
-      );
-    }
-  } catch (e) {
-    console.error("watchHistoryRealtimeLight error:", e);
-  } finally {
-    LIVE_STATE.historyWatching = false;
-  }
-}
-
 function startRealtimeUX() {
   startPublicClockTimer();
 
   if (LIVE_TIMERS_STARTED) return;
   LIVE_TIMERS_STARTED = true;
 
-  // Optimización de Cuotas: Se relajan los ciclos (Throttling) para prevenir el límite estricto de 20,000 Trigger Quotas diarios de GAS.
-  LIVE_TIMERS.push(setInterval(() => {
-    if (!canRunRealtime()) return;
-    watchPinolRealtime();
-  }, 120000)); // 2 mins
-
-  LIVE_TIMERS.push(setInterval(() => {
-    if (!canRunRealtime()) return;
-    watchCaptureSummaryRealtime();
-  }, 180000)); // 3 mins
-
-  LIVE_TIMERS.push(setInterval(() => {
-    if (!canRunRealtime()) return;
-    watchUnidadTodayRealtime();
-  }, 30000));
-
-  LIVE_TIMERS.push(setInterval(() => {
-    if (!canRunRealtime()) return;
-    watchHistoryRealtimeLight();
-  }, 45000));
+  // Sin sondeos de Pinol, Resumen ni Historial (cierre de 2026-12-31): Pinol se actualiza por su canal en vivo, y el
+  // Resumen y el Historial al abrirlos, al cambiar sus filtros o con «Actualizar». Aquí solo se toma la cuenta inicial.
+  watchPinolRealtime();
 
   LIVE_TIMERS.push(setInterval(() => {
     if (!canRunRealtime()) return;

@@ -53,11 +53,10 @@ test('guardar consumibles no borra la existencia precargada ni lo editado sin gu
   await expect(page.locator('#srp_dosis')).toHaveValue('3');
 });
 
-test('el sondeo en vivo tampoco la borra', async ({ page }) => {
+test('ya no hay sondeo: lo editado sin guardar no se toca solo', async ({ page }) => {
   await preparar(page);
-  await page.evaluate(() => watchUnidadTodayRealtime());
+  await page.evaluate(() => { document.querySelector('#srCaptureTbody .sr-cantidad-input').value = '30'; });
   await guardoConsumibles(page);
-  await page.evaluate(async () => { invalidateTodayCache(); await watchUnidadTodayRealtime(); });
-  await expect(page.locator('#srp_dosis')).toHaveValue('3');
-  expect(await cantidades(page)).toEqual(['41', '5']);
+  expect(await page.evaluate(() => typeof watchUnidadTodayRealtime)).toBe('undefined');
+  expect(await cantidades(page)).toEqual(['30', '5']);
 });
