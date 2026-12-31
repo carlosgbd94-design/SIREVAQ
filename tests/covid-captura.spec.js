@@ -264,3 +264,44 @@ test('Panel: el control de abasto avisa en vivo cuando se pasa de lo repartido y
   await page.locator('#input_cov_MODERNA_c4').fill('1');
   expect((await page.evaluate(() => window.CovidCapturaUI.recoger())).error).toMatch(/solo ha recibido 0/);
 });
+
+test('Panel: mientras las entregas cargan o fallan no dice «0 recibidas» ni bloquea (decide el servidor)', async ({ page }) => {
+  await page.setContent('<div id="covidCapturaContainer"></div>');
+  await page.addScriptTag({ path: path.join(raiz, 'covid_captura.js') });
+  await page.addScriptTag({ path: path.join(raiz, 'covid_captura_ui.js') });
+  const pintar = (estado) => page.evaluate((e) => {
+    window.__reintentos = 0;
+    window.CovidCapturaUI.render({
+      container: document.getElementById('covidCapturaContainer'), metas: { c4: 100 }, frascos: null, frascosEstado: e,
+      capturas: [{ fecha: '2026-10-23', valores: { PFIZER: { c4: 600 } } }], fecha: '2026-10-30', cerrada: false, USER: { clues: 'QTIMB000001' },
+      reintentarFrascos: () => { window.__reintentos++; }
+    });
+  }, estado);
+  const pfizer = page.locator('#cvc_ab_PFIZER');
+  for (const estado of ['cargando', 'error']) {
+    await pintar(estado);
+    await page.locator('#input_cov_PFIZER_c4').fill('14');
+    await expect(pfizer).toContainText(estado === 'cargando' ? 'Consultando los frascos' : 'No se pudieron consultar');
+    await expect(pfizer).not.toContainText('de 0 dosis');
+    await expect(pfizer).not.toContainText('Te pasas');
+    await expect(page.locator('#input_cov_PFIZER_c4')).not.toHaveAttribute('aria-invalid', 'true');
+    expect((await page.evaluate(() => window.CovidCapturaUI.recoger())).error).toBeNull();
+  }
+  await page.getByRole('button', { name: 'Reintentar' }).first().click();
+  expect(await page.evaluate(() => window.__reintentos)).toBe(1);
+});
+
+test('Panel: lo tecleado mientras llegaban las entregas se conserva al repintar', async ({ page }) => {
+  await page.setContent('<div id="covidCapturaContainer"></div>');
+  await page.addScriptTag({ path: path.join(raiz, 'covid_captura.js') });
+  await page.addScriptTag({ path: path.join(raiz, 'covid_captura_ui.js') });
+  const pintar = (frascos, frascosEstado) => page.evaluate(([f, e]) => window.CovidCapturaUI.render({
+    container: document.getElementById('covidCapturaContainer'), metas: { c4: 100 }, frascos: f, frascosEstado: e,
+    capturas: [], fecha: '2026-10-30', cerrada: false, USER: { clues: 'QTIMB000001' }
+  }), [frascos, frascosEstado]);
+  await pintar(null, 'cargando');
+  await page.locator('#input_cov_PFIZER_c4').fill('4');
+  await pintar({ PFIZER: 1 }, null);
+  await expect(page.locator('#input_cov_PFIZER_c4')).toHaveValue('4');
+  await expect(page.locator('#cvc_ab_PFIZER')).toContainText('4 de 6 dosis');
+});

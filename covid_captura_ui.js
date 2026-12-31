@@ -3,7 +3,7 @@
  * Un reporte por semana; el nuevo reemplaza al anterior. Se guarda con el botón azul de guardar del panel de captura.
  * La lógica vive en covid_captura.js; aquí solo se pinta.
  *
- * ctx = { container, metas, frascos, desechadas (dosis de 0.5 mL por marca), capturas, fecha, cerrada, motivo, USER, alCambiar(), reglaRubro(r) -> regla|null (calendario),
+ * ctx = { container, metas, frascos, frascosEstado ("cargando"|"error"; sin él, ya se leyeron), reintentarFrascos(), desechadas (dosis de 0.5 mL por marca), capturas, fecha, cerrada, motivo, USER, alCambiar(), reglaRubro(r) -> regla|null (calendario),
  *         censia: { url, hoy(), fechaAplicacion(fecha), enviarPaquete(paquete) -> enlace } }
  */
 (function (root) {
@@ -33,6 +33,9 @@
   function render(ctx) {
     const box = ctx.container;
     if (!box) return false;
+    // Las entregas pueden llegar después de pintar (conexión lenta): lo tecleado mientras tanto no se pierde al repintar
+    const tecleado = box.dataset.sinDato === ctx.fecha ? [...box.querySelectorAll(".inf-input[data-m]")].filter((el) => el.value !== "").map((el) => [el.id, el.value]) : [];
+    delete box.dataset.sinDato;
     box.innerHTML = "";
     ultimo = null;
     const metas = ctx.metas || null;
@@ -51,6 +54,8 @@
 
     // Abasto: dosis recibidas por marca en TODA la campaña (frascos x dosis por frasco). Sin reparto registrado cuenta como 0
     // recibidas: no se puede reportar más de lo que se recibió (igual que el trigger covid_trg_tope_abasto).
+    // «Aún no se leen» no es «recibió 0»: sin el dato no se compara aquí (al guardar, el servidor aplica el tope)
+    const sinDato = ctx.frascosEstado === "cargando" || ctx.frascosEstado === "error" ? ctx.frascosEstado : null;
     const dpf = { MODERNA: 5, PFIZER: 6 };
     const fr = ctx.frascos || {};
     const repartido = { MODERNA: (Number(fr.MODERNA) || 0) * dpf.MODERNA, PFIZER: (Number(fr.PFIZER) || 0) * dpf.PFIZER };
@@ -129,6 +134,14 @@
           <div class="cvc-ab-bar" role="progressbar" aria-label="Aplicadas de lo repartido, ${MARCA_TXT[m]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
           <small class="cvc-ab-nota" aria-live="polite"></small>
         </div>`).join("");
+      if (sinDato === "error" && ctx.reintentarFrascos) {
+        const otra = document.createElement("button");
+        otra.type = "button";
+        otra.className = "pdb pdb--sec pdb--s";
+        otra.textContent = "Reintentar";
+        otra.addEventListener("click", () => ctx.reintentarFrascos());
+        ab.appendChild(otra);
+      }
       card.insertBefore(ab, card.querySelector(".cvc-tabla-wrap"));
     }
     const tbody = card.querySelector(".tbody-inputs");
@@ -190,6 +203,15 @@
         if (!el) return;
         const rep = disponible[m], des = desechadas[m], apl = acumMarcaEq[m] + C.equivalentesMarca(vals, m);
         const nf = (x) => Number(x).toLocaleString("es-MX", { maximumFractionDigits: 1 });
+        if (sinDato) {
+          el.dataset.tono = "none";
+          el.querySelector(".cvc-ab-txt").textContent = `${nf(apl)} dosis aplicadas`;
+          el.querySelector("i").style.width = "0%";
+          el.querySelector(".cvc-ab-nota").textContent = sinDato === "cargando"
+            ? "Consultando los frascos repartidos a tu unidad…"
+            : "No se pudieron consultar los frascos repartidos a tu unidad. Revisa tu conexión y reintenta.";
+          return;
+        }
         const pct = rep > 0 ? apl * 100 / rep : (apl > 0 ? 101 : 0);
         const t = apl > rep ? "over" : (pct >= 85 ? "warn" : "good");
         el.dataset.tono = apl === 0 && rep === 0 ? "none" : t;
@@ -226,7 +248,7 @@
         box.querySelectorAll(`.inf-input[data-r="${r}"]`).forEach((input) => {
           // Pasarse de la meta solo avisa; el campo se marca inválido únicamente si se pasa del abasto de su marca
           const m = input.dataset.m, rec = disponible[m] || 0;
-          const sobra = acumMarcaEq[m] + C.equivalentesMarca(leer(), m) > rec;
+          const sobra = !sinDato && acumMarcaEq[m] + C.equivalentesMarca(leer(), m) > rec;
           if (sobra) { input.setAttribute("aria-invalid", "true"); input.classList.add("is-over"); }
           else { input.removeAttribute("aria-invalid"); input.classList.remove("is-over"); }
         });
@@ -240,7 +262,10 @@
       repintar();
       if (ctx.alCambiar) ctx.alCambiar();
     }));
+    tecleado.forEach(([id, valor]) => { const el = box.querySelector(`#${id}`); if (el && !el.disabled) el.value = valor; });
+    if (sinDato) box.dataset.sinDato = ctx.fecha;
     repintar();
+    if (tecleado.length && ctx.alCambiar) ctx.alCambiar();
 
     ultimo = {
       total: () => C.totalDosis(leer()),
@@ -248,7 +273,7 @@
       /** Lo tecleado + su validación contra la meta (la usa el guardado del panel de captura). */
       recoger: () => {
         const v = leer();
-        const val = C.validar(v, metas, acumRubro, previo, reglas, { repartido, desechadas, acumMarca: acumMarcaEq });
+        const val = C.validar(v, metas, acumRubro, previo, reglas, { repartido: sinDato ? null : repartido, desechadas, acumMarca: acumMarcaEq });
         return { valores: v, error: val.error, sin_movimiento: C.totalDosis(v) === 0 };
       }
     };

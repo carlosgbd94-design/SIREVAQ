@@ -8964,6 +8964,32 @@ function renderInfluenzaResumenUnidad() {
 
 // Meta de COVID-19 de la unidad (la lee de covid_metas; el hospital usa la de su destino). Si no tiene, el botón no sale.
 let _covidMetaUnidadCache = null;
+// Entregas de frascos de la unidad: "cargando" | "ok" | "error". Sin leerlas NO se muestra «0 recibidas».
+let _covidDistEstado = "cargando";
+let _covidDistClave = "";
+
+async function covidCargarFrascosUnidad(campana) {
+  const clave = `${campana}|${USER.clues}`;
+  if (_covidDistClave !== clave) { _covidDistClave = clave; _covidDistUnidad = []; _covidDistEstado = "cargando"; }
+  else if (_covidDistEstado === "error") _covidDistEstado = "cargando";
+  try {
+    const d = await AppService.call("getcovid_distribucion", { anio_campana: campana, clues: USER.clues }, { silent: true });
+    if (!d || d.ok === false) throw new Error((d && d.error) || "sin respuesta");
+    _covidDistUnidad = d.data || [];
+    _covidDistEstado = "ok";
+  } catch (e) {
+    if (_covidDistEstado !== "ok") _covidDistEstado = "error";   // si ya se habían leído, se conservan
+  }
+}
+
+async function covidReintentarFrascos(campana) {
+  const lectura = covidCargarFrascosUnidad(campana);   // deja el estado en «cargando» antes de repintar
+  renderCovidCaptura();
+  await lectura;
+  renderCovidCaptura();
+  renderInfluenzaResumenUnidad();
+}
+
 async function covidCargarMetaUnidad(campana) {
   const btn = document.getElementById("btnExportMetaCovidUnidad");
   _covidMetaUnidadCache = null;
@@ -8979,10 +9005,7 @@ async function covidCargarMetaUnidad(campana) {
     if (metas && CovidFrascos.RUBROS.some(r => Number(metas[r.id] || 0) > 0)) {
       _covidMetaUnidadCache = { metas, registros: filas };
       if (btn) btn.style.display = "";
-      try {
-        const d = await AppService.call("getcovid_distribucion", { anio_campana: campana, clues: USER.clues }, { silent: true });
-        _covidDistUnidad = (d && d.data) || [];
-      } catch (e) { _covidDistUnidad = []; }
+      await covidCargarFrascosUnidad(campana);
       try {
         const x = await AppService.call("getcovid_desechadas", { anio_campana: campana, clues: USER.clues }, { silent: true });
         _covidDesUnidad = (x && x.data) || [];
@@ -9310,7 +9333,9 @@ function renderCovidResumenUnidad() {
       return { m, frascos, dosis, aplicadas: c.porMarca[m], desechadas, existencia: Math.max(0, dosis - c.porMarca[m] - desechadas) };
     });
     const tot = marcas.reduce((a, x) => ({ frascos: a.frascos + x.frascos, dosis: a.dosis + x.dosis, aplicadas: a.aplicadas + x.aplicadas, existencia: a.existencia + x.existencia }), { frascos: 0, dosis: 0, aplicadas: 0, existencia: 0 });
-    if (!tot.frascos && !tot.aplicadas) {
+    if (_covidDistEstado !== "ok") {
+      balance.innerHTML = `<div class="frs-balance-nota">${_covidDistEstado === "error" ? "No se pudieron consultar los frascos repartidos a tu unidad. Revisa tu conexión y vuelve a abrir esta pantalla." : "Consultando los frascos repartidos a tu unidad…"}</div>`;
+    } else if (!tot.frascos && !tot.aplicadas) {
       balance.innerHTML = '<div class="frs-balance-nota">Aún no te han repartido frascos de COVID-19. Cuando tu municipio registre la entrega, aquí verás cuánto te tocó por marca y cuánto llevas aplicado.</div>';
     } else {
       const det = marcas.map(x => `${x.m === "PFIZER" ? "Pfizer" : "Moderna"}: ${f(x.frascos)} frascos`).join(" · ");
@@ -9473,6 +9498,8 @@ function renderCovidCaptura() {
       MODERNA: (_covidDistUnidad || []).filter(d => d.marca === "MODERNA").reduce((t, d) => t + Number(d.cantidad_frascos || 0), 0),
       PFIZER: (_covidDistUnidad || []).filter(d => d.marca === "PFIZER").reduce((t, d) => t + Number(d.cantidad_frascos || 0), 0)
     },
+    frascosEstado: _covidDistEstado === "ok" ? null : _covidDistEstado,
+    reintentarFrascos: () => covidReintentarFrascos(document.getElementById("influenza_campana")?.value),
     // Desechadas según el Movimiento (dosis de 0.5 mL): ya no se pueden aplicar
     desechadas: {
       MODERNA: covidDesechadasEq(d => d.marca === "MODERNA", _covidDesUnidad).M,
