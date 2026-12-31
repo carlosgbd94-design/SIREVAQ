@@ -341,6 +341,23 @@ test.describe('Influenza: captura de la unidad en móvil', () => {
     expect(st.db.influenza_capturas.length).toBe(1);
   });
 
+  for (const [caso, sis] of [['enviado', { estado: 'ENVIADO' }], ['programado', { estado: 'BORRADOR', envio_programado_para: '2026-10-31' }]]) {
+    test(`SIS ${caso}: una semana sin reporte solo admite «Sin movimiento», y sí se guarda`, async ({ page }) => {
+      const st = estado();
+      st.db.sis06p_capturas = [{ clues: 'QTSSA000001', anio: 2026, mes: 10, ...sis }];
+      await abrir(page, st);
+      await page.click('#dockItemINFC');
+      await expect(page.locator('#icSinMov')).toBeEnabled();
+      await expect(page.locator('#ic_r1')).toBeDisabled();
+      await page.fill('#icNombre', 'Ana Perez');
+      await page.click('#hubSaveBtn');
+      await expect(page.locator('#icError')).toContainText('solo se puede guardar «Sin movimiento»');
+      await page.check('#icSinMov');
+      await page.click('#hubSaveBtn');
+      await expect.poll(() => st.db.influenza_capturas.filter(r => r.fecha === '2026-10-16').map(r => r.sin_movimiento)).toEqual([true]);
+    });
+  }
+
   test('SIS enviado del mes: sin botón de eliminar, con candado y la semana ya no se edita', async ({ page }) => {
     const st = estado();
     st.db.sis06p_capturas = [{ clues: 'QTSSA000001', anio: 2026, mes: 10, estado: 'ENVIADO' }];
@@ -354,9 +371,10 @@ test.describe('Influenza: captura de la unidad en móvil', () => {
     await expect(page.locator('#ic_r1')).toBeDisabled();
     await expect(page.locator('#hubEditBtn')).toBeHidden();
     await expect(page.locator('#hubDeleteBtn')).toBeHidden();
-    // Semana del mes cerrado SIN reporte: el botón flotante dice por qué no se captura («SIS enviado», no «Aún no abre»)
+    // Semana del mes cerrado SIN reporte: solo admite «Sin movimiento»
     await page.locator('#icSemana').selectOption('2026-10-16');
-    await expect(page.locator('#hubStatusText')).toHaveText('SIS enviado');
+    await expect(page.locator('#icSinMov')).toBeEnabled();
+    await expect(page.locator('#ic_r1')).toBeDisabled();
   });
   test('reporte guardado: Editar y Eliminar viven solo en el hub flotante (sin botones repetidos en el panel)', async ({ page }) => {
     const st = estado();

@@ -1547,6 +1547,25 @@
   // del Movimiento y cambio de estado. Si cualquiera falla no queda nada a
   // medias -- antes el cierre del Movimiento se hacía desde aquí ANTES del
   // envío, y un rechazo posterior dejaba el Movimiento bloqueado.
+  // La unidad no envía ni programa con semanas del mes sin reporte (lo exige también el servidor). Si la consulta falla, decide él.
+  async function faltanSemanasDelMes(clues, anio, mes) {
+    if (esAdminSesion()) return false;
+    let filas = [];
+    try {
+      const { data, error } = await estado.db.rpc('sis06p_semanas_sin_reporte', { p_clues: clues, p_anio: anio, p_mes: mes });
+      if (error || !Array.isArray(data)) return false;
+      filas = data;
+    } catch (_) { return false; }
+    if (!filas.length) return false;
+    await mostrarModal({
+      titulo: 'Te faltan reportes semanales',
+      mensaje: 'Antes de enviar o programar, captura en Temporada invernal (o marca «Sin movimiento») estas semanas: '
+        + filas.map((f) => `${f.vacuna === 'COVID-19' ? 'COVID-19' : 'Influenza'} ${fechaMesCorta(f.fecha)}`).join(', ') + '.',
+      textoAceptar: 'Entendido', sinCancelar: true
+    });
+    return true;
+  }
+
   async function enviarParaValidacion() {
     const activa = datosUnidadActiva();
     if (!activa) return;
@@ -1577,6 +1596,8 @@
       if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
       return;
     }
+
+    if (await faltanSemanasDelMes(activa.clues, anio, mes)) return;
 
     // Con diferencias el servidor no deja enviar: se explica aquí, con la lista, en vez de un aviso que se pierde.
     try { await cargarConciliacion(activa.clues); } catch (_) { _conciliacionCache = null; }
@@ -3706,6 +3727,7 @@
     const finMes = new Date(anio, mes, 0);
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
     const dias = Math.max(0, Math.round((finMes - hoy) / 86400000));
+    if (await faltanSemanasDelMes(activa.clues, anio, mes)) return;
     // Doble verificación: programar es la excepción y depende de que el municipal la autorice.
     const ventana = v && v.inicio_envio ? `del ${fechaMesCorta(v.inicio_envio)} al ${fechaMesCorta(v.fin_envio)}` : 'de fin de mes';
     const limite = v && v.inicio_envio ? fechaMesCorta(v.inicio_envio) : 'último día del mes';

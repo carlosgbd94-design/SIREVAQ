@@ -243,3 +243,24 @@ test('Programar envío (municipal): la programación queda por autorizar y solo 
   await expect(page.locator('#munRevocarProg')).toContainText('Revocar programación');
   expect(errores).toEqual([]);
 });
+
+test('Programar envío (unidad): con semanas del mes sin reporte avisa cuáles faltan y no programa', async ({ page }) => {
+  const errores = await abrir(page, 'MUNICIPAL');
+  await prepararUnidad(page);
+  await page.evaluate(() => {
+    const db = estado.db;
+    estado.db = new Proxy(db, { get(t, p) {
+      if (p === 'rpc') return async (n, a) => n === 'sis06p_semanas_sin_reporte'
+        ? { data: [{ vacuna: 'INFLUENZA', fecha: '2026-10-09' }, { vacuna: 'COVID-19', fecha: '2026-10-09' }], error: null }
+        : t.rpc(n, a);
+      return t[p];
+    } });
+  });
+  await page.click('#btnProgramarSIS06P');
+  await expect(page.locator('#modalTitulo')).toHaveText('Te faltan reportes semanales');
+  await expect(page.locator('#modalMensaje')).toContainText('Influenza');
+  await expect(page.locator('#modalMensaje')).toContainText('COVID-19');
+  await page.click('#modalBtnAceptar');
+  expect(await page.evaluate(() => window.__rpcs.some((r) => r[0] === 'sis06p_programar_envio'))).toBe(false);
+  expect(errores).toEqual([]);
+});

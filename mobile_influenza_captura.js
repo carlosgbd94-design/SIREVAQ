@@ -133,15 +133,16 @@
     const est = S && S.sis && S.sis[String(f).slice(0, 7)];
     if (!est || est === "BORRADOR") return null;
     const [y, m] = String(f).split("-");
-    return `El SIS de ${m}/${y} ya fue enviado: los reportes de ese mes ya no se pueden editar ni eliminar. Pide al municipal que los corrija.`;
+    return `El SIS de ${m}/${y} ${est === "PROGRAMADO" ? "está cerrado y programado para enviarse" : "ya fue enviado"}: los reportes de ese mes ya no se pueden editar ni eliminar. Pide al municipal que los corrija.`;
   }
   function estadoSemana(f) {
     const r = reporteDe(f);
     const err = ventanaError(f);
     const cong = mesCongelado(f);
     if (r) return { id: "guardado", texto: esSinMov(r) ? "Guardado · sin movimiento" : "Guardado", editable: !err && !cong, motivo: cong || undefined, congelado: !!cong };
-    if (cong) return { id: "cerrada", texto: "SIS enviado", editable: false, motivo: cong, congelado: true };
-    if (err) return { id: "cerrada", texto: "Aún no abre", editable: false, motivo: err };
+    if (err) return { id: "cerrada", texto: cong ? "SIS enviado" : "Aún no abre", editable: false, motivo: cong || err, congelado: !!cong };
+    // Mes congelado y sin reporte: todavía se puede registrar «Sin movimiento» (ceros, no cambia el SIS)
+    if (cong) return { id: "pendiente", texto: "Solo sin movimiento", editable: true, soloSinMov: true };
     return { id: "pendiente", texto: "Pendiente", editable: true };
   }
   // Un reporte ya guardado abre BLOQUEADO: las casillas solo se habilitan con «Editar» (modo edición) para no
@@ -189,9 +190,9 @@
   async function cargarSis(db, p) {
     S.sis = {};
     try {
-      const { data, error } = await db.from("sis06p_capturas").select("anio,mes,estado").eq("clues", p.clues);
+      const { data, error } = await db.from("sis06p_capturas").select("anio,mes,estado,envio_programado_para").eq("clues", p.clues);
       if (error) return;
-      (data || []).forEach(c => { S.sis[`${c.anio}-${String(c.mes).padStart(2, "0")}`] = String(c.estado || "").toUpperCase(); });
+      (data || []).forEach(c => { S.sis[`${c.anio}-${String(c.mes).padStart(2, "0")}`] = String(c.estado || "").toUpperCase() === "BORRADOR" && c.envio_programado_para ? "PROGRAMADO" : String(c.estado || "").toUpperCase(); });
     } catch (_) { /* sin lectura del SIS */ }
   }
   // COVID-19 es opcional: si no hay meta (o la tabla no responde) la unidad solo ve Influenza
@@ -250,6 +251,7 @@
     if (reabierto != null) S.sinMov = reabierto;
     const protegida = protegido(f);
     const editable = est.editable && !protegida;
+    const casillas = editable && !est.soloSinMov;
 
     // Avisos de calendario (una vez por tipo)
     const avisos = [];
@@ -261,7 +263,7 @@
     rubros().forEach(rb => { (grupos[`${rb.categoria} - ${rb.grupo}`] = grupos[`${rb.categoria} - ${rb.grupo}`] || []).push(rb); });
     const sinMeta = [];
     let tarjetas = "";
-    if (esCovid()) tarjetas = tarjetasCovid(editable);
+    if (esCovid()) tarjetas = tarjetasCovid(casillas);
     else Object.entries(grupos).forEach(([titulo, lista]) => {
       if (lista.every(rb => !num(S.metas[rb.id]))) { sinMeta.push(titulo); return; }
       let omitidas = 0;
@@ -273,7 +275,7 @@
         const val = borr !== undefined ? borr : (rep && rep.valores && rep.valores[rb.id] !== undefined ? rep.valores[rb.id] : "");
         const regla = reglaDosis(rb, f);
         const bloqueada = meta === 0 || !!regla;
-        const deshab = !editable || bloqueada || S.sinMov;
+        const deshab = !casillas || bloqueada || S.sinMov;
         const nombre = `${rb.grupo}, ${rb.edad}`;
         return `<div class="ic-rubro${bloqueada ? " ic-rubro--bloq" : ""}" data-rubro="${rb.id}">
           <div class="ic-rubro-cab">
@@ -353,6 +355,8 @@
         ${esCovid() ? `<div class="ic-aviso ic-aviso--info"><b>Moderna y Pfizer suman contra la misma meta.</b> Captura el total de la semana de cada marca; si guardas de nuevo esta semana, el reporte nuevo reemplaza al anterior.</div>` : ""}
         ${metaTotal() === 0 ? `<div class="ic-aviso"><b>Tu unidad no tiene meta asignada.</b> Puedes registrar la semana como «sin movimiento»; para capturar dosis pide a tu jurisdicción que asigne la meta.</div>` : ""}
         ${avisos.map(r => `<div class="ic-aviso"><b>${r.tipo === "segunda" ? "2ª dosis" : "1ª dosis"} no disponible esta semana.</b> ${esc(r.texto)}</div>`).join("")}
+
+        ${est.soloSinMov ? `<div class="ic-aviso"><b>Solo «Sin movimiento».</b> El SIS de ese mes ya se envió o está programado. Si no aplicaste dosis, actívalo y guarda; si aplicaste, pide al municipal que la capture.</div>` : ""}
 
         <label class="ic-switch${S.sinMov ? " ic-switch--on" : ""}">
           <span class="premium-switch">
@@ -662,8 +666,10 @@
     const errores = [];
     const cierre = ventanaError(f);
     if (cierre) { mostrarError([{ msg: cierre }]); return; }
+    const est = estadoSemana(f);
     const congelada = mesCongelado(f);
-    if (congelada) { mostrarError([{ msg: congelada }]); return; }
+    if (congelada && !est.soloSinMov) { mostrarError([{ msg: congelada }]); return; }
+    if (est.soloSinMov && !S.sinMov) { mostrarError([{ msg: "El SIS de ese mes ya se envió o está programado: esta semana solo se puede guardar «Sin movimiento».", el: rootEl.querySelector("#icSinMov") }]); return; }
     if (protegido(f)) { mostrarError([{ msg: "Este reporte ya está guardado. Toca Editar si necesitas modificarlo." }]); return; }
 
     const nombreEl = rootEl.querySelector("#icNombre");

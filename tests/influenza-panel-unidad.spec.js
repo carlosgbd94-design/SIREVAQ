@@ -208,6 +208,30 @@ test.describe('Panel de Influenza (unidad)', () => {
     expect(errores).toEqual([]);
   });
 
+  test('SIS enviado: una semana sin reporte solo admite «Sin movimiento» (casillas bloqueadas)', async ({ page }) => {
+    const { errores } = await abrirPanel(page, { fecha: '2026-10-29T12:00:00' });
+    await page.evaluate(() => {
+      window.__guardados = [];
+      const orig = AppService.call.bind(AppService);
+      AppService.call = async (n, p) => { if (n === 'saveinfluenza_captura') { window.__guardados.push([p.fecha, p.sin_movimiento]); return { ok: true }; } return orig(n, p); };
+      _sisEstadosUnidad = { '2026-10': 'ENVIADO' };
+      const sel = document.getElementById('influenza_semana'); sel.value = '2026-10-23'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      document.getElementById('nombreINFLUENZA').value = 'ANA PEREZ';
+    });
+    const casillas = page.locator('#influenzaCaptureGroupsContainer .inf-input');
+    await expect(page.locator('#influenzaCaptureGroupsContainer')).toContainText('Solo «Sin movimiento»');
+    await expect(page.locator('#chkSinMovimientoINF')).toBeEnabled();
+    await expect.poll(() => casillas.evaluateAll((l) => l.length > 0 && l.every((i) => i.disabled))).toBe(true);
+    await page.evaluate(() => saveInfluenzaReport());
+    expect(await page.evaluate(() => window.__guardados)).toEqual([]);
+    // marcar y desmarcar no libera las casillas
+    for (const v of [true, false, true]) await page.evaluate((on) => { const c = document.getElementById('chkSinMovimientoINF'); if (c.checked !== on) c.click(); }, v);
+    await expect.poll(() => casillas.evaluateAll((l) => l.every((i) => i.disabled))).toBe(true);
+    await page.evaluate(() => saveInfluenzaReport());
+    await expect.poll(() => page.evaluate(() => window.__guardados)).toEqual([['2026-10-23', true]]);
+    expect(errores).toEqual([]);
+  });
+
   test('captura abierta: casillas con nombre, sin controles mudos y la pestaña activa se anuncia', async ({ page }) => {
     const { errores } = await abrirPanel(page, { fecha: '2026-10-22T12:00:00' });   // jueves: la captura de la semana está abierta
     // El saneador de accesibilidad (a11y_global.js) corre un instante después de cada repintado y, con la máquina

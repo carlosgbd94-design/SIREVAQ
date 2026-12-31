@@ -701,7 +701,7 @@ async function loadInfluenzaUnitData() {
     try {
       const resSis = await AppService.call("getsis06p_capturas", { clues: USER.clues }, { silent: true });
       _sisEstadosUnidad = {};
-      ((resSis && resSis.data) || []).forEach(c => { _sisEstadosUnidad[`${c.anio}-${String(c.mes).padStart(2, "0")}`] = String(c.estado || "").toUpperCase(); });
+      ((resSis && resSis.data) || []).forEach(c => { _sisEstadosUnidad[`${c.anio}-${String(c.mes).padStart(2, "0")}`] = String(c.estado || "").toUpperCase() === "BORRADOR" && c.envio_programado_para ? "PROGRAMADO" : String(c.estado || "").toUpperCase(); });
     } catch (e) { /* sin lectura del SIS: el servidor sigue impidiendo editar un mes enviado */ }
     renderCovidCaptura();
 
@@ -1383,6 +1383,13 @@ function renderCaptureGrid() {
     cerrado.className = "inf-aviso inf-aviso--cerrada";
     cerrado.innerHTML = `<span class="material-symbols-rounded">lock_clock</span><div><b>Captura cerrada.</b> ${estado.motivo} Puedes revisar la tabla, pero todavía no se puede guardar información.</div>`;
     container.appendChild(cerrado);
+  }
+  if (estado.soloSinMov) {
+    const solo = document.createElement("div");
+    solo.className = "inf-aviso inf-aviso--cerrada";
+    solo.innerHTML = `<span class="material-symbols-rounded">lock</span><div><b>Solo «Sin movimiento».</b> El SIS de ese mes ya se envió o está programado. Si esta semana no aplicaste dosis, activa «Sin movimiento» y guarda; si aplicaste, pide al municipal que la capture.</div>`;
+    container.appendChild(solo);
+    queueMicrotask(influenzaAplicarSoloSinMov);
   }
   const bloqGuardado = capBloqueadaPorGuardado(selectedFecha, "INFLUENZA");   // la barra de acciones ya explica cómo editar
   capSincronizarNombre();
@@ -2124,15 +2131,26 @@ function influenzaMesCongelado(fecha) {
   const estado = _sisEstadosUnidad[String(fecha).slice(0, 7)];
   if (!estado || estado === "BORRADOR") return null;
   const [y, m] = String(fecha).split("-");
-  return `El SIS de ${m}/${y} ya fue enviado: los reportes de ese mes ya no se pueden editar ni eliminar. Pide al municipal que los corrija.`;
+  return `El SIS de ${m}/${y} ${estado === "PROGRAMADO" ? "está cerrado y programado para enviarse" : "ya fue enviado"}: los reportes de ese mes ya no se pueden editar ni eliminar. Pide al municipal que los corrija.`;
+}
+
+/** Mes congelado y semana SIN reporte: la unidad todavía puede registrarla «Sin movimiento» (ceros, no cambia el SIS). */
+function influenzaSoloSinMov(fecha, vac) {
+  return !!fecha && !!influenzaMesCongelado(fecha) && !capReporteGuardado(fecha, vac || capVacunaActual()) && !influenzaVentanaError(fecha);
+}
+function influenzaAplicarSoloSinMov() {
+  const fecha = document.getElementById("influenza_semana")?.value;
+  if (!influenzaSoloSinMov(fecha)) return;
+  document.querySelectorAll("#influenzaCaptureGroupsContainer .inf-input, #covidCapturaContainer .inf-input").forEach((i) => { i.disabled = true; });
 }
 window.influenzaMesCongelado = influenzaMesCongelado;
 
 function influenzaEstadoCaptura(fecha) {
   fecha = fecha || document.getElementById("influenza_semana")?.value;
   const reporte = _influenzaCapturasCache.find(r => r.fecha === fecha) || null;
-  const motivo = influenzaVentanaError(fecha) || influenzaMesCongelado(fecha);
-  return { abierta: !motivo, motivo, reporte, guardado: !!reporte, folio: reporte ? influenzaFolio(reporte) : "" };
+  const soloSinMov = influenzaSoloSinMov(fecha);
+  const motivo = influenzaVentanaError(fecha) || (soloSinMov ? null : influenzaMesCongelado(fecha));
+  return { abierta: !motivo, soloSinMov, motivo, reporte, guardado: !!reporte, folio: reporte ? influenzaFolio(reporte) : "" };
 }
 window.influenzaEstadoCaptura = influenzaEstadoCaptura;
 
@@ -2234,6 +2252,11 @@ async function saveInfluenzaReport() {
 
   if (!nombre) {
     showToast("Por favor ingresa el nombre de quien reporta la captura.", false, "bad");
+    return;
+  }
+
+  if (cierre.soloSinMov && !document.getElementById("chkSinMovimientoINF")?.checked) {
+    showToast("El SIS de ese mes ya se envió o está programado: esta semana solo se puede guardar «Sin movimiento».", false, "bad");
     return;
   }
 
@@ -9486,6 +9509,7 @@ function renderCovidCaptura() {
   });
   pintarAvisoSemanasCovid(cont, fecha);
   aplicarVacunaCaptura();
+  influenzaAplicarSoloSinMov();
   // «Falta COVID-19 / Falta Influenza» en el selector de semanas depende de que el panel de COVID-19 ya esté listo.
   try { updateInfluenzaWeekBtnLabel(fecha); renderInfluenzaWeekPicker(); } catch (e) { /* selector aún no existe */ }
 }
@@ -9528,6 +9552,7 @@ async function guardarCapturaCovid(fecha, p) {
   const cierre = influenzaEstadoCaptura(fecha);
   if (!cierre.abierta) { showToast(cierre.motivo, false, "bad"); return; }
   if (capBloqueadaPorGuardado(fecha, "COVID")) { showToast("Este reporte ya está guardado. Presiona Editar si necesitas modificarlo.", false, "warn"); return; }
+  if (cierre.soloSinMov && !p.sin_movimiento) { showToast("El SIS de ese mes ya se envió o está programado: esta semana solo se puede guardar «Sin movimiento».", false, "bad"); return; }
   const campana = document.getElementById("influenza_campana").value;
   const total = window.CovidCaptura.totalDosis(p.valores);
   await AppService.runCapture({
