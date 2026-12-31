@@ -96,7 +96,7 @@ const estado = {
   unidadPorId: new Map()
 };
 
-function initDb() { estado.db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); }
+function initDb() { estado.db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, window.SirevaqRed && window.SirevaqRed.opciones()); }
 
 async function cargarSesionReal() {
   const { data: { session } } = await estado.db.auth.getSession();

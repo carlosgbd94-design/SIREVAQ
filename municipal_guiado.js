@@ -1276,6 +1276,7 @@
     if (!st.activo) return;
     if (vivo.ocupado) { vivo.pendiente = true; return; }
     vivo.ocupado = true;
+    if (window.SirevaqRed) window.SirevaqRed.olvidar(); // otro equipo pudo cambiar algo
     try {
       const antes = new Map(st.todas.map((f) => [f.clues, huella(f)]));
       const nombres = new Map(st.todas.map((f) => [f.clues, f.estado]));

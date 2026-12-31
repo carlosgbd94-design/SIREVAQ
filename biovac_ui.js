@@ -171,7 +171,7 @@ const estado = {
 };
 
 function initDb() {
-  estado.db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  estado.db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, window.SirevaqRed && window.SirevaqRed.opciones());
   window.asistenteDb = () => estado.db; // asistente.js: aquí window.supabase es la librería
 }
 
@@ -1555,11 +1555,12 @@ async function cargarSIS06PTotalesParaComparar(anio, mes) {
   if (!clues) return;
   try {
     const [{ data: captura }, { data: mapa, error: errMapa }, { data: comparativo, error: errComp }] = await Promise.all([
-      estado.db.from('sis06p_capturas').select('estado, envio_programado_en, envio_programado_para, programacion_autorizada_en').eq('clues', clues).eq('mes', mes).eq('anio', anio).maybeSingle(),
+      estado.db.from('sis06p_capturas').select('estado, envio_programado_en, envio_programado_para, programacion_autorizada_en, capturado_por').eq('clues', clues).eq('mes', mes).eq('anio', anio).maybeSingle(),
       estado.db.from('sis_biovac_mapa').select('biovac_clave, grupo_conciliacion, etiqueta'),
       estado.db.rpc('sis06p_comparativo', { p_mes: mes, p_anio: anio, p_clues: clues })
     ]);
     // «PROGRAMADO»: la unidad cerró y programó el envío (BORRADOR congelado hasta que salga solo): para ella es solo lectura.
+    estado.sisResponsable = { clave: `${clues}|${anio}|${mes}`, nombre: (captura && captura.capturado_por) || '' };
     estado.sis06pEstadoActual = captura ? ((captura.estado === 'BORRADOR' && captura.envio_programado_en) ? 'PROGRAMADO' : captura.estado) : 'BORRADOR';
     estado.sis06pProgramadoPara = captura && captura.envio_programado_en ? captura.envio_programado_para : null;
     estado.sis06pProgramadoAutorizada = Boolean(captura && captura.envio_programado_en && captura.programacion_autorizada_en);
@@ -2070,7 +2071,11 @@ function render() {
     inpResp.readOnly = true;
     inpResp.title = 'Se toma del «Responsable de la información» del SINBA-SIS de esta unidad y mes.';
     const unidadMov = (estado.unidades || []).find((u) => u.id === m.unidad_id);
-    if (unidadMov && unidadMov.clues) {
+    const leido = unidadMov && estado.perfil && estado.perfil.rol === 'UNIDAD' && estado.sisResponsable
+      && estado.sisResponsable.clave === `${unidadMov.clues}|${m.anio}|${m.mes}` ? estado.sisResponsable : null;
+    if (leido) {
+      if (leido.nombre) inpResp.value = leido.nombre; // ya venía con el estado de la captura: no se vuelve a pedir
+    } else if (unidadMov && unidadMov.clues) {
       try {
         estado.db.from('sis06p_capturas').select('capturado_por')
           .eq('clues', unidadMov.clues).eq('anio', m.anio).eq('mes', m.mes).maybeSingle()
