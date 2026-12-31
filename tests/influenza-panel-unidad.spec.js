@@ -326,6 +326,24 @@ test.describe('Panel de Influenza (unidad)', () => {
     expect(await page.evaluate(() => window.__capturaVacunaPendiente)).toBeNull();
   });
 
+  test('el selector de vacuna conserva el color propio de cada una: Influenza rosado, COVID-19 azul', async ({ page }) => {
+    await abrirPanel(page, { covid: true });
+    // Tono del texto del botón elegido (Influenza = rojizo; COVID = verde azulado)
+    const tono = (vac) => page.locator(`#capVacunaSel [data-vac="${vac}"]`).evaluate(async (b) => {
+      await Promise.all(b.getAnimations().map((a) => a.finished));
+      const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+      const c = cv.getContext('2d'); c.fillStyle = getComputedStyle(b).color; c.fillRect(0, 0, 1, 1);
+      const [r, g, bl] = c.getImageData(0, 0, 1, 1).data;
+      return { r, g, bl };
+    });
+    const inf = await tono('INFLUENZA');
+    expect(inf.r).toBeGreaterThan(inf.bl);
+    expect(inf.r).toBeGreaterThan(inf.g);
+    await page.locator('#capVacunaSel [data-vac="COVID"]').click();
+    const cov = await tono('COVID');
+    expect(cov.bl).toBeGreaterThan(cov.r);
+  });
+
   test('COVID-19: el resumen tiene selector, avance por grupo, abasto por marca y el menú exporta ambas metas', async ({ page }) => {
     const { errores } = await abrirPanel(page, { covid: true });
     await page.locator('#subtabUnitResumen').click();

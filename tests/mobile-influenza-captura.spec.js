@@ -212,6 +212,8 @@ test.describe('Influenza: captura de la unidad en móvil', () => {
     const { srv, errores } = await abrir(page, estadoCovid());
     await page.click('#dockItemINFC');
     await expect(page.locator('.ic-vac')).toBeVisible();
+    // Cada vacuna con su color: Influenza elegida en rojo institucional, no en el azul de las fichas
+    await expect(page.locator('.ic-vac-btn[data-vac="INFLUENZA"]')).toHaveCSS('background-color', 'rgb(159, 34, 65)');
     await page.click('.ic-vac-btn[data-vac="COVID"]');
     await expect(page.locator('#icTitulo')).toHaveText('Temporada invernal');
     await expect(page.locator('.ic-titulo p')).toContainText('COVID-19');

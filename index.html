@@ -1808,11 +1808,11 @@
                 <div id="capVacunaSel" class="vx-seg vx-seg--captura" role="group" aria-label="Vacuna que vas a reportar" hidden>
                   <p class="vx-lead"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Reportas <b>dos vacunas</b>. Elige cuál capturar; con <b>Sin movimiento</b> se guardan las dos en ceros.</span></p>
                   <div class="vx-opciones">
-                    <button type="button" class="cvc-seg-btn vx-btn" data-vac="INFLUENZA" aria-pressed="true">
+                    <button type="button" class="cvc-seg-btn vx-btn" data-vac="INFLUENZA" data-pd="fuera" aria-pressed="true">
                       <span class="material-symbols-rounded vx-ico" aria-hidden="true">vaccines</span>
                       <span class="vx-txt"><b>Influenza</b><small class="vx-estado"></small></span>
                     </button>
-                    <button type="button" class="cvc-seg-btn vx-btn" data-vac="COVID" aria-pressed="false">
+                    <button type="button" class="cvc-seg-btn vx-btn" data-vac="COVID" data-pd="fuera" aria-pressed="false">
                       <span class="material-symbols-rounded vx-ico" aria-hidden="true">coronavirus</span>
                       <span class="vx-txt"><b>COVID-19</b><small class="vx-estado"></small></span>
                     </button>
@@ -1850,8 +1850,8 @@
 
               <div id="resumenVacunaSel" class="cvc-seg vx-seg" role="group" aria-label="Vacuna del resumen" hidden>
                 <div class="vx-opciones">
-                  <button type="button" class="cvc-seg-btn vx-btn" data-vac="INFLUENZA" aria-pressed="true"><span class="material-symbols-rounded vx-ico" aria-hidden="true">vaccines</span><span class="vx-txt"><b>Influenza</b></span></button>
-                  <button type="button" class="cvc-seg-btn vx-btn" data-vac="COVID" aria-pressed="false"><span class="material-symbols-rounded vx-ico" aria-hidden="true">coronavirus</span><span class="vx-txt"><b>COVID-19</b></span></button>
+                  <button type="button" class="cvc-seg-btn vx-btn" data-vac="INFLUENZA" data-pd="fuera" aria-pressed="true"><span class="material-symbols-rounded vx-ico" aria-hidden="true">vaccines</span><span class="vx-txt"><b>Influenza</b></span></button>
+                  <button type="button" class="cvc-seg-btn vx-btn" data-vac="COVID" data-pd="fuera" aria-pressed="false"><span class="material-symbols-rounded vx-ico" aria-hidden="true">coronavirus</span><span class="vx-txt"><b>COVID-19</b></span></button>
                 </div>
               </div>
 
@@ -2579,8 +2579,8 @@
             <!-- Vacuna del reporte de temporada invernal (solo con ese tipo elegido): Influenza | COVID-19 -->
             <div id="summaryVacuna" class="vx-seg vx-seg--vivo" role="group" aria-label="Vacuna del reporte de temporada invernal" hidden>
               <div class="vx-opciones">
-                <button type="button" class="vx-btn" data-vac="INFLUENZA" aria-pressed="true"><span class="material-symbols-rounded vx-ico" aria-hidden="true">vaccines</span><span class="vx-txt"><b>Influenza</b></span></button>
-                <button type="button" class="vx-btn" data-vac="COVID" aria-pressed="false"><span class="material-symbols-rounded vx-ico" aria-hidden="true">coronavirus</span><span class="vx-txt"><b>COVID-19</b></span></button>
+                <button type="button" class="vx-btn" data-vac="INFLUENZA" data-pd="fuera" aria-pressed="true"><span class="material-symbols-rounded vx-ico" aria-hidden="true">vaccines</span><span class="vx-txt"><b>Influenza</b></span></button>
+                <button type="button" class="vx-btn" data-vac="COVID" data-pd="fuera" aria-pressed="false"><span class="material-symbols-rounded vx-ico" aria-hidden="true">coronavirus</span><span class="vx-txt"><b>COVID-19</b></span></button>
               </div>
             </div>
             <!-- Fecha -->
