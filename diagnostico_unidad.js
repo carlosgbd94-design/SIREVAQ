@@ -1610,7 +1610,7 @@
     host.classList.toggle('en-panel', enPanel);
     host.classList.toggle('movil', movil);
     const root = host.attachShadow({ mode: 'open' });
-    const hoja = document.createElement('link'); hoja.rel = 'stylesheet'; hoja.href = 'pasos.css?v=3';
+    const hoja = document.createElement('link'); hoja.rel = 'stylesheet'; hoja.href = 'pasos.css?v=4';
     const pn = document.createElement('link'); pn.rel = 'stylesheet'; pn.href = 'sis_claridad.css?v=13';
     const st = document.createElement('style'); st.textContent = CSS; root.append(hoja, pn, st);
     { const dg = document.createElement('link'); dg.rel = 'stylesheet'; dg.href = 'dock_glass.css?v=47'; root.append(dg); }

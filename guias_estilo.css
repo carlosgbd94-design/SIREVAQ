@@ -43,10 +43,7 @@
   th { background: #F1EEFB; color: var(--suave); font-weight: 800; padding: 10px 12px; text-align: center; }
   th:first-child, td:first-child { text-align: left; }
   td { padding: 12px; text-align: center; font-weight: 700; color: var(--texto); border-top: 1px solid var(--linea); }
-  .barra-av { height: 10px; border-radius: 999px; background: #E2E8F0; max-width: 220px; margin: 6px auto 4px; }
-  .barra-av i { display: block; height: 10px; border-radius: 999px; background: #F59E0B; }
-  .barra-av.rojo i { background: #991B1B; }
-  .peque { font-size: clamp(13px, 1.4vw, 18px); font-weight: 700; color: var(--suave); }
+        .peque { font-size: clamp(13px, 1.4vw, 18px); font-weight: 700; color: var(--suave); }
   .pie { margin-top: auto; font-size: clamp(12px, 1.2vw, 16px); font-weight: 700; color: #8A85A8; }
   .noche .pie { color: #A9A3CF; }
   ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 8px; }
@@ -78,7 +75,6 @@
   @media (prefers-reduced-motion: reduce) { .barra a, .boton-final { transition: none; } }
 
 /* Guías generadas (build-guias.js) */
-.dia-lista { display: grid; gap: 8px; }
 .donde { font-size: clamp(13px, 1.35vw, 18px); font-weight: 700; color: var(--violeta); margin-top: 4px; }
 .nov-lista { display: flex; flex-direction: column; gap: clamp(10px, 1.4vw, 16px); }
 .nov { display: flex; gap: clamp(12px, 1.6vw, 22px); align-items: flex-start; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 18px; padding: clamp(14px, 1.8vw, 24px); }

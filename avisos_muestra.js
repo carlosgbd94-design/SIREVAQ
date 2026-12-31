@@ -3,11 +3,6 @@
    reglas: mueve los controles originales (mismos ids) y reacomoda con CSS. */
 (function () {
   'use strict';
-  try {
-    const q = new URLSearchParams(location.search).get('dock');
-    if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
-  } catch (e) { return; }
-
   const CSS = `
     #panelNOTIFS { overflow:visible !important; }
     #panelNOTIFS .av-cabeza { background:none !important; color:#0f172a !important; padding:18px 24px 4px !important; position:relative; }

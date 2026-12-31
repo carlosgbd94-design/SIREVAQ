@@ -1,14 +1,9 @@
-/* MUESTRA: cabecera con píldora de clima animada y píldora de cumplimiento (medallas).
+/* Cabecera con píldora de clima animada y píldora de cumplimiento (medallas).
    Sustituye al bloque de inicio (saludo, tarjeta de cumplimiento y consejo del día) en escritorio.
    Solo con la misma bandera de la botonera (?dock=1). La tarjeta de cumplimiento NO se rehace: se
    mueve la original (mismos ids) a un desplegable, así main.js la sigue actualizando igual. */
 (function () {
   'use strict';
-  try {
-    const q = new URLSearchParams(location.search).get('dock');
-    if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
-  } catch (e) { return; }
-
   const $ = (id) => document.getElementById(id);
   const escritorio = window.matchMedia('(min-width:320px)');
 
@@ -16,8 +11,6 @@
   .hm-pill, .hm-pop { font-family:var(--sq-fuente,Inter,sans-serif); }
   @media (max-width:699.98px) { .hm-pill, .hm-pop { display:none !important; } }
   @media (min-width:320px) {
-    html.hm-activo #welcomeBlock, html.hm-activo .hm-hueco { display:none !important; }
-    html.hm-activo #contenidoPrincipal { padding-top:100px !important; }
 
     /* ── Píldoras: al centro de la barra ── */
     #mainHeader > div { position:relative; }
@@ -96,12 +89,11 @@
     #hmPopClima .hm-fila b { font-size:28px; font-weight:800; }
 
     /* ── Iconos de la cabecera: sueltos; al acercar el mouse aparece detrás una píldora como las del centro ── */
-    #mainHeader #headerActions :is(.GlassContainer, .GlassContent) { margin:0 !important; padding:0 !important; min-width:0 !important; width:auto !important; height:auto !important; background:none !important; border:0 !important; box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; transform:none !important; }
-    #mainHeader #headerActions .GlassContainer::before, #mainHeader #headerActions .GlassContainer::after, #mainHeader #headerActions .GlassContent::before, #mainHeader #headerActions .GlassContent::after { display:none !important; }
+    #mainHeader #headerActions :is(.sq-cab, .sq-cab-in) { margin:0 !important; padding:0 !important; min-width:0 !important; width:auto !important; height:auto !important; background:none !important; border:0 !important; box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; transform:none !important; }
     #mainHeader .header-action-btn { width:58px !important; min-width:58px !important; height:40px !important; min-height:0 !important; padding:0 !important; margin:0 !important; display:inline-flex !important; align-items:center; justify-content:center; border-radius:999px !important; background:transparent !important; border:1px solid transparent !important; box-shadow:none !important; transition:background-color .15s ease, border-color .15s ease !important; }
     #mainHeader .header-action-btn .material-symbols-rounded { color:#334155 !important; font-size:23px !important; font-weight:400 !important; font-variation-settings:'FILL' 0 !important; transition:none !important; }
     #mainHeader :is(.header-action-btn, #btnProfileToggle, .hm-pill, .header-action-btn .material-symbols-rounded):is(:hover, :active) { transform:none !important; animation:none !important; }
-    #mainHeader .GlassContainer:hover .GlassContent { transform:none !important; box-shadow:none !important; }
+    #mainHeader .sq-cab:hover .sq-cab-in { transform:none !important; box-shadow:none !important; }
     #mainHeader .header-action-btn:focus-visible { outline:2px solid #0284c7; outline-offset:1px; }
     @media (hover:hover) { #mainHeader .header-action-btn:hover { background:rgba(15,23,42,.05) !important; border-color:rgba(15,23,42,.1) !important; } }
 
@@ -429,7 +421,6 @@
 
     document.head.appendChild(crear('style', { textContent: CSS }));
     gotear();
-    if (bloque.parentElement.children.length === 1) bloque.parentElement.classList.add('hm-hueco');
 
     const clima = crear('button', { type: 'button', id: 'hmClima', className: 'hm-pill', hidden: true },
       '<span class="hm-fx" aria-hidden="true">' + '<i></i>'.repeat(8) + '<span class="hm-viento v1"></span><span class="hm-viento v2"></span></span><img class="hm-ico" alt="" width="34" height="34"><span class="hm-dato"><b></b><small></small></span>');

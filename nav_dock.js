@@ -5,14 +5,6 @@
 (function () {
   'use strict';
 
-  const LLAVE = 'sirevaq_dock';
-  try {
-    const q = new URLSearchParams(location.search).get('dock');
-    if (q === '1') localStorage.removeItem(LLAVE);
-    if (q === '0') localStorage.setItem(LLAVE, '0');
-    if (localStorage.getItem(LLAVE) === '0') return;
-  } catch (e) { return; }
-
   const $ = (id) => document.getElementById(id);
 
   const CSS = `

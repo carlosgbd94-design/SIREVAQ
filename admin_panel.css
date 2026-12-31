@@ -74,13 +74,6 @@ html.dark #panelADMIN input.adm-in { color-scheme: dark; }
 #panelADMIN .pedExtraBtn.peligro:not(#_a) { background: var(--adm-dng-bg) !important; color: var(--adm-dng) !important; }
 
 /* ── Catálogo ── */
-#panelADMIN .adm-dos { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
-@media (max-width: 1099px) { #panelADMIN .adm-dos { grid-template-columns: 1fr; } }
-#panelADMIN .adm-dos .adm-card { display: flex; flex-direction: column; gap: 10px; margin: 0; }
-#panelADMIN .adm-col-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
-#panelADMIN .adm-col-head h5 { margin: 0; font-size: 14px; font-weight: 800; color: var(--adm-ink); }
-#panelADMIN .adm-lista { height: 340px; padding: 2px; }
-#panelADMIN .adm-lista-bio { height: 390px; }
 #panelADMIN .adm-barra-acc { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding: 10px 10px 10px 20px; border: 1px solid var(--adm-line); border-radius: 999px; background: var(--adm-card); }
 #panelADMIN .adm-barra-acc .adm-nota { margin-right: auto; }
 
@@ -105,10 +98,7 @@ html.dark #panelADMIN .adm-pill.ok { color: #6ee7b7; }
 #panelADMIN #adminSection_evidencias > .rounded-3xl > .p-6, #panelADMIN #adminSection_auditoria > .rounded-3xl > .p-6 { padding: 14px !important; }
 #panelADMIN #adminSection_evidencias .rounded-2xl, #panelADMIN #adminSection_auditoria .rounded-2xl, #panelADMIN #adminSection_mapeador .rounded-2xl { border-radius: 18px !important; box-shadow: none !important; }
 #panelADMIN #auditSummaryBar { background: var(--adm-soft) !important; border-color: var(--adm-line) !important; color: var(--adm-ink) !important; border-radius: 999px !important; }
-#panelADMIN #adminSection_seguridad .sgb-toolbar { background: transparent; padding: 12px 18px; border-color: var(--adm-line); }
 #panelADMIN #adminSection_seguridad .sgb-search input, #panelADMIN #adminSection_seguridad .sgb-filter { border-radius: 999px !important; border: 1px solid var(--adm-line) !important; }
-#panelADMIN #adminSection_seguridad .sgb-head { background: var(--adm-card); border-color: var(--adm-line); }
-#panelADMIN #adminSection_seguridad .sgb-head > div { color: var(--adm-mut); opacity: 1; font-size: 11px; font-weight: 800; text-transform: none; letter-spacing: .02em; }
 #panelADMIN #adminSection_seguridad .sgb-body-row { border-color: var(--adm-line); }
 
 /* Parámetros y Jeringas (consola dividida): mismas tarjetas, campos y botones */
@@ -120,12 +110,6 @@ html.dark #panelADMIN .adm-pill.ok { color: #6ee7b7; }
 #panelADMIN .spm-matrix-grid-table th { text-align: center; }
 #panelADMIN .spm-matrix-grid-table th:nth-child(-n+2) { text-align: left; }
 html.dark #panelADMIN .spm-editor-footer-bar { background: var(--adm-card) !important; border-color: var(--adm-line) !important; }
-#panelADMIN .adm-col-head .nav-container { padding: 3px !important; height: auto !important; box-shadow: none !important; border: 0 !important; background: var(--adm-soft) !important; }
-#panelADMIN .adm-col-head .nav-tab:not(#_a) { height: 32px !important; min-height: 0 !important; font-size: 12px !important; padding: 0 14px !important; }
-#panelADMIN .adm-lista { border: 1px solid var(--adm-line); border-radius: 18px; padding: 8px; }
-#panelADMIN .adm-lista-bio { height: 390px; }
-#panelADMIN .adm-lista { height: 390px; }
-#panelADMIN .adm-dos .adm-col-head + .adm-in + .adm-lista { height: 340px; }
 /* Oscuro: el botón principal es claro y su texto, oscuro (gana a las reglas globales de button) */
 html.dark #panelADMIN .adm-btn.pri:not(#_a):not(#_b), html.dark #panelADMIN .adm-btn.pri:not(#_a):not(#_b) * { color: #0f172a !important; -webkit-text-fill-color: #0f172a !important; }
 html.dark #panelADMIN #adminSection_seguridad .sgb-body-row:not(#_a) .sgb-cell:not(:last-child), html.dark #panelADMIN #adminSection_seguridad .sgb-body-row .sgb-cell:first-child *:not(.sgb-sub) { color: #e5e7eb; }
@@ -211,7 +195,6 @@ html.dark #panelADMIN [data-rol="ADMIN"] .usr-rol { color: #c4b5fd !important; }
 html.dark #panelADMIN [data-rol="MUNICIPAL"] .usr-rol { color: #86efac !important; }
 html.dark #panelADMIN [data-rol*="JURISDICCIONAL"] .usr-rol { color: #fcd34d !important; }
 html.dark #panelADMIN [data-rol="CARAVANAS"] .usr-rol { color: #fda4af !important; }
-html.dark #panelADMIN .usr-avatar.skeleton-loader { background: var(--adm-soft) !important; }
 
 /* ── Mapeador: asistente de año nuevo ── */
 #panelADMIN #sisAnioNuevo[hidden] { display: none !important; }

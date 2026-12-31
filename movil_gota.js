@@ -2,11 +2,6 @@
    (header_muestra.js), con cristal. Solo con la bandera ?dock=1. */
 (function () {
   'use strict';
-  try {
-    const q = new URLSearchParams(location.search).get('dock');
-    if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
-  } catch (e) { return; }
-
   const CSS = `
   html.mm #toastContainer { z-index:100002 !important; top:var(--mm-borde, calc(70px + env(safe-area-inset-top, 0px))) !important; align-items:center; gap:8px; left:12px !important; right:12px !important; }
   html.mm .toast-msg { --acento:#059669; --mm-tinte:color-mix(in srgb, var(--acento) 20%, #fff); max-width:100%; min-height:48px; padding:6px 18px 6px 7px; gap:11px; border:0 !important; border-radius:999px; color:#1e293b; transition:box-shadow .25s ease;

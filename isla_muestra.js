@@ -4,11 +4,6 @@
    nada como leído: «Ocultar por hoy» solo la esconde en este equipo. Misma bandera (?dock=1), escritorio. */
 (function () {
   'use strict';
-  try {
-    const q = new URLSearchParams(location.search).get('dock');
-    if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
-  } catch (e) { return; }
-
   const OCULTAS = 'sirevaq_isla_oculta';
   const HUECO = 10;           // separación entre píldoras (la de .hm-centro)
   const ALTO = 52;            // alto de las píldoras de la cabecera: en círculo miden ALTO × ALTO

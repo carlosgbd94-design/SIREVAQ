@@ -99,7 +99,7 @@ html.dark [style*="background: #fff"], html.dark [style*="background:#fff"], htm
 html.dark .estado-badge { background: rgba(255,255,255,.1) !important; color: #e2e8f0 !important; border-color: rgba(255,255,255,.16) !important; }
 html.dark .tut-enlace { background: rgba(56,189,248,.16) !important; color: #bae6fd !important; }
 html.dark .campo-periodo-icono { background: rgba(56,189,248,.2) !important; color: #bae6fd !important; }
-html.dark .total-final, html.dark td.final b, html.dark .tabla-lote .fin-total { background: rgba(56,189,248,.2) !important; color: #e0f2fe !important; }
+html.dark td.final b { background: rgba(56,189,248,.2) !important; color: #e0f2fe !important; }
 html.dark #sisAlertaDiferencias, html.dark #sisAlertaDiferencias.preliminar { background: rgba(255,255,255,.05) !important; border-color: rgba(255,255,255,.14) !important; color: #e2e8f0 !important; box-shadow: none !important; }
 html.dark #sisAlertaDiferencias:not(.preliminar) { background: rgba(248,113,113,.1) !important; border-color: rgba(248,113,113,.4) !important; }
 html.dark #sisAlertaDiferencias .sis-dif-cab b, html.dark #sisAlertaDiferencias.preliminar .sis-dif-cab b { color: #f1f5f9 !important; }
@@ -155,7 +155,7 @@ html.dark .inf-cta-btn:disabled { background: rgba(255,255,255,.06) !important; 
 html.dark details.ceh-acc > summary { background: rgba(255,255,255,.05) !important; color: #e2e8f0 !important; }
 html.dark details.ceh-acc > summary > span:not(.ceh-chev) { color: #cbd5e1 !important; }
 html.dark details.ceh-acc > summary * { color: inherit; }
-html.dark details.ceh-acc > summary [class*="chip"], html.dark details.ceh-acc > summary .ceh-estado { background: rgba(56,189,248,.18) !important; color: #bae6fd !important; }
+html.dark details.ceh-acc > summary [class*="chip"] { background: rgba(56,189,248,.18) !important; color: #bae6fd !important; }
 
 /* Requisiciones: renglón/columna resaltados sin blanco */
 html.dark table.matriz tbody tr.resalte th, html.dark table.matriz tbody tr.resalte td, html.dark table.matriz thead th.resalte { background: rgba(56,189,248,.16) !important; }

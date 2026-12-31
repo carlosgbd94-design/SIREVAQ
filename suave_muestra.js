@@ -3,11 +3,6 @@
    cuando todos van empatados, porque ordenar empates como 1.º, 2.º y 3.º confunde. */
 (function () {
   'use strict';
-  try {
-    const q = new URLSearchParams(location.search).get('dock');
-    if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
-  } catch (e) { return; }
-
   const LILA = 'background:#ede9fe!important;background-image:none!important;color:#4c1d95!important;border:1px solid #ddd6fe!important;box-shadow:none!important';
   const regla = (sel, tono) => `${sel}{${tono}} ${sel.split(', ').map((x) => x + ' *').join(', ')}{color:inherit!important;-webkit-text-fill-color:currentColor!important}`;
 

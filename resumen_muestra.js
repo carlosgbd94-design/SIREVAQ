@@ -5,11 +5,6 @@
    Métricas: una sola línea de totales que filtra y, por unidad, qué le falta en palabras. */
 (function () {
   'use strict';
-  try {
-    const q = new URLSearchParams(location.search).get('dock');
-    if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
-  } catch (e) { return; }
-
   const R = '#panelCaptureSummary';
   const M = '#panelHISTORY';
   const css = `

@@ -73,9 +73,3 @@ test('las pestañas del perfil no llevan un segundo indicador y el botón de cer
   await page.click('.pd-cerrar');
   await expect(page.locator('#profileDropdown')).toBeHidden();
 });
-
-test('sin la bandera no cambia nada', async ({ page }) => {
-  await abrir(page, '?dock=0');
-  await expect(page.locator('.pd-cerrar, .pd-marca')).toHaveCount(0);
-  await expect(page.locator('html')).not.toHaveClass(/pd-on/);
-});

@@ -67,8 +67,6 @@ html.dark {
 .pdb:disabled:not(.pdb--din), .pdb[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 
 /* ── Fila de píldoras: sin hueco por las que se esconden ── */
-.pdb-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0; }
-.pdb-fila > .pdb + .pdb, .pdb-fila > * + * { margin-left: 8px; }
 
 /* ── Píldora dinámica: se encoge (y desaparece del foco y del lector) cuando no hace falta ── */
 .pdb--din { max-width: 420px; overflow: hidden; transition: max-width .45s var(--pdb-resorte), padding .3s ease, margin .3s ease, opacity .2s ease, background-color .2s ease, scale .2s var(--pdb-resorte), visibility 0s; }
@@ -99,13 +97,12 @@ html.dark {
 .pdi--s { width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; }
 .pdi--s :is(.material-symbols-rounded, svg) { font-size: 18px !important; }
 .pdi--s svg { width: 18px; height: 18px; }
-.pdi--pri, .pdi[aria-pressed="true"] { background: var(--pd-pri-bg) !important; color: var(--pd-pri-fg) !important; }
+.pdi[aria-pressed="true"] { background: var(--pd-pri-bg) !important; color: var(--pd-pri-fg) !important; }
 .pdi--pel { color: var(--pd-pel-fg) !important; }
 .pdx--oscuro, html.dark .pdx { background: rgba(255,255,255,.1) !important; color: #e2e8f0 !important; }
 @media (hover: hover) and (pointer: fine) {
   :is(.pdi, .pdx):not(:disabled):hover { background: var(--pd-ic-hv) !important; color: var(--pd-ic-hv-fg) !important; }
-  .pdi--pri:not(:disabled):hover { background: var(--pd-pri-hv) !important; color: var(--pd-pri-fg) !important; }
-  .pdi--pel:not(:disabled):hover { background: var(--pd-pel-hv) !important; color: var(--pd-pel-fg) !important; }
+    .pdi--pel:not(:disabled):hover { background: var(--pd-pel-hv) !important; color: var(--pd-pel-fg) !important; }
 }
 :is(.pdi, .pdx):not(:disabled):active { scale: .92; }
 /* Sin saltos ni brillos heredados al pasar el mouse (el único cambio es el fondo) */
@@ -127,7 +124,7 @@ html.dark {
 .pdc :is(.material-symbols-rounded, svg) { font-size: 18px !important; color: inherit !important; filter: none !important; }
 /* Ícono de la ficha Influenza/COVID: sin cuadro de fondo (solo el ícono, en el color de la ficha) */
 .pdc .vx-ico { width: auto !important; height: auto !important; background: transparent !important; border-radius: 0 !important; color: inherit !important; }
-.pdc > b, .pdc > .pdc__n { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: rgba(100,116,139,.14); color: inherit; font-size: 11px; font-weight: 800; line-height: 1; }
+.pdc > b { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: rgba(100,116,139,.14); color: inherit; font-size: 11px; font-weight: 800; line-height: 1; }
 @media (hover: hover) and (pointer: fine) { .pdc:not(:disabled):hover { background: var(--pd-ch-hv) !important; } }
 .pdc:not(:disabled):active { scale: .96; }
 .pdc:is(.on, .active, .activo, .is-on, .is-active, .is-sel, [aria-pressed="true"], [aria-selected="true"], [aria-current="true"]) { background: var(--pd-pri-bg) !important; border-color: transparent !important; color: var(--pd-pri-fg) !important; }
@@ -258,10 +255,7 @@ html.dark { --pd-vidrio-bg: rgba(15,23,42,.55); --pd-vidrio-bd: rgba(255,255,255
   }
   /* Tarjetas y renglones que se pulsan: píldora, con el mismo resorte al pulsarlas */
   :is(.pdb, .pdi, .pdx, .pdc, .pdt-tab) { transition-timing-function: var(--pd-resorte); }
-  @supports (backdrop-filter: blur(1px)) {
-    .pd-vidrio { background: var(--pd-vidrio-bg) !important; border: 1px solid var(--pd-vidrio-bd) !important; box-shadow: var(--pd-vidrio-sombra) !important; backdrop-filter: blur(var(--pd-vidrio-blur)) saturate(160%); -webkit-backdrop-filter: blur(var(--pd-vidrio-blur)) saturate(160%); }
-  }
-  /* Selector de secciones: conserva su orden de siempre (la primera arriba); la animación sale desde el botón */
+    /* Selector de secciones: conserva su orden de siempre (la primera arriba); la animación sale desde el botón */
   #navDock .nd-menu#navDockMenu { flex-direction: column !important; }
   #navDock .nd-menu > .nd-opcion:nth-last-child(1) { --i: 0; } #navDock .nd-menu > .nd-opcion:nth-last-child(2) { --i: 1; }
   #navDock .nd-menu > .nd-opcion:nth-last-child(3) { --i: 2; } #navDock .nd-menu > .nd-opcion:nth-last-child(4) { --i: 3; }

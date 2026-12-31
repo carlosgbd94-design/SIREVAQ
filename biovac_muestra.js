@@ -2,11 +2,6 @@
    (?dock=1, queda guardada). Es solo estilo: no cambia campos, reglas ni datos. */
 (function () {
   'use strict';
-  try {
-    const q = new URLSearchParams(location.search).get('dock');
-    if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
-  } catch (e) { return; }
-
   const estilo = document.createElement('style');
   estilo.textContent = `
     @media (min-width:320px) {

@@ -4,11 +4,6 @@
    botón ni qué hay en cada pantalla: solo observa lo que la app abre y cierra. Misma bandera (?dock=1). */
 (function () {
   'use strict';
-  try {
-    const q = new URLSearchParams(location.search).get('dock');
-    if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
-  } catch (e) { return; }
-
   const escritorio = window.matchMedia('(min-width:320px)');
   const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
   const $ = (id) => document.getElementById(id);

@@ -4,7 +4,7 @@
  * Versión: 2026.4
  */
 
-const CACHE_NAME = 'js1-reportes-v2026-494';
+const CACHE_NAME = 'js1-reportes-v2026-495';
 
 // IMPORTANTE: index.html YA NO carga main.js/rda_ui.js/etc. sueltos -- desde que existe
 // build-bundle.js carga dist/bundle-head.js y dist/bundle-body.js (empaquetados). Antes
@@ -37,6 +37,7 @@ const STATIC_ASSETS = [
   './pildoras_botones.css',
   './responsivo_angosto.css',
   './admin_panel.css',
+  './cabecera.css',
   './guias_contenido.js',
   './ayuda.js',
   './recorrido.js',

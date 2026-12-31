@@ -399,108 +399,6 @@ window.addEventListener('unhandledrejection', (event) => {
 /**
  * 💎 APP_STATE: Reactive Core (Senior UX Architecture)
  */
-// --- FACTS ENGINE (Dato Curioso) ---
-const FACTS = [
-  { icon: "ac_unit", tag: "Cadena fría", title: "Termómetro visible", body: "El termómetro del refrigerador debe colocarse en la zona central para reflejar mejor la temperatura real de almacenamiento." },
-  { icon: "ac_unit", tag: "Cadena fría", title: "Puerta cerrada", body: "Abrir el refrigerador el menor tiempo posible ayuda a mantener estable la temperatura de los biológicos." },
-  { icon: "ac_unit", tag: "Cadena fría", title: "Separación adecuada", body: "Los biológicos deben almacenarse separados de bebidas, alimentos u otros materiales no relacionados." },
-  { icon: "ac_unit", tag: "Cadena fría", title: "Espacio entre frascos", body: "Dejar espacio entre las cajas permite que el aire frío circule correctamente dentro del refrigerador." },
-  { icon: "ac_unit", tag: "Cadena fría", title: "Control de energía", body: "Ante cortes eléctricos prolongados se debe activar el plan de contingencia para proteger los biológicos." },
-  { icon: "science", tag: "Frascos", title: "Revisión de caducidad", body: "Antes de preparar una vacuna verifica siempre la fecha de caducidad del frasco." },
-  { icon: "science", tag: "Frascos", title: "Lote visible", body: "Registrar el número de lote facilita la trazabilidad ante eventos o alertas sanitarias." },
-  { icon: "science", tag: "Frascos", title: "Diluyente correcto", body: "Cada vacuna debe reconstituirse únicamente con el diluyente específico del fabricante." },
-  { icon: "vaccines", tag: "Aplicación", title: "Dosis correcta", body: "La correcta técnica de carga en jeringa ayuda a evitar desperdicio de biológico." },
-  { icon: "vaccines", tag: "Aplicación", title: "Sitio de aplicación", body: "El sitio anatómico recomendado varía según la vacuna y la edad del paciente." },
-  { icon: "vaccines", tag: "Aplicación", title: "Intervalos adecuados", body: "Respetar los intervalos entre dosis garantiza una respuesta inmunológica adecuada." },
-  { icon: "vaccines", tag: "Aplicación", title: "Observación posterior", body: "Después de aplicar una vacuna se recomienda observar al paciente algunos minutos." },
-  { icon: "security", tag: "Seguridad", title: "Caja de punzocortantes", body: "Las agujas usadas deben desecharse inmediatamente en contenedores para punzocortantes." },
-  { icon: "security", tag: "Seguridad", title: "Higiene de manos", body: "La higiene de manos antes y después de cada aplicación reduce el riesgo de infecciones." },
-  { icon: "inventory_2", tag: "Inventario", title: "Control periódico", body: "Revisar inventarios frecuentemente ayuda a detectar pérdidas o faltantes a tiempo." },
-  { icon: "inventory_2", tag: "Inventario", title: "Evitar sobrestock", body: "Solicitar biológicos según consumo real ayuda a prevenir caducidades." },
-  { icon: "bar_chart", tag: "Planeación", title: "Población objetivo", body: "Los pedidos deben considerar el tamaño de la población objetivo de la unidad." },
-  { icon: "bar_chart", tag: "Planeación", title: "Factor de seguridad", body: "Agregar un pequeño margen de seguridad al pedido ayuda a prevenir desabasto." },
-  { icon: "edit_note", tag: "Registro", title: "Datos completos", body: "Un registro completo permite generar indicadores confiables para la toma de decisiones." },
-  { icon: "edit_note", tag: "Registro", title: "Consistencia", body: "Mantener el mismo criterio de captura facilita el análisis histórico de la información." },
-  { icon: "query_stats", tag: "Cobertura", title: "Seguimiento de esquemas", body: "El seguimiento oportuno ayuda a completar esquemas de vacunación en la población." },
-  { icon: "query_stats", tag: "Cobertura", title: "Identificación de rezagos", body: "Los reportes periódicos permiten detectar zonas con menor cobertura de vacunación." },
-  { icon: "settings", tag: "Operación", title: "Preparación diaria", body: "Revisar insumos y biológicos antes de iniciar actividades evita interrupciones durante la jornada." },
-  { icon: "settings", tag: "Operación", title: "Orden en refrigerador", body: "Mantener un orden claro facilita localizar rápidamente cada biológico." },
-  { icon: "settings", tag: "Operación", title: "Comunicación", body: "La coordinación entre unidad y jurisdicción mejora la distribución de biológicos." },
-  { icon: "lightbulb", tag: "Innovación", title: "Temperatura óptima", body: "La mayoría de las vacunas mantienen su potencia al almacenarse estrictamente entre +2°C y +8°C." },
-  { icon: "coronavirus", tag: "Inmunidad", title: "Efecto rebaño", body: "Al vacunar a gran parte de la comunidad, protegemos indirectamente a quienes no pueden recibir la vacuna." },
-  { icon: "public", tag: "Salud Global", title: "Erradicación", body: "La viruela fue declarada mundialmente erradicada en 1980 gracias a campañas de vacunación sistemática." },
-  { icon: "verified", tag: "Calidad", title: "Verificación cruzada", body: "Verificar el lote y la caducidad entre dos personas (doble chequeo) reduce errores operativos en un 80%." },
-  { icon: "thermostat", tag: "Cadena fría", title: "Inercia térmica", body: "Usar botellas de agua en los estantes inferiores del refri ayuda a mantener el frío ante un apagón." }
-];
-let factIdx = Math.floor(Math.random() * FACTS.length);
-let FACTS_TIMER = null;
-
-const tagThemes = {
-  "Cadena fría": { bg: "#E6F1FB", icon: "#185FA5" },
-  "Frascos": { bg: "#EEEDFE", icon: "#534AB7" },
-  "Aplicación": { bg: "#E1F5EE", icon: "#0F6E56" },
-  "Seguridad": { bg: "#FAECE7", icon: "#993C1D" },
-  "Inventario": { bg: "#FAEEDA", icon: "#854F0B" },
-  "Planeación": { bg: "#EAF3DE", icon: "#3B6D11" },
-  "Registro": { bg: "#F1EFE8", icon: "#5F5E5A" },
-  "Cobertura": { bg: "#E6F1FB", icon: "#0C447C" },
-  "Operación": { bg: "#EEEDFE", icon: "#3C3489" },
-  "Innovación": { bg: "#FAEEDA", icon: "#633806" },
-  "Inmunidad": { bg: "#E1F5EE", icon: "#085041" },
-  "Salud Global": { bg: "#FBEAF0", icon: "#993556" },
-  "Calidad": { bg: "#E6F1FB", icon: "#185FA5" }
-};
-const defaultTheme = { bg: "#F1EFE8", icon: "#5F5E5A" };
-
-/** Pinta el consejo FACTS[idx] en la tarjeta (ícono en mosaico tintado por categoría, sin degradados). */
-function paintFact(idx) {
-  const card = document.getElementById("factCard"),
-        iconCont = document.getElementById("factIconContainer"),
-        iconEl = document.getElementById("factIcon"),
-        titleEl = document.getElementById("factTitle"),
-        bodyEl = document.getElementById("factBody"),
-        tagEl = document.getElementById("factTag"),
-        counterEl = document.getElementById("factCounter");
-  if (!card || !iconCont || !iconEl || !titleEl || !bodyEl || !tagEl) return;
-
-  const f = FACTS[idx % FACTS.length];
-  const tagIconMap = { "Cadena fría": "ac_unit", "Frascos": "science", "Inventario": "inventory_2", "Planeación": "analytics", "Registro": "edit_note", "Cobertura": "query_stats", "Operación": "settings" };
-  const theme = tagThemes[f.tag] || defaultTheme;
-
-  card.classList.add("fc-swap");
-  setTimeout(() => {
-    iconCont.style.backgroundColor = theme.bg;
-    iconEl.style.color = theme.icon;
-    tagEl.style.color = theme.icon;
-    tagEl.textContent = (f.tag || "").toUpperCase();
-    titleEl.textContent = f.title || "";
-    bodyEl.textContent = f.body || "";
-    iconEl.textContent = tagIconMap[f.tag] || f.icon || "syringe";
-    if (counterEl) counterEl.textContent = `Consejo ${(idx % FACTS.length) + 1} de ${FACTS.length}`;
-    card.classList.remove("fc-swap");
-  }, 180);
-}
-
-/** Siguiente consejo al azar (distinto del que se está mostrando). */
-function stepFact() {
-  if (!FACTS || !FACTS.length) return;
-  let next = Math.floor(Math.random() * FACTS.length);
-  if (FACTS.length > 1 && next === factIdx) next = (next + 1) % FACTS.length;
-  factIdx = next;
-  paintFact(factIdx);
-}
-
-
-function startFactsRotation() {
-  stopFactsRotation();
-  stepFact();
-  FACTS_TIMER = setInterval(() => { if (!document.hidden) stepFact(); }, 9000);
-}
-
-function stopFactsRotation() {
-  if (FACTS_TIMER) { clearInterval(FACTS_TIMER); FACTS_TIMER = null; }
-}
-
 const _InternalState = {
   user: null, token: null, isLoggedIn: false, notifCount: 0,
   unitBatches: [], biologicosCatalog: [], weather: { temp: null, emoji: null, code: null },
@@ -819,7 +717,6 @@ document.addEventListener("DOMContentLoaded", () => {
     } finally {
       hideOverlay();
       finishBootGuard();
-      startFactsRotation();
       initWeather();
       checkPasskeySupport();
     }
@@ -5276,34 +5173,6 @@ function findCatalogByUnidad(unidad) {
   ) || null;
 }
 
-function applyAdminAutocompleteFromClues() {
-  const clues = $("new_clues") ? $("new_clues").value.trim() : "";
-  const hit = findCatalogByClues(clues);
-  if (!hit) return;
-
-  if ($("new_unidad") && !$("new_unidad").value.trim()) {
-    $("new_unidad").value = hit.unidad || "";
-  }
-
-  if ($("new_municipio") && !$("new_municipio").value.trim()) {
-    $("new_municipio").value = hit.municipio || "";
-  }
-}
-
-function applyAdminAutocompleteFromUnidad() {
-  const unidad = $("new_unidad") ? $("new_unidad").value.trim() : "";
-  const hit = findCatalogByUnidad(unidad);
-  if (!hit) return;
-
-  if ($("new_clues") && !$("new_clues").value.trim()) {
-    $("new_clues").value = hit.clues || "";
-  }
-
-  if ($("new_municipio") && !$("new_municipio").value.trim()) {
-    $("new_municipio").value = hit.municipio || "";
-  }
-}
-
 
 function openPasswordModal(force = false) {
   FORCE_PASSWORD_CHANGE = !!force;
@@ -9272,28 +9141,10 @@ function parseDateYmd(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function getEasterSundayYmd(year) {
-  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
-  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
-  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
-  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
-  const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const month = Math.floor((h + l - 7 * m + 114) / 31);
-  const day = ((h + l - 7 * m + 114) % 31) + 1;
-  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
-
 function addDaysYmd(ymd, delta) {
   const d = new Date(`${ymd}T12:00:00`);
   d.setDate(d.getDate() + delta);
   return parseDateYmd(d);
-}
-
-function nthWeekdayOfMonthYmd(year, month, weekday, nth) {
-  const first = new Date(`${year}-${String(month).padStart(2, "0")}-01T12:00:00`);
-  const offset = (weekday - first.getDay() + 7) % 7;
-  const day = 1 + offset + (nth - 1) * 7;
-  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 
@@ -15636,7 +15487,6 @@ function setLoggedInUI(user, status) {
     $("tabOPS_NOTIFS").onclick = () => activateOpsTab("NOTIFICATIONS");
   }
 
-  updateDynamicGreeting();
   applyRolePermissions(role);
   if (ensureCalendarioCap()) window.CalendarioCap.checkReminders();
   // «¿Qué hay de nuevo?»: una vez por versión, solo para las unidades (la tarjeta se puede volver a abrir desde cualquier guía)
@@ -15749,106 +15599,6 @@ function setLoggedInUI(user, status) {
   runPostLoginInit(user).catch(err => {
     console.warn("[runPostLoginInit] Error en inicialización post-login (posible sesión/JWT vencido):", err);
   });
-}
-
-function updateDynamicGreeting(timeGreeting = null, customSubtitle = null) {
-  const welcomeEl = $("welcome");
-  if (!welcomeEl) return;
-
-  let title = timeGreeting;
-  let subtitle = customSubtitle;
-
-  // Helper for long Spanish date
-  const getLongDateSpanish = () => {
-    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-    let dateStr = new Date().toLocaleDateString('es-ES', options);
-    // Capitalize first letter
-    return dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
-  };
-
-  const longDate = getLongDateSpanish();
-
-  if (!title) {
-    const hora = new Date().getHours();
-    if (hora < 12) {
-      title = "¡Buenos días!";
-    } else if (hora < 19) {
-      title = "¡Buenas tardes!";
-    } else {
-      title = "¡Buenas noches!";
-    }
-
-
-
-    if (!subtitle) {
-      if (hora < 12) subtitle = "Qué bueno verte por aquí, iniciamos con éxito.";
-      else if (hora < 19) subtitle = "Todo listo para continuar con la gestión.";
-      else subtitle = "Seguimos trabajando con compromiso.";
-    }
-
-    if (typeof STATUS !== "undefined" && STATUS && STATUS.isExtraordinary) {
-      subtitle = "⚠️ Captura extraordinaria activa.";
-    }
-  }
-
-  const theme = CURRENT_WEATHER.theme || 'dark-bg';
-  const isDarkText = theme === 'light-bg';
-
-  // Usar estilos inline (rgba) directos asegura que siempre haya contraste perfecto
-  const colorTitle = isDarkText ? '#1e293b' : '#ffffff';
-  const colorSub = isDarkText ? 'rgba(30, 41, 59, 0.7)' : 'rgba(255, 255, 255, 0.8)';
-  const colorResumen = isDarkText ? 'rgba(30, 41, 59, 0.6)' : 'rgba(255, 255, 255, 0.7)';
-  const colorDivider = isDarkText ? 'rgba(30, 41, 59, 0.2)' : 'rgba(255, 255, 255, 0.2)';
-
-  const weatherEmoji = CURRENT_WEATHER.emoji || "";
-  const weatherIconHTML = CURRENT_WEATHER.iconUrl
-    ? `<img class="weather-hero-icon" src="${CURRENT_WEATHER.iconUrl}" width="76" height="76" alt="" decoding="async">`
-    : weatherEmoji;
-  const weatherTemp = CURRENT_WEATHER.temp !== null ? `${CURRENT_WEATHER.temp}°C` : "";
-  const weatherText = CURRENT_WEATHER.text || "";
-
-  const parentEl = welcomeEl.parentElement;
-  if (parentEl) {
-    parentEl.classList.add("weather-hero-block");
-    parentEl.setAttribute("data-theme", theme);
-    parentEl.style.setProperty('--weather-bg', `url('${CURRENT_WEATHER.bg || ""}')`);
-
-    const resumenSpan = parentEl.querySelector("span.uppercase");
-    if (resumenSpan) {
-      resumenSpan.className = `text-[10px] font-black uppercase tracking-[0.25em] mb-2 block relative z-10 transition-colors duration-500`;
-      resumenSpan.style.color = colorResumen;
-    }
-  }
-
-  welcomeEl.classList.remove("text-3xl", "sm:text-5xl");
-  welcomeEl.classList.add("text-2xl", "sm:text-[30px]", "w-full", "relative", "z-10", "pt-1");
-  welcomeEl.innerHTML = `
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between w-full gap-4">
-        <div class="flex flex-col">
-          <h1 class="text-[24px] sm:text-[30px] font-black tracking-tight leading-none flex items-center flex-wrap gap-x-4 gap-y-2 drop-shadow-sm transition-colors duration-500" style="color: ${colorTitle};">
-            ${title}
-            <span class="text-[13px] sm:text-[14px] font-semibold opacity-85 tracking-normal hidden sm:inline-block" style="color: ${colorTitle};">
-              • Hoy es ${longDate}
-            </span>
-          </h1>
-          <p class="text-[13px] sm:text-[14px] font-medium mt-1.5 max-w-[420px] leading-relaxed drop-shadow-sm transition-colors duration-500" style="color: ${colorSub};">
-            ${subtitle}
-          </p>
-        </div>
-        
-        <div class="flex items-center gap-4 text-right shrink-0">
-          <div class="h-8 w-px hidden lg:block transition-colors duration-500" style="background-color: ${colorDivider};"></div>
-          <div class="flex flex-col items-end">
-            <span class="text-[24px] sm:text-[32px] font-black flex items-center gap-2 drop-shadow-sm transition-colors duration-500 leading-none" style="color: ${colorTitle};">
-              ${weatherTemp} ${weatherIconHTML}
-            </span>
-            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest mt-1.5 drop-shadow-sm transition-colors duration-500" style="line-height:1; color: ${colorSub};">
-              ${weatherText}
-            </span>
-          </div>
-        </div>
-      </div>
-    `;
 }
 
 
@@ -21447,11 +21197,6 @@ function imprimirGuiaEmbarquePinol(items, extra) {
 }
 
 
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !FACTS_TIMER) {
-    startFactsRotation();
-  }
-});
 
 // Arranque unificado activo.
 
@@ -22526,15 +22271,10 @@ async function initWeather() {
       const hdr2 = $("hdrClima2");
       if (hdr2) hdr2.textContent = `${temp}°C`;
 
-      // Update greeting in real time
-      if (USER) {
-        updateDynamicGreeting();
-      }
     }
   } catch (e) {
     console.warn("initWeather failed:", e);
     CURRENT_WEATHER = { temp: 24, emoji: "🌤️", text: "Despejado", iconUrl: WEATHER_ICON_BASE + "clear-day.svg", bg: WEATHER_BGS.clearDay, theme: "light-bg", code: 1 };
-    if (USER) updateDynamicGreeting();
   }
 }
 

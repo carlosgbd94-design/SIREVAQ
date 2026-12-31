@@ -188,10 +188,11 @@
   <link rel="stylesheet" href="tailwind_compiled.css">
   <link rel="stylesheet" href="dock_glass.css?v=47">
   <link rel="stylesheet" href="ayuda.css?v=9">
-  <link rel="stylesheet" href="style.css?v=2026.426" type="text/css">
-  <link rel="stylesheet" href="pildoras_botones.css?v=67" type="text/css">
+  <link rel="stylesheet" href="style.css?v=2027.428" type="text/css">
+  <link rel="stylesheet" href="pildoras_botones.css?v=68" type="text/css">
+  <link rel="stylesheet" href="cabecera.css?v=1">
   <link rel="stylesheet" href="responsivo_angosto.css?v=12" type="text/css">
-  <link rel="stylesheet" href="admin_panel.css?v=6">
+  <link rel="stylesheet" href="admin_panel.css?v=7">
 
   <style>
     /* Botones de acción de la tabla Pinol: estilo definido en style.css
@@ -449,24 +450,24 @@
   <script defer src="recorrido.js?v=3"></script>
   <script defer src="a11y_global.js?v=8"></script>
   <script src="login_google.js?v=2026.3" defer></script>
-  <script src="dist/bundle-head.js?v=2026.463" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
+  <script src="dist/bundle-head.js?v=2026.464" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
   <script src="recordar_panel.js?v=1" defer></script>
-  <!-- Diseño nuevo (botonera inferior, cabecera, píldoras). ?dock=0 lo apaga en un navegador. -->
-  <script src="nav_dock.js?v=53" defer></script>
+  <!-- Botonera inferior, cabecera y píldoras -->
+  <script src="nav_dock.js?v=54" defer></script>
   <script src="hints.js?v=5" defer></script>
-  <script src="lotes_muestra.js?v=3" defer></script>
-  <script src="avisos_muestra.js?v=2" defer></script>
-  <script src="pulido_muestra.js?v=21" defer></script>
-  <script src="suave_muestra.js?v=7" defer></script>
+  <script src="lotes_muestra.js?v=4" defer></script>
+  <script src="avisos_muestra.js?v=3" defer></script>
+  <script src="pulido_muestra.js?v=22" defer></script>
+  <script src="suave_muestra.js?v=8" defer></script>
   <script src="pildoras_botones.js?v=29" defer></script>
-    <script defer src="resumen_muestra.js?v=12"></script>
-    <script defer src="previa_muestra.js?v=7"></script>
-  <script src="header_muestra.js?v=33" defer></script>
+    <script defer src="resumen_muestra.js?v=13"></script>
+    <script defer src="previa_muestra.js?v=8"></script>
+  <script src="header_muestra.js?v=34" defer></script>
   <script src="programaciones_bandeja.js?v=3" defer></script>
   <script src="aviso_programacion.js?v=3" defer></script>
   <script src="tarjeta_aviso.js?v=4" defer></script>
-  <script src="isla_muestra.js?v=10" defer></script>
-  <script src="pildoras_muestra.js?v=22" defer></script>
+  <script src="isla_muestra.js?v=11" defer></script>
+  <script src="pildoras_muestra.js?v=23" defer></script>
   <script src="feedback_soporte.js?v=7" defer></script>
   <script src="asistente_alias.js?v=2" defer></script>
   <script src="asistente.js?v=14" defer></script>
@@ -619,10 +620,10 @@
     <div class="w-full max-w-[1700px] px-4 sm:px-6 flex items-center justify-between header-row">
 
       <!-- 💎 BRANDING CLUSTER (Pure Spectral Glass) -->
-      <div class="GlassContainer flex-none" id="logoCluster"
+      <div class="sq-cab flex-none" id="logoCluster"
         style="display: flex !important; width: fit-content !important;">
         <div
-          class="GlassContent liquidGL header-liquid-glass px-4 sm:px-8 py-2 sm:py-3 flex items-center flex-row flex-nowrap gap-3 sm:gap-8 bg-transparent! whitespace-nowrap overflow-visible transition-all duration-300"
+          class="sq-cab-in px-4 sm:px-8 py-2 sm:py-3 flex items-center flex-row flex-nowrap gap-3 sm:gap-8 bg-transparent! whitespace-nowrap overflow-visible transition-all duration-300"
           style="display: flex !important; flex-direction: row !important; align-items: center !important;">
 
 
@@ -650,10 +651,9 @@
       <div class="flex items-center gap-2 sm:gap-6 lg:gap-8" id="userControlsGroup">
         <div class="flex items-center gap-2 sm:gap-4 lg:gap-6" id="headerActions">
 
-          <div class="GlassContainer" id="glassBtnExport"
-            data-role-gate="ADMIN,JURISDICCIONAL,VISUALIZADOR_JURISDICCIONAL,MUNICIPAL,CARAVANAS"
-            style="--glass-icon-color: var(--md-sys-color-primary); --corner-radius: 100px;">
-            <div class="GlassContent liquidGL header-liquid-glass">
+          <div class="sq-cab" id="glassBtnExport"
+            data-role-gate="ADMIN,JURISDICCIONAL,VISUALIZADOR_JURISDICCIONAL,MUNICIPAL,CARAVANAS">
+            <div class="sq-cab-in">
               <button class="header-action-btn" id="btnExport" data-tooltip="Exportar reportes"
                 title="Exportar reportes">
                 <span class="material-symbols-rounded">download</span>
@@ -661,18 +661,16 @@
             </div>
           </div>
 
-          <div class="GlassContainer" id="glassBtnUpload" data-role-gate="UNIDAD,MUNICIPAL"
-            style="--glass-icon-color: #005bb5; --corner-radius: 100px;">
-            <div class="GlassContent liquidGL header-liquid-glass">
+          <div class="sq-cab" id="glassBtnUpload" data-role-gate="UNIDAD,MUNICIPAL">
+            <div class="sq-cab-in">
               <button class="header-action-btn" id="btnOpenUpload" data-tooltip="Subir archivos" title="Subir archivos">
                 <span class="material-symbols-rounded">cloud_upload</span>
               </button>
             </div>
           </div>
 
-          <div class="GlassContainer" id="glassBtnExportSRUnidad" data-role-gate="UNIDAD"
-            style="--glass-icon-color: #dc2626; --corner-radius: 100px;">
-            <div class="GlassContent liquidGL header-liquid-glass">
+          <div class="sq-cab" id="glassBtnExportSRUnidad" data-role-gate="UNIDAD">
+            <div class="sq-cab-in">
               <button class="header-action-btn" id="btnExportSRUnidad" data-tooltip="Exportar existencia"
                 title="Exportar existencia">
                 <span class="material-symbols-rounded" aria-hidden="true"
@@ -681,10 +679,9 @@
             </div>
           </div>
 
-          <div class="GlassContainer" id="glassBtnExplorer"
-            data-role-gate="ADMIN,JURISDICCIONAL,VISUALIZADOR_JURISDICCIONAL,MUNICIPAL,UNIDAD,CARAVANAS"
-            style="--glass-icon-color: #00695c; --corner-radius: 100px;">
-            <div class="GlassContent liquidGL header-liquid-glass">
+          <div class="sq-cab" id="glassBtnExplorer"
+            data-role-gate="ADMIN,JURISDICCIONAL,VISUALIZADOR_JURISDICCIONAL,MUNICIPAL,UNIDAD,CARAVANAS">
+            <div class="sq-cab-in">
               <button class="header-action-btn" id="btnViewArchivos" data-tooltip="Explorador de evidencias"
                 title="Ver evidencia">
                 <span class="material-symbols-rounded">folder_open</span>
@@ -692,10 +689,9 @@
             </div>
           </div>
 
-          <div class="GlassContainer" id="glassBtnNotifs"
-            data-role-gate="ADMIN,JURISDICCIONAL,VISUALIZADOR_JURISDICCIONAL,MUNICIPAL,UNIDAD,CARAVANAS"
-            style="--glass-icon-color: #c41e3a; --corner-radius: 100px;">
-            <div class="GlassContent liquidGL header-liquid-glass">
+          <div class="sq-cab" id="glassBtnNotifs"
+            data-role-gate="ADMIN,JURISDICCIONAL,VISUALIZADOR_JURISDICCIONAL,MUNICIPAL,UNIDAD,CARAVANAS">
+            <div class="sq-cab-in">
               <button class="header-action-btn" id="btnTopNotifications" data-tooltip="Notificaciones"
                 title="Notificaciones">
                 <div class="flex items-center justify-center relative !overflow-visible">
@@ -709,9 +705,8 @@
 
 
           <!-- CSV UPLOAD BUTTON (ADMIN ONLY) -->
-          <div class="GlassContainer" id="glassBtnUploadRdaCsv" data-role-gate="ADMIN"
-            style="--glass-icon-color: #4338ca; --corner-radius: 100px;">
-            <div class="GlassContent liquidGL header-liquid-glass">
+          <div class="sq-cab" id="glassBtnUploadRdaCsv" data-role-gate="ADMIN">
+            <div class="sq-cab-in">
               <button class="header-action-btn" id="btnUploadRdaCsv" data-tooltip="Subir Archivo SIS (CSV)"
                 title="Cargar Reporte de Sistema (CSV)"
                 onclick="document.getElementById('modalUploadCSV').classList.add('show')">
@@ -724,8 +719,8 @@
 
         <!-- 💎 PROFILE BUTTON (Pure Spectral Glass) -->
         <div class="relative flex-none" id="profileDropdownContainer">
-          <div class="GlassContainer" style="--corner-radius: 28px;">
-            <div class="GlassContent liquidGL header-liquid-glass">
+          <div class="sq-cab">
+            <div class="sq-cab-in">
               <button id="btnProfileToggle" data-tooltip="Mi Perfil / Ajustes" title="Perfil"
                 class="h-[42px] sm:h-[56px] px-1 sm:px-6 lg:px-8 text-primary rounded-[21px] sm:rounded-[28px] flex items-center justify-center gap-0 sm:gap-3 lg:gap-4 border-none cursor-pointer shadow-none transition-all duration-300">
                 <div
@@ -1197,27 +1192,11 @@
       </div>
 
       <!-- ✅ MAIN CONTENT (Restored Block-Based Architecture) -->
-      <div class="w-full space-y-6 sm:space-y-8">
+      <div class="hm-hueco">
 
-        <!-- 🧱 BLOCK 1: WELCOME & KPI HUB -->
-        <div
-          class="bg-surface rounded-[32px] p-5 md:p-6 border border-outline-variant/30 shadow-[0_12px_24px_rgba(0,51,102,0.05)] transition-shadow hover:shadow-[0_16px_32px_rgba(0,51,102,0.08)] overflow-hidden"
-          id="welcomeBlock">
-          <!-- 👤 PREMIUM WELCOME HUB (Balanced & Harmonious) -->
-          <div class="flex flex-col xl:flex-row justify-between items-stretch gap-6 relative w-full">
-
-            <!-- Welcome Area -->
-            <div class="flex flex-col text-left items-start w-full chip-equal-width">
-              <span class="text-primary/60 text-[10px] font-black uppercase tracking-[0.25em] mb-2 block">Resumen
-                Operativo</span>
-              <h2 class="text-3xl sm:text-4xl font-black text-primary m-0 tracking-tighter leading-tight" id="welcome">
-                Hola</h2>
-            </div>
-
-            <!-- Decorative Separator -->
-            <div class="hidden xl:block w-px h-12 bg-outline-variant/40 shrink-0"></div>
-
-            <!-- SVGs for gamified medals with premium high fidelity metallic gradients -->
+        <!-- Fuente de la píldora de cumplimiento de la cabecera (header_muestra.js) -->
+        <div id="welcomeBlock">
+          <!-- SVGs for gamified medals with premium high fidelity metallic gradients -->
             <svg style="width: 0; height: 0; position: absolute; pointer-events: none; visibility: hidden;">
               <defs>
                 <!-- Gold Metallic Gradient -->
@@ -1254,7 +1233,7 @@
               </defs>
             </svg>
 
-            <div id="bCumplimiento" data-tone="bad"
+          <div id="bCumplimiento" data-tone="bad"
               class="flex flex-col justify-between rounded-[24px] py-4 px-6 bg-surface border border-outline-variant/50 shadow-sm transition-all hover:shadow-md group relative overflow-hidden w-full chip-equal-width">
 
               <!-- Top Row: Icon & Text content -->
@@ -1298,23 +1277,6 @@
                 class="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/5 to-white/10 opacity-0 transition-opacity pointer-events-none">
               </div>
             </div>
-            <!-- 💡 CONSEJO DEL DÍA (rota solo; flechas para ir y volver) -->
-            <div id="factCard" class="fc-card chip-equal-width" aria-live="off">
-              <div class="fc-head">
-                <div id="factIconContainer" class="fc-tile">
-                  <span class="material-symbols-rounded" id="factIcon">auto_awesome</span>
-                </div>
-                <div class="fc-titles">
-                  <span id="factTag" class="fc-tag">Cargando...</span>
-                  <span id="factTitle" class="fc-title">...</span>
-                </div>
-              </div>
-              <p id="factBody" class="fc-body">...</p>
-              <div class="fc-foot">
-                <span id="factCounter" class="fc-counter"></span>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -8410,7 +8372,7 @@
 
   <!-- Empaquetado: bundle-body.js = rda_calculator + rda_parser + param_calculator
        + rda_ui, en ese mismo orden. Generado por build-bundle.js. -->
-  <script src="dist/bundle-body.js?v=2026.187" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
+  <script src="dist/bundle-body.js?v=2026.188" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
 
   <!-- FEEDBACK FAB & MODAL -->
   <style>

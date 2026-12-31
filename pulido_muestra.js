@@ -3,35 +3,11 @@
    El móvil tiene su propio diseño y no se toca (todo va dentro de min-width:320px). */
 (function () {
   'use strict';
-  try {
-    const q = new URLSearchParams(location.search).get('dock');
-    if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
-  } catch (e) { return; }
-
   const PANELES = ':is(#panelHISTORY,#panelCONCENTRADO,#panelINFLUENZAADMIN,#panelADMIN,#panelLOTES,#panelNOTIFS,#panelCaptureSummary,#panelCALENDARIO,#panelREDFRIO,#panelZONAS,#panelPINOLADMIN)';
   const CON_TITULO = ':is(#panelHISTORY,#panelCONCENTRADO,#panelINFLUENZAADMIN)';
 
   const CSS = `
   @media (min-width:320px) {
-
-    /* ── Cabecera: una sola barra de vidrio, iconos sin caja ── */
-    #mainHeader { top:12px !important; }
-    #mainHeader > div { height:62px; border-radius:999px; background:var(--vd-bg, rgba(255,255,255,.38)); -webkit-backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); backdrop-filter:var(--vd-filtro, blur(6px) saturate(1.7)); border:1px solid var(--vd-bd, rgba(255,255,255,.7)); box-shadow:var(--vd-sombra, 0 8px 28px rgba(15,23,42,.08)); justify-content:space-between; padding:0 10px !important; }
-    #mainHeader .GlassContainer, #mainHeader .GlassContainer > .GlassContent, #mainHeader .header-action-btn { background:transparent !important; border-color:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
-    #mainHeader .GlassContainer::before, #mainHeader .GlassContainer::after, #mainHeader .GlassContent::before, #mainHeader .GlassContent::after { display:none !important; }
-    #mainHeader #logoCluster, #mainHeader #logoCluster > .GlassContent { height:56px !important; padding-top:0 !important; padding-bottom:0 !important; }
-    #mainHeader #logoCluster > .GlassContent { padding-left:14px !important; padding-right:14px !important; }
-    #mainHeader #userControlsGroup { gap:12px !important; }
-    #mainHeader #headerActions { gap:2px !important; }
-    #mainHeader .header-action-btn { width:44px !important; height:44px !important; min-width:0 !important; transition:transform .18s ease; }
-    @media (hover:hover) { #mainHeader .header-action-btn:hover { transform:translateY(-2px); } }
-    #mainHeader #profileDropdownContainer > .GlassContainer { border-left:1px solid rgba(15,23,42,.1) !important; border-radius:0 !important; padding-left:6px; }
-
-    /* ── Inicio: más bajo, para que el trabajo empiece antes ── */
-    #welcomeBlock { padding:12px !important; border-radius:26px !important; box-shadow:0 6px 24px rgba(15,23,42,.05) !important; }
-    #welcomeBlock > div { gap:12px !important; }
-    #welcomeBlock #welcome { font-size:26px !important; }
-    #welcomeBlock .weather-hero-block { box-shadow:none !important; }
 
     /* ── Paneles: mismo contorno, mismo título, mismos botones ── */
     ${PANELES} { border-radius:26px !important; box-shadow:0 6px 24px rgba(15,23,42,.05) !important; }
@@ -102,10 +78,6 @@
     html.dark .cp-hero #influenzaUnitTabsContainer .nav-tab.active, html.dark .cp-hero #influenzaUnitTabsContainer .nav-tab.active .material-symbols-rounded { background:rgba(167,139,250,.25) !important; color:#fff !important; }
     html.dark .cp-hero #influenzaUnitTabsContainer .nav-tab.active .material-symbols-rounded { background:transparent !important; }
   }
-  @media (min-width:320px) and (max-width:1279px) {
-    #welcomeBlock #welcome { font-size:20px !important; }
-    #welcomeBlock .weather-hero-block { padding-left:14px !important; padding-right:10px !important; }
-  }
   html.dark #panelCONCENTRADO .cn-hero-delta > * { -webkit-text-fill-color:currentColor !important; }
   /* Modo oscuro: lo que la auditoría de contraste encontró ilegible */
   html.dark :is(#panelHISTORY,#panelINFLUENZAADMIN,#panelNOTIFS) .text-slate-400, html.dark #notifCharCount, html.dark #panelNOTIFS .av-nota, html.dark #panelCaptureSummary td.muted { color:#94a3b8 !important; -webkit-text-fill-color:#94a3b8 !important; }
@@ -122,7 +94,6 @@
   /* Concentrado: textos oscuros que en modo oscuro no se leían */
   html.dark #panelCONCENTRADO :is(.cn-big,.cn-hero-sub,.cn-hero-delta,dd,h4:not(.cn-ritmo h4),.cn-muni-nom,.cn-muni-tot,.cn-uni-nom strong,.cn-uni-tot) { color:#f1f5f9 !important; -webkit-text-fill-color:#f1f5f9 !important; }
   @media (min-width:320px) {
-        html.dark #mainHeader #profileDropdownContainer > .GlassContainer { border-left-color:rgba(255,255,255,.14) !important; }
     html.dark ${PANELES} :is(.premium-refresh-btn,#btnRefreshCaptureSummary) { border-color:rgba(255,255,255,.18) !important; }
   }
   `;

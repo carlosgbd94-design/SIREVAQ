@@ -3,11 +3,6 @@
    formulario original (mismos ids y mismos botones) y agrega los filtros que ya existen. */
 (function () {
   'use strict';
-  try {
-    const q = new URLSearchParams(location.search).get('dock');
-    if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
-  } catch (e) { return; }
-
   const $ = (id) => document.getElementById(id);
 
   const CSS = `

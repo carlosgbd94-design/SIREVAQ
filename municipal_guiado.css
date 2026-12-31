@@ -161,14 +161,6 @@ button.pt { cursor: pointer; }
 }
 
 /* Jurisdicción: avance informativo de los municipios sobre el de los hospitales */
-.mun-otros { margin-bottom: 4px; }
-.mun-otros-tit { font: 800 12px var(--sq-fuente-titulo); color: var(--primary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .04em; }
-.mun-otros-tit small { font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
-.mun-otros-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
-.mun-otro { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 16px; padding: 12px 14px; }
-.mun-otro.completo { background: var(--success-bg); border-color: #bbf7d0; }
-.mun-otro b { display: block; font-size: 13px; color: var(--primary); }
-.mun-otro small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; font-weight: 600; }
 
 .mun-aviso { display: flex; align-items: flex-start; gap: 10px; background: #f0f9ff; border: 1px solid #bae6fd; color: #075985; border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; line-height: 1.5; }
 .mun-aviso a { color: #075985; font-weight: 800; }
@@ -185,7 +177,9 @@ body.mun-guiado .mun-unidad:focus-visible,
 body.mun-guiado .mun-hoja:focus-visible,
 body.mun-guiado .mun-nav:focus-visible,
 body.mun-guiado button.pt:focus-visible,
-.mun-fase button:focus-visible, .mun-fase a:focus-visible, .mun-siguiente button:focus-visible, .mun-mov-barra button:focus-visible,
+.mun-fase button:focus-visible,
+.mun-fase a:focus-visible,
+.mun-mov-barra button:focus-visible,
 .mun-det > summary:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; border-radius: 12px; }
 #panelMunConcentrado h2:focus, #panelMunEntrega h2:focus, #seguimientoTitulo:focus, .mun-mov-tit:focus, #munBarraRevision .mun-rev-unidad b:focus { outline: none; }
 .mun-ruta-paso { cursor: pointer; }
@@ -247,8 +241,6 @@ html.dark .mun-archivo .mun-archivo-baja { color: #7dd3fc; }
   .mun-archivo:not(:disabled):hover .mun-archivo-baja { transform: translateY(2px) scale(1.1); }
 }
 
-.mun-siguiente { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--outline-variant); font-size: 12.5px; color: #4b5b70; font-weight: 600; }
-.mun-siguiente .btn-primario { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Barra del Movimiento (BIOVAC) del municipio: estado, descarga y los tres pasos para cerrarlo */
 .mun-mov-barra { padding: 14px 18px; }
@@ -268,9 +260,10 @@ html.dark .mun-archivo .mun-archivo-baja { color: #7dd3fc; }
   @keyframes munPop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
   @keyframes munDespliega { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
   .mun-entra { animation: munEntra .38s cubic-bezier(.2,.8,.2,1) both; }
-  .mun-entra .mun-fase, .mun-entra .mun-archivo, .mun-entra .mun-siguiente, .mun-entra .mun-guia li { animation: munEntra .42s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i, 0) * 70ms + 80ms); }
-  .mun-entra .mun-siguiente { animation-delay: 380ms; }
-  .mun-estado.ok .material-symbols-rounded, .mun-check li.ok > .material-symbols-rounded { animation: munPop .45s cubic-bezier(.2,.9,.3,1.3) both; }
+  .mun-entra .mun-fase,
+.mun-entra .mun-archivo,
+.mun-entra .mun-guia li { animation: munEntra .42s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i, 0) * 70ms + 80ms); }
+    .mun-estado.ok .material-symbols-rounded, .mun-check li.ok > .material-symbols-rounded { animation: munPop .45s cubic-bezier(.2,.9,.3,1.3) both; }
   .ruta-paso.hecho .ruta-num { animation: munPop .5s cubic-bezier(.2,.9,.3,1.3) both; }
   .mun-det[open] > .mun-det-cuerpo { animation: munDespliega .28s ease both; }
   .mun-fase, .mun-unidad { transition: border-color .2s ease, background-color .2s ease, transform .2s ease; }
@@ -288,9 +281,7 @@ html.dark .mun-archivo .mun-archivo-baja { color: #7dd3fc; }
   .mun-fase-cuerpo, .mun-archivos { margin-left: 0; }
   #munFaseArchivos .mun-archivos { margin-left: 0; }
   .mun-guia { grid-template-columns: 1fr; }
-  .mun-siguiente { flex-direction: column; align-items: stretch; }
-  .mun-siguiente .btn-primario { justify-content: center; }
-}
+    }
 
 /* Regreso al concentrado jurisdiccional (solo perfil jurisdiccional): barra fija arriba, botón grande y de alto contraste */
 .mun-ubicacion { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; padding: 10px 0; background: linear-gradient(#f1f5f9 70%, rgba(241, 245, 249, 0)); }

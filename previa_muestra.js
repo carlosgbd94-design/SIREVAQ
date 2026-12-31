@@ -4,10 +4,6 @@
    tarjeta. Se abren en la misma pestaña (se regresa con «atrás»). Misma bandera que la botonera (?dock=1). */
 (function () {
   'use strict';
-  try {
-    const q = new URLSearchParams(location.search).get('dock');
-    if (q === '0' || (q !== '1' && localStorage.getItem('sirevaq_dock') === '0')) return;   // diseño nuevo para todos; ?dock=0 lo apaga
-  } catch (e) { return; }
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
   // [para qué sirve, forma del boceto]
