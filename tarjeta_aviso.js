@@ -88,6 +88,7 @@
     },
     () => ({ velo: sombra('desabastoCenterHost')?.querySelector('.ov'), caja: sombra('desabastoCenterHost')?.querySelector('.ov .card'), raiz: sombra('desabastoCenterHost') }),
     () => ({ velo: sombra('calendarioCapHost')?.querySelector('.ov'), caja: sombra('calendarioCapHost')?.querySelector('.ov .card'), raiz: sombra('calendarioCapHost'), alto: 680 }),
+    () => { const velo = document.getElementById('recapVelo'); return velo ? { velo, caja: velo.querySelector('.recap-caja'), cerrar: velo.cerrar, alto: 430, centrada: true } : null; },
     () => ({ velo: document.getElementById('pbFondo'), caja: document.querySelector('#pbFondo .pb-caja') }),
   ];
   const buscar = () => VENTANAS.map((v) => v()).find((v) => v && v.caja) || null;
@@ -153,13 +154,19 @@
 
     const cabecera = document.getElementById('mainHeader');
     const arriba = Math.round(Math.max(cabecera ? cabecera.getBoundingClientRect().bottom : 0, origen.bottom)) + HUECO;
-    const disponible = window.innerHeight - arriba - 12;
+    // La centrada respeta también la píldora de abajo, si está a la vista.
+    const abajo = v.centrada ? [...document.querySelectorAll('#ndBarra, #navDock')].map((el) => el.getBoundingClientRect()).filter((b) => b.height && b.top > window.innerHeight / 2) : [];
+    const piso = Math.min(window.innerHeight, ...abajo.map((b) => b.top));
+    const disponible = piso - arriba - 12;
     poner(caja, { animation: 'none', transition: 'none', transform: 'none', margin: '0' });
     const ancho = caja.offsetWidth;
     const izq = Math.round(Math.max(12, Math.min(window.innerWidth - ancho - 12, origen.left + origen.width / 2 - ancho / 2)));
     poner(caja, { position: 'fixed', left: izq + 'px', top: arriba + 'px', width: ancho + 'px', 'max-height': disponible + 'px' });
     if (v.alto) poner(caja, { height: Math.min(v.alto, disponible) + 'px' });
     else if (caja.offsetHeight > disponible) poner(caja, { height: disponible + 'px' });
+
+    // El resumen del año va al centro de la pantalla, no bajo la píldora.
+    if (v.centrada) poner(caja, { left: Math.round((document.documentElement.clientWidth - ancho) / 2) + 'px', top: Math.round(arriba - HUECO + Math.max(0, piso - arriba + HUECO - caja.offsetHeight) / 2) + 'px' });
 
     let ultima = caja.getBoundingClientRect();
 

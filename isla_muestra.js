@@ -119,6 +119,8 @@
       detalle: `${r.mes} ${r.anio}: envíalo tú`,
       abrir: () => window.AvisoProgramacion.abrir(),
     }));
+    const recap = window.RecapAnual?.aviso();
+    if (recap) lista.push({ ...recap, peso: 0.5, tono: 'info', icono: 'auto_awesome', clave: 'recap', fija: true, abrir: () => window.RecapAnual.abrir() });
     const porAutorizar = window.ProgramacionesBandeja ? window.ProgramacionesBandeja.pendientes() : [];
     if (porAutorizar.length) lista.push({
       peso: 2.5, tono: 'ojo', icono: 'event_upcoming',
@@ -356,6 +358,7 @@
     });
     window.addEventListener('sq:listo', () => programar(350));
     window.addEventListener('sirevaq:capacitaciones', () => programar());
+    window.addEventListener('sirevaq:recap', () => programar());
     window.addEventListener('sirevaq:programaciones', () => programar());
     window.addEventListener('sirevaq:rechazo-sis', () => programar());
     if (window.ProgramacionesBandeja?.pendientes().length) programar();
