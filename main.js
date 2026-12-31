@@ -1718,21 +1718,21 @@ async function resolveNotificationRecipients(record) {
   const fromUser = String(record.from_usuario || "").trim();
 
   try {
-    // Helper: obtener todos los usuarios combinando perfiles, usuarios_legacy y unidades
+    // Helper: obtener todos los usuarios combinando perfiles, usuarios_para_aviso y unidades
     const fetchActiveUsers = async (filter = {}) => {
       let q1 = supabase.from('perfiles').select('usuario, rol, clues, municipio, municipios_allowed');
-      let q2 = supabase.from('usuarios_legacy').select('usuario, rol, clues, municipio');
+      // perfiles solo deja leer el propio (salvo ADMIN): la base entrega los destinatarios según el rol
+      let q2 = supabase.rpc('usuarios_para_aviso');
       let q3 = supabase.from('unidades').select('clues, unidad, municipio');
 
       if (filter.clues) {
         q1 = q1.eq('clues', filter.clues);
-        q2 = q2.eq('clues', filter.clues);
         q3 = q3.eq('clues', filter.clues);
       }
 
       const [r1, r2, r3] = await Promise.all([q1, q2, q3]);
       const d1 = r1?.data || [];
-      const d2 = r2?.data || [];
+      const d2 = (r2?.data || []).filter(u => !filter.clues || u.clues === filter.clues);
       const d3 = r3?.data || [];
 
       console.log(`[fetchActiveUsers] perfiles: ${d1.length}, legacy: ${d2.length}, unidades: ${d3.length}`);
@@ -3844,14 +3844,11 @@ async function populateUsersNotif(scope) {
   const select = $("notifTargetUser");
   if (!select) return;
   try {
-    let query = supabase.from('usuarios_legacy').select('usuario, rol').eq('activo', 'SI').order('usuario');
+    const { data: todos, error } = await supabase.rpc('usuarios_para_aviso');
+    if (error) throw error;
 
     // Si es Jurisdiccional, solo ve Municipales
-    if (USER.rol === "JURISDICCIONAL") {
-      query = query.eq('rol', 'MUNICIPAL');
-    }
-
-    const { data } = await query;
+    const data = (todos || []).filter(u => USER.rol !== "JURISDICCIONAL" || u.rol === "MUNICIPAL");
     select.innerHTML = `<option value="">Seleccionar usuario...</option>` +
       data.map(u => `<option value="${escapeAttr(u.usuario)}">${escapeHtml(u.usuario)} (${u.rol})</option>`).join("");
   } catch (e) { select.innerHTML = "<option>Error</option>"; }
@@ -4622,10 +4619,13 @@ function refillNotifUsers() {
     userSel,
     users,
     "Selecciona usuario",
-    x => ({
-      value: x.usuario,
-      label: `${x.usuario} — ${x.rol}${x.unidad ? ` — ${x.unidad}` : ""}`
-    })
+    x => {
+      const unidad = (NOTIF_UNIT_CATALOG || []).find(c => c.clues === x.clues)?.unidad;
+      return {
+        value: x.usuario,
+        label: `${x.usuario} — ${x.rol}${unidad ? ` — ${unidad}` : ""}`
+      };
+    }
   );
 }
 
@@ -8289,11 +8289,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
       }
 
       case "notificationusercatalog": {
-        const { data, error } = await supabase
-          .from('usuarios_legacy')
-          .select('usuario, municipio, clues, unidad, rol')
-          .eq('activo', 'SI')
-          .order('usuario', { ascending: true });
+        const { data, error } = await supabase.rpc('usuarios_para_aviso');
         if (error) throw error;
         return { ok: true, data: data || [] };
       }

@@ -387,13 +387,13 @@
 
   async function usuariosActivos(filtroClues) {
     let q1 = db().from("perfiles").select("usuario, rol, clues, municipio, municipios_allowed");
-    let q2 = db().from("usuarios_legacy").select("usuario, rol, clues, municipio");
+    const q2 = db().rpc("usuarios_para_aviso");
     let q3 = db().from("unidades").select("clues, unidad, municipio");
-    if (filtroClues) { q1 = q1.eq("clues", filtroClues); q2 = q2.eq("clues", filtroClues); q3 = q3.eq("clues", filtroClues); }
+    if (filtroClues) { q1 = q1.eq("clues", filtroClues); q3 = q3.eq("clues", filtroClues); }
     const [r1, r2, r3] = await Promise.all([q1, q2, q3]);
     const mapa = new Map();
     (r1.data || []).forEach((u) => { if (u && u.usuario) mapa.set(u.usuario, u); });
-    (r2.data || []).forEach((u) => { if (u && u.usuario && !mapa.has(u.usuario)) mapa.set(u.usuario, u); });
+    (r2.data || []).filter((u) => !filtroClues || u.clues === filtroClues).forEach((u) => { if (u && u.usuario && !mapa.has(u.usuario)) mapa.set(u.usuario, u); });
     (r3.data || []).forEach((u) => { if (u && u.clues && !mapa.has(u.clues)) mapa.set(u.clues, { usuario: u.clues, rol: "UNIDAD", clues: u.clues, municipio: u.municipio }); });
     return [...mapa.values()];
   }

@@ -21,7 +21,6 @@ function estadoBase(perfil) {
         { usuario: 'muni_corr', rol: 'MUNICIPAL', municipios_allowed: ['CORREGIDORA'] },
         { usuario: 'admin1', rol: 'ADMIN' }
       ],
-      usuarios_legacy: [],
       unidades: UNIDADES,
       biologicos_params: [
         { clues: 'QTSSA000830', biologico: 'BCG', promedio_frascos: 1, min_dosis: 0, max_dosis: 10, multiplo_pedido: 10, updated_by: 'otro', updated_at: '2026-10-01T10:00:00Z' },
@@ -44,6 +43,7 @@ function estadoBase(perfil) {
       notificaciones_perfil: []
     },
     rpc: {
+      usuarios_para_aviso: [],
       get_audit_findings: [{ severidad: 'alta', categoria: 'unidad_huerfana', clues: 'QTSSA000999', descripcion: 'Sin ficha' }],
       get_concentrado_por_biologico: [
         { clues: 'QTSSA000830', nombre: 'Santa Bárbara', municipio: 'CORREGIDORA', biologico: 'BCG', total_dosis: 120 },

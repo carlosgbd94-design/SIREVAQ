@@ -71,6 +71,7 @@ test.describe('Móvil · operaciones de supervisión', () => {
     expect(maestro).toMatchObject({ target_scope: 'MUNICIPIO_UNITS', target_municipio: 'CORREGIDORA', title: 'Recordatorio', from_usuario: 'sup', type: 'INFO', status: 'UNREAD' });
     // El reparto a los buzones lo hace el trigger de la BD (aquí el servidor es simulado y no lo tiene): el móvil ya no inserta copias.
     expect(estado.db.notificaciones_perfil).toHaveLength(0);
+    expect(reqs.some((r) => r.nombre === 'rpc/usuarios_para_aviso')).toBe(true);
     expect(errores).toEqual([]);
   });
 
