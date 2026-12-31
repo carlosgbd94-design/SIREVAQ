@@ -210,8 +210,10 @@ test.describe('Panel de Influenza (unidad)', () => {
 
   test('captura abierta: casillas con nombre, sin controles mudos y la pestaña activa se anuncia', async ({ page }) => {
     const { errores } = await abrirPanel(page, { fecha: '2026-10-22T12:00:00' });   // jueves: la captura de la semana está abierta
-    await page.waitForTimeout(400);   // el saneador de accesibilidad corre un instante después de pintar
-    const scan = await page.evaluate(() => {
+    // El saneador de accesibilidad (a11y_global.js) corre un instante después de cada repintado y, con la máquina
+    // cargada, tarda más que cualquier espera fija: se vuelve a leer hasta que haya marcado todos los iconos.
+    let scan;
+    const leer = () => page.evaluate(() => {
       const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
       const f = document.getElementById('formINFLUENZA');
       const casillas = [...f.querySelectorAll('input[id^="input_inf_"]')].filter(vis);
@@ -228,11 +230,14 @@ test.describe('Panel de Influenza (unidad)', () => {
       const activa = f.querySelector('#subtabUnitCaptura').getAttribute('aria-current');
       return { total: casillas.length, habilitadas: habilitadas.length, sinNombre, mudos, iconos, barras, ths, activa, ejemplo: habilitadas[0] ? habilitadas[0].getAttribute('aria-label') : null };
     });
+    await expect(async () => {
+      scan = await leer();
+      expect(scan.iconos).toBe(0);
+    }).toPass({ timeout: 10000 });
     expect(scan.total).toBeGreaterThan(0);
     expect(scan.habilitadas).toBeGreaterThan(0);          // hay metas: se puede capturar
     expect(scan.sinNombre).toBe(0);
     expect(scan.mudos).toEqual([]);
-    expect(scan.iconos).toBe(0);
     expect(scan.barras).toBeGreaterThan(0);
     expect(scan.ths).toBe(0);
     expect(scan.activa).toBe('true');
