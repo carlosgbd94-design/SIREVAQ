@@ -1,23 +1,50 @@
-// El fondo de pétalos entra una vez al abrir la app y después queda quieto. No puede usar :has() sobre <body>:
+// El fondo de pétalos entra una vez al abrir la app y después queda quieto (salvo en los inicios de sesión,
+// donde se mecen). No puede usar :has() sobre <body>:
 // el navegador revisa toda la página en cada cambio (al arrancar, los estilos pasaban de ~2 s a ~11 s).
-const { test, expect } = require('@playwright/test');
+const { test, expect, devices } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
 
-test('el fondo no usa :has() sobre body ni animaciones sin fin', () => {
+test('el fondo no usa :has() sobre body y solo anima sin fin los inicios de sesión', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'fondo_sirevaq.js'), 'utf8');
   expect(src).not.toMatch(/(body|html)[^,{\n]*:has\(/);
-  expect(src).not.toContain('infinite');
+  const sinFin = src.split('\n').filter((l) => /animation:[^}]*infinite/.test(l));
+  expect(sinFin).toHaveLength(1);
+  expect(sinFin[0]).toContain('[data-sq-petalos] .sqf-p,#sqFondo.sqf-mece .sqf-p{');
 });
 
-test('los pétalos entran al abrir y después no queda ninguna animación', async ({ page }) => {
+test('los pétalos del fondo entran al abrir y después quedan quietos', async ({ page }) => {
   await page.route(/\.supabase\.co\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   await page.goto('/index.html');
   await expect(page.locator('#sqFondo')).not.toHaveClass(/sqf-entra/, { timeout: 8000 });
-  const animados = () => page.locator('.sqf-p').evaluateAll((els) => els.filter((el) => getComputedStyle(el).animationName !== 'none').length);
+  const animados = () => page.locator('#sqFondo .sqf-p').evaluateAll((els) => els.filter((el) => getComputedStyle(el).animationName !== 'none').length);
   await expect.poll(animados).toBe(0);
   await page.reload();
   await expect(page.locator('#sqFondo')).not.toHaveClass(/sqf-entra/);
+});
+
+test('en el inicio de sesión los pétalos se mecen y se detienen al entrar', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => 8 }));
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 8 }));
+  await page.route(/\.supabase\.co\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  await page.goto('/index.html');
+  const meciendo = () => page.evaluate(() => document.getAnimations().filter((a) => a.animationName === 'sqf-mece').length);
+  await expect.poll(meciendo).toBeGreaterThan(0);
+  await page.evaluate(() => document.getElementById('loginWrapper').classList.add('hidden'));
+  await expect.poll(meciendo).toBe(0);
+});
+
+test('en el celular se mecen mientras se ve el acceso', async ({ browser }) => {
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => 8 }));
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 8 }));
+  await page.route(/\.supabase\.co\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  await page.goto('/mobile.html');
+  await expect(page.locator('#sqFondo')).toHaveClass(/sqf-mece/);
+  await page.evaluate(() => document.getElementById('loginScreen').classList.add('hidden'));
+  await expect(page.locator('#sqFondo')).not.toHaveClass(/sqf-mece/);
+  await ctx.close();
 });
 
 test('con sesión guardada la carga sale en el primer pintado, sin depender de los scripts', async ({ page }) => {
