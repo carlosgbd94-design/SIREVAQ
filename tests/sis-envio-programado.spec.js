@@ -251,7 +251,7 @@ test('Programar envío (unidad): con semanas del mes sin reporte avisa cuáles f
     const db = estado.db;
     estado.db = new Proxy(db, { get(t, p) {
       if (p === 'rpc') return async (n, a) => n === 'sis06p_semanas_sin_reporte'
-        ? { data: [{ vacuna: 'INFLUENZA', fecha: '2026-10-09' }, { vacuna: 'COVID-19', fecha: '2026-10-09' }], error: null }
+        ? (window.__argsSemanas = a) && { data: [{ vacuna: 'INFLUENZA', fecha: '2026-10-09' }, { vacuna: 'COVID-19', fecha: '2026-10-09' }], error: null }
         : t.rpc(n, a);
       return t[p];
     } });
@@ -260,6 +260,8 @@ test('Programar envío (unidad): con semanas del mes sin reporte avisa cuáles f
   await expect(page.locator('#modalTitulo')).toHaveText('Te faltan reportes semanales');
   await expect(page.locator('#modalMensaje')).toContainText('Influenza');
   await expect(page.locator('#modalMensaje')).toContainText('COVID-19');
+  // programar revisa todas las semanas del mes (al enviar, el servidor solo pide la semana en curso)
+  expect(await page.evaluate(() => window.__argsSemanas.p_programar)).toBe(true);
   await page.click('#modalBtnAceptar');
   expect(await page.evaluate(() => window.__rpcs.some((r) => r[0] === 'sis06p_programar_envio'))).toBe(false);
   expect(errores).toEqual([]);
