@@ -17,7 +17,7 @@ table.renglones:not(:has(td.col-mov input[type=number])) thead th .th-con-icono:
 table.renglones .lote-texto { font-size: 16px; font-variant-numeric: tabular-nums; }
 table.renglones tbody tr:focus-within > td { background-color: #e0f2fe; }
 table.renglones tbody tr:focus-within > td:first-child { box-shadow: inset 0 0 0 2px #0284c7; }
-.mg-disp { margin-top: 3px; font-size: 11.5px; font-weight: 700; color: #475569; }
+.mg-disp { margin-top: -3px; font-size: 11.5px; font-weight: 700; color: #475569; }
 
 .mg-apartado { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #475569; }
 .mg-apartado .material-symbols-rounded { font-size: 16px; }
@@ -188,7 +188,9 @@ body:has(#toggleSeccionUnidad:not([style*="display: none"])) { padding-bottom: 1
   #contenedorBloques table.renglones tr > td { display: block; box-sizing: border-box; width: 100%; }
   #contenedorBloques table.renglones tr:has(> td.c-fin), #contenedorBloques table.renglones tfoot tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 6px; padding: 12px 10px; border-bottom: 2px solid #e2e8f0; }
   #contenedorBloques table.renglones tr:has(> td.c-fin) > td, #contenedorBloques table.renglones tfoot tr > td { width: auto; padding: 0; border: 0; text-align: center; }
-  #contenedorBloques table.renglones tr:has(> td.c-fin) > td:first-child { grid-column: 1 / span 3; text-align: left; }
+  #contenedorBloques table.renglones tr:has(> td.c-fin) > td:first-child { grid-column: 1 / span 2; text-align: left; }
+  #contenedorBloques table.renglones tbody tr:has(> td.c-fin) > td:nth-child(2) { grid-column: span 2; justify-self: end; text-align: right; }
+  #contenedorBloques table.renglones .badge-vencido { margin-right: 0; }
   #contenedorBloques table.renglones td[data-et]::before { content: attr(data-et); display: block; margin-bottom: 3px; font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: none; letter-spacing: 0; }
   #contenedorBloques table.renglones tbody tr > td.col-mov.c-apl, #contenedorBloques table.renglones tbody tr > td.col-mov.c-des { grid-column: span 2; }
   #contenedorBloques table.renglones tbody tr > td.col-mov[colspan] { grid-column: 1 / -1; text-align: left; }

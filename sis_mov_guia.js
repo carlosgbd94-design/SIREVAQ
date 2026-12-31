@@ -237,8 +237,8 @@
       const lote = fila.querySelector('.lote-texto');
       let disp = fila.querySelector('.mg-disp');
       if (lote && editable() && r.categoria === 'NORMAL' && c.disponibles > 0) {
-        if (!disp) { disp = document.createElement('div'); disp.className = 'mg-disp'; lote.insertAdjacentElement('afterend', disp); }
-        disp.textContent = `Había ${c.disponibles} dosis${c.bio.regla_especial === 'SPLIT_DOSE' ? ' de 0.5 mL' : ''}`;
+        if (!disp) { disp = document.createElement('div'); disp.className = 'mg-disp'; lote.querySelector('.lote-linea').insertAdjacentElement('afterend', disp); }
+        disp.textContent = `Había ${c.disponibles} dosis${c.bio.regla_especial === 'SPLIT_DOSE' ? ' de 0.5\u00a0mL' : ''}`;
       } else if (disp) disp.remove();
       let nota = fila.parentNode.querySelector(`tr.mg-negativa[data-de="${r.id}"]`);
       if (c.final < 0) {
