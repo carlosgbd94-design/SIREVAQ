@@ -413,37 +413,8 @@
         await fetchCatalogs();
         await fetchTargetDate();
         canCaptureConsGlobal = checkConsumiblesCaptureWindow();
-        
-        // SR capture follows the same window as BIO (Thursday/Friday) or Wednesday holiday overrides
-        const d_dow = new Date().getDay();
-        let isSRDay = (d_dow === 4 || d_dow === 5);
-        if (d_dow === 3) {
-            const tomorrow = new Date();
-            tomorrow.setDate(tomorrow.getDate() + 1);
-            const Friday = new Date();
-            Friday.setDate(Friday.getDate() + 2);
-            if (isMexicanHoliday(tomorrow) && isMexicanHoliday(Friday)) {
-                isSRDay = true;
-            }
-        }
-        
-        // Manual override check in aperturas_existencia
-        try {
-            const todayStr = todayLocalYmd();
-            const { data: extOverride } = await supabaseClient
-                .from('aperturas_existencia')
-                .select('*')
-                .eq('fecha', todayStr)
-                .eq('activo', 'SI')
-                .maybeSingle();
-            if (extOverride) {
-                isSRDay = true;
-            }
-        } catch (errOverride) {
-            console.warn("Error fetching aperturas_existencia override:", errOverride);
-        }
-
-        canCaptureSRGlobal = isSRDay;
+        // Existencia: toda la semana desde el 4-ene-2027; antes, jueves y viernes (captura_semana.js)
+        canCaptureSRGlobal = CapturaSemanal.abierta(todayLocalYmd(), 'BIO', isMexicanHoliday);
 
         await fetchLotes();
         await loadCompliance();
@@ -1349,7 +1320,7 @@
             // Si pasaron 9 días o más desde la última captura, se guarda el detalle del salto
             // para poder advertir al usuario si intenta guardar sin cambios en saveReport().
             const todayStr = todayLocalYmd();
-            const diffDays = Math.round((new Date(todayStr).getTime() - new Date(lastDate).getTime()) / (1000 * 3600 * 24));
+            const diffDays = Math.round((new Date(CapturaSemanal.fecha(todayStr)).getTime() - new Date(lastDate).getTime()) / (1000 * 3600 * 24));
             if (diffDays >= 9) {
                 srPrefillGapInfo = { diffDays, missedWeeks: Math.max(1, Math.floor(diffDays / 7)), lastDate };
             } else {
@@ -1708,17 +1679,13 @@
         const cluesFilter = isAdmin ? 'QTSSA012154' : (currentProfile.clues || '');
         const today = todayLocalYmd();
 
-        // Weekly capture check: if Thursday or Friday, check both dates
-        let srDateFilter = [today];
+        // Una captura por semana: desde el 4-ene-2027 va fechada el viernes; antes, jueves o viernes
+        let srDateFilter = [CapturaSemanal.fecha(today)];
         const dow = new Date().getDay();
-        if (dow === 5) {
-            const yesterdayObj = new Date();
-            yesterdayObj.setDate(yesterdayObj.getDate() - 1);
-            srDateFilter.push(dateToLocalYmd(yesterdayObj));
-        } else if (dow === 4) {
-            const tomorrowObj = new Date();
-            tomorrowObj.setDate(tomorrowObj.getDate() + 1);
-            srDateFilter.push(dateToLocalYmd(tomorrowObj));
+        if (!CapturaSemanal.esSemanal(today) && (dow === 4 || dow === 5)) {
+            const otro = new Date();
+            otro.setDate(otro.getDate() + (dow === 5 ? -1 : 1));
+            srDateFilter.push(dateToLocalYmd(otro));
         }
 
         try {
@@ -1802,50 +1769,24 @@
             supabaseClient.from('biologicos_pedido').select('id').eq('clues', cluesFilter).gte('fecha_captura', startOfMonthStr).eq('tipo_pedido', 'MENSUAL').limit(1)
         ]);
 
-        const startOfMonth = new Date(year, month, 1);
-        const endOfMonth = new Date(year, month + 1, 0);
-
-        const expectedDatesCons = [];
-        const expectedDatesBio = [];
-        let iter = new Date(startOfMonth);
-        while (iter <= endOfMonth) {
-            const dow = iter.getDay();
-            const ymd = dateToLocalYmd(iter);
-            if (dow === 4) expectedDatesCons.push(ymd);
-            if (dow === 5) expectedDatesBio.push(ymd);
-            iter.setDate(iter.getDate() + 1);
-        }
+        const mesActual = todayYmd.slice(0, 7);
+        const expectedDatesCons = CapturaSemanal.semanasDelMes(mesActual, 'CONS');
+        const expectedDatesBio = CapturaSemanal.semanasDelMes(mesActual, 'BIO');
 
         const denominatorCons = expectedDatesCons.length || 4;
         const denominatorBio = expectedDatesBio.length || 4;
 
         let cons_semanas_ok = 0;
-        expectedDatesCons.forEach(targetJueves => {
-            const dJue = new Date(`${targetJueves}T12:00:00`);
-            const dVieCons = new Date(dJue);
-            dVieCons.setDate(dJue.getDate() + 1);
-            const targetWindow = [targetJueves, dateToLocalYmd(dVieCons)];
-            if (isMexicanHoliday(dJue)) {
-                const dMie = new Date(dJue);
-                dMie.setDate(dJue.getDate() - 1);
-                targetWindow.push(dateToLocalYmd(dMie));
-            }
+        expectedDatesCons.forEach(ancla => {
+            const targetWindow = CapturaSemanal.ventana(ancla, 'CONS', isMexicanHoliday);
             if (resCons.data && resCons.data.some(r => targetWindow.includes(r.fecha))) {
                 cons_semanas_ok++;
             }
         });
 
         let bio_semanas_ok = 0;
-        expectedDatesBio.forEach(targetViernes => {
-            const dVie = new Date(`${targetViernes}T12:00:00`);
-            const dJue = new Date(dVie);
-            dJue.setDate(dVie.getDate() - 1);
-            const targetWindow = [targetViernes, dateToLocalYmd(dJue)];
-            if (isMexicanHoliday(dVie) && isMexicanHoliday(dJue)) {
-                const dMie = new Date(dJue);
-                dMie.setDate(dJue.getDate() - 1);
-                targetWindow.push(dateToLocalYmd(dMie));
-            }
+        expectedDatesBio.forEach(ancla => {
+            const targetWindow = CapturaSemanal.ventana(ancla, 'BIO', isMexicanHoliday);
             if (resBio.data && resBio.data.some(r => targetWindow.includes(r.fecha))) {
                 bio_semanas_ok++;
             }
@@ -3368,16 +3309,16 @@
                     .from('biologicos_existencia')
                     .select('*')
                     .eq('clues', cluesFilter)
-                    .lt('fecha', dataObject.fecha_captura)
+                    .lt('fecha', CapturaSemanal.fecha(dataObject.fecha_captura))
                     .order('fecha', { ascending: false })
                     .limit(1)
                     .maybeSingle();
 
                 // Create summaryRecord for biologicos_existencia
                 const summaryRecord = {
-                    id: btoa(cluesFilter + ":" + dataObject.fecha_captura + ":" + Date.now()),
+                    id: btoa(cluesFilter + ":" + CapturaSemanal.fecha(dataObject.fecha_captura) + ":" + Date.now()),
                     timestamp: new Date().toISOString(),
-                    fecha: dataObject.fecha_captura,
+                    fecha: CapturaSemanal.fecha(dataObject.fecha_captura),
                     municipio: muniFilter,
                     clues: cluesFilter,
                     unidad: currentProfile.unidad || "UNIDAD",
@@ -3418,7 +3359,7 @@
                     }
 
                     detailRecords.push({
-                        fecha: dataObject.fecha_captura,
+                        fecha: CapturaSemanal.fecha(dataObject.fecha_captura),
                         clues: cluesFilter,
                         unidad: currentProfile.unidad || "UNIDAD",
                         municipio: muniFilter,
@@ -3438,7 +3379,7 @@
                 // primero y se escribía después, y un corte de señal a la mitad dejaba a la unidad sin su reporte.
                 const { error: errGuardar } = await supabaseClient.rpc('guardar_existencia', {
                     p_clues: cluesFilter,
-                    p_fecha: dataObject.fecha_captura,
+                    p_fecha: CapturaSemanal.fecha(dataObject.fecha_captura),
                     p_resumen: summaryRecord,
                     p_detalle: detailRecords,
                     p_editor: String(currentProfile.usuario || nombreSR)
@@ -3574,7 +3515,7 @@
                     showToast("Ingresa el nombre del responsable", "error");
                     throw new Error("Nombre requerido");
                 }
-                let today = todayLocalYmd();
+                let today = CapturaSemanal.fecha(todayLocalYmd());
                 const fechasSemanaCons = fechasCapturaConsumibles(today);
                 if (fechasSemanaCons.length > 1) {
                     const { data: previa, error: previaErr } = await supabaseClient.from('consumibles').select('fecha')
@@ -3614,7 +3555,6 @@
                 dataObject.jeringa_aplic_05ml_0605502657 = j05;
                 dataObject.jeringa_reconst_5ml_0605500438 = j50;
                 dataObject.aguja_0600403711 = j50; // igual a la jeringa 5.0 (misma regla que en escritorio)
-                dataObject.fecha = todayLocalYmd();
 
             } else if (activePanel === 'BIO') {
                 tableName = "biologicos_pedido";
@@ -4406,6 +4346,7 @@
 
     // El viernes cuenta también la captura del jueves: es una sola por semana (paridad con main.js).
     function fechasCapturaConsumibles(ymd) {
+        if (CapturaSemanal.esSemanal(ymd)) return [CapturaSemanal.viernes(ymd)];
         const d = new Date(ymd + 'T12:00:00');
         if (d.getDay() !== 5) return [ymd];
         d.setDate(d.getDate() - 1);
@@ -4413,24 +4354,7 @@
     }
 
     function checkConsumiblesCaptureWindow() {
-        const d = new Date();
-        const dow = d.getDay();
-
-        // 4 = jueves, 5 = viernes
-        if (dow === 4 || dow === 5) {
-            return true;
-        }
-
-        // 3 = Wednesday
-        if (dow === 3) {
-            const tomorrow = new Date(d);
-            tomorrow.setDate(d.getDate() + 1);
-            if (isMexicanHoliday(tomorrow)) {
-                return true;
-            }
-        }
-
-        return false;
+        return CapturaSemanal.abierta(dateToLocalYmd(new Date()), 'CONS', isMexicanHoliday);
     }
 
     function getBioCaptureWindow(year, month) {

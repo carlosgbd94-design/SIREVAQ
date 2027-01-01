@@ -35,7 +35,7 @@
     { panel: "PIN", icon: "sanitizer", label: "Pinol", nota: "Seguimiento", roles: ["MUNICIPAL", "ADMIN"] },
     { panel: "PAR", icon: "tune", label: "Parámetros", nota: "Mín., máx. y promedio", roles: ["MUNICIPAL", "JURISDICCIONAL", "ADMIN"] },
     { panel: "JER", icon: "vaccines", label: "Jeringas", nota: "Cajas por unidad", roles: ["MUNICIPAL", "JURISDICCIONAL", "ADMIN"] },
-    { panel: "SEG", icon: "admin_panel_settings", label: "Seguridad", nota: "Auditoría y aperturas", roles: ["ADMIN"] },
+    { panel: "SEG", icon: "admin_panel_settings", label: "Seguridad", nota: "Auditoría y usuarios en línea", roles: ["ADMIN"] },
     { panel: "CON", icon: "table_chart", label: "Concentrado", nota: "Aplicaciones por biológico", roles: ["JURISDICCIONAL", "VISUALIZADOR_JURISDICCIONAL", "ADMIN"] },
     { panel: "LOT", icon: "inventory_2", label: "Lotes", nota: "Consulta de caducidades", roles: ["JURISDICCIONAL", "ADMIN"] },
     { accion: "redfrio", icon: "ac_unit", label: "Red de frío", nota: "Equipos, envíos y Excel", roles: TODOS },
@@ -316,13 +316,14 @@ ${listado}`;
     pintarResumen();
   }
 
-  // Lunes a miércoles la semana en curso aún no tiene captura (se captura jueves y viernes):
+  // Antes de la captura semanal, de lunes a miércoles la semana en curso no tenía captura (jueves y viernes):
   // si está vacía se muestra la semana anterior para que el resumen sirva.
   async function autoAnterior(tipo) {
     if (TIPOS[tipo].periodo !== "semana" || TIPOS[tipo].sinAuto) return;
     if (S.atras[tipo] !== undefined && S.atras[tipo] !== 0) return;
     if (S.autoVisto[tipo]) return;
     S.autoVisto[tipo] = true;
+    if (tipo !== "BIO" && global.CapturaSemanal.esSemanal(ymd(new Date()))) return; // ya se captura desde el lunes
     const dow = new Date().getDay();
     const enCurso = S.capturas[claveCap(tipo, 0)];
     if (dow >= 1 && dow <= 3 && enCurso && enCurso.size === 0) {

@@ -93,13 +93,12 @@ test.describe('Móvil · supervisión: accesibilidad y diseño', () => {
     await expect(page.locator('a[href="biovac.html"]')).toBeVisible();
   });
 
-  test('Admin: Seguridad (apertura confirmada, auditoría y presencia) sin violaciones', async ({ page }) => {
+  test('Admin: Seguridad (auditoría y presencia) sin violaciones', async ({ page }) => {
     await abrir(page, { rol: 'ADMIN' });
     await page.evaluate(() => document.documentElement.classList.add('dark'));
     const hallazgos = await recorre(page, [
       ['Seguridad', '#panelSEG', async () => { await irAMas(page, 'SEG'); }],
-      ['Seguridad confirmando', '#panelSEG', async () => { await page.click('#svApToggle'); }],
-      ['Seguridad con auditoría', '#panelSEG', async () => { await page.click('#svApNo'); await page.click('#svAudit'); await page.waitForSelector('#supOps_SEG .sv-lista'); }]
+      ['Seguridad con auditoría', '#panelSEG', async () => { await page.click('#svAudit'); await page.waitForSelector('#supOps_SEG .sv-lista'); }]
     ]);
     expect(hallazgos).toEqual([]);
   });

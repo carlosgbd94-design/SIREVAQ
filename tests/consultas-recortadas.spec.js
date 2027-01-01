@@ -75,7 +75,7 @@ test('en la app real: la unidad no repite las consultas del mes hasta que guarda
   });
   const estado = () => page.evaluate(async () => (await supabaseRequest('unitstatus', { action: 'unitstatus' })).ok);
   const cuenta = (n) => reqs.filter((x) => x === n).length;
-  const foto = () => ({ pedidos: cuenta('biologicos_pedido'), aperturas: cuenta('aperturas_existencia') });
+  const foto = () => ({ pedidos: cuenta('biologicos_pedido'), aperturas: cuenta('calendario_pedidos') });
 
   reqs.length = 0;
   expect(await estado()).toBe(true);

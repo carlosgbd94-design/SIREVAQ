@@ -29,7 +29,7 @@
       subtitulo: 'Reporte semanal de lo que hay físicamente en tu unidad refrigerante.',
       bloques: [
         T('Cuándo y qué se reporta'),
-        I('event_available', '#1d4ed8', 'Una captura por semana', 'Se captura el jueves o el viernes. Una vez guardada, solo puedes modificarla con «Editar» mientras la ventana siga abierta.'),
+        I('event_available', '#1d4ed8', 'Una captura por semana', 'Se captura cualquier día de la semana, de lunes a domingo. Es un solo reporte por semana: si ya lo guardaste, puedes corregirlo con «Editar».'),
         I('ac_unit', '#0284c7', 'Solo lo que está en tu unidad refrigerante', 'Reporta existencias físicas. No incluyas biológicos en A.R.F. (en dictamen) ni canjes.'),
         T('Cómo se captura'),
         P(1, 'Escribe tu nombre', 'Queda registrado como responsable del conteo.'),
@@ -39,7 +39,7 @@
         T('Detalles que conviene conocer'),
         I('science', '#d97706', 'Frascos con decimales', 'Si capturas un decimal en TD, DPT, Influenza o Hepatitis B, el sistema te pide la fecha de apertura del frasco: una vez abierto dura 28 días. BCG y SR quedan excluidas por el manual.'),
         I('traffic', '#b45309', 'Semaforización de permanencia', 'Compara la fecha de recepción con hoy: ámbar cuando el lote lleva más de 2 meses en tu unidad y rojo cuando pasa de 3.'),
-        I('pause_circle', '#64748b', 'Sin movimiento', 'Aparece cuando ya tienes un reporte anterior. Al activarlo se replican los valores del último reporte con la fecha de hoy y la captura queda bloqueada. Úsalo solo si realmente no hubo cambios en la semana.'),
+        I('pause_circle', '#64748b', 'Sin movimiento', 'Aparece cuando ya tienes un reporte anterior. Al activarlo se replican los valores del último reporte como la captura de esta semana, que queda bloqueada. Úsalo solo si realmente no hubo cambios en la semana.'),
         N('Si el panel aparece cerrado, el aviso superior te explica el motivo: día no habilitado o reporte ya guardado.')
       ]
     },
@@ -48,14 +48,14 @@
       subtitulo: 'Reporte semanal para el control de inventario de jeringas.',
       bloques: [
         T('Cuándo se reporta'),
-        I('event_available', '#0f766e', 'Jueves y viernes', 'El reporte se habilita jueves y viernes, y es uno por semana: si lo guardaste el jueves, el viernes lo puedes corregir con «Editar». Si el jueves no es laborable, o si administración abre una captura extraordinaria, el aviso superior lo indica.'),
+        I('event_available', '#0f766e', 'Toda la semana', 'El reporte está abierto de lunes a domingo y es uno por semana: si ya lo guardaste, puedes corregirlo con «Editar».'),
         T('Cómo se captura'),
         P(1, 'Escribe tu nombre', 'Queda registrado como responsable de la captura.'),
         P(2, 'Captura las cantidades', 'SRP y SR en dosis; jeringa 0.5 y jeringa 5.0 en piezas. Captura 0 donde no tengas.'),
         P(3, 'Revisa la aguja', 'Se llena sola y siempre es igual a la cantidad de jeringas 5.0; no se captura.'),
         P(4, 'Guarda', 'Con el botón Guardar de la barra flotante. Después, «Editar» permite corregir mientras el reporte siga habilitado.'),
         T('Si no hubo cambios'),
-        I('pause_circle', '#64748b', 'Sin movimiento', 'Cuando ya existe un reporte anterior puedes replicar sus valores con la fecha de hoy. Úsalo solo si realmente no hubo cambios en la semana.'),
+        I('pause_circle', '#64748b', 'Sin movimiento', 'Cuando ya existe un reporte anterior puedes replicar sus valores en la captura de esta semana. Úsalo solo si realmente no hubo cambios en la semana.'),
         N('El reporte es semanal y obligatorio: de él depende el control de inventario de jeringas de tu unidad.')
       ]
     },

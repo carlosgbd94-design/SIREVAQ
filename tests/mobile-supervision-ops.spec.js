@@ -82,16 +82,11 @@ test.describe('Móvil · operaciones de supervisión', () => {
     await expect(page.locator('.sv-error')).toContainText('título');
   });
 
-  test('Seguridad (admin): abre la captura de hoy con confirmación y corre la auditoría', async ({ page }) => {
-    const { estado, reqs } = await abrir(page, { rol: 'ADMIN' });
+  test('Seguridad (admin): sin aperturas (la captura es semanal) y corre la auditoría', async ({ page }) => {
+    await abrir(page, { rol: 'ADMIN' });
     await irAMas(page, 'SEG');
-    await expect(page.locator('#supOps_SEG')).toContainText('Cerrada');
-    await page.click('#svApToggle');
-    expect(reqs.filter((r) => r.m === 'POST' && r.nombre === 'aperturas_existencia')).toHaveLength(0);
-    await page.click('#svApSi');
-    await expect.poll(() => estado.db.aperturas_existencia.length).toBe(1);
-    expect(estado.db.aperturas_existencia[0]).toMatchObject({ activo: 'SI', creado_por: 'sup' });
-    await expect(page.locator('#supOps_SEG')).toContainText('Abierta');
+    await expect(page.locator('#svAudit')).toBeVisible();
+    await expect(page.locator('#supOps_SEG')).not.toContainText('Apertura');
     await page.click('#svAudit');
     await expect(page.locator('#supOps_SEG')).toContainText('Unidad huérfana');
   });

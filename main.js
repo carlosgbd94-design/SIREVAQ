@@ -5841,7 +5841,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
 
       case "savesr": {
         const items = payload.items || [];
-        const fecha = payload.fecha || todayYmdLocal();
+        const fecha = CapturaSemanal.fecha(payload.fecha || todayYmdLocal());
         const clues = payload.clues || USER.clues;
         const municipio = payload.municipio || USER.municipio;
         const unidad = payload.unidad || USER.unidad;
@@ -6139,7 +6139,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
           if (u) finalMuni = u.municipio;
         }
 
-        let fechaCons = payload.fecha || todayYmdLocal();
+        let fechaCons = CapturaSemanal.fecha(payload.fecha || todayYmdLocal());
         const fechasSemanaCons = fechasCapturaConsumibles(fechaCons);
         if (fechasSemanaCons.length > 1) {
           const { data: previa, error: previaErr } = await supabase.from('consumibles').select('fecha')
@@ -6229,7 +6229,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
       }
 
       case "gettodayreports": {
-        const fechaStr = payload.fecha || todayYmdLocal();
+        const fechaStr = CapturaSemanal.fecha(payload.fecha || todayYmdLocal());
         const clues = USER.clues;
         const fechasCons = fechasCapturaConsumibles(fechaStr);
 
@@ -6800,8 +6800,8 @@ async function supabaseRequest(action = "", payload, options = {}) {
 
         // Por bloques: biologicos_pedido trae un renglón por biológico y unidad (> 1000 al mes).
         const [rawBioAll, rawConsAll, rawPedidosAll] = await Promise.all([
-          fetchAllRows(() => supabase.from('biologicos_existencia').select('id, clues, fecha').gte('fecha', fechaInicio).lte('fecha', fechaFin).order('id')),
-          fetchAllRows(() => supabase.from('consumibles').select('id, clues, fecha').gte('fecha', fechaInicio).lte('fecha', fechaFin).order('id')),
+          fetchAllRows(() => supabase.from('biologicos_existencia').select('id, clues, fecha').gte('fecha', fechaInicio).lte('fecha', CapturaSemanal.tope(fechaFin)).order('id')),
+          fetchAllRows(() => supabase.from('consumibles').select('id, clues, fecha').gte('fecha', fechaInicio).lte('fecha', CapturaSemanal.tope(fechaFin)).order('id')),
           fetchAllRows(() => supabase.from('biologicos_pedido').select('id, clues').gte('fecha_captura', fechaInicio).lte('fecha_captura', fechaFin).eq('tipo_pedido', 'MENSUAL').order('id'))
         ]);
 
@@ -6809,25 +6809,8 @@ async function supabaseRequest(action = "", payload, options = {}) {
         const rawCons = rawConsAll.filter(r => unitCluesSet.has(r.clues));
         const rawPedidos = rawPedidosAll.filter(r => unitCluesSet.has(r.clues));
 
-        const getExpectedDates = (start, end, tipo) => {
-          const dates = [];
-          let curr = new Date(start + "T12:00:00");
-          const stop = new Date(end + "T12:00:00");
-          if (tipo === "BIO" && stop.getDay() === 4) {
-            stop.setDate(stop.getDate() + 1);
-          }
-          while (curr <= stop) {
-            const dow = curr.getDay();
-            const ymd = dateToLocalYmd(curr);
-            if (tipo === "CONS" && dow === 4) dates.push(ymd); // Jueves
-            if (tipo === "BIO" && dow === 5) dates.push(ymd); // Viernes
-            curr.setDate(curr.getDate() + 1);
-          }
-          return dates;
-        };
-
-        const expectedDatesCons = getExpectedDates(fechaInicio, fechaFin, "CONS");
-        const expectedDatesBio = getExpectedDates(fechaInicio, fechaFin, "BIO");
+        const expectedDatesCons = CapturaSemanal.anclas(fechaInicio, fechaFin, "CONS");
+        const expectedDatesBio = CapturaSemanal.anclas(fechaInicio, fechaFin, "BIO");
 
         const metricsMap = {};
         units.forEach(u => {
@@ -6842,14 +6825,8 @@ async function supabaseRequest(action = "", payload, options = {}) {
           };
         });
 
-        expectedDatesCons.forEach(targetJueves => {
-          const dJue = new Date(`${targetJueves}T12:00:00`);
-          const targetWindow = [targetJueves, addDaysYmd(targetJueves, 1)];
-          if (isMexicanHoliday(dJue)) {
-            const dMie = new Date(dJue);
-            dMie.setDate(dJue.getDate() - 1);
-            targetWindow.push(dateToLocalYmd(dMie));
-          }
+        expectedDatesCons.forEach(ancla => {
+          const targetWindow = CapturaSemanal.ventana(ancla, "CONS", isMexicanHoliday);
           units.forEach(u => {
             if (rawCons.some(r => r.clues === u.clues && targetWindow.includes(r.fecha))) {
               metricsMap[u.clues].cons_semanas_ok++;
@@ -6857,11 +6834,9 @@ async function supabaseRequest(action = "", payload, options = {}) {
           });
         });
 
-        expectedDatesBio.forEach(targetViernes => {
-          const dVie = new Date(`${targetViernes}T12:00:00`);
-          const dJue = new Date(dVie); dJue.setDate(dVie.getDate() - 1);
-          const targetWindow = [targetViernes, dateToLocalYmd(dJue)];
-
+        expectedDatesBio.forEach(ancla => {
+          // El historial nunca contó el miércoles de un jueves y viernes no laborables
+          const targetWindow = CapturaSemanal.ventana(ancla, "BIO");
           units.forEach(u => {
             if (rawBio.some(r => r.clues === u.clues && targetWindow.includes(r.fecha))) {
               metricsMap[u.clues].bio_semanas_ok++;
@@ -6881,24 +6856,8 @@ async function supabaseRequest(action = "", payload, options = {}) {
           }
         });
 
-        // Helper to count total Thursdays/Fridays in month for historymetrics
-        function getMonthTotalWeeksForDate(targetYm) {
-          const year = parseInt(targetYm.substring(0, 4));
-          const month = parseInt(targetYm.substring(5, 7)) - 1;
-          const lastDay = new Date(year, month + 1, 0).getDate();
-          let totalCons = 0;
-          let totalBio = 0;
-          for (let d = 1; d <= lastDay; d++) {
-            const day = new Date(year, month, d).getDay();
-            if (day === 4) totalCons++;
-            if (day === 5) totalBio++;
-          }
-          return { totalCons, totalBio };
-        }
-
-        const totalMonthWeeks = getMonthTotalWeeksForDate(mes);
-        const totalMonthCons = totalMonthWeeks.totalCons || 4;
-        const totalMonthBio = totalMonthWeeks.totalBio || 4;
+        const totalMonthCons = CapturaSemanal.semanasDelMes(mes, "CONS").length || 4;
+        const totalMonthBio = CapturaSemanal.semanasDelMes(mes, "BIO").length || 4;
 
         let rows = units.map(u => {
           const m = metricsMap[u.clues];
@@ -6959,14 +6918,12 @@ async function supabaseRequest(action = "", payload, options = {}) {
         const role = (USER.rol || "UNIDAD").trim().toUpperCase();
         const userMuniStr = USER.municipio || "";
 
-        // Aperturas manuales (consumibles, existencia semanal y pedido mensual) y pedidos extraordinarios.
+        // Apertura manual del pedido mensual y pedidos extraordinarios.
         // La unidad las recuerda 5 minutos; quien las administra siempre las lee frescas.
         const currentMonth = today.substring(0, 7);
-        const [resAperturaCons, resAperturaExt, resCalendario, resExtras] = await conMemoria(
+        const [resCalendario, resExtras] = await conMemoria(
           'aperturas', `${USER.usuario}|${today}`, role === "UNIDAD" ? 300000 : 0,
           () => Promise.all([
-            supabase.from('aperturas_consumibles').select('*').eq('fecha', today).eq('activo', 'SI').maybeSingle(),
-            supabase.from('aperturas_existencia').select('*').eq('fecha', today).eq('activo', 'SI').maybeSingle(),
             supabase.from('calendario_pedidos').select('*').eq('anio_mes', currentMonth).eq('activo', 'SI').maybeSingle(),
             // Cada pedido extraordinario es un pedido aparte, con su fecha
             supabase.from('pedidos_extraordinarios').select('id, fecha_programada, habilitar_hasta, motivo')
@@ -6975,12 +6932,8 @@ async function supabaseRequest(action = "", payload, options = {}) {
           ])
         );
         // Si algo falló no se recuerda: la siguiente vuelta lo intenta otra vez.
-        if ([resAperturaCons, resAperturaExt, resCalendario, resExtras].some(r => r.error)) MEMORIA_ESTADO.aperturas = null;
+        if ([resCalendario, resExtras].some(r => r.error)) MEMORIA_ESTADO.aperturas = null;
 
-        const { data: consOverride, error: consErr } = resAperturaCons;
-        if (consErr) console.warn("[Supabase] Fallo al consultar aperturas_consumibles:", consErr);
-        const { data: extOverride, error: extErr } = resAperturaExt;
-        if (extErr) console.warn("[Supabase] Fallo al consultar aperturas_existencia:", extErr);
         const { data: bioOverride } = resCalendario;
         const { data: bioExtrasRaw, error: bioExtrasErr } = resExtras;
         if (bioExtrasErr) console.warn("[Supabase] Fallo al consultar pedidos_extraordinarios:", bioExtrasErr);
@@ -6995,7 +6948,10 @@ async function supabaseRequest(action = "", payload, options = {}) {
         // aunque el reloj del dispositivo esté mal configurado.
         const hoyDate = new Date(today + "T12:00:00");
         const d_dow = hoyDate.getDay();
-        if (d_dow === 4 || d_dow === 5) {
+        // Con la captura semanal la existencia ya no decide nada aquí: lo que queda es el pedido mensual.
+        if (CapturaSemanal.esSemanal(today)) {
+          canCaptureExistenciaBioStandard = false;
+        } else if (d_dow === 4 || d_dow === 5) {
           canCaptureExistenciaBioStandard = true;
         } else if (d_dow === 3) {
           const jueDate = new Date(hoyDate); jueDate.setDate(hoyDate.getDate() + 1);
@@ -7009,21 +6965,13 @@ async function supabaseRequest(action = "", payload, options = {}) {
         const isBioWindowOpen = today >= dateToLocalYmd(bioWindow.start) && today <= dateToLocalYmd(bioWindow.end);
 
         // 4. Consolidar Respuestas de Apertura
-        let canCons = consIntelligent.canCaptureConsumibles;
-        let consReason = consIntelligent.consumiblesReason || "Disponible jueves y viernes";
-
-        if (consOverride) {
-          canCons = true;
-          consReason = consOverride.motivo || "Apertura extraordinaria habilitada por Administrador";
-        }
+        const canCons = consIntelligent.canCaptureConsumibles;
+        const consReason = consIntelligent.consumiblesReason;
 
         let canBio = canCaptureExistenciaBioStandard || isBioWindowOpen;
-        let bioReason = isBioWindowOpen ? "Ventana de pedido mensual abierta" : (canCaptureExistenciaBioStandard ? "Día operativo (Jueves/Viernes)" : "Disponible jueves y viernes");
+        let bioReason = isBioWindowOpen ? "Ventana de pedido mensual abierta" : (canCaptureExistenciaBioStandard ? "Día operativo (Jueves/Viernes)" : "Fuera de la ventana del pedido");
 
-        if (extOverride) {
-          canBio = true;
-          bioReason = extOverride.motivo || "Apertura semanal extraordinaria habilitada por Administrador";
-        } else if (bioExtras.length && !canBio) {
+        if (bioExtras.length && !canBio) {
           canBio = true;
           bioReason = bioExtras[0].motivo || "Pedido extraordinario habilitado por Administrador";
         } else if (bioOverride) {
@@ -7044,20 +6992,7 @@ async function supabaseRequest(action = "", payload, options = {}) {
 
         try {
           const startOfMonth = new Date(hoyDate.getFullYear(), hoyDate.getMonth(), 1);
-          const dateIter = new Date(startOfMonth);
-          const endIter = new Date(hoyDate);
           const monthStartStr = dateToLocalYmd(startOfMonth);
-
-          let expectedSR = 0;
-          let expectedCons = 0;
-
-          while (dateIter <= endIter) {
-            if (isBusinessDay(dateIter)) expectedSR++;
-            if (dateIter.getDay() === 4) expectedCons++;
-            dateIter.setDate(dateIter.getDate() + 1);
-          }
-
-          const totalExpectedPerUnit = expectedSR + expectedCons;
 
           // Fetch all active units and their captures for the month
           // La unidad vuelve a leer el mes solo cuando guarda una captura (o recarga); los demás roles, a los 5 minutos.
@@ -7065,8 +7000,8 @@ async function supabaseRequest(action = "", payload, options = {}) {
             'mes', `${USER.usuario}|${today}`, role === "UNIDAD" ? Infinity : 300000,
             () => Promise.all([
               supabase.from('unidades').select('clues, unidad, municipio').eq('activo', 'SI'),
-              fetchAllRows(() => supabase.from('biologicos_existencia').select('id, clues, fecha').gte('fecha', monthStartStr).lte('fecha', today).order('id')),
-              fetchAllRows(() => supabase.from('consumibles').select('id, clues, fecha').gte('fecha', monthStartStr).lte('fecha', today).order('id')),
+              fetchAllRows(() => supabase.from('biologicos_existencia').select('id, clues, fecha').gte('fecha', monthStartStr).lte('fecha', CapturaSemanal.tope(today)).order('id')),
+              fetchAllRows(() => supabase.from('consumibles').select('id, clues, fecha').gte('fecha', monthStartStr).lte('fecha', CapturaSemanal.tope(today)).order('id')),
               fetchAllRows(() => supabase.from('biologicos_pedido').select('id, clues').gte('fecha_captura', monthStartStr).eq('tipo_pedido', 'MENSUAL').order('id'))
             ])
           );
@@ -7074,44 +7009,11 @@ async function supabaseRequest(action = "", payload, options = {}) {
 
           const units = resUnits.data || [];
 
-          // Helper to count the total Thursdays (CONS) and Fridays (BIO) in the current month
-          function getMonthTotalExpectedWeeks(dateStr) {
-            const year = parseInt(dateStr.substring(0, 4));
-            const month = parseInt(dateStr.substring(5, 7)) - 1;
-            const lastDay = new Date(year, month + 1, 0).getDate();
-            let totalCons = 0;
-            let totalBio = 0;
-            for (let d = 1; d <= lastDay; d++) {
-              const day = new Date(year, month, d).getDay();
-              if (day === 4) totalCons++;
-              if (day === 5) totalBio++;
-            }
-            return { totalCons, totalBio };
-          }
+          const totalMonthCons = CapturaSemanal.semanasDelMes(today.slice(0, 7), "CONS").length || 4;
+          const totalMonthBio = CapturaSemanal.semanasDelMes(today.slice(0, 7), "BIO").length || 4;
 
-          const totalMonthWeeks = getMonthTotalExpectedWeeks(today);
-          const totalMonthCons = totalMonthWeeks.totalCons || 4;
-          const totalMonthBio = totalMonthWeeks.totalBio || 4;
-
-          const expectedDatesCons = getExpectedDatesList(monthStartStr, today, "CONS");
-          const expectedDatesBio = getExpectedDatesList(monthStartStr, today, "BIO");
-
-          function getExpectedDatesList(start, end, tipo) {
-            const dates = [];
-            let curr = new Date(start + "T12:00:00");
-            const stop = new Date(end + "T12:00:00");
-            if (tipo === "BIO" && stop.getDay() === 4) {
-              stop.setDate(stop.getDate() + 1);
-            }
-            while (curr <= stop) {
-              const dow = curr.getDay();
-              const ymd = dateToLocalYmd(curr);
-              if (tipo === "CONS" && dow === 4) dates.push(ymd);
-              if (tipo === "BIO" && dow === 5) dates.push(ymd);
-              curr.setDate(curr.getDate() + 1);
-            }
-            return dates;
-          }
+          const expectedDatesCons = CapturaSemanal.anclas(monthStartStr, today, "CONS");
+          const expectedDatesBio = CapturaSemanal.anclas(monthStartStr, today, "BIO");
 
           const metricsMap = {};
           units.forEach(u => {
@@ -7125,14 +7027,8 @@ async function supabaseRequest(action = "", payload, options = {}) {
             };
           });
 
-          expectedDatesCons.forEach(targetJueves => {
-            const dJue = new Date(`${targetJueves}T12:00:00`);
-            const targetWindow = [targetJueves, addDaysYmd(targetJueves, 1)];
-            if (isMexicanHoliday(dJue)) {
-              const dMie = new Date(dJue);
-              dMie.setDate(dJue.getDate() - 1);
-              targetWindow.push(dateToLocalYmd(dMie));
-            }
+          expectedDatesCons.forEach(ancla => {
+            const targetWindow = CapturaSemanal.ventana(ancla, "CONS", isMexicanHoliday);
             units.forEach(u => {
               if (rawCons.some(r => r.clues === u.clues && targetWindow.includes(r.fecha))) {
                 metricsMap[u.clues].cons_semanas_ok++;
@@ -7140,18 +7036,8 @@ async function supabaseRequest(action = "", payload, options = {}) {
             });
           });
 
-          expectedDatesBio.forEach(targetViernes => {
-            const dVie = new Date(`${targetViernes}T12:00:00`);
-            const dJue = new Date(dVie); dJue.setDate(dVie.getDate() - 1);
-            const targetWindow = [targetViernes, dateToLocalYmd(dJue)];
-
-            // Lógica Inteligente para Feriados (Existencia Biológico)
-            if (isMexicanHoliday(dVie) && isMexicanHoliday(dJue)) {
-              const dMie = new Date(dJue);
-              dMie.setDate(dJue.getDate() - 1);
-              targetWindow.push(dateToLocalYmd(dMie));
-            }
-
+          expectedDatesBio.forEach(ancla => {
+            const targetWindow = CapturaSemanal.ventana(ancla, "BIO", isMexicanHoliday);
             units.forEach(u => {
               if (rawBio.some(r => r.clues === u.clues && targetWindow.includes(r.fecha))) {
                 metricsMap[u.clues].bio_semanas_ok++;
@@ -7322,12 +7208,11 @@ async function supabaseRequest(action = "", payload, options = {}) {
             canCaptureConsumibles: canCons,
             consumiblesReason: consReason,
             consumiblesHolidayOverride: !!consIntelligent.consumiblesHolidayOverride,
-            consumiblesManualOverride: !!consOverride,
             canCaptureBio: canBio,
             bioReason: bioReason,
             bioExtras: bioExtras,
             bioCalendario: bioOverride ? { desde: calFechaYmd(bioOverride.habilitar_desde), hasta: calFechaYmd(bioOverride.habilitar_hasta), objetivo: calFechaYmd(bioOverride.fecha_programada) } : null,
-            isExtraordinary: !!(consOverride || (bioOverride && today >= calFechaYmd(bioOverride.habilitar_desde) && today <= calFechaYmd(bioOverride.habilitar_hasta))),
+            isExtraordinary: !!(bioOverride && today >= calFechaYmd(bioOverride.habilitar_desde) && today <= calFechaYmd(bioOverride.habilitar_hasta)),
             compliance_pct,
             userRank,
             userTier,
@@ -7336,66 +7221,6 @@ async function supabaseRequest(action = "", payload, options = {}) {
             unitDetails
           }
         };
-      }
-
-      case "adminsetconsumiblesoverride": {
-        if (USER.rol !== "ADMIN") throw new Error("No autorizado");
-        const { fecha, motivo, enabled } = payload;
-
-        if (enabled === "NO") {
-          const { error } = await supabase.from('aperturas_consumibles').delete().eq('fecha', fecha || todayYmdLocal());
-          if (error) throw error;
-        } else {
-          const { error } = await supabase.from('aperturas_consumibles').upsert({
-            fecha: fecha || todayYmdLocal(),
-            motivo: motivo || "APERTURA EXTRAORDINARIA",
-            activo: 'SI',
-            creado_por: USER.usuario,
-            timestamp: new Date().toISOString()
-          }, { onConflict: 'fecha' });
-          if (error) throw error;
-        }
-        return { ok: true };
-      }
-
-      case "admingetconsumiblesoverride": {
-        const { data, error } = await supabase
-          .from('aperturas_consumibles')
-          .select('*')
-          .eq('activo', 'SI')
-          .maybeSingle();
-        if (error) throw error;
-        return { ok: true, data };
-      }
-
-      case "adminsetexistenciaoverride": {
-        if (USER.rol !== "ADMIN") throw new Error("No autorizado");
-        const { fecha, motivo, enabled } = payload;
-
-        if (enabled === "NO") {
-          const { error } = await supabase.from('aperturas_existencia').delete().eq('fecha', fecha || todayYmdLocal());
-          if (error) throw error;
-        } else {
-          const { error } = await supabase.from('aperturas_existencia').upsert({
-            fecha: fecha || todayYmdLocal(),
-            motivo: motivo || "APERTURA EXTRAORDINARIA",
-            activo: 'SI',
-            creado_por: USER.usuario,
-            timestamp: new Date().toISOString()
-          }, { onConflict: 'fecha' });
-          if (error) throw error;
-        }
-        return { ok: true };
-      }
-
-      case "admingetexistenciaoverride": {
-        const { data, error } = await supabase
-          .from('aperturas_existencia')
-          .select('*')
-          .eq('activo', 'SI')
-          .maybeSingle();
-        if (error) throw error;
-        return { ok: true, data };
       }
 
       case "unitcatalog": {
@@ -9185,10 +9010,15 @@ function addDaysYmd(ymd, delta) {
 // Fechas en las que puede estar guardada la captura de consumibles de `ymd`: el viernes cuenta también la del jueves,
 // para que sea UNA captura por semana (el viernes se edita la del jueves en vez de crear otra).
 function fechasCapturaConsumibles(ymd) {
+  if (CapturaSemanal.esSemanal(ymd)) return [CapturaSemanal.viernes(ymd)];
   return new Date(`${ymd}T12:00:00`).getDay() === 5 ? [addDaysYmd(ymd, -1), ymd] : [ymd];
 }
 
 async function getConsumiblesStatus(todayYmd, clues) {
+  // Desde el 4-ene-2027 se captura toda la semana (captura_semana.js)
+  if (CapturaSemanal.esSemanal(todayYmd)) {
+    return { canCaptureConsumibles: true, consumiblesCaptureDate: CapturaSemanal.viernes(todayYmd), consumiblesReason: "Captura semanal" };
+  }
   const d = new Date(`${todayYmd}T12:00:00`);
   const dow = d.getDay(); // 0=Dom, 3=Mié, 4=Jue
 
@@ -9217,7 +9047,7 @@ async function getConsumiblesStatus(todayYmd, clues) {
     }
   }
 
-  return { canCaptureConsumibles: false, consumiblesCaptureDate: "", consumiblesReason: "Disponible jueves y viernes" };
+  return { canCaptureConsumibles: false, consumiblesCaptureDate: "", consumiblesReason: "Disponible jueves y viernes; desde el 4 de enero, toda la semana" };
 }
 
 
@@ -12182,6 +12012,8 @@ function getLastThursdayLocal(baseYmd) {
 }
 
 function getConsumiblesOperationalRangeClient(base) {
+  if (CapturaSemanal.esSemanal(base)) return { fechaInicio: CapturaSemanal.lunes(base), fechaFin: CapturaSemanal.domingo(base) };
+
   const d = new Date(base + "T00:00:00");
   const dow = d.getDay();
 
@@ -12959,7 +12791,7 @@ function updateCaptureStateBanner() {
 
   if (activeTab === "CONS") {
     if (!(STATUS && STATUS.canCaptureConsumibles)) {
-      setTone("bad", "event_busy", "No Disponible", `<b>CONSUMIBLES NO DISPONIBLE:</b> este reporte se captura jueves y viernes.`);
+      setTone("bad", "event_busy", "No Disponible", `<b>CONSUMIBLES NO DISPONIBLE:</b> este reporte se captura jueves y viernes; desde el 4 de enero, toda la semana.`);
       return;
     }
 
@@ -12968,19 +12800,14 @@ function updateCaptureStateBanner() {
       return;
     }
 
-    if (STATUS.consumiblesManualOverride) {
-      setTone("ok", "admin_panel_settings", "Apertura Especial", `<b>CONSUMIBLES HABILITADO:</b> apertura extraordinaria activada por administración.`);
-      return;
-    }
-
     if (HAS_TODAY_CONS && TODAY_CACHE && TODAY_CACHE.cons) {
       if (EDIT_CONS) {
-        setTone("warn", "edit_square", "Modo Edición", `<b>MODO EDICIÓN ACTIVO:</b> estás corrigiendo el reporte de consumibles de hoy.`);
+        setTone("warn", "edit_square", "Modo Edición", `<b>MODO EDICIÓN ACTIVO:</b> estás corrigiendo el reporte de consumibles de esta semana.`);
       } else {
-        setTone("ok", "task_alt", "Reporte Completo", `<b>YA CAPTURADO HOY:</b> consumibles ya fue registrado${(TODAY_CACHE.cons && TODAY_CACHE.cons.editado === "SI") ? " y editada" : ""}. Si necesitas corregirlo, usa el botón <b>Editar reporte de hoy</b>.`);
+        setTone("ok", "task_alt", "Reporte Completo", `<b>YA CAPTURADO:</b> consumibles ya fue registrado${(TODAY_CACHE.cons && TODAY_CACHE.cons.editado === "SI") ? " y editada" : ""}. Si necesitas corregirlo, usa el botón <b>Editar</b>.`);
       }
     } else {
-      setTone("ok", "inventory_2", "Disponible", `<b>CONSUMIBLES HABILITADO:</b> el reporte de consumibles está disponible para captura el día de hoy.`);
+      setTone("ok", "inventory_2", "Disponible", `<b>CONSUMIBLES HABILITADO:</b> el reporte de consumibles está disponible para captura.`);
     }
     return;
   }
@@ -13278,8 +13105,10 @@ async function updateExportFechaHint() {
     $("exportFechaHint").textContent = "Reporte de existencia por rango de fechas.";
     if ($("exportFormatBox")) $("exportFormatBox").style.display = "flex";
 
-    if (!$("exportFechaInicio").value) $("exportFechaInicio").value = hoy;
-    if (!$("exportFechaFin").value) $("exportFechaFin").value = hoy;
+    // La captura de la semana va fechada en su viernes: se propone la semana completa
+    const semanal = CapturaSemanal.esSemanal(hoy);
+    if (!$("exportFechaInicio").value) $("exportFechaInicio").value = semanal ? CapturaSemanal.lunes(hoy) : hoy;
+    if (!$("exportFechaFin").value) $("exportFechaFin").value = semanal ? CapturaSemanal.domingo(hoy) : hoy;
   }
   refreshExportSplitUi();
 }
@@ -13486,7 +13315,7 @@ async function execPrefillSemanalCONS(todayStr) {
       .from('consumibles')
       .select('*')
       .eq('clues', USER.clues)
-      .lt('fecha', todayStr)
+      .lt('fecha', CapturaSemanal.fecha(todayStr))
       .order('fecha', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -13604,7 +13433,7 @@ function applySinMovimientoSRUI(isActive) {
       card.style.borderColor = "#bfdbfe";
       if (iconBg) { iconBg.style.backgroundColor = "#dbeafe"; iconBg.style.color = "#1d4ed8"; }
       if (label) label.style.color = "#1e40af";
-      if (hint) { hint.innerHTML = "Modo activo: <b>Sin Movimiento</b>. Los valores del último reporte serán replicados con la fecha de hoy."; hint.style.color = "#1e3a8a"; }
+      if (hint) { hint.innerHTML = "Modo activo: <b>Sin Movimiento</b>. Los valores del último reporte se guardarán como la captura de esta semana."; hint.style.color = "#1e3a8a"; }
     } else {
       card.style.backgroundColor = "";
       card.style.borderColor = "";
@@ -13651,7 +13480,7 @@ function applySinMovimientoConsUI(isActive) {
       card.style.borderColor = "#bfdbfe";
       if (iconBg) { iconBg.style.backgroundColor = "#dbeafe"; iconBg.style.color = "#1d4ed8"; }
       if (label) label.style.color = "#1e40af";
-      if (hint) { hint.innerHTML = "Modo activo: <b>Sin Movimiento</b>. Los valores del último reporte serán replicados con la fecha de hoy."; hint.style.color = "#1e3a8a"; }
+      if (hint) { hint.innerHTML = "Modo activo: <b>Sin Movimiento</b>. Los valores del último reporte se guardarán como la captura de esta semana."; hint.style.color = "#1e3a8a"; }
     } else {
       card.style.backgroundColor = "";
       card.style.borderColor = "";
@@ -14699,7 +14528,7 @@ async function reloadTodayState(force = false) {
     let isPrefill = false;
 
     // Persistencia Viernes (edita Jueves)
-    if ((!today || !today.sr) && dow === 5) {
+    if ((!today || !today.sr) && dow === 5 && !CapturaSemanal.esSemanal(todayStr)) {
       const dYesterday = new Date(baseDate);
       dYesterday.setDate(dYesterday.getDate() - 1);
       const yesterdayStr = dYesterday.toISOString().split('T')[0];
@@ -14713,8 +14542,8 @@ async function reloadTodayState(force = false) {
 
     // Pre-llenado semanal SR
     if (!today || !today.sr) {
-      // Visual feedback on Friday if empty
-      if (dow === 5) {
+      // Aviso de pendiente: el viernes, y desde la captura semanal cualquier día
+      if (dow === 5 || CapturaSemanal.esSemanal(todayStr)) {
         const titleContainer = document.querySelector("#panelSR h1, #panelSR h2");
         if (titleContainer && !document.querySelector(".chip-pending")) {
           titleContainer.insertAdjacentHTML("beforeend", `<span class="chip-pending ml-4" style="vertical-align: middle;"><span class="material-symbols-rounded">pending_actions</span> Captura pendiente</span>`);
@@ -14876,7 +14705,7 @@ async function execPrefillSemanal(todayStr) {
     if (lastReports && lastReports.length > 0) {
       const lastDate = lastReports[0].fecha;
       const t1 = new Date(lastDate).getTime();
-      const t2 = new Date(todayStr).getTime();
+      const t2 = new Date(CapturaSemanal.fecha(todayStr)).getTime();
       const diffDays = Math.round((t2 - t1) / (1000 * 3600 * 24));
 
       if (diffDays > 1) {
@@ -16682,7 +16511,7 @@ async function performSaveSR() {
 
   // 🛡️ Modo Sin Movimiento: usar items del prefill directamente. Un lote caducado no se replica.
   if (SIN_MOVIMIENTO_SR) {
-    if (HAS_TODAY_SR && !EDIT_SR) return showToast("Ya existe una captura de hoy", false, "warn");
+    if (HAS_TODAY_SR && !EDIT_SR) return showToast("Ya existe una captura de esta semana", false, "warn");
     const sinMovItems = [];
     const caducados = [];
     document.querySelectorAll("#srCaptureTbody tr").forEach((tr, index) => {
@@ -16870,7 +16699,7 @@ async function performSaveSR() {
     } catch (e) { console.error("Snapshot compare error", e); }
   }
 
-  if (HAS_TODAY_SR && !EDIT_SR) return showToast("Ya existe una captura de hoy", false, "warn");
+  if (HAS_TODAY_SR && !EDIT_SR) return showToast("Ya existe una captura de esta semana", false, "warn");
 
   await AppService.runCapture({
     btnId: "btnSaveSR",
@@ -16917,7 +16746,7 @@ async function performSaveCONS() {
 
   // 🛡️ Modo Sin Movimiento: replicar datos del último reporte CONS
   if (SIN_MOVIMIENTO_CONS) {
-    if (HAS_TODAY_CONS && !EDIT_CONS) return showToast("Ya existe un reporte de hoy", false, "warn");
+    if (HAS_TODAY_CONS && !EDIT_CONS) return showToast("Ya existe un reporte de esta semana", false, "warn");
     if (!PREFILL_CONS_DATA) return showToast("No hay datos previos de consumibles para replicar", false, "warn");
 
     const safeNum = (val) => Number(val || 0);
@@ -16958,7 +16787,7 @@ async function performSaveCONS() {
     }
   }
 
-  if (HAS_TODAY_CONS && !EDIT_CONS) return showToast("Ya existe un reporte de hoy", false, "warn");
+  if (HAS_TODAY_CONS && !EDIT_CONS) return showToast("Ya existe un reporte de esta semana", false, "warn");
   if (EDIT_CONS && !hasCONSNumericChanges()) return showToast("No hay cambios numéricos", false, "warn");
 
   const safeNum = (id) => Number($(id)?.value || 0);
@@ -18616,16 +18445,14 @@ window.activateAdminSubPanel = function (panelId) {
   // 1. Alternar Clases de Pestañas (Premium)
   const container = document.querySelector('#panelAdminSecurityTabs .nav-container');
   if (panelId === 'aperturas') {
-    loadConsumiblesOverrideAdmin();
-    loadExistenciaOverrideAdmin();
+    loadPedidosExtraAdmin();
   }
 
   if (panelId === 'dashboard') {
     const activeSub = document.querySelector(".admin-tab.border-primary")?.id;
     if (activeSub === 'tabAdminUsers') refreshUsers({ reusar: true });
     else if (activeSub === 'tabAdminAperturas') {
-      loadConsumiblesOverrideAdmin();
-      loadExistenciaOverrideAdmin();
+      loadPedidosExtraAdmin();
     }
   }
   if (container) {
@@ -18646,7 +18473,7 @@ window.activateAdminSubPanel = function (panelId) {
   // 3. Carga Automática según el Panel
   if (panelId === 'seguridad') refreshUsers({ reusar: true });
   if (panelId === 'unidades' && typeof window.unidadesAdminAbrir === 'function') window.unidadesAdminAbrir();
-  if (panelId === 'aperturas') loadConsumiblesOverrideAdmin();
+  if (panelId === 'aperturas') loadPedidosExtraAdmin();
   if (panelId === 'catalogo') {
     refreshBulkBioSetup();
   }
@@ -19108,7 +18935,7 @@ if (rBtn) {
   rBtn.onclick = () => {
     const activeSub = document.querySelector(".nav-tab-admin.active")?.id;
     if (activeSub === 'tabAdminSeguridad') refreshUsers();
-    else if (activeSub === 'tabAdminAperturas') loadConsumiblesOverrideAdmin();
+    else if (activeSub === 'tabAdminAperturas') loadPedidosExtraAdmin();
     else if (activeSub === 'tabAdminCatalogo') refreshBulkBioSetup();
     else refreshUsers();
   };
@@ -19489,74 +19316,6 @@ if ($("pinolFiltroEstatus")) {
   $("pinolFiltroEstatus").addEventListener("change", () => refreshPinol());
 }
 
-async function loadConsumiblesOverrideAdmin() {
-  if (!USER || USER.rol !== "ADMIN") return;
-  loadPedidosExtraAdmin();
-
-  try {
-    const r = await apiCall({ action: "adminGetConsumiblesOverride" });
-    const setStatus = (text, isActiva) => {
-      if ($("consOverrideStateTxt")) $("consOverrideStateTxt").textContent = text;
-      if ($("consOverrideDot")) {
-        $("consOverrideDot").className = `w-2 h-2 rounded-full ${isActiva ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-slate-300'} animate-pulse`;
-      }
-      if ($("consOverrideBadge")) {
-        $("consOverrideBadge").className = `px-3 py-1.5 rounded-xl border flex items-center gap-2 ${isActiva ? 'bg-emerald-50 border-emerald-100' : 'bg-slate-50 border-slate-100'}`;
-      }
-    };
-
-    if (!r || !r.ok || !r.data) {
-      setStatus("REGLA ESTÁNDAR", false);
-      return;
-    }
-
-    const data = r.data || {};
-    if ($("consOverrideDate")) $("consOverrideDate").value = data.fecha || "";
-    if ($("consOverrideReason")) $("consOverrideReason").value = data.motivo || "";
-
-    if (data.fecha) {
-      setStatus("ACTIVA: " + formatDateMx(data.fecha), true);
-    } else {
-      setStatus("REGLA ESTÁNDAR", false);
-    }
-  } catch (e) {
-    console.error("loadConsumiblesOverrideAdmin error:", e);
-  }
-}
-
-async function loadExistenciaOverrideAdmin() {
-  if (!USER || USER.rol !== "ADMIN") return;
-
-  try {
-    const r = await apiCall({ action: "adminGetExistenciaOverride" });
-    const setStatus = (text, isActiva) => {
-      if ($("existenciaOverrideStateTxt")) $("existenciaOverrideStateTxt").textContent = text;
-      if ($("existenciaOverrideDot")) {
-        $("existenciaOverrideDot").className = `w-2 h-2 rounded-full ${isActiva ? 'bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.5)]' : 'bg-slate-300'} animate-pulse`;
-      }
-      if ($("existenciaOverrideBadge")) {
-        $("existenciaOverrideBadge").className = `px-3 py-1.5 rounded-xl border flex items-center gap-2 ${isActiva ? 'bg-indigo-50 border-indigo-100' : 'bg-slate-50 border-slate-100'}`;
-      }
-    };
-
-    if (!r || !r.ok || !r.data) {
-      setStatus("REGLA ESTÁNDAR", false);
-      return;
-    }
-
-    const data = r.data || {};
-    if ($("existenciaOverrideDate")) $("existenciaOverrideDate").value = data.fecha || "";
-    if ($("existenciaOverrideReason")) $("existenciaOverrideReason").value = data.motivo || "";
-
-    if (data.fecha) {
-      setStatus("ACTIVA: " + formatDateMx(data.fecha), true);
-    } else {
-      setStatus("REGLA ESTÁNDAR", false);
-    }
-  } catch (e) {
-    console.error("loadExistenciaOverrideAdmin error:", e);
-  }
-}
 
 async function triggerComplianceStatusUpdate() {
   try {
@@ -19595,148 +19354,19 @@ async function refreshConsumiblesStatusUi() {
     $("tabCONS").title = can ? (STATUS.consumiblesReason || "Abierto") : "";
 
     // Mostrar leyenda de motivo si está abierto
-    if (can && (STATUS.consumiblesReason && !STATUS.consumiblesReason.includes("Jueves"))) {
+    if (can && !CapturaSemanal.esSemanal(STATUS.today) && (STATUS.consumiblesReason && !STATUS.consumiblesReason.includes("Jueves"))) {
       showToast(STATUS.consumiblesReason, true, "info");
     }
   }
 
   if ($("tabBIO")) {
     const can = !!(STATUS && STATUS.canCaptureBio);
-    $("tabBIO").title = can ? (STATUS.bioReason || "Abierto") : "Cerrado: Solo jueves/viernes o ventana mensual";
+    $("tabBIO").title = can ? (STATUS.bioReason || "Abierto") : "Cerrado: fuera de la ventana del pedido";
   }
 
   paintStatusChips(STATUS);
 }
 
-$("btnSaveConsOverride").onclick = async () => {
-  if (isBtnBusy("btnSaveConsOverride")) return;
-
-  const fecha = $("consOverrideDate").value;
-  const motivo = $("consOverrideReason").value;
-
-  if (!fecha) {
-    showToast("Selecciona una fecha de apertura", false, "warn");
-    return;
-  }
-
-  setBtnBusy("btnSaveConsOverride", true, "Guardando...");
-  showOverlay("Configurando apertura extraordinaria...", "Administración");
-
-  try {
-    const r = await apiCall({
-      action: "adminSetConsumiblesOverride",
-      fecha,
-      motivo,
-      enabled: "SI"
-    });
-
-    if (!r || !r.ok) {
-      showToast(r?.error || "No se pudo guardar la apertura", false);
-      return;
-    }
-
-    showToast("Apertura extraordinaria habilitada con éxito", true);
-    await loadConsumiblesOverrideAdmin();
-    await refreshConsumiblesStatusUi();
-  } catch (e) {
-    console.error("btnSaveConsOverride error:", e);
-    showToast("Error al guardar apertura extraordinaria", false);
-  } finally {
-    setBtnBusy("btnSaveConsOverride", false);
-    hideOverlay();
-  }
-};
-
-$("btnClearConsOverride").onclick = async () => {
-  if (isBtnBusy("btnClearConsOverride")) return;
-  if (!await window.confirmarSirevaq("¿Deseas desactivar la apertura extraordinaria de consumibles?")) return;
-
-  setBtnBusy("btnClearConsOverride", true, "Limpiando...");
-  try {
-    const r = await apiCall({
-      action: "adminSetConsumiblesOverride",
-      enabled: "NO"
-    });
-
-    if (!r || !r.ok) throw new Error(r?.error || "Error al desactivar");
-
-    showToast("Apertura extraordinaria desactivada");
-    $("consOverrideDate").value = "";
-    $("consOverrideReason").value = "";
-    await loadConsumiblesOverrideAdmin();
-    await refreshConsumiblesStatusUi();
-  } catch (e) {
-    console.error("btnClearConsOverride error:", e);
-    showToast("Error al desactivar", false);
-  } finally {
-    setBtnBusy("btnClearConsOverride", false);
-  }
-};
-
-$("btnSaveExistenciaOverride").onclick = async () => {
-  if (isBtnBusy("btnSaveExistenciaOverride")) return;
-
-  const fecha = $("existenciaOverrideDate").value;
-  const motivo = $("existenciaOverrideReason").value;
-
-  if (!fecha) {
-    showToast("Selecciona una fecha de apertura", false, "warn");
-    return;
-  }
-
-  setBtnBusy("btnSaveExistenciaOverride", true, "Guardando...");
-  showOverlay("Configurando apertura extraordinaria...", "Administración");
-
-  try {
-    const r = await apiCall({
-      action: "adminSetExistenciaOverride",
-      fecha,
-      motivo,
-      enabled: "SI"
-    });
-
-    if (!r || !r.ok) {
-      showToast(r?.error || "No se pudo guardar la apertura", false);
-      return;
-    }
-
-    showToast("Apertura extraordinaria de existencia habilitada", true);
-    await loadExistenciaOverrideAdmin();
-    await refreshConsumiblesStatusUi(); // Reusamos el refresco ya que llama a unitStatus()
-  } catch (e) {
-    console.error("btnSaveExistenciaOverride error:", e);
-    showToast("Error al guardar apertura extraordinaria", false);
-  } finally {
-    setBtnBusy("btnSaveExistenciaOverride", false);
-    hideOverlay();
-  }
-};
-
-$("btnClearExistenciaOverride").onclick = async () => {
-  if (isBtnBusy("btnClearExistenciaOverride")) return;
-  if (!await window.confirmarSirevaq("¿Deseas desactivar la apertura extraordinaria de existencia?")) return;
-
-  setBtnBusy("btnClearExistenciaOverride", true, "Limpiando...");
-  try {
-    const r = await apiCall({
-      action: "adminSetExistenciaOverride",
-      enabled: "NO"
-    });
-
-    if (!r || !r.ok) throw new Error(r?.error || "Error al desactivar");
-
-    showToast("Apertura extraordinaria desactivada");
-    $("existenciaOverrideDate").value = "";
-    $("existenciaOverrideReason").value = "";
-    await loadExistenciaOverrideAdmin();
-    await refreshConsumiblesStatusUi();
-  } catch (e) {
-    console.error("btnClearExistenciaOverride error:", e);
-    showToast("Error al desactivar", false);
-  } finally {
-    setBtnBusy("btnClearExistenciaOverride", false);
-  }
-};
 
 
 let USERS_CACHE = [];
@@ -26407,17 +26037,15 @@ function syncCommandHub() {
   let isSaveDisabled = false;
 
   if (captureTab === "SR") {
-    const day = new Date().getDay();
-    const isValidSR = (day === 4 || day === 5);
-    if (!isValidSR) {
+    if (!CapturaSemanal.abierta(todayYmdLocal(), "BIO", isMexicanHoliday)) {
       isValidDate = false;
-      reasonInvalid = "El reporte de biológicos solo se puede capturar en jueves o viernes.";
+      reasonInvalid = "El reporte de biológicos se captura jueves y viernes; desde el 4 de enero, toda la semana.";
     }
     isSaveDisabled = !isValidDate || (HAS_TODAY_SR && !EDIT_SR);
   } else if (captureTab === "CONS") {
     if (!(STATUS && STATUS.canCaptureConsumibles)) {
       isValidDate = false;
-      reasonInvalid = "El reporte de consumibles solo se puede capturar en jueves o viernes, o por apertura extraordinaria.";
+      reasonInvalid = "El reporte de consumibles se captura jueves y viernes; desde el 4 de enero, toda la semana.";
     }
     isSaveDisabled = !isValidDate || (HAS_TODAY_CONS && !EDIT_CONS);
   } else if (captureTab === "BIO") {

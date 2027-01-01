@@ -599,9 +599,9 @@
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // Seguridad (ADMIN): apertura extraordinaria, auditoría de datos y usuarios en línea
+  // Seguridad (ADMIN): auditoría de datos y usuarios en línea
   // ═══════════════════════════════════════════════════════════════════════════
-  const SEG = { apertura: undefined, hallazgos: null, auditando: false, presencia: null, canal: null, error: null, confirmando: false };
+  const SEG = { hallazgos: null, auditando: false, presencia: null, canal: null, error: null };
   const CAT = {
     clues_formato: "CLUES con formato inválido", unidad_huerfana: "Unidad huérfana", unidad_sin_ficha_medica: "Unidad sin ficha médica",
     poblacion_duplicada_sospechosa: "Población duplicada entre años", meses_faltantes: "Meses faltantes",
@@ -611,14 +611,6 @@
   async function abrirSeguridad(root) {
     SEG.root = root;
     if (A.rol() !== "ADMIN") { root.innerHTML = A.encabezadoSub("Seguridad") + `<p class="sv-vacio">Solo Admin puede ver este panel.</p>`; A.enlazarVolver(root); return; }
-    root.innerHTML = A.encabezadoSub("Seguridad") + cargandoHtml("Cargando…");
-    A.enlazarVolver(root);
-    try {
-      const { data, error } = await db().from("aperturas_existencia").select("*").eq("activo", "SI").limit(1);
-      if (error) throw error;
-      SEG.apertura = (data && data[0]) || null;
-      SEG.error = null;
-    } catch (e) { SEG.apertura = null; SEG.error = "No se pudo leer la apertura: " + (e.message || e); }
     suscribirPresencia();
     pintarSeguridad();
   }
@@ -645,22 +637,13 @@
 
   function pintarSeguridad() {
     const root = SEG.root;
-    const ap = SEG.apertura;
     const hallazgos = SEG.hallazgos;
     const orden = { alta: 0, media: 1, baja: 2 };
     const cont = { alta: 0, media: 0, baja: 0 };
     (hallazgos || []).forEach((f) => { cont[f.severidad] = (cont[f.severidad] || 0) + 1; });
     const lista = (hallazgos || []).slice().sort((a, b) => (orden[a.severidad] ?? 9) - (orden[b.severidad] ?? 9)).slice(0, 80);
     root.innerHTML = A.encabezadoSub("Seguridad") + `
-      <p class="sv-sec">Apertura extraordinaria de existencias</p>
-      <div class="sv-avance">
-        ${SEG.error ? `<p class="sv-error" role="alert">${esc(SEG.error)}</p>` : ""}
-        <div class="sv-avance-cab"><div><b>${ap ? "Abierta" : "Cerrada"}</b><small>${ap ? `${esc(fechaCorta(ap.fecha))} · ${esc(ap.motivo || "")}` : "Las unidades capturan en su ventana normal."}</small></div>
-          <span class="sv-pill sv-pill--${ap ? "reg" : "ok"}">${ap ? "Activa" : "Normal"}</span></div>
-        ${SEG.confirmando ? `<p class="sv-nota sv-nota--sup">${ap ? "Se cerrará la apertura extraordinaria." : `Se abrirá la captura de existencias para hoy (${esc(fechaCorta(hoyYmd()))}).`}</p>
-          <div class="sv-confirma-acc"><button type="button" class="sv-btn sv-btn--sec" id="svApNo">Cancelar</button><button type="button" class="sv-btn sv-btn--pri" id="svApSi">Confirmar</button></div>`
-          : `<div class="sv-barra-accion sv-barra-accion--ln"><button type="button" class="sv-btn sv-btn--sec" id="svApToggle">${ap ? "Cerrar apertura" : "Abrir captura hoy"}</button></div>`}
-      </div>
+      ${SEG.error ? `<p class="sv-error" role="alert">${esc(SEG.error)}</p>` : ""}
       <p class="sv-sec">Auditoría de datos</p>
       <div class="sv-avance">
         <div class="sv-avance-cab"><div><b>Integridad de datos</b><small>${hallazgos ? `${hallazgos.length} hallazgo(s) · Alta ${cont.alta || 0} · Media ${cont.media || 0} · Baja ${cont.baja || 0}` : "Solo lectura; corre la RPC de auditoría."}</small></div></div>
@@ -674,34 +657,8 @@
       <div id="svSegPres">${presenciaHtml()}</div>
       <p class="sv-nota">Usuarios, catálogo, mapeador y evidencias se administran en escritorio.</p>`;
     A.enlazarVolver(root);
-    const tg = root.querySelector("#svApToggle");
-    if (tg) tg.onclick = () => { SEG.confirmando = true; pintarSeguridad(); };
-    const no = root.querySelector("#svApNo");
-    if (no) no.onclick = () => { SEG.confirmando = false; pintarSeguridad(); };
-    const si = root.querySelector("#svApSi");
-    if (si) si.onclick = cambiarApertura;
     const au = root.querySelector("#svAudit");
     if (au) au.onclick = auditar;
-  }
-
-  async function cambiarApertura() {
-    SEG.error = null;
-    try {
-      if (SEG.apertura) {
-        const { error } = await db().from("aperturas_existencia").delete().eq("fecha", SEG.apertura.fecha);
-        if (error) throw error;
-        SEG.apertura = null;
-        aviso("Apertura extraordinaria cerrada.");
-      } else {
-        const fila = { fecha: hoyYmd(), motivo: "APERTURA EXTRAORDINARIA", activo: "SI", creado_por: quien(), timestamp: ahoraIso() };
-        const { error } = await db().from("aperturas_existencia").upsert(fila, { onConflict: "fecha" });
-        if (error) throw error;
-        SEG.apertura = fila;
-        aviso("Captura de existencias abierta para hoy.");
-      }
-    } catch (e) { SEG.error = "No se pudo cambiar la apertura: " + (e.message || e); }
-    SEG.confirmando = false;
-    pintarSeguridad();
   }
 
   async function auditar() {

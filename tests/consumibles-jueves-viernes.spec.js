@@ -1,4 +1,5 @@
-// Consumibles se captura jueves y viernes, y es UNA captura por semana (el viernes se edita la del jueves).
+// Regla anterior al 4-ene-2027 (lo histórico no cambia): consumibles se capturaba jueves y viernes, UNA captura por
+// semana. La regla semanal se prueba en captura-semanal.spec.js.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 
@@ -45,7 +46,9 @@ test('el móvil abre los mismos días', async () => {
   const fn = src.slice(src.indexOf('function checkConsumiblesCaptureWindow'), src.indexOf('function getBioCaptureWindow'));
   const abre = (iso) => {
     const Fija = class extends Date { constructor(...a) { super(...(a.length ? a : [iso + 'T12:00:00'])); } };
-    return new Function('Date', 'isMexicanHoliday', fn + '; return checkConsumiblesCaptureWindow();')(Fija, () => false);
+    const local = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return new Function('Date', 'isMexicanHoliday', 'CapturaSemanal', 'dateToLocalYmd', fn + '; return checkConsumiblesCaptureWindow();')(
+      Fija, () => false, require('../captura_semana.js'), local);
   };
   expect(['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19'].map(abre)).toEqual([false, true, true, false]);
 });
