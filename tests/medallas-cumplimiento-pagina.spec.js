@@ -10,6 +10,8 @@ const filas = [
 ].map(([mes, b, c, p]) => ({ mes, clues: 'AAA', bio_semanas_ok: b, cons_semanas_ok: c, pedido_mensual: p, ebio: 4, econs: 4 }));
 
 async function prepararPagina(page, rol = 'UNIDAD') {
+  // Los datos son de 2026: sin fijar el reloj, desde 2027 el tablero pide otro año.
+  await page.clock.setFixedTime(new Date('2026-10-05T12:00:00'));
   const errores = [];
   page.on('pageerror', (e) => errores.push('PAGEERROR: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !RUIDO.test(m.text())) errores.push('CONSOLE: ' + m.text().slice(0, 200)); });

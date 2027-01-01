@@ -35,6 +35,8 @@ async function pintar(page) {
 }
 
 test.use({ viewport: { width: 1400, height: 900 } });
+// El Movimiento de las pruebas es de nov-2026: el reloj se fija en diciembre, cuando el mes que se reporta por omisión es noviembre.
+test.beforeEach(async ({ page }) => { await page.clock.install({ time: new Date('2026-12-05T12:00:00') }); });
 
 test('Pendientes: el lote en negativo sale primero, con «Ir» a su casilla, y se quita al corregirlo', async ({ page }) => {
   await abrir(page);
