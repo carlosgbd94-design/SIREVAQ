@@ -56,7 +56,7 @@ test('Pendientes: el lote en negativo sale primero, con «Ir» a su casilla, y s
 test('A.R.F. no ofrece casillas de aplicadas: dice que está apartado', async ({ page }) => {
   await abrir(page);
   await pintar(page);
-  await expect(page.locator('tr.categoria-arf .mg-apartado')).toContainText('no se aplica');
+  await expect(page.locator('tr.categoria-arf .mg-apartado')).toContainText('Bloqueado');
   await expect(page.locator('input[data-renglon="2"][data-campo^="aplicadas"]')).toHaveCount(0);
 });
 

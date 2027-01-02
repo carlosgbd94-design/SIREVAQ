@@ -41,12 +41,12 @@ window.onunhandledrejection = function (event) {
 <link rel="stylesheet" href="dock_glass.css?v=47">
 <link rel="stylesheet" href="ayuda.css?v=9">
 <link rel="stylesheet" href="municipal_guiado.css?v=31">
-<script defer src="guias_contenido.js?v=12"></script>
-<script defer src="ayuda.js?v=36"></script>
+<script defer src="guias_contenido.js?v=14"></script>
+<script defer src="ayuda.js?v=38"></script>
 <script defer src="a11y_global.js?v=8"></script>
 <script defer src="dock_glass.js?v=7"></script>
 <script defer src="hints.js?v=5"></script>
-<script defer src="dist/biovac/tutoriales_sis.js?v=22"></script>
+<script defer src="dist/biovac/tutoriales_sis.js?v=24"></script>
 <script defer src="biovac_engine.js?v=2026.2"></script>
 <script defer src="excel_libs.js?v=1"></script>
 <script defer src="dist/biovac/biovac_export_excel.js?v=2026.17"></script>
@@ -58,8 +58,8 @@ window.onunhandledrejection = function (event) {
 <script defer src="asistente.js?v=14"></script>
 <script defer src="covid_captura.js?v=2"></script>
 <script defer src="dist/biovac/diagnostico_sis.js?v=13"></script>
-<script defer src="dist/biovac/biovac_ui.js?v=2027.169"></script>
-<script defer src="sis_mov_guia.js?v=8"></script>
+<script defer src="dist/biovac/biovac_ui.js?v=2027.176"></script>
+<script defer src="sis_mov_guia.js?v=9"></script>
 <script defer src="dist/biovac/sis06p_biovac_module.js?v=2026.133"></script>
 <script defer src="sis_csv.js?v=7"></script>
 <script defer src="dist/biovac/sis06p_dashboard_module.js?v=2026.44"></script>
@@ -710,13 +710,27 @@ window.onunhandledrejection = function (event) {
   }
   .subseccion.arf { color: var(--error); }
   .subseccion.canje { color: var(--canje); }
+  table.renglones tbody tr.categoria-canje td { background-color: #e9d8ff; }
+  table.renglones tbody tr.categoria-arf td { background-color: #ffe4e7; }
+  html.dark table.renglones tbody tr.categoria-arf td { background-color: rgba(248,113,113,.2) !important; }
+  html.dark table.renglones tbody tr.categoria-canje td { background-color: rgba(167,139,250,.24); }
+  /* Fechas de accidente de A.R.F.: «+» que despliega */
+  .arf-mas { flex: none; width: 36px; height: 36px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: var(--error); background: #fff; box-shadow: 0 0 0 1.5px rgba(220,38,38,.55), 0 2px 5px rgba(15,23,42,.14); }
+  .arf-mas svg { display: block; width: 18px; height: 18px; margin: 0; transition: transform .2s ease; }
+  .arf-mas[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .arf-mas:focus-visible { outline: 2px solid var(--error); outline-offset: 2px; }
+  html.dark .arf-mas { background: rgba(255,255,255,.1); color: #fca5a5; }
+  .lote-acciones .lote-nota.arf { flex-basis: 100%; }
+  .lote-nota.arf[hidden] { display: none; }
   .tag-arf { font-size: 9px; font-weight: 800; color: var(--error); background: var(--error-bg); border: 1px solid var(--error-border); padding: 1px 8px; border-radius: 20px; margin-left: 6px; }
   .tag-canje { font-size: 9px; font-weight: 800; color: var(--canje); background: var(--canje-bg); border: 1px solid var(--canje-border); padding: 1px 8px; border-radius: 20px; margin-left: 6px; }
   /* Rastro permanente de "esto lo tocó jurisdicción por última vez" --
      independiente de si ya se reconoció la alerta correspondiente (ver
      alerta-correcciones): reconocer solo dice "ya lo vi", no debe borrar
      de la vista quién editó el dato. */
-  .tag-ajuste-ant { display: inline-block; margin-left: 6px; font-size: 9px; font-weight: 800; color: #b45309; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.35); padding: 1px 7px; border-radius: 20px; white-space: nowrap; vertical-align: middle; cursor: help; }
+  /* Ajuste manual: renglón de texto bajo la cifra, sin ficha */
+  .tag-ajuste-ant { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 600; line-height: 1.2; color: #92400e; white-space: nowrap; cursor: help; }
+  html.dark .tag-ajuste-ant { color: #fcd34d; }
   table.renglones tr.fila-editando td.c-ant .tag-ajuste-ant { display: none; }
   .tag-editado-jurisdiccion { font-size: 9px; font-weight: 800; color: var(--secondary); background: rgba(14,165,233,.12); border: 1px solid rgba(14,165,233,.3); padding: 1px 8px; border-radius: 20px; margin-left: 6px; }
   .valor-final {
@@ -994,10 +1008,24 @@ window.onunhandledrejection = function (event) {
   }
   .panel-resolver .campo .opcion-dictamen input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--primary); }
   .panel-resolver .campo .opcion-dictamen.deshabilitada { opacity: .5; cursor: not-allowed; }
-  .panel-resolver .arf-reparto { margin-top: 12px; }
-  .panel-resolver .arf-reparto[hidden] { display: none; }
+  .panel-resolver .campos + .campos { margin-top: 12px; }
+  .panel-resolver[data-panel-arf] .campos { align-items: start; }
+  .panel-resolver .arf-fechar .campos { align-items: end; }
+  .panel-resolver .campos[hidden], .panel-resolver .campo[hidden] { display: none; }
+  .panel-resolver .campos .campo.campo-ancho { width: 340px; max-width: 100%; }
   .panel-resolver .arf-reparto .campo { width: 210px; }
-  .panel-resolver .arf-reparto p { flex-basis: 100%; margin: 0; }
+  .panel-resolver .ayuda-dosis { margin: 0; align-self: center; }
+  .panel-resolver .panel-error { margin: 10px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--error-bg); color: #991b1b; font-size: 12.5px; font-weight: 700; }
+  html.dark .panel-resolver .panel-error { color: #fecaca; }
+  .panel-resolver .panel-error[hidden] { display: none; }
+  .panel-resolver [aria-invalid="true"] { outline: 2px solid var(--error); outline-offset: 1px; }
+  .panel-resolver .arf-fechar { margin-top: 12px; font-size: 12px; }
+  .panel-resolver .arf-fechar summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+  .panel-resolver .arf-fechar .campos { margin-top: 10px; }
+  .lote-nota { margin: 3px 0 0; padding: 0; list-style: none; font-size: 11px; line-height: 1.45; color: var(--muted); }
+  .lote-nota.arf b { color: var(--error); }
+  .lote-nota.reintegro b { color: var(--success); }
+  .bloque-titulo .btn-reiniciar-bio { margin-left: auto; flex: none; }
   .panel-resolver .acciones { margin-top: 10px; display: flex; gap: 8px; }
   .panel-resolver p { margin: 0 0 10px; font-size: 11.5px; color: var(--muted); }
 
@@ -1257,7 +1285,7 @@ window.onunhandledrejection = function (event) {
   <script src="carga_sirevaq.js?v=2027.1"></script>
   <script src="exito_sirevaq.js?v=2026.10"></script>
 <link rel="stylesheet" href="volver.css?v=5">
-<link rel="stylesheet" href="pildoras_botones.css?v=69">
+<link rel="stylesheet" href="pildoras_botones.css?v=70">
 <script src="pildoras_botones.js?v=29" defer></script>
 </head>
 <body>

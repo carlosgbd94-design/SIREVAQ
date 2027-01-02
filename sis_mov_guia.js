@@ -31,6 +31,15 @@
     return { bio, dpf, final: Number(final), disponibles: num((ant + rec) * dpf) };
   }
 
+  // Dosis fraccionada: «19 dosis de 1 mL y 1 de 0.5 mL» (Hepatitis B) o de 0.5 y 0.25 mL (COVID-19 Moderna)
+  function textoDosis(bio, dosis) {
+    if (bio.regla_especial !== 'SPLIT_DOSE') return `${dosis} dosis`;
+    const ml = (typeof ML_DOSIS_FRACCIONADA !== 'undefined' && ML_DOSIS_FRACCIONADA[bio.clave]) || ['media dosis', 'dosis completa'];
+    const enteras = Math.floor(dosis + 0.0001);
+    const chicas = Math.round((dosis - enteras) * 2);
+    return `${enteras} dosis de ${ml[1]}${chicas ? ` y ${chicas} de ${ml[0]}` : ''}`;
+  }
+
   function lotesNegativos() {
     if (!estado.movimiento) return [];
     return (estado.renglones || []).filter((r) => r.biovac_lotes && bioDe(r)).map((r) => ({ r, c: cuentaLote(r) }))
@@ -238,7 +247,7 @@
       let disp = fila.querySelector('.mg-disp');
       if (lote && editable() && r.categoria === 'NORMAL' && c.disponibles > 0) {
         if (!disp) { disp = document.createElement('div'); disp.className = 'mg-disp'; lote.querySelector('.lote-linea').insertAdjacentElement('afterend', disp); }
-        disp.textContent = `Había ${c.disponibles} dosis${c.bio.regla_especial === 'SPLIT_DOSE' ? ' de 0.5\u00a0mL' : ''}`;
+        disp.textContent = 'Había ' + textoDosis(c.bio, c.disponibles);
       } else if (disp) disp.remove();
       let nota = fila.parentNode.querySelector(`tr.mg-negativa[data-de="${r.id}"]`);
       if (c.final < 0) {

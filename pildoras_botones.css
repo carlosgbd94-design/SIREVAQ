@@ -17,16 +17,16 @@
 @layer pdb {
 :root {
   --pdb-resorte: linear(0,.009,.037 2.2%,.15 4.8%,.5 10.4%,.74 14.8%,.9 19%,1.005 24%,1.045 29%,1.052 33%,1.033 40%,1.005 50%,.997 60%,1);
-  --pd-sec-bg: #f1f5f9; --pd-sec-fg: #334155; --pd-sec-hv: #e2e8f0;
+  --pd-sec-bg: #ffffff; --pd-sec-fg: #334155; --pd-sec-hv: #e0f2fe; --pd-neutro-aro: 0 0 0 1.5px #94a3b8 inset, 0 2px 5px rgba(15,23,42,.14);
   --pd-pri-bg: #bae6fd; --pd-pri-fg: #075985; --pd-pri-hv: #7dd3fc;
   --pd-pel-bg: #ffe4e6; --pd-pel-fg: #9f1239; --pd-pel-hv: #fecdd3;
   --pd-ok-bg:  #dcfce7; --pd-ok-fg:  #14532d; --pd-ok-hv:  #bbf7d0;
-  --pd-ic-bg: rgba(100,116,139,.14); --pd-ic-fg: #334155; --pd-ic-hv: rgba(100,116,139,.26); --pd-ic-hv-fg: #0f172a;
+  --pd-ic-bg: #ffffff; --pd-ic-fg: #0f172a; --pd-ic-hv: #e0f2fe; --pd-ic-hv-fg: #0f172a;
   --pd-ch-bg: #ffffff; --pd-ch-bd: rgba(203,213,225,.9); --pd-ch-fg: #334155; --pd-ch-hv: #f1f5f9;
   --pd-aro: #0f172a;
 }
 html.dark {
-  --pd-sec-bg: rgba(255,255,255,.09); --pd-sec-fg: #e2e8f0; --pd-sec-hv: rgba(255,255,255,.16);
+  --pd-neutro-aro: 0 0 0 1.5px rgba(255,255,255,.28) inset; --pd-sec-bg: rgba(255,255,255,.12); --pd-sec-fg: #e2e8f0; --pd-sec-hv: rgba(255,255,255,.16);
   --pd-pri-bg: rgba(56,189,248,.24);  --pd-pri-fg: #e0f2fe; --pd-pri-hv: rgba(56,189,248,.36);
   --pd-pel-bg: rgba(244,63,94,.2);    --pd-pel-fg: #fecdd3; --pd-pel-hv: rgba(244,63,94,.32);
   --pd-ok-bg:  rgba(52,211,153,.2);   --pd-ok-fg:  #d1fae5; --pd-ok-hv:  rgba(52,211,153,.32);
@@ -37,11 +37,11 @@ html.dark {
 
 /* ═════════ BOTÓN con texto ═════════ */
 :is(.pdb, .inf-censia__btn, .cp-add-btn) {
-  --pdb-bg: var(--pd-sec-bg); --pdb-fg: var(--pd-sec-fg); --pdb-hover: var(--pd-sec-hv);
+  --pdb-bg: var(--pd-sec-bg); --pdb-fg: var(--pd-sec-fg); --pdb-hover: var(--pd-sec-hv); --pdb-aro: var(--pd-neutro-aro);
   box-sizing: border-box !important;
   display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important;
   height: 44px !important; min-height: 44px !important; padding: 0 20px !important; margin: 0;
-  border: 0 !important; border-radius: 999px !important; box-shadow: none !important; text-shadow: none !important; filter: none !important;
+  border: 0 !important; border-radius: 999px !important; box-shadow: var(--pdb-aro) !important; text-shadow: none !important; filter: none !important;
   background: var(--pdb-bg) !important; background-image: none !important; color: var(--pdb-fg) !important;
   font-family: inherit !important; font-size: 14px !important; font-weight: 700 !important; letter-spacing: 0 !important; line-height: 1 !important;
   white-space: nowrap; cursor: pointer; text-decoration: none !important; text-transform: none !important;
@@ -54,6 +54,8 @@ html.dark {
 .pdb--s :is(.material-symbols-rounded, svg) { font-size: 18px !important; }
 .pdb--l { height: 52px !important; min-height: 52px !important; padding: 0 28px !important; font-size: 15px !important; }
 
+/* Los tonos con color no llevan contorno: ya contrastan */
+.pdb--pri, .pdb--pel, .pdb--ok, .inf-censia__btn:not(.is-sec) { --pdb-aro: none !important; }
 .pdb--pri, .inf-censia__btn:not(.is-sec) { --pdb-bg: var(--pd-pri-bg); --pdb-fg: var(--pd-pri-fg); --pdb-hover: var(--pd-pri-hv); }
 .pdb--sec { --pdb-bg: var(--pd-sec-bg); --pdb-fg: var(--pd-sec-fg); --pdb-hover: var(--pd-sec-hv); }
 .pdb--pel { --pdb-bg: var(--pd-pel-bg); --pdb-fg: var(--pd-pel-fg); --pdb-hover: var(--pd-pel-hv); }
@@ -94,6 +96,7 @@ html.dark {
 }
 :is(.pdi, .pdx) :is(.material-symbols-rounded, svg) { font-size: 20px !important; width: auto; height: auto; color: inherit !important; filter: none !important; text-shadow: none !important; transform: none !important; margin: 0 !important; -webkit-text-fill-color: currentColor !important; }
 :is(.pdi, .pdx) svg { width: 20px; height: 20px; }
+.pdi:not(.pdx, .pdi--pri) { box-shadow: var(--pd-neutro-aro) !important; }
 .pdi--s { width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; }
 .pdi--s :is(.material-symbols-rounded, svg) { font-size: 18px !important; }
 .pdi--s svg { width: 18px; height: 18px; }

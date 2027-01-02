@@ -2011,6 +2011,81 @@ async function cargarRenglones() {
   if (error) { toast('Error cargando renglones: ' + error.message, 'error'); return; }
   estado.renglones = BiovacEngine.ordenarPorRecepcion(data, await fechasRecepcionDelMovimiento(data));
   estado.ultimasEdicionesJurisdiccion = new Map((ediciones || []).map((e) => [e.renglon_id, e]));
+  await cargarHistorialArf();
+}
+
+// Accidentes de A.R.F. (con su fecha) y lo que ha salido de ellos, de esta unidad. Si no se puede leer, la pantalla sigue
+// funcionando: todo se muestra como «sin fecha».
+async function cargarHistorialArf() {
+  const m = estado.movimiento;
+  const vacio = { eventos: [], salidas: [] };
+  estado.arf = vacio;
+  if (!m || !m.id || !m.unidad_id) return;
+  try {
+    const leer = (tabla, campos) => estado.db.from(tabla).select(campos + ', biovac_movimientos ( anio, mes )').eq('unidad_id', m.unidad_id);
+    const [ev, sal] = await Promise.all([
+      leer('biovac_arf_eventos', 'id, movimiento_id, lote_id, fecha, motivo, frascos'),
+      leer('biovac_arf_salidas', 'id, movimiento_id, lote_id, evento_id, resultado, frascos')
+    ]);
+    // Solo lo ocurrido hasta el mes que se está viendo
+    const hasta = (x) => { const mv = x.biovac_movimientos; return !mv || mv.anio * 12 + mv.mes <= m.anio * 12 + m.mes; };
+    estado.arf = { eventos: (ev.data || []).filter(hasta), salidas: (sal.data || []).filter(hasta) };
+  } catch (e) { estado.arf = vacio; }
+}
+
+// Cómo se reparte lo que queda en A.R.F. de un lote entre sus accidentes (y lo que no tiene fecha).
+function accidentesDelRenglon(r, existencia) {
+  const h = estado.arf || { eventos: [], salidas: [] };
+  const pendientes = h.eventos.filter((e) => e.lote_id === r.lote_id).map((e) => ({
+    id: e.id, fecha: e.fecha, motivo: e.motivo,
+    frascos: redondear4(Number(e.frascos) - h.salidas.filter((x) => x.evento_id === e.id).reduce((t, x) => t + Number(x.frascos), 0))
+  })).filter((e) => e.frascos > 0.0001).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+  // Si el renglón trae menos de lo que suman (una corrección posterior), manda el renglón: se recortan los más antiguos
+  let queda = Number(existencia) || 0;
+  const lista = [];
+  for (let i = pendientes.length - 1; i >= 0 && queda > 0.0001; i--) {
+    const toma = Math.min(queda, pendientes[i].frascos);
+    lista.unshift({ ...pendientes[i], frascos: redondear4(toma) });
+    queda -= toma;
+  }
+  return { lista, sinFecha: Math.max(0, redondear4(queda)) };
+}
+const redondear4 = (v) => Math.round((Number(v) || 0) * 10000) / 10000;
+const fechaCortaArf = (iso) => { const p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(2)}` : ''; };
+const hoyIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+// En A.R.F., de qué accidente es cada frasco: plegado detrás de un «+» para que el renglón no crezca.
+function fechasArfDelLote(r, existencia) {
+  if (!(Number(existencia) > 0)) return '';
+  const { lista, sinFecha } = accidentesDelRenglon(r, existencia);
+  const partes = lista.map((e) => `<li title="${escHtmlBV(e.motivo)}">Accidente del ${fechaCortaArf(e.fecha)}: <b>${redondearFrascos(e.frascos)}</b></li>`);
+  if (!lista.length) partes.push('<li>Sin fecha de accidente registrada</li>');
+  else if (sinFecha > 0.0001) partes.push(`<li>Sin fecha: <b>${redondearFrascos(sinFecha)}</b></li>`);
+  const etiqueta = `Fechas de accidente del lote ${escHtmlBV(String(r.biovac_lotes.numero_lote || ''))}`;
+  return `<button type="button" class="arf-mas" data-pd="fuera" data-action="fechas-arf" aria-expanded="false" aria-label="${etiqueta}" title="Ver las fechas de accidente"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><ul class="lote-nota arf" hidden>${partes.join('')}</ul>`;
+}
+
+// Bajo la existencia anterior: de dónde salió lo que cambió (lo que regresó de A.R.F., lo que se movió entre estatus).
+function origenAnteriorHtml(r, subcategoria) {
+  const cat = r.categoria || 'NORMAL';
+  const signo = (n) => `${n > 0 ? '+' : ''}${redondearFrascos(n)}`;
+  const linea = (texto, titulo, extra) => `<span class="tag-ajuste-ant"${extra || ''} title="${titulo}">${texto}</span>`;
+  const h = estado.arf || { salidas: [] };
+  const resultado = { NORMAL: 'FAVORABLE', CANJE: 'CANJE' }[cat];
+  const vuelta = !estado.movimiento || !resultado ? 0 : redondear4((h.salidas || [])
+    .filter((x) => x.movimiento_id === estado.movimiento.id && x.lote_id === r.lote_id && x.resultado === resultado)
+    .reduce((t, x) => t + Number(x.frascos), 0));
+  if (vuelta > 0) {
+    const sumados = redondear4((Number(r.existencia_anterior_frascos) || 0) + (Number(r.recibido_frascos) || 0));
+    return linea(`${signo(vuelta)} de A.R.F.`, `Tenías ${redondearFrascos(Math.max(0, sumados - vuelta))} y llegaron ${redondearFrascos(vuelta)} de A.R.F.`, ` data-reintegro="${r.id}"`);
+  }
+  const ajuste = Number(r.ajuste_anterior_frascos) || 0;
+  if (estado.anteriorEditable !== false || Math.abs(ajuste) <= 0.0001) return '';
+  // Si otro estatus del mismo lote tiene el ajuste contrario, fue un movimiento entre ellos
+  const otro = (estado.renglones || []).find((x) => x.id !== r.id && x.lote_id === r.lote_id && (Number(x.ajuste_anterior_frascos) || 0) * ajuste < 0);
+  if (!otro) return linea(`${signo(ajuste)} de ajuste`, 'Ajuste manual sobre el cierre del mes anterior. Si ese mes cambia, se conserva.');
+  const nombre = { ARF: 'A.R.F.', CANJE: 'Canje' }[otro.categoria] || 'Normal';
+  return linea(`${signo(ajuste)} ${ajuste > 0 ? 'de' : 'a'} ${nombre}`, `Movido ${ajuste > 0 ? 'desde' : 'hacia'} ${nombre}`);
 }
 
 async function crearMovimiento() {
@@ -2458,6 +2533,7 @@ function renderBiologico(bio, editable) {
     <div class="bloque-titulo">
       <div class="bio-icon" style="background: rgba(${hexToRgb(color)}, .13); color: ${color};"><svg class="icono-frasco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path stroke-width="1.1" d="M9.2 3.2v-.6a.6.6 0 0 1 .6-.6h4.4a.6.6 0 0 1 .6.6v.6"/><path d="M7.8 3.2h8.4v3.2l-.6.7H8.4l-.6-.7z"/><path d="M9.4 7.1v1c0 1.3-2.6 1.5-2.6 3.5v7.5a2.4 2.4 0 0 0 2.4 2.4h5.6a2.4 2.4 0 0 0 2.4-2.4v-7.5c0-2-2.6-2.2-2.6-3.5v-1"/><g stroke-width="0.9"><path d="M7.6 12.3c1 .7 2.1.7 3.2 0s2.2-.7 3.2 0 1.6.5 2.4.2"/><path d="M6.8 14.2h10.4M6.8 19h10.4"/><path d="M9.6 16h4.8M9.6 17.6h3"/></g></svg></div>
       <div class="bio-meta"><h2>${bio.nombre_excel.replace(/\n/g, ' ')}</h2>${resumenHtml}</div>
+      ${editable && estado.movimiento.estado === 'BORRADOR' && estado.movimiento.id && renglonesBio.length && !(estado.aporteUnidades && estado.aporteUnidades.size) ? `<button type="button" class="btn-reiniciar-bio btn-fantasma btn-mini" data-action="reiniciar-bio" data-bio="${bio.id}" title="Deshace lo capturado este mes en este biológico: aplicadas, desechadas, movimientos a A.R.F./canje y dictámenes"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reiniciar biológico</button>` : ''}
     </div>
     <div class="tabla-wrap">
     <table class="renglones">${colgroupRenglones(split)}${encabezadoColumnas(split, bio.clave)}<tbody>`;
@@ -2529,8 +2605,6 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
   const pasado = Number(dosis) > 0 && loteCaducadoMesesAtras(lote.caducidad);
   const vencidoArf = subcategoria === 'arf' && pasado;
   const caducaEsteMesArf = subcategoria === 'arf' && caducado && !pasado;
-  // Frascos de dosis fraccionada (COVID-19 Moderna): al desechar en A.R.F. se reparte entre niño y adulto.
-  const dosisAdulto = split ? Math.round(Number(dosis) * Number(lote.dosis_por_frasco_override || bio.dosis_por_frasco) * 100) / 100 : null;
   const bloqueadoNormal = !subcategoria && caducado;
   const semaforo = semaforoCaducidad(lote.caducidad);
 
@@ -2540,10 +2614,7 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
     && !(estado.correccionEsJurisdiccional && estado.movimiento.estado === 'EN_CORRECCION');
   // Un mes encadenado (la anterior viene del cierre del mes pasado) que el municipal corrigió a mano:
   // se muestra cuánto se separa del cierre. Ese ajuste se conserva si el mes de origen cambia después.
-  const ajusteAnt = Number(r.ajuste_anterior_frascos) || 0;
-  const tagAjusteAnt = (estado.anteriorEditable === false && Math.abs(ajusteAnt) > 0.0001)
-    ? `<span class="tag-ajuste-ant" title="Ajuste manual sobre el cierre del mes anterior (${ajusteAnt > 0 ? '+' : ''}${redondearFrascos(ajusteAnt)}). Si ese mes cambia, este ajuste se conserva.">${ajusteAnt > 0 ? '+' : ''}${redondearFrascos(ajusteAnt)} ajuste</span>`
-    : '';
+  const origenAnterior = origenAnteriorHtml(r, subcategoria);
   // Movimiento del municipio armado con sus unidades: lo que reportan las unidades se corrige en la unidad (con motivo y
   // auditoría) y el municipio se actualiza solo; aquí solo se ajustan los lotes que NINGUNA unidad reporta (almacén municipal).
   const aporte = estado.aporteUnidades && estado.aporteUnidades.get(`${r.lote_id}|${r.categoria}`);
@@ -2563,24 +2634,26 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
     desechadas_a: split ? `Dosis desechadas ${mlFraccionada}` : 'Dosis desechadas', desechadas_b: `Dosis desechadas ${mlCompleta}`
   };
   const etiquetaDe = (nombreCampo) => `${lote.numero_lote} — ${ETIQUETA_CAMPO[nombreCampo] || nombreCampo}`;
+  // En A.R.F. y Canje la unidad no captura salidas a mano: si hubo un error, «Reiniciar biológico».
+  const salidaBloqueada = (c) => Boolean(subcategoria) && /^(aplicadas|desechadas)/.test(c) && estado.perfil && estado.perfil.rol === 'UNIDAD';
   const campo = (campo, valor, clase) => (campo === 'recibido_frascos' && recibidoDeRequisicion)
     ? `<span class="recibido-requi" title="Lo recibido viene de Requisiciones: no se captura aquí. Si no coincide con lo que llegó, avisa al municipal."><span class="recibido-num">${valor || 0}</span><span class="material-symbols-rounded recibido-candado" role="img" aria-label="bloqueado, viene de Requisiciones">lock</span></span>`
     : (subcategoria && (campo === 'aplicadas_a' || campo === 'aplicadas_b') && !Number(valor))
-    ? `<span class="sin-aplicar" title="Un lote en A.R.F. o Canje no se aplica: primero pásalo a Normal (Dictamen o Canje).">0</span>`
+    ? `<span class="sin-aplicar" title="Un lote en A.R.F. o Canje no se aplica: primero pásalo a Normal («Usar o desechar» o «Canje»).">0</span>`
     : (subcategoria && (campo === 'desechadas_a' || campo === 'desechadas_b') && !Number(valor))
-    ? `<span class="sin-aplicar" title="${subcategoria === 'canje' ? 'Un lote en Canje no se desecha: resuélvelo con el canje (lote nuevo y caducidad).' : 'Un lote en A.R.F. se desecha con «Dictamen» (o «Desechar», si ya caducó), no aquí.'}">0</span>`
-    : (editable && !porUnidades)
+    ? `<span class="sin-aplicar" title="${subcategoria === 'canje' ? 'Un lote en Canje no se desecha: resuélvelo con el canje (lote nuevo y caducidad).' : 'Un lote en A.R.F. se desecha con «Usar o desechar» (o «Desechar», si ya caducó), no aquí.'}">0</span>`
+    : (editable && !porUnidades && !salidaBloqueada(campo))
     ? `<input type="number" ${/^(aplicadas|desechadas)/.test(campo) ? 'step="1" inputmode="numeric"' : 'step="any" inputmode="decimal"'} class="${clase || ''}" data-renglon="${r.id}" data-campo="${campo}" value="${valor ? valor : ''}" placeholder="0" aria-label="${etiquetaDe(campo)}">`
     : `<span>${valor || 0}</span>`;
 
   let botonResolver = '';
   let filaResolver = '';
-  if (editable && subcategoria === 'arf' && Number(dosis) > 0 && pasado && !split) {
+  if (editable && subcategoria === 'arf' && Number(dosis) > 0 && !porUnidades && pasado && !split) {
     // Caducado: se da de baja sin esperar el dictamen (acuerdo), el lote completo.
     botonResolver = `<button class="btn-resolver arf" data-action="desechar-caducado" data-renglon="${r.id}" title="Da de baja los ${dosis} frascos en A.R.F.: el lote caduca en ${formatMmmAa(lote.caducidad)}, no se espera el dictamen"><span class="material-symbols-rounded">delete_sweep</span> Desechar</button>`;
-  } else if (editable && subcategoria === 'arf' && Number(dosis) > 0) {
-    botonResolver = `<button class="btn-resolver arf" data-action="toggle-resolver" data-renglon="${r.id}"><span class="material-symbols-rounded">${pasado ? 'delete_sweep' : 'task_alt'}</span> ${pasado ? 'Desechar' : 'Dictamen'}</button>`;
-    filaResolver =`<tr><td colspan="${cols}" style="padding:0; border-bottom:1px solid #f1f5f9;">${panelResolverArfHtml(r.id, dosis, lote.caducidad, pasado, { dosisAdulto, caducaEsteMes: caducaEsteMesArf })}</td></tr>`;
+  } else if (editable && subcategoria === 'arf' && Number(dosis) > 0 && !porUnidades) {
+    botonResolver = `<button class="btn-resolver arf" data-action="toggle-resolver" data-renglon="${r.id}"><span class="material-symbols-rounded">${pasado ? 'delete_sweep' : 'task_alt'}</span> ${pasado ? 'Desechar' : 'Usar o desechar'}</button>`;
+    filaResolver =`<tr><td colspan="${cols}" style="padding:0; border-bottom:1px solid #f1f5f9;">${panelResolverArfHtml(r, bio, dosis, pasado, { caducaEsteMes: caducaEsteMesArf })}</td></tr>`;
   } else if (editable && subcategoria === 'canje' && Number(dosis) > 0) {
     botonResolver = `<button class="btn-resolver canje" data-action="toggle-resolver" data-renglon="${r.id}"><span class="material-symbols-rounded">sync_alt</span> Canje</button>`;
     filaResolver = `<tr><td colspan="${cols}" style="padding:0; border-bottom:1px solid #f1f5f9;">${panelResolverCanjeHtml(r.id, bio)}</td></tr>`;
@@ -2589,11 +2662,11 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
     botonResolver = `<button class="btn-resolver arf" data-action="desechar-caducado" data-renglon="${r.id}" title="Da de baja los ${dosis} frascos: el lote caduca en ${formatMmmAa(lote.caducidad)}"><span class="material-symbols-rounded">delete_sweep</span> Dar de baja</button>`;
   }
 
-  // «Mover»: pasa parte o toda la existencia del lote a otro estatus (Normal, A.R.F., Canje), en cualquier sentido.
-  const puedeMover = editable && Number(dosis) > 0 && !porUnidades;
+  // «Mover»: solo desde Normal (a A.R.F. o a Canje). De A.R.F. se sale con «Usar o desechar» y de Canje con «Canje».
+  const puedeMover = editable && !subcategoria && Number(dosis) > 0 && !porUnidades;
   const botonMover = puedeMover
-    ? `<button type="button" class="btn-resolver mover" data-action="toggle-mover" data-renglon="${r.id}" aria-expanded="false" title="Mover: pasa parte o todo este lote a otro estatus. A.R.F. si el biológico quedó en dictamen (por ejemplo, falla de cadena de frío); Canje si se va a cambiar con el proveedor."><span class="material-symbols-rounded" aria-hidden="true">swap_horiz</span> Mover</button>` : '';
-  const filaMover = puedeMover ? `<tr><td colspan="${cols}" style="padding:0; border-bottom:1px solid #f1f5f9;">${panelMoverHtml(r, dosis, pasado)}</td></tr>` : '';
+    ? `<button type="button" class="btn-resolver mover" data-action="toggle-mover" data-renglon="${r.id}" aria-expanded="false" title="Mover: pasa parte o todo este lote a A.R.F. (accidente de red de frío) o a Canje."><span class="material-symbols-rounded" aria-hidden="true">swap_horiz</span> Mover</button>` : '';
+  const filaMover = puedeMover ? `<tr><td colspan="${cols}" style="padding:0; border-bottom:1px solid #f1f5f9;">${panelMoverHtml(r, dosis)}</td></tr>` : '';
 
   const edicionJurisdiccion = estado.ultimasEdicionesJurisdiccion.get(r.id);
   const tagEditado = edicionJurisdiccion
@@ -2602,14 +2675,14 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
 
   const apartado = Boolean(subcategoria) && editable && !Number(r.aplicadas_a) && !Number(r.aplicadas_b) && !Number(r.desechadas_a) && !Number(r.desechadas_b);
   const celdasSalida = apartado
-    ? `<td class="col-mov" colspan="${split ? 4 : 2}"><span class="mg-apartado" title="${subcategoria === 'canje' ? 'En Canje no se aplica ni se desecha: resuélvelo con el botón Canje.' : 'En A.R.F. no se aplica: primero necesita Dictamen.'}"><span class="material-symbols-rounded" aria-hidden="true">block</span>Apartado: no se aplica</span></td>`
+    ? `<td class="col-mov" colspan="${split ? 4 : 2}"><span class="mg-apartado" title="${subcategoria === 'canje' ? 'En Canje no se aplica ni se desecha: resuélvelo con el botón Canje.' : 'En A.R.F. no se aplica ni se da de baja aquí: usa el botón del lote.'}"><span class="material-symbols-rounded" aria-hidden="true">lock</span>Bloqueado</span></td>`
     : `<td class="col-mov c-apl${split ? ' col-dosis-05' : ''}" data-et="Aplicadas${split ? ' ' + mlFraccionada : ''}">${campo('aplicadas_a', r.aplicadas_a)}</td>
     ${split ? `<td class="col-mov c-apl col-dosis-1" data-et="Aplicadas ${mlCompleta}">${campo('aplicadas_b', r.aplicadas_b)}</td>` : ''}
     <td class="col-mov c-des${split ? ' col-dosis-05' : ''}" data-et="Desechadas${split ? ' ' + mlFraccionada : ''}">${campo('desechadas_a', r.desechadas_a)}</td>
     ${split ? `<td class="col-mov c-des col-dosis-1" data-et="Desechadas ${mlCompleta}">${campo('desechadas_b', r.desechadas_b)}</td>` : ''}`;
 
   const botonPorUnidad = porUnidades ? `<button type="button" class="btn-resolver unidades" data-action="ver-por-unidad" data-renglon="${r.id}" aria-expanded="${estado.unidadesAbiertas && estado.unidadesAbiertas.has(r.id) ? 'true' : 'false'}" title="Qué aportó cada unidad a este lote; ahí se corrige"><span class="material-symbols-rounded" aria-hidden="true">groups</span> Por unidad</button>` : '';
-  const accionesLote = botonResolver + botonMover + botonPorUnidad;
+  const accionesLote = botonResolver + botonMover + botonPorUnidad + (subcategoria === 'arf' ? fechasArfDelLote(r, dosis) : '');
 
   return `<tr class="${subcategoria ? 'categoria-' + subcategoria : ''}">
     <td>
@@ -2621,7 +2694,7 @@ function renderRenglonFila(r, bio, editable, split, subcategoria) {
       ${caducaEsteMesArf ? '<div class="badge-vencido"><span class="material-symbols-rounded">schedule</span> Caduca este mes</div>' : ''}
       ${bloqueadoNormal ? '<div class="badge-vencido"><span class="material-symbols-rounded">warning</span> Debe desecharse</div>' : ''}
     </td>
-    <td class="col-anterior c-ant" data-et="Anterior"><span class="ant-valor" data-ant-valor="${r.id}">${redondearFrascos(r.existencia_anterior_frascos) || 0}</span>${tagAjusteAnt}${puedeEditarAnt ? `<input type="number" step="any" inputmode="decimal" class="ant-input" data-renglon="${r.id}" data-campo="existencia_anterior_frascos" value="${r.existencia_anterior_frascos ? r.existencia_anterior_frascos : ''}" placeholder="0" aria-label="${etiquetaDe('existencia_anterior_frascos')}">` : ''}</td>
+    <td class="col-anterior c-ant" data-et="Anterior"><span class="ant-valor" data-ant-valor="${r.id}">${redondearFrascos(r.existencia_anterior_frascos) || 0}</span>${origenAnterior}${puedeEditarAnt ? `<input type="number" step="any" inputmode="decimal" class="ant-input" data-renglon="${r.id}" data-campo="existencia_anterior_frascos" value="${r.existencia_anterior_frascos ? r.existencia_anterior_frascos : ''}" placeholder="0" aria-label="${etiquetaDe('existencia_anterior_frascos')}">` : ''}</td>
     <td class="col-mov c-rec" data-et="Recibido">${campo('recibido_frascos', r.recibido_frascos)}</td>
     ${celdasSalida}
     <td class="col-final c-fin" data-et="Final"><span class="valor-final ${negativa ? 'existencia-negativa' : ''}"${negativa ? ` title="${TEXTO_NEGATIVA}"` : ''} data-existencia-final="${r.id}">${dosis}</span></td>
@@ -2718,36 +2791,62 @@ function filaPorUnidadHtml(r, aporte, cols) {
     </div></td></tr>`;
 }
 
-// Dictamen de A.R.F.: elegir qué pasó con la existencia (total o parcial).
-// Si el lote ya caduca en este mes (o antes) solo se puede desechar: aunque
-// el dictamen sea favorable ya no se puede aplicar.
-function panelResolverArfHtml(renglonId, existencia, caducidadIso, caducado, { dosisAdulto = null, caducaEsteMes = false } = {}) {
-  const n = `arf_res_${renglonId}`;
-  const cad = formatMmmAa(caducidadIso);
-  return `<div class="panel-resolver" data-panel-arf="${renglonId}" data-existencia="${existencia}" data-caducado="${caducado ? 1 : 0}">
-    <p>Existencia en A.R.F.: <strong>${existencia}</strong> frasco(s). ${caducado
-      ? `<strong>Este lote caduca en ${cad}</strong>: ya no puede reutilizarse aunque el dictamen sea favorable, así que debe desecharse.`
-      : 'El dictamen es por lote: aplica a todo lo que está en A.R.F. (para mandar solo una parte a A.R.F. usa «Pasar a A.R.F.» desde el lote Normal).'}${caducaEsteMes ? ` <strong>Caduca en ${cad}</strong>: si el dictamen es favorable, aplícalo antes de que termine el mes; lo que sobre se desecha.` : ''}</p>
+// Dictamen de A.R.F.: la única salida. De qué accidente, qué resultado y cuánto.
+function panelResolverArfHtml(r, bio, existencia, caducado, { caducaEsteMes = false } = {}) {
+  const id = r.id;
+  const n = `arf_res_${id}`;
+  const lote = r.biovac_lotes;
+  const cad = formatMmmAa(lote.caducidad);
+  const split = bio.regla_especial === 'SPLIT_DOSE';
+  const dpf = bio.presentacion === 'UNIDOSIS' ? 1 : Number(lote.dosis_por_frasco_override || bio.dosis_por_frasco) || 1;
+  const [mlChica, mlGrande] = ML_DOSIS_FRACCIONADA[bio.clave] || ['fraccionada', 'completa'];
+  const { lista, sinFecha } = accidentesDelRenglon(r, existencia);
+  const opciones = lista.map((e) => `<option value="${e.id}" data-frascos="${e.frascos}">Accidente del ${fechaCortaArf(e.fecha)} · ${redondearFrascos(e.frascos)} fco. · ${escHtmlBV(e.motivo)}</option>`);
+  if (sinFecha > 0.0001 && lista.length) opciones.push(`<option value="SIN" data-frascos="${sinFecha}">Sin fecha registrada · ${redondearFrascos(sinFecha)} fco.</option>`);
+  if (opciones.length > 1) opciones.push(`<option value="" data-frascos="${existencia}">Todo el lote · ${redondearFrascos(existencia)} fco.</option>`);
+  const inicial = lista.length ? lista[0].frascos : existencia;
+  const radio = (valor, texto, marcado, deshabilitado) => `<label class="opcion-dictamen${deshabilitado ? ' deshabilitada' : ''}"><input type="radio" name="${n}" value="${valor}" data-resultado-arf${marcado ? ' checked' : ''}${deshabilitado ? ' disabled' : ''}> ${texto}</label>`;
+  return `<div class="panel-resolver" data-panel-arf="${id}" data-existencia="${existencia}" data-caducado="${caducado ? 1 : 0}" data-dpf="${dpf}" data-split="${split ? 1 : 0}">
+    <p><strong>Dictamen del lote ${escHtmlBV(lote.numero_lote)}</strong>: hay ${redondearFrascos(existencia)} frasco(s) en A.R.F.${caducado
+      ? ` <strong>Caduca en ${cad}</strong>: ya no puede reutilizarse, así que se desecha.`
+      : caducaEsteMes ? ` <strong>Caduca en ${cad}</strong>: si sale favorable, aplícalo antes de que termine el mes.` : ''}</p>
     <div class="campos">
-      <div class="campo" style="width:340px">
-        <label>Resultado</label>
-        <label class="opcion-dictamen${caducado ? ' deshabilitada' : ''}"><input type="radio" name="${n}" value="REUTILIZAR" data-resultado-arf ${caducado ? 'disabled' : 'checked'}> Favorable: se reutiliza (pasa a Normal)</label>
-        <label class="opcion-dictamen"><input type="radio" name="${n}" value="DESECHAR" data-resultado-arf ${caducado ? 'checked' : ''}> Desfavorable o caducado: se desecha</label>
-      </div>
-      <div class="campo" style="width:300px">
-        <label>Motivo / resultado del dictamen</label>
-        <input type="text" data-motivo-arf value="${caducado ? 'Caducidad ' + cad : ''}" placeholder="Ej. Dictamen favorable / Dictamen desfavorable">
+      ${opciones.length ? `<div class="campo campo-ancho">
+        <label for="arf_ev_${id}">1. ¿De cuál accidente?</label>
+        <select id="arf_ev_${id}" data-arf-evento>${opciones.join('')}</select>
+      </div>` : ''}
+      <div class="campo campo-ancho" role="radiogroup" aria-label="Resultado del dictamen">
+        <span class="etiqueta-grupo">${opciones.length ? '2' : '1'}. ¿Qué dijo el dictamen?</span>
+        ${radio('REUTILIZAR', 'Favorable: regresa a Normal y se puede aplicar', !caducado, caducado)}
+        ${radio('DESECHAR', 'Desfavorable o caducado: se desecha', caducado, false)}
+        ${radio('CANJE', 'Se va a canje (poco común)', false, caducado)}
       </div>
     </div>
-    ${dosisAdulto === null ? '' : `<div class="campos arf-reparto" data-reparto-arf data-dosis-adulto="${dosisAdulto}"${caducado ? '' : ' hidden'}>
-      <div class="campo"><label for="arf_nino_${renglonId}">Desechadas 0.25 mL (niño)</label><input id="arf_nino_${renglonId}" type="number" step="2" min="0" max="${dosisAdulto * 2}" inputmode="numeric" value="0" data-arf-nino></div>
-      <div class="campo"><label for="arf_adulto_${renglonId}">Desechadas 0.5 mL (adulto)</label><input id="arf_adulto_${renglonId}" type="number" step="1" min="0" max="${dosisAdulto}" inputmode="numeric" value="${dosisAdulto}" data-arf-adulto></div>
-      <p>Entre las dos deben sumar el lote completo: ${dosisAdulto} dosis de 0.5 mL, o ${dosisAdulto * 2} de 0.25 mL. Al cambiar una, la otra se ajusta.</p>
-    </div>`}
+    <div class="campos arf-cantidad" data-arf-cantidad-caja${split && caducado ? ' hidden' : ''}>
+      <div class="campo"><label for="arf_monto_${id}">Frascos</label><input id="arf_monto_${id}" type="number" step="any" min="0" inputmode="decimal" value="${redondear4(inicial)}" data-arf-monto></div>
+      <p class="ayuda-dosis" data-arf-dosis></p>
+    </div>
+    ${split ? `<div class="campos arf-reparto" data-reparto-arf${caducado ? '' : ' hidden'}>
+      <div class="campo"><label for="arf_nino_${id}">Dosis de ${mlChica} a desechar</label><input id="arf_nino_${id}" type="number" step="1" min="0" inputmode="numeric" data-arf-nino></div>
+      <div class="campo"><label for="arf_adulto_${id}">Dosis de ${mlGrande} a desechar</label><input id="arf_adulto_${id}" type="number" step="1" min="0" inputmode="numeric" data-arf-adulto></div>
+      <p class="ayuda-dosis" data-arf-reparto-total></p>
+    </div>` : ''}
+    <div class="campos">
+      <div class="campo campo-ancho"><label for="arf_mot_${id}">Observación (opcional)</label><input id="arf_mot_${id}" type="text" data-motivo-arf value="${caducado ? 'Caducidad ' + cad : ''}" placeholder="Ej. número de oficio del dictamen"></div>
+    </div>
+    <p class="panel-error" data-panel-error role="alert" hidden></p>
     <div class="acciones">
-      <button class="btn-primario btn-mini" data-action="confirmar-resolver-arf" data-renglon="${renglonId}"><span class="material-symbols-rounded">check</span> Aplicar resultado</button>
-      <button class="btn-fantasma btn-mini" data-action="cancelar-resolver" data-renglon="${renglonId}">Cancelar</button>
+      <button class="btn-primario btn-mini" data-action="confirmar-resolver-arf" data-renglon="${id}"><span class="material-symbols-rounded">check</span> Aplicar dictamen</button>
+      <button class="btn-fantasma btn-mini" data-action="cancelar-resolver" data-renglon="${id}">Cancelar</button>
     </div>
+    ${sinFecha > 0.0001 ? `<details class="arf-fechar"><summary>Anotar la fecha de un accidente (${redondearFrascos(sinFecha)} fco. sin fecha)</summary>
+      <div class="campos">
+        <div class="campo"><label for="arf_ff_${id}">Fecha del accidente</label><input id="arf_ff_${id}" type="date" max="${hoyIso()}" data-fechar-fecha></div>
+        <div class="campo"><label for="arf_fn_${id}">Frascos</label><input id="arf_fn_${id}" type="number" step="any" min="0" value="${redondear4(sinFecha)}" data-fechar-monto></div>
+        <div class="campo campo-ancho"><label for="arf_fm_${id}">Qué pasó</label><input id="arf_fm_${id}" type="text" data-fechar-motivo placeholder="Ej. falla de energía eléctrica"></div>
+        <button type="button" class="btn-secundario btn-mini" data-action="fechar-arf" data-renglon="${id}">Guardar fecha</button>
+      </div>
+    </details>` : ''}
   </div>`;
 }
 
@@ -2776,26 +2875,30 @@ function panelResolverCanjeHtml(renglonId, bio) {
   </div>`;
 }
 
-const NOMBRE_CATEGORIA = { NORMAL: 'Normal (disponible para aplicar)', ARF: 'A.R.F. (en dictamen)', CANJE: 'Canje (por canjear con el proveedor)' };
-function panelMoverHtml(r, existencia, caducado) {
+const NOMBRE_CATEGORIA = { ARF: 'A.R.F. (en dictamen)', CANJE: 'Canje (por canjear con el proveedor)' };
+function panelMoverHtml(r, existencia) {
   const id = r.id;
-  const destinos = ['NORMAL', 'ARF', 'CANJE'].filter((c) => c !== r.categoria && !(c === 'NORMAL' && caducado));
-  return `<div class="panel-resolver" data-panel-mover="${id}" role="group" aria-label="Mover existencia del lote a otro estatus">
-    <p>Pasa parte o toda la existencia de este lote a otro estatus; queda registrado con su motivo. Existencia actual: <b>${existencia}</b> frasco(s).${caducado ? ' El lote está caducado: ya no puede volver a Normal.' : ''} <button type="button" class="tut-enlace" data-tutorial="mover"><span class="material-symbols-rounded" aria-hidden="true">play_circle</span><span class="tut-txt">Ver cómo (tutorial corto)</span></button></p>
+  return `<div class="panel-resolver" data-panel-mover="${id}" data-existencia="${existencia}" role="group" aria-label="Mover existencia del lote a A.R.F. o a Canje">
+    <p>Aparta parte o todo este lote. Hay <b>${existencia}</b> frasco(s). Cada accidente se guarda con su fecha. <button type="button" class="tut-enlace" data-tutorial="mover"><span class="material-symbols-rounded" aria-hidden="true">play_circle</span><span class="tut-txt">Ver cómo (tutorial corto)</span></button></p>
     <div class="campos">
-      <div class="campo" style="width:250px">
+      <div class="campo campo-ancho">
         <label for="mover_dest_${id}">Mover a</label>
-        <select id="mover_dest_${id}" data-mover-destino>${destinos.map((c) => `<option value="${c}">${NOMBRE_CATEGORIA[c]}</option>`).join('')}</select>
+        <select id="mover_dest_${id}" data-mover-destino>${Object.entries(NOMBRE_CATEGORIA).map(([c, t]) => `<option value="${c}">${t}</option>`).join('')}</select>
       </div>
-      <div class="campo" style="width:170px">
-        <label for="mover_monto_${id}">Cantidad (frascos)</label>
+      <div class="campo" data-mover-fecha-caja>
+        <label for="mover_fecha_${id}">Fecha del accidente</label>
+        <input id="mover_fecha_${id}" type="date" max="${hoyIso()}" value="${hoyIso()}" data-mover-fecha>
+      </div>
+      <div class="campo">
+        <label for="mover_monto_${id}">Frascos</label>
         <input id="mover_monto_${id}" type="number" step="any" min="0" max="${existencia}" value="${existencia}" data-mover-monto>
       </div>
-      <div class="campo" style="width:320px">
-        <label for="mover_motivo_${id}">Motivo</label>
-        <input id="mover_motivo_${id}" type="text" data-mover-motivo placeholder="Ej. Falla en cadena de frío, se manda a dictamen">
+      <div class="campo campo-ancho">
+        <label for="mover_motivo_${id}">¿Qué pasó?</label>
+        <input id="mover_motivo_${id}" type="text" data-mover-motivo placeholder="Ej. falla en cadena de frío">
       </div>
     </div>
+    <p class="panel-error" data-panel-error role="alert" hidden></p>
     <div class="acciones">
       <button class="btn-primario btn-mini" data-action="confirmar-mover" data-renglon="${id}"><span class="material-symbols-rounded" aria-hidden="true">check</span> Mover</button>
       <button class="btn-fantasma btn-mini" data-action="cancelar-mover" data-renglon="${id}">Cancelar</button>
@@ -4054,75 +4157,192 @@ async function agregarLote(bioId, panel) {
 // sustituye por el lote nuevo recibido, que entra como existencia normal.
 // ---------------------------------------------------------------------------
 
-// Reparto niño/adulto del desecho: al escribir en una casilla se completa la otra; «Desechar» muestra las casillas.
+// Errores dentro del propio panel: qué falta y en qué casilla (el aviso flotante no alcanzaba para explicarlo).
+function errorEnPanel(panel, mensaje, campo) {
+  const p = panel.querySelector('[data-panel-error]');
+  panel.querySelectorAll('[aria-invalid]').forEach((x) => x.removeAttribute('aria-invalid'));
+  if (p) { p.textContent = mensaje; p.hidden = !mensaje; }
+  if (campo) { campo.setAttribute('aria-invalid', 'true'); campo.focus(); }
+  if (mensaje && !p) toast(mensaje, 'error');
+  return false;
+}
+const mensajeBd = (error) => String(error.message || error).replace(/^.*?ERROR:\s*/, '');
+
+// El panel de dictamen sigue a lo que se elige: accidente -> frascos; desecho en dosis fraccionada -> dosis de cada tamaño.
+function datosDictamen(panel) {
+  const sel = panel.querySelector('[data-resultado-arf]:checked');
+  const ev = panel.querySelector('[data-arf-evento]');
+  const opcion = ev ? ev.selectedOptions[0] : null;
+  const maximo = opcion ? Number(opcion.dataset.frascos) : Number(panel.dataset.existencia);
+  return { resultado: sel ? sel.value : '', evento: ev ? ev.value : '', maximo, dpf: Number(panel.dataset.dpf) || 1, split: panel.dataset.split === '1' };
+}
+function pintarDictamen(panel, reponer) {
+  const d = datosDictamen(panel);
+  const monto = panel.querySelector('[data-arf-monto]');
+  const reparto = panel.querySelector('[data-reparto-arf]');
+  const porDosis = d.split && d.resultado === 'DESECHAR';
+  panel.querySelector('[data-arf-cantidad-caja]').hidden = porDosis;
+  if (reparto) reparto.hidden = !porDosis;
+  monto.max = redondear4(d.maximo);
+  if (reponer) monto.value = redondear4(d.maximo);
+  const dosis = redondear4((Number(monto.value) || 0) * d.dpf);
+  const ayuda = panel.querySelector('[data-arf-dosis]');
+  ayuda.textContent = d.dpf > 1 ? `= ${dosis} dosis · máximo ${redondearFrascos(d.maximo)} fco.` : `Máximo ${redondearFrascos(d.maximo)}.`;
+  if (reparto) {
+    const nino = reparto.querySelector('[data-arf-nino]');
+    const adulto = reparto.querySelector('[data-arf-adulto]');
+    const total = redondear4(d.maximo * d.dpf);
+    if (reponer || (nino.value === '' && adulto.value === '')) { adulto.value = Math.floor(total); nino.value = Math.round((total - Math.floor(total)) * 2); }
+    const usadas = redondear4((Number(nino.value) || 0) / 2 + (Number(adulto.value) || 0));
+    reparto.querySelector('[data-arf-reparto-total]').textContent =
+      `Se desechan ${redondearFrascos(usadas / d.dpf)} de ${redondearFrascos(d.maximo)} frasco(s). La dosis chica cuenta como media.`;
+  }
+}
 document.addEventListener('input', (e) => {
-  const caja = e.target.closest && e.target.closest('[data-reparto-arf]');
-  if (!caja) return;
-  const total = Number(caja.dataset.dosisAdulto);
-  if (e.target.matches('[data-arf-nino]')) caja.querySelector('[data-arf-adulto]').value = total - Number(e.target.value || 0) / 2;
-  else caja.querySelector('[data-arf-nino]').value = (total - Number(e.target.value || 0)) * 2;
+  const panel = e.target.closest && e.target.closest('[data-panel-arf]');
+  if (!panel || e.target.matches('[data-resultado-arf], [data-arf-evento]')) return;
+  if (!e.target.matches('[data-arf-monto], [data-arf-nino], [data-arf-adulto]')) return;
+  errorEnPanel(panel, '');
+  // Si con las dosis chicas anotadas ya no caben las completas, las completas bajan solas
+  if (e.target.matches('[data-arf-nino]')) {
+    const d = datosDictamen(panel);
+    const adulto = panel.querySelector('[data-arf-adulto]');
+    const caben = Math.max(0, Math.floor(d.maximo * d.dpf - (Number(e.target.value) || 0) / 2 + 0.0001));
+    if (Number(adulto.value) > caben) adulto.value = caben;
+  }
+  pintarDictamen(panel, false);
 });
 document.addEventListener('change', (e) => {
-  if (!e.target.matches || !e.target.matches('[data-resultado-arf]')) return;
-  const caja = e.target.closest('.panel-resolver').querySelector('[data-reparto-arf]');
-  if (caja) caja.hidden = e.target.value !== 'DESECHAR';
+  if (!e.target.matches) return;
+  if (e.target.matches('[data-resultado-arf], [data-arf-evento]')) {
+    const panel = e.target.closest('[data-panel-arf]');
+    errorEnPanel(panel, '');
+    pintarDictamen(panel, true);
+  }
+  if (e.target.matches('[data-mover-destino]')) {
+    const panel = e.target.closest('[data-panel-mover]');
+    panel.querySelector('[data-mover-fecha-caja]').hidden = e.target.value !== 'ARF';
+  }
 });
 
-async function llamarDictamen(renglonId, resultado, monto, motivo, dosisNino) {
+async function llamarDictamen(renglonId, { resultado, monto, motivo, dosisChicas, eventoId }) {
   const { error } = await estado.db.rpc('biovac_dictamen_arf', {
     p_renglon_id: renglonId, p_resultado: resultado, p_monto: monto, p_usuario: usuarioActual(),
     p_rol: (estado.perfil ? estado.perfil.rol : 'MUNICIPAL'), p_motivo: motivo,
-    ...(dosisNino ? { p_dosis_fraccionada: dosisNino } : {})
+    ...(dosisChicas ? { p_dosis_fraccionada: dosisChicas } : {}),
+    ...(eventoId ? { p_evento_id: eventoId } : {})
   });
-  if (error) { toast('No se pudo registrar: ' + error.message, 'error'); return false; }
+  if (error) return mensajeBd(error);
   await cargarRenglones();
   render();
-  return true;
+  return '';
 }
 
 async function reactivarArf(renglonId, panel) {
   if (!usuarioActual()) return;
-  const existencia = Number(panel.dataset.existencia) || 0;
-  const sel = panel.querySelector('[data-resultado-arf]:checked');
-  const resultado = sel ? sel.value : '';
-  const monto = existencia;
+  errorEnPanel(panel, '');
+  const d = datosDictamen(panel);
+  const campoMonto = panel.querySelector('[data-arf-monto]');
   const motivo = panel.querySelector('[data-motivo-arf]').value.trim();
-  if (!resultado) { toast('Elige el resultado del dictamen.', 'error'); return; }
-  if (!motivo) { toast('Escribe el motivo o resultado del dictamen.', 'error'); return; }
-  const reparto = resultado === 'DESECHAR' && panel.querySelector('[data-reparto-arf]');
-  let dosisNino = 0;
-  if (reparto) {
-    const total = Number(reparto.dataset.dosisAdulto);
-    dosisNino = Number(reparto.querySelector('[data-arf-nino]').value || 0);
-    const adulto = Number(reparto.querySelector('[data-arf-adulto]').value || 0);
-    if (dosisNino < 0 || adulto < 0 || !Number.isInteger(adulto) || !Number.isInteger(dosisNino) || Math.abs(dosisNino / 2 + adulto - total) > 0.001) {
-      toast(`El reparto debe sumar ${total} dosis de 0.5 mL: las de 0.25 mL van de dos en dos.`, 'error'); return;
+  if (!d.resultado) { errorEnPanel(panel, 'Elige qué dijo el dictamen: favorable, desfavorable o canje.', panel.querySelector('[data-resultado-arf]:not(:disabled)')); return; }
+  let monto = Number(campoMonto.value);
+  let dosisChicas = 0;
+  if (d.split && d.resultado === 'DESECHAR') {
+    const nino = panel.querySelector('[data-arf-nino]');
+    const adulto = panel.querySelector('[data-arf-adulto]');
+    const n = Number(nino.value || 0), a = Number(adulto.value || 0);
+    if (n < 0 || a < 0 || !Number.isInteger(n) || !Number.isInteger(a)) { errorEnPanel(panel, 'Las dosis van en números enteros, sin decimales.', Number.isInteger(n) ? adulto : nino); return; }
+    const equivalentes = n / 2 + a;
+    const disponibles = redondear4(d.maximo * d.dpf);
+    if (equivalentes <= 0) { errorEnPanel(panel, 'Anota cuántas dosis se desechan.', adulto); return; }
+    if (equivalentes > disponibles + 0.0001) { errorEnPanel(panel, `Son más dosis de las que hay: caben ${disponibles} dosis completas (la dosis chica cuenta como media).`, adulto); return; }
+    dosisChicas = n;
+    monto = redondear4(equivalentes / d.dpf);
+  } else {
+    if (!(monto > 0)) { errorEnPanel(panel, 'Anota cuántos frascos.', campoMonto); return; }
+    if (monto > d.maximo + 0.0001) { errorEnPanel(panel, `Solo hay ${redondearFrascos(d.maximo)} frasco(s) en lo que elegiste.`, campoMonto); return; }
+    if (d.resultado === 'DESECHAR' && Math.abs(monto * d.dpf - Math.round(monto * d.dpf)) > 0.001) {
+      errorEnPanel(panel, `${monto} frasco(s) son ${redondear4(monto * d.dpf)} dosis: anota una cantidad que dé dosis completas.`, campoMonto); return;
     }
   }
-  if (resultado === 'DESECHAR') {
+  if (d.resultado === 'DESECHAR') {
     const ok = await mostrarModal({
       titulo: 'Desechar existencia',
-      mensaje: `Se darán de baja ${monto} frasco(s) de este lote como desechados. Esta acción queda en la auditoría.`,
+      mensaje: `Se darán de baja ${redondearFrascos(monto)} frasco(s) de este lote como desechados.`,
       textoAceptar: 'Desechar'
     });
     if (!ok) return;
   }
-  const hecho = await llamarDictamen(renglonId, resultado, Math.min(monto, existencia), motivo, dosisNino);
-  if (hecho) toast(resultado === 'DESECHAR' ? 'Existencia desechada.' : 'Existencia reactivada a normal.', 'ok');
+  // «SIN»: lo que no tiene fecha se toma primero, sin amarrarlo a un accidente
+  const eventoId = d.evento && d.evento !== 'SIN' ? d.evento : null;
+  const fallo = await llamarDictamen(renglonId, { resultado: d.resultado, monto, motivo, dosisChicas, eventoId });
+  if (fallo) { errorEnPanel(panel, 'No se pudo registrar: ' + fallo); return; }
+  toast(d.resultado === 'DESECHAR' ? 'Dictamen registrado: existencia desechada.'
+    : d.resultado === 'CANJE' ? 'Dictamen registrado: pasó a canje.' : 'Dictamen registrado: regresó a Normal.', 'ok');
 }
 
-// Lote Normal que ya caducó con existencia: se desecha completo con un clic.
+async function fecharArf(renglonId, panel) {
+  const usuario = usuarioActual();
+  if (!usuario) return;
+  errorEnPanel(panel, '');
+  const fecha = panel.querySelector('[data-fechar-fecha]');
+  const monto = panel.querySelector('[data-fechar-monto]');
+  if (!fecha.value) { errorEnPanel(panel, 'Anota la fecha del accidente.', fecha); return; }
+  if (!(Number(monto.value) > 0)) { errorEnPanel(panel, 'Anota cuántos frascos fueron de ese accidente.', monto); return; }
+  const { error } = await estado.db.rpc('biovac_arf_fechar', {
+    p_renglon_id: renglonId, p_monto: Number(monto.value), p_fecha: fecha.value,
+    p_motivo: panel.querySelector('[data-fechar-motivo]').value.trim(), p_usuario: usuario
+  });
+  if (error) { errorEnPanel(panel, mensajeBd(error)); return; }
+  toast('Fecha del accidente guardada.', 'ok');
+  await cargarRenglones();
+  render();
+  abrirPanelArf(renglonId);
+}
+function abrirPanelArf(renglonId) {
+  const panel = document.querySelector(`[data-panel-arf="${renglonId}"]`);
+  if (!panel) return;
+  panel.classList.add('abierto');
+  pintarDictamen(panel, false);
+}
+
+async function reiniciarBiologico(bioId) {
+  const usuario = usuarioActual();
+  if (!usuario) return;
+  const bio = estado.biologicos.find((b) => b.id === bioId);
+  if (!bio) return;
+  const nombre = bio.nombre_excel.replace(/\n/g, ' ');
+  const ok = await mostrarModal({
+    titulo: 'Reiniciar ' + nombre,
+    mensaje: 'Queda como empezó el mes: la existencia del cierre pasado y lo recibido, con sus lotes en su estatus de entonces. Se borran las aplicadas, las desechadas, lo movido a A.R.F. o canje y los dictámenes de este mes en este biológico. El paloteo (SIS-06-P) no cambia.',
+    textoAceptar: 'Reiniciar', peligro: true
+  });
+  if (!ok) return;
+  const ids = estado.renglones.filter((r) => r.biovac_lotes.biologico_id === bioId).map((r) => r.id);
+  const { error } = await estado.db.rpc('biovac_reiniciar_biologico', {
+    p_movimiento_id: estado.movimiento.id, p_biologico_id: bioId, p_usuario: usuario, p_rol: (estado.perfil ? estado.perfil.rol : 'MUNICIPAL')
+  });
+  if (error) { toast('No se pudo reiniciar: ' + mensajeBd(error), 'error'); return; }
+  // lo que estuviera sin confirmar de este biológico ya no aplica
+  ids.forEach((id) => ['aplicadas_a', 'aplicadas_b', 'desechadas_a', 'desechadas_b', 'recibido_frascos', 'existencia_anterior_frascos', 'observaciones'].forEach((c) => pendQuitar(id, c)));
+  await cargarRenglones();
+  render();
+  toast(nombre + ': quedó como empezó el mes.', 'ok');
+}
+
+// Lote que ya caducó con existencia: se desecha completo con un clic.
 async function desecharCaducado(renglonId) {
   if (!usuarioActual()) return;
   const r = estado.renglones.find((x) => x.id === renglonId);
   const cad = r ? formatMmmAa(r.biovac_lotes.caducidad) : '';
   const ok = await mostrarModal({
     titulo: 'Desechar por caducidad',
-    mensaje: `El lote caduca en ${cad}: toda su existencia se dará de baja como desechada. Esta acción queda en la auditoría.`,
+    mensaje: `El lote caduca en ${cad}: toda su existencia se dará de baja como desechada.`,
     textoAceptar: 'Desechar'
   });
   if (!ok) return;
-  if (await llamarDictamen(renglonId, 'DESECHAR', null, 'Caducidad ' + cad)) toast('Existencia desechada por caducidad.', 'ok');
+  const fallo = await llamarDictamen(renglonId, { resultado: 'DESECHAR', monto: null, motivo: 'Caducidad ' + cad });
+  toast(fallo ? 'No se pudo registrar: ' + fallo : 'Existencia desechada por caducidad.', fallo ? 'error' : 'ok');
 }
 
 async function resolverCanje(renglonId, panel) {
@@ -4152,34 +4372,26 @@ async function resolverCanje(renglonId, panel) {
 async function moverExistencia(renglonId, panel) {
   const usuario = usuarioActual();
   if (!usuario || !panel) return;
+  errorEnPanel(panel, '');
   const destino = panel.querySelector('[data-mover-destino]').value;
-  const monto = Number(panel.querySelector('[data-mover-monto]').value);
-  if (!monto || monto <= 0) { toast('Indica cuántos frascos se mueven.', 'error'); return; }
-  const motivo = panel.querySelector('[data-mover-motivo]').value.trim();
-  if (!motivo) { toast('Escribe el motivo del movimiento.', 'error'); panel.querySelector('[data-mover-motivo]').focus(); return; }
+  const campoMonto = panel.querySelector('[data-mover-monto]');
+  const campoFecha = panel.querySelector('[data-mover-fecha]');
+  const campoMotivo = panel.querySelector('[data-mover-motivo]');
+  const monto = Number(campoMonto.value);
+  const existencia = Number(panel.dataset.existencia);
+  const motivo = campoMotivo.value.trim();
+  if (destino === 'ARF' && !campoFecha.value) { errorEnPanel(panel, 'Anota la fecha del accidente.', campoFecha); return; }
+  if (destino === 'ARF' && campoFecha.value > hoyIso()) { errorEnPanel(panel, 'La fecha del accidente no puede ser futura.', campoFecha); return; }
+  if (!(monto > 0)) { errorEnPanel(panel, 'Indica cuántos frascos se mueven.', campoMonto); return; }
+  if (monto > existencia + 0.0001) { errorEnPanel(panel, `Solo hay ${existencia} frasco(s) de este lote.`, campoMonto); return; }
+  if (!motivo) { errorEnPanel(panel, 'Escribe en «¿Qué pasó?» el motivo (por ejemplo, falla en cadena de frío).', campoMotivo); return; }
   const { error } = await estado.db.rpc('biovac_mover_existencia', {
     p_renglon_id: renglonId, p_destino: destino, p_monto: monto, p_usuario: usuario,
-    p_rol: (estado.perfil ? estado.perfil.rol : 'MUNICIPAL'), p_motivo: motivo
+    p_rol: (estado.perfil ? estado.perfil.rol : 'MUNICIPAL'), p_motivo: motivo,
+    ...(destino === 'ARF' ? { p_fecha: campoFecha.value } : {})
   });
-  if (error) { toast('No se pudo mover: ' + error.message.replace(/^.*?ERROR:\s*/, ''), 'error'); return; }
-  toast(`${monto} frasco(s) pasaron a ${NOMBRE_CATEGORIA[destino].split(' (')[0]}.`, 'ok');
-  await cargarRenglones();
-  render();
-}
-
-async function pasarNormalAArf(renglonId, panel) {
-  const usuario = usuarioActual();
-  if (!usuario) return;
-  const monto = Number(panel.querySelector('[data-monto-pasar-arf]').value);
-  if (!monto || monto <= 0) { toast('Indica cuántos frascos se pasan a A.R.F.', 'error'); return; }
-  const motivo = panel.querySelector('[data-motivo-pasar-arf]').value.trim();
-  if (!motivo) { toast('Escribe el motivo por el que se manda a dictamen.', 'error'); return; }
-  const { error } = await estado.db.rpc('biovac_reclasificar_normal_arf', {
-    p_renglon_id: renglonId, p_monto: monto, p_usuario: usuario,
-    p_rol: (estado.perfil ? estado.perfil.rol : 'MUNICIPAL'), p_motivo: motivo
-  });
-  if (error) { toast('No se pudo pasar a A.R.F.: ' + error.message, 'error'); return; }
-  toast('Lote pasado a A.R.F.', 'ok');
+  if (error) { errorEnPanel(panel, 'No se pudo mover: ' + mensajeBd(error)); return; }
+  toast(`${monto} frasco(s) pasaron a ${destino === 'ARF' ? 'A.R.F.' : 'Canje'}.`, 'ok');
   await cargarRenglones();
   render();
 }
@@ -4896,12 +5108,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (accion === 'toggle-resolver' || accion === 'cancelar-resolver') {
-      const panel = document.querySelector(`[data-panel-arf="${btn.dataset.renglon}"], [data-panel-canje="${btn.dataset.renglon}"], [data-panel-pasar-arf="${btn.dataset.renglon}"]`);
+      const panel = document.querySelector(`[data-panel-arf="${btn.dataset.renglon}"], [data-panel-canje="${btn.dataset.renglon}"]`);
       if (!panel) return;
       if (accion === 'toggle-resolver') {
         const abriendo = !panel.classList.contains('abierto');
         panel.classList.toggle('abierto');
         if (abriendo && panel.dataset.bio) poblarSelectLoteCanje(panel);
+        if (abriendo && panel.dataset.panelArf) pintarDictamen(panel, false);
       } else {
         panel.classList.remove('abierto');
       }
@@ -4926,14 +5139,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       reactivarArf(btn.dataset.renglon, document.querySelector(`[data-panel-arf="${btn.dataset.renglon}"]`));
       return;
     }
+    if (accion === 'fechas-arf') {
+      const abrir = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', String(abrir));
+      btn.nextElementSibling.hidden = !abrir;
+    }
     if (accion === 'confirmar-resolver-canje') {
       resolverCanje(btn.dataset.renglon, document.querySelector(`[data-panel-canje="${btn.dataset.renglon}"]`));
       return;
     }
-    if (accion === 'confirmar-pasar-arf') {
-      pasarNormalAArf(btn.dataset.renglon, document.querySelector(`[data-panel-pasar-arf="${btn.dataset.renglon}"]`));
-      return;
-    }
+    if (accion === 'fechar-arf') { fecharArf(btn.dataset.renglon, document.querySelector(`[data-panel-arf="${btn.dataset.renglon}"]`)); return; }
+    if (accion === 'reiniciar-bio') { reiniciarBiologico(btn.dataset.bio); return; }
   });
 });
 

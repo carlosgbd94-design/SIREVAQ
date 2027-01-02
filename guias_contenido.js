@@ -66,7 +66,9 @@
         N('Pasa el puntero por los botones e íconos de la tabla: te explican qué hacen.')
       ] },
       { titulo: 'Movimiento: Mover y dosis', bloques: [
-        I('swap_horiz', '#7c3aed', 'Mover', 'Si parte de un lote quedó en dictamen (A.R.F.) o se va a cambiar con el proveedor (Canje), pulsa «Mover», elige cuántos frascos y escribe el motivo.'),
+        I('swap_horiz', '#7c3aed', 'Mover', 'Si parte de un lote tuvo un accidente de red de frío (A.R.F.) o se va a cambiar con el proveedor (Canje), pulsa «Mover» en su renglón Normal, anota la fecha del accidente, cuántos frascos y qué pasó.'),
+        I('task_alt', '#0369a1', 'Usar o desechar', 'De A.R.F. solo se sale con «Usar o desechar»: elige de cuál accidente (por fecha) y si fue favorable (regresa a Normal), desfavorable (se desecha) o a canje.'),
+        I('restart_alt', '#b45309', 'Reiniciar biológico', 'Deshace lo de este mes en ese biológico y lo deja como empezó.'),
         I('contrast', '#7c3aed', 'Dosis pediátrica y de adulto', 'Hepatitis B y COVID Moderna tienen ambas; para conciliar, la pediátrica cuenta como media dosis.'),
         Tu('mover', 'Míralo en un tutorial corto', 'Ver cómo se mueve un lote a A.R.F. o a Canje.'),
         N('En «Tutoriales cortos» ves los casos difíciles paso a paso.')

@@ -168,11 +168,12 @@
       fila({ id: 'a', lote: '0374MA109', cad: 'MAR-27', ant: 12, rec: 0, apl: 0, des: 0, fin: 12 }),
       totales('tot', 12, 0, 0, 0, 12),
       `<div class="panel-resolver tut-mover" data-t="panel-mover">
-        <p>Pasa parte o todo este lote a otro estatus; queda registrado con su motivo. Existencia actual: <b>12</b> frasco(s).</p>
+        <p>Aparta parte o todo este lote. Hay <b>12</b> frasco(s). Cada accidente se guarda con su fecha.</p>
         <div class="tut-campos">
           <div class="tut-campo"><label>Mover a</label>${sel('A.R.F. (en dictamen)', 'Estatus nuevo', 'dest')}</div>
-          <div class="tut-campo"><label>Cantidad (frascos)</label><div class="tut-entrada" data-t="cant"><span>12</span></div></div>
-          <div class="tut-campo tut-ancho"><label>Motivo</label><div class="tut-entrada tut-vacia" data-t="motivo"><span>Ej. Falla en cadena de frío, se manda a dictamen</span></div></div>
+          <div class="tut-campo"><label>Fecha del accidente</label><div class="tut-entrada"><span>Hoy</span></div></div>
+          <div class="tut-campo"><label>Frascos</label><div class="tut-entrada" data-t="cant"><span>12</span></div></div>
+          <div class="tut-campo tut-ancho"><label>¿Qué pasó?</label><div class="tut-entrada tut-vacia" data-t="motivo"><span>Ej. Falla en cadena de frío</span></div></div>
         </div>
         <div class="acciones"><button type="button" class="btn-primario btn-mini" data-t="btn-mover-ok" tabindex="-1">${ico('check')} Mover</button></div></div>`),
     pasos: [
@@ -191,7 +192,7 @@
           cuerpo.insertAdjacentHTML('beforeend', `<tr><td colspan="9" class="subseccion arf">A.R.F. — En dictamen</td></tr>${fila({ id: 'arf', lote: '0374MA109', cad: 'MAR-27', ant: 3, rec: 0, apl: 0, des: 0, fin: 3, clase: 'categoria-arf', sinMover: true, obs: 'Falla en cadena de frío' })}`);
           r.querySelector('[data-t="tot-fin"]').textContent = '12';
         } },
-      { texto: 'Listo: 9 frascos siguen como Normal y 3 quedaron en A.R.F. con su motivo.', detalle: 'Cuando llegue el dictamen, en ese renglón verás el botón «Dictamen» para regresarlos a Normal o darlos de baja.', resalta: '[data-t="arf"]', espera: 4600 }
+      { texto: 'Listo: 9 frascos siguen como Normal y 3 quedaron en A.R.F. con su motivo.', detalle: 'Cuando llegue el dictamen, pulsa «Usar o desechar» en ese renglón: eliges el accidente y si se regresan a Normal, se desechan o van a canje.', resalta: '[data-t="arf"]', espera: 4600 }
     ]
   };
 

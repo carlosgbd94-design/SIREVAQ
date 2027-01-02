@@ -68,3 +68,8 @@
 }
 /* Indicadores RDA: el selector de esquema (nombres largos) no se sale de la tarjeta */
 @media (max-width: 480px) { #rdaFilterLeftGroup { min-width: 0; max-width: 100%; } #rdaFilterEsquema { max-width: 100%; min-width: 0; text-overflow: ellipsis; } }
+/* ...y su subtítulo: alcance y cierre pasan a dos renglones en vez de apretarse dentro del recuadro de 22 px */
+@media (max-width: 480px) {
+  #rdaDashboardPanel div:has(> #rdaScopeLabel) { flex-wrap: wrap; row-gap: 4px !important; }
+  #rdaCierreLabel { height: auto !important; min-height: 22px; line-height: 1.4 !important; padding-block: 2px !important; }
+}

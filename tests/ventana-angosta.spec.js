@@ -80,3 +80,16 @@ test('Mi unidad: al cambiar claro/oscuro con el panel ya dibujado, el panel camb
   await page.evaluate(() => toggleTheme());
   await expect(host).not.toHaveClass(/\bdark\b/);
 });
+
+test('Indicadores RDA: el alcance y el cierre del subtítulo no se aprietan ni se salen de su recuadro', async ({ page }) => {
+  await angosta(page, 'RDA');
+  await page.evaluate(() => {
+    document.getElementById('rdaScopeLabel').textContent = 'Jurisdicción Sanitaria 1 (4 municipios)';
+    document.getElementById('rdaCierreLabel').textContent = 'Esquema Básico (0-8 años) | Cierre: Noviembre';
+  });
+  await expect.poll(() => page.evaluate(() => {
+    const a = document.getElementById('rdaScopeLabel').getBoundingClientRect();
+    const c = document.getElementById('rdaCierreLabel'), b = c.getBoundingClientRect();
+    return { textoDentro: c.scrollHeight <= c.clientHeight + 1, sinEncimarse: b.top >= a.bottom - 1 || b.left >= a.right - 1, ancho: b.width > 150 };
+  })).toEqual({ textoDentro: true, sinEncimarse: true, ancho: true });
+});
