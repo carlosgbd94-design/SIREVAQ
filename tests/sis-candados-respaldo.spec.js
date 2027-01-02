@@ -419,7 +419,7 @@ test('UNIDAD: no ve "Cerrar mes" (su único candado es Enviar) y se le explica',
   await abrir(page, 'UNIDAD');
   await pintarMovimiento(page, { rol: 'UNIDAD', estadoMov: 'BORRADOR', sisEstado: 'BORRADOR' });
   expect(await page.evaluate(() => document.getElementById('btnCerrarMes').style.display)).toBe('none');   // (el botón de la cabecera vive oculto por CSS; su estado lo espeja la barra)
-  await expect(page.locator('#bannerMovimiento')).toContainText('Tu único candado es Enviar');
+  await expect(page.locator('#bannerMovimiento')).toContainText('solo pulsa Enviar');
 });
 
 test('MUNICIPAL: sí cierra el Movimiento; con el SIS enviado el aviso dice que se cerró con el envío', async ({ page }) => {

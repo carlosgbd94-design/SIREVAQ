@@ -61,7 +61,7 @@
     #sis06pBannerVentana strong { color:#0f172a; }
 
     /* Qué está mal: un renglón por biológico, con la cifra que no cuadra a la derecha */
-    .sis-dif-cab + .sis-dif-lista { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:10px; }
+    .sis-dif-cab + .sis-dif-lista { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:10px; }
     .sis-dif-lista .sis-dif-chip { --t:#92400e; --ts:#fef3c7; --tb:#fde68a; --tf:#fffbeb; display:grid; grid-template-columns:36px minmax(0,1fr); align-items:start; gap:6px 12px; padding:14px 18px; border:1px solid var(--tb) !important; border-radius:24px; background:var(--tf) !important; color:#334155 !important; font-size:13px; font-weight:500; line-height:1.4; }
     .sis-dif-lista .sis-dif-chip.is-sobra { --t:#991b1b; --ts:#fee2e2; --tb:#fecaca; --tf:#fef2f2; }
     #sisAlertaDiferencias.preliminar .sis-dif-lista .sis-dif-chip { --t:#0369a1; --ts:#e0f2fe; --tb:#bae6fd; --tf:#f0f9ff; }

@@ -501,7 +501,7 @@ function mostrarModal({ titulo, mensaje, detalleHtml = '', pedirMotivo = false, 
     const btnAceptar = document.getElementById('modalBtnAceptar');
     const btnCancelar = document.getElementById('modalBtnCancelar');
     btnAceptar.textContent = textoAceptar;
-    btnAceptar.className = peligro ? 'btn-peligro' : 'btn-primario';
+    btnAceptar.className = peligro ? 'btn-peligro pdb pdb--pel' : 'btn-primario pdb pdb--pri';
     // sinCancelar: aviso informativo (solo "Aceptar", Escape no lo cierra) --
     // p. ej. la precarga de la requisición en una unidad, que no se puede rechazar.
     btnCancelar.style.display = sinCancelar ? 'none' : '';
@@ -2816,7 +2816,7 @@ function panelResolverArfHtml(r, bio, existencia, caducado, { caducaEsteMes = fa
         <select id="arf_ev_${id}" data-arf-evento>${opciones.join('')}</select>
       </div>` : ''}
       <div class="campo campo-ancho" role="radiogroup" aria-label="Resultado del dictamen">
-        <span class="etiqueta-grupo">${opciones.length ? '2' : '1'}. ¿Qué dijo el dictamen?</span>
+        <span class="etiqueta-grupo">${opciones.length ? '2. ' : ''}¿Qué dijo el dictamen?</span>
         ${radio('REUTILIZAR', 'Favorable: regresa a Normal y se puede aplicar', !caducado, caducado)}
         ${radio('DESECHAR', 'Desfavorable o caducado: se desecha', caducado, false)}
         ${radio('CANJE', 'Se va a canje (poco común)', false, caducado)}
@@ -2836,7 +2836,7 @@ function panelResolverArfHtml(r, bio, existencia, caducado, { caducaEsteMes = fa
     </div>
     <p class="panel-error" data-panel-error role="alert" hidden></p>
     <div class="acciones">
-      <button class="btn-primario btn-mini" data-action="confirmar-resolver-arf" data-renglon="${id}"><span class="material-symbols-rounded">check</span> Aplicar dictamen</button>
+      <button class="btn-primario btn-mini" data-action="confirmar-resolver-arf" data-renglon="${id}"><span class="material-symbols-rounded">check</span> Guardar dictamen</button>
       <button class="btn-fantasma btn-mini" data-action="cancelar-resolver" data-renglon="${id}">Cancelar</button>
     </div>
     ${sinFecha > 0.0001 ? `<details class="arf-fechar"><summary>Anotar la fecha de un accidente (${redondearFrascos(sinFecha)} fco. sin fecha)</summary>
@@ -3560,8 +3560,8 @@ function renderBannerMovimiento(m, esJurisdiccional) {
     let visto = false;
     try { visto = localStorage.getItem('bv_candado_enviar_visto') === '1'; } catch (e) { /* sin storage */ }
     if (visto) { cont.innerHTML = ''; return; }
-    cont.innerHTML = `<div class="banner-mov info" role="note" aria-label="Aviso: tu único candado es Enviar"><span class="material-symbols-rounded" aria-hidden="true">info</span>
-      <div class="texto"><b>Tu único candado es Enviar</b>Captura el Movimiento de Biológico y el paloteo (SIS-06-P) y, cuando las dosis aplicadas coincidan en ambos, pulsa <b style="display:inline">Enviar</b> en la barra de abajo. Al enviar, toda tu información del mes queda bloqueada a la vez; no hay ningún otro paso por hacer.</div>
+    cont.innerHTML = `<div class="banner-mov info" role="note" aria-label="Aviso: para terminar el mes solo falta Enviar"><span class="material-symbols-rounded" aria-hidden="true">info</span>
+      <div class="texto"><b>Para terminar el mes, solo pulsa Enviar</b>Captura el Movimiento de Biológico y el paloteo (SIS-06-P) y, cuando las dosis aplicadas coincidan en ambos, pulsa <b style="display:inline">Enviar</b> en la barra de abajo. Al enviar, toda tu información del mes queda bloqueada a la vez; no hay ningún otro paso por hacer.</div>
       <button type="button" class="btn-fantasma btn-mini" data-banner="entendido"><span class="material-symbols-rounded" aria-hidden="true">check</span> Entendido</button></div>`;
   } else {
     cont.innerHTML = '';
@@ -4314,7 +4314,7 @@ async function reiniciarBiologico(bioId) {
   const nombre = bio.nombre_excel.replace(/\n/g, ' ');
   const ok = await mostrarModal({
     titulo: 'Reiniciar ' + nombre,
-    mensaje: 'Queda como empezó el mes: la existencia del cierre pasado y lo recibido, con sus lotes en su estatus de entonces. Se borran las aplicadas, las desechadas, lo movido a A.R.F. o canje y los dictámenes de este mes en este biológico. El paloteo (SIS-06-P) no cambia.',
+    mensaje: 'Queda como empezó el mes: la existencia del cierre pasado y lo recibido, con sus lotes en su estatus de entonces. Se pierden las aplicadas, las desechadas, lo movido a A.R.F. o canje y los dictámenes de este mes en este biológico. El paloteo (SIS-06-P) no cambia.',
     textoAceptar: 'Reiniciar', peligro: true
   });
   if (!ok) return;

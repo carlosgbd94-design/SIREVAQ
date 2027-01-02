@@ -46,7 +46,7 @@ window.onunhandledrejection = function (event) {
 <script defer src="a11y_global.js?v=8"></script>
 <script defer src="dock_glass.js?v=7"></script>
 <script defer src="hints.js?v=5"></script>
-<script defer src="dist/biovac/tutoriales_sis.js?v=24"></script>
+<script defer src="dist/biovac/tutoriales_sis.js?v=25"></script>
 <script defer src="biovac_engine.js?v=2026.2"></script>
 <script defer src="excel_libs.js?v=1"></script>
 <script defer src="dist/biovac/biovac_export_excel.js?v=2026.17"></script>
@@ -58,9 +58,9 @@ window.onunhandledrejection = function (event) {
 <script defer src="asistente.js?v=14"></script>
 <script defer src="covid_captura.js?v=2"></script>
 <script defer src="dist/biovac/diagnostico_sis.js?v=13"></script>
-<script defer src="dist/biovac/biovac_ui.js?v=2027.176"></script>
-<script defer src="sis_mov_guia.js?v=9"></script>
-<script defer src="dist/biovac/sis06p_biovac_module.js?v=2026.133"></script>
+<script defer src="dist/biovac/biovac_ui.js?v=2027.177"></script>
+<script defer src="sis_mov_guia.js?v=10"></script>
+<script defer src="dist/biovac/sis06p_biovac_module.js?v=2026.134"></script>
 <script defer src="sis_csv.js?v=7"></script>
 <script defer src="dist/biovac/sis06p_dashboard_module.js?v=2026.44"></script>
 <script defer src="dist/biovac/sis06p_concentrado_municipal_module.js?v=2026.14"></script>
@@ -447,7 +447,7 @@ window.onunhandledrejection = function (event) {
   #sisSinMovimiento .sis-switch .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #sisSinMovimiento .sis-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 2; }
   #sisSinMovimiento .sis-switch input:disabled { cursor: not-allowed; }
-  #sisSinMovimiento .sis-switch i { position: absolute; inset: 0; border-radius: 999px; background: #cbd5e1; transition: background .2s; }
+  #sisSinMovimiento .sis-switch i { position: absolute; inset: 0; border-radius: 999px; background: #64748b; transition: background .2s; }
   #sisSinMovimiento .sis-switch i::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
   #sisSinMovimiento .sis-switch input:checked + i { background: #0e7490; }
   #sisSinMovimiento .sis-switch input:checked + i::after { transform: translateX(20px); }
@@ -472,6 +472,13 @@ window.onunhandledrejection = function (event) {
   #sisProgramacion.espera > .material-symbols-rounded { color: #d97706; }
   @media (max-width: 760px) { #sisProgramacion { flex-wrap: wrap; padding: 12px 14px; } #sisProgramacion .btn-secundario { width: 100%; justify-content: center; } }
   @keyframes dockPulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, .55); } 55% { box-shadow: 0 0 0 9px rgba(245, 158, 11, 0); } }
+  /* Enviar es la acción que termina el mes: lleva su nombre, no solo el avión */
+  .dock-sis > .dock-acciones #btnEnviarSIS06P .dock-etiqueta { display: inline !important; font-weight: 800; }
+  @layer pdb { .dock-sis:not(.tut-dock) > .dock-acciones #btnEnviarSIS06P.dock-btn { flex: 0 0 auto !important; width: auto !important; min-width: 104px !important; max-width: none !important; padding: 0 18px !important; gap: 6px; border-radius: 999px !important; } }
+  /* Rojo cuando paloteo y Movimiento no cuadran: dentro de la capa, o el verde del sistema de botones lo tapa */
+  @layer pdb { .dock-sis:not(.tut-dock) > .dock-acciones #btnEnviarSIS06P.dock-btn.con-diferencias { background: #dc2626 !important; color: #fff !important; } }
+  /* Celular: la píldora se recorre para que el botón de chat no tape «Exportar» */
+  @media (max-width: 480px) { .dock-sis:not(.tut-dock) > .dock-acciones { translate: -46px 0; } }
   .dock-enviar.dock-pulso { animation: dockPulso 1.8s ease-out infinite; }
   @media (prefers-reduced-motion: reduce) { .dock-enviar.dock-pulso { animation: none; outline: 2px solid #f59e0b; } }
   .sis-dif-cab { display: flex; gap: 12px; align-items: flex-start; }
@@ -645,7 +652,7 @@ window.onunhandledrejection = function (event) {
     text-align: center;
   }
   table.renglones thead tr:first-child th[colspan] { text-align: center; }
-  table.renglones thead tr.fila-subencabezado th.col-dosis-05 { color: var(--secondary); background: rgba(14,165,233,.08); }
+  table.renglones thead tr.fila-subencabezado th.col-dosis-05 { color: #075985; background: rgba(14,165,233,.08); }
   table.renglones thead tr.fila-subencabezado th.col-dosis-1 { color: var(--canje); background: rgba(124,58,237,.08); }
   table.renglones tbody td.col-dosis-05,
   table.renglones tfoot td.col-dosis-05 { background: rgba(14,165,233,.05); }
@@ -1256,9 +1263,9 @@ window.onunhandledrejection = function (event) {
   .enlace-cruzado { color: #0369a1; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; border-radius: 4px; }
   .enlace-cruzado:hover { color: #0c4a6e; }
 </style>
-<link rel="stylesheet" href="sis_claridad.css?v=15">
+<link rel="stylesheet" href="sis_claridad.css?v=16">
 <!-- Muestra de pulido: no hace nada salvo con la bandera ?dock=1 -->
-<script src="biovac_muestra.js?v=13" defer></script>
+<script src="biovac_muestra.js?v=131" defer></script>
 <script src="pildoras_muestra.js?v=23" defer></script>
 <style>
 /* «Qué te toca»: el siguiente paso dicho en una frase, con su botón */
@@ -1382,16 +1389,16 @@ window.onunhandledrejection = function (event) {
 <nav id="toggleSeccionUnidad" class="dock-sis" style="display:none;" aria-label="Hojas del SINBA-SIS">
   <div class="dock-hojas" id="dockHojas" role="tablist" aria-label="Hojas del SINBA-SIS">
     <span class="hoja-tinta" id="hojaTinta" aria-hidden="true"></span>
-    <button type="button" class="hoja-tab activo" id="btnSeccionSIS06P" aria-label="Hoja SIS-06-P (paloteo)" data-seccion="sis06p" role="tab" aria-selected="false" aria-controls="panelSIS06P" style="--hoja:#0284c7;">
+    <button type="button" class="hoja-tab activo" id="btnSeccionSIS06P" aria-label="Hoja SIS-06-P (paloteo)" title="SIS-06-P: tu paloteo" data-seccion="sis06p" role="tab" aria-selected="false" aria-controls="panelSIS06P" style="--hoja:#0284c7;">
       <span class="material-symbols-rounded">summarize</span><span class="hoja-nombre">SIS-06-P</span><span class="hoja-pildora" id="pildoraSIS06P"></span>
     </button>
-    <button type="button" class="hoja-tab" id="btnSeccionMovimiento" aria-label="Hoja Movimiento de Biológico" data-seccion="movimiento" role="tab" aria-selected="false" aria-controls="panelMovimiento" style="--hoja:#d97706;">
+    <button type="button" class="hoja-tab" id="btnSeccionMovimiento" aria-label="Hoja Movimiento de Biológico" title="Movimiento de Biológico: tus lotes" data-seccion="movimiento" role="tab" aria-selected="false" aria-controls="panelMovimiento" style="--hoja:#d97706;">
       <span class="material-symbols-rounded">inventory_2</span><span class="hoja-nombre">Movimiento<span class="hoja-largo"> de Biológico</span></span><span class="hoja-pildora" id="pildoraMovimiento"></span>
     </button>
-    <button type="button" class="hoja-tab" id="btnSeccionCEH" aria-label="Hoja SIS-SS-CE-H" data-seccion="ceh" role="tab" aria-selected="false" aria-controls="panelCEH" style="--hoja:#16a34a;">
+    <button type="button" class="hoja-tab" id="btnSeccionCEH" aria-label="Hoja SIS-SS-CE-H" title="SIS-SS-CE-H: claves del mes (solo lectura)" data-seccion="ceh" role="tab" aria-selected="false" aria-controls="panelCEH" style="--hoja:#16a34a;">
       <span class="material-symbols-rounded">table_view</span><span class="hoja-nombre">SIS-SS-CE-H</span><span class="hoja-pildora" id="pildoraCEH"></span>
     </button>
-    <button type="button" class="hoja-tab" id="btnSeccionInfluenza" aria-label="Hoja Influenza" data-seccion="influenza" role="tab" aria-selected="false" aria-controls="panelInfluenza" style="--hoja:#C26750;">
+    <button type="button" class="hoja-tab" id="btnSeccionInfluenza" aria-label="Hoja Influenza" title="Influenza: semanas del mes" data-seccion="influenza" role="tab" aria-selected="false" aria-controls="panelInfluenza" style="--hoja:#C26750;">
       <span class="material-symbols-rounded">vaccines</span><span class="hoja-nombre">Influenza</span><span class="hoja-pildora" id="pildoraInfluenza"></span>
     </button>
     <button type="button" class="hoja-tab" id="btnSeccionCSV" aria-label="Hoja CSV" data-seccion="csv" role="tab" aria-selected="false" aria-controls="panelCSV" style="--hoja:#7c3aed;">
@@ -1494,8 +1501,8 @@ window.onunhandledrejection = function (event) {
   </div>
   <div class="inf-cta" id="infCta" style="display:none;">
     <div class="inf-cta-txt"><b id="infCtaTitulo">¿Algo no cuadra con tus semanas?</b><span id="infCtaTexto">Edita aquí las semanas de este mes o agrega la que falte; se validan contra tu meta.</span></div>
-    <button type="button" class="inf-cta-btn" id="btnEditarEnMetaLogro" title="Edita las semanas de este mes o agrega la que falte, sin salir del SIS"><span class="material-symbols-rounded">edit_note</span> Editar semanas de Influenza</button>
-    <button type="button" class="inf-cta-btn" id="btnEditarCovid" style="display:none;" title="Abrir el editor de semanas de COVID-19 de este mes"><span class="material-symbols-rounded">edit_note</span> Corregir COVID-19</button>
+    <button type="button" class="inf-cta-btn pdb pdb--pri" id="btnEditarEnMetaLogro" title="Edita las semanas de este mes o agrega la que falte, sin salir del SIS"><span class="material-symbols-rounded">edit_note</span> Editar semanas de Influenza</button>
+    <button type="button" class="inf-cta-btn pdb pdb--pri" id="btnEditarCovid" style="display:none;" title="Abrir el editor de semanas de COVID-19 de este mes"><span class="material-symbols-rounded">edit_note</span> Corregir COVID-19</button>
   </div>
   <div id="infAviso" style="display:none; margin-bottom:12px; padding:9px 13px; border-radius:12px; font-size:12px; font-weight:700;"></div>
   <div id="infConciliacion" style="display:none; margin-bottom:14px;"></div>

@@ -247,7 +247,7 @@
       let disp = fila.querySelector('.mg-disp');
       if (lote && editable() && r.categoria === 'NORMAL' && c.disponibles > 0) {
         if (!disp) { disp = document.createElement('div'); disp.className = 'mg-disp'; lote.querySelector('.lote-linea').insertAdjacentElement('afterend', disp); }
-        disp.textContent = 'Había ' + textoDosis(c.bio, c.disponibles);
+        disp.textContent = 'Disponibles: ' + textoDosis(c.bio, c.disponibles);
       } else if (disp) disp.remove();
       let nota = fila.parentNode.querySelector(`tr.mg-negativa[data-de="${r.id}"]`);
       if (c.final < 0) {

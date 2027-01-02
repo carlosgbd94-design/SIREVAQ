@@ -14,6 +14,8 @@ table.renglones tbody td.c-rec, table.renglones tbody td.c-ant { background-colo
 table.renglones td.c-ant .ant-valor, table.renglones .recibido-requi { color: #475569; }
 table.renglones thead th.c-apl .th-con-icono::after, table.renglones thead th.c-des .th-con-icono::after { content: 'Escribe aquí'; font-size: 10px; font-weight: 700; text-transform: none; letter-spacing: 0; }
 table.renglones:not(:has(td.col-mov input[type=number])) thead th .th-con-icono::after { content: none; }
+/* La unidad de cada columna, a la vista: existencias en frascos, salidas en dosis */
+table.renglones thead th:is(.c-ant, .c-rec, .c-fin) .th-con-icono::after { content: 'frascos'; font-size: 10px; font-weight: 700; text-transform: none; letter-spacing: 0; }
 table.renglones .lote-texto { font-size: 16px; font-variant-numeric: tabular-nums; }
 table.renglones tbody tr:focus-within > td { background-color: #e0f2fe; }
 table.renglones tbody tr:focus-within > td:first-child { box-shadow: inset 0 0 0 2px #0284c7; }

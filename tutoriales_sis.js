@@ -192,7 +192,7 @@
           cuerpo.insertAdjacentHTML('beforeend', `<tr><td colspan="9" class="subseccion arf">A.R.F. — En dictamen</td></tr>${fila({ id: 'arf', lote: '0374MA109', cad: 'MAR-27', ant: 3, rec: 0, apl: 0, des: 0, fin: 3, clase: 'categoria-arf', sinMover: true, obs: 'Falla en cadena de frío' })}`);
           r.querySelector('[data-t="tot-fin"]').textContent = '12';
         } },
-      { texto: 'Listo: 9 frascos siguen como Normal y 3 quedaron en A.R.F. con su motivo.', detalle: 'Cuando llegue el dictamen, pulsa «Usar o desechar» en ese renglón: eliges el accidente y si se regresan a Normal, se desechan o van a canje.', resalta: '[data-t="arf"]', espera: 4600 }
+      { texto: 'Listo: 9 frascos siguen como Normal y 3 quedaron en A.R.F. con su motivo.', detalle: 'Cuando llegue el dictamen, pulsa «Usar o desechar» en ese renglón. Si te equivocas, «Reiniciar biológico» lo deja como empezó el mes.', resalta: '[data-t="arf"]', espera: 4600 }
     ]
   };
 
@@ -261,7 +261,40 @@
     ]
   };
 
-  const ORDEN = ['primer_mes', 'cuadrar', 'mover', 'enviar', 'covid'];
+  T.dictamen = {
+    titulo: 'Usar o desechar lo que está en A.R.F.',
+    resumen: 'Cuando ya llegó el dictamen de un accidente de red de frío.',
+    icono: 'task_alt', color: '#dc2626', alto: 620,
+    escena: () => bloqueBCG(
+      fila({ id: 'a', lote: '0374MA109', cad: 'MAR-27', ant: 9, rec: 0, apl: 0, des: 0, fin: 9 })
+      + '<tr><td colspan="9" class="subseccion arf">A.R.F. — En dictamen</td></tr>'
+      + `<tr data-t="arf" class="categoria-arf"><td><div class="lote-texto">0374MA109<button type="button" class="btn-resolver arf" data-t="usar" tabindex="-1">${ico('task_alt')} Usar o desechar</button><span data-t="ver">${ico('expand_more')}</span><div data-t="fechas" hidden>Accidente del 05/12: <b>3</b></div></div></td>
+        <td><div class="caducidad-chip sem-ok"><span class="semaforo"></span>MAR-27</div></td><td class="col-anterior c-ant">3</td><td class="col-mov c-rec">0</td>
+        <td class="col-mov" colspan="2"><span class="mg-apartado">${ico('lock')} Bloqueado</span></td><td class="col-final c-fin">3</td><td></td><td></td></tr>`,
+      totales('tot', 12, 0, 0, 0, 12),
+      `<div class="panel-resolver tut-mover" data-t="panel-dic"><p><b>Dictamen del lote 0374MA109</b>: hay 3 frasco(s) en A.R.F.</p>
+        <div class="tut-campos"><div class="tut-campo tut-ancho"><label>¿Qué dijo el dictamen?</label>${sel('Favorable: regresa a Normal', 'Resultado', 'res')}</div>
+        <div class="tut-campo"><label>Frascos</label><div class="tut-entrada" data-t="cant"><span>3</span></div></div></div>
+        <div class="acciones"><button type="button" class="btn-primario btn-mini" data-t="btn-dic" tabindex="-1">${ico('check')} Guardar dictamen</button></div></div>`),
+    pasos: [
+      { texto: 'Lo que está en A.R.F. aparece «Bloqueado»: no se aplica ni se da de baja escribiendo en la tabla.', resalta: '[data-t="arf"]', espera: 3600 },
+      { texto: 'La flecha muestra de qué fecha es cada accidente.', cursor: '[data-t="ver"]', clic: true,
+        despues: (r) => { r.querySelector('[data-t="fechas"]').hidden = false; } },
+      { texto: 'Cuando llegue el dictamen, pulsa «Usar o desechar».', cursor: '[data-t="usar"]', clic: true,
+        despues: (r) => r.querySelector('[data-t="panel-dic"]').classList.add('abierto') },
+      { texto: 'Elige el resultado: favorable regresa a Normal, desfavorable se desecha y canje pasa a Canje. Puedes poner solo una parte de los frascos.', resalta: '[data-t="res"]', espera: 5200 },
+      { texto: 'Pulsa «Guardar dictamen».', cursor: '[data-t="btn-dic"]', clic: true,
+        despues: (r) => {
+          r.querySelector('[data-t="panel-dic"]').classList.remove('abierto');
+          r.querySelector('[data-t="arf"]').hidden = true; r.querySelector('td.subseccion.arf').parentElement.hidden = true;
+          r.querySelector('[data-t="fin-a"]').textContent = '12';
+          r.querySelector('[data-t="ant-a"]').innerHTML = '12<span class="tag-ajuste-ant">+3 de A.R.F.</span>';
+        } },
+      { texto: 'Listo: bajo la existencia anterior se ve cuánto regresó de A.R.F.', detalle: 'Si te equivocaste, «Reiniciar biológico» deja ese biológico como empezó el mes.', resalta: '[data-t="ant-a"]', espera: 4200 }
+    ]
+  };
+
+  const ORDEN = ['primer_mes', 'cuadrar', 'mover', 'dictamen', 'enviar', 'covid'];
 
   // ------------------------------------------------------------------ estilos
   function estilos() {

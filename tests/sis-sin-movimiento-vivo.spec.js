@@ -67,9 +67,18 @@ test('Sin movimiento: al enviar en ceros sin la marca, explica qué hacer y no m
   await page.evaluate(() => { window.__rpcEnviar = 0; const r = estado.db; estado.db = new Proxy(r, { get(t, p) { if (p === 'rpc') return async (n, a) => { if (n === 'sis06p_enviar_para_validacion') window.__rpcEnviar++; return t.rpc(n, a); }; return t[p]; } }); });
   await page.click('#btnEnviarSIS06P');
   await expect(page.locator('#modalTitulo')).toHaveText('Tu SINBA-SIS está en ceros');
-  await expect(page.locator('#modalMensaje')).toContainText('Sin movimiento este mes');
+  await expect(page.locator('#modalMensaje')).toContainText('¿Este mes no hubo movimiento?');
   await page.click('#modalBtnAceptar');
   expect(await page.evaluate(() => window.__rpcEnviar)).toBe(0);
+});
+
+test('«Enviar» guarda primero lo pendiente, sin mandar a buscar el botón Guardar', async ({ page }) => {
+  await abrir(page, 'MUNICIPAL');
+  await prepararUnidad(page);
+  await page.locator('#sisSinMovimiento .sis-switch input').check();
+  await page.click('#btnEnviarSIS06P');
+  await expect.poll(() => page.evaluate(() => window.__upserts.length)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.__upserts[0].sin_movimiento)).toBe(true);
 });
 
 test('Sin movimiento: marcarlo pide guardar y se guarda con sin_movimiento = true', async ({ page }) => {

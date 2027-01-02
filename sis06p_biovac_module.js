@@ -1572,9 +1572,14 @@
     if (!activa) return;
     const mes = Number(document.getElementById('selMes').value);
     const anio = Number(document.getElementById('selAnio').value);
-    const currentReport = _sis06pCapturasCache.find((r) => Number(r.mes) === mes && Number(r.anio) === anio);
-    if (!currentReport) { toast('Guarda tu concentrado antes de enviarlo.', 'error'); return; }
-    if (_sinGuardar) { toast('Tienes cambios sin guardar en el paloteo — guárdalos antes de enviar.', 'error'); return; }
+    const buscar = () => _sis06pCapturasCache.find((r) => Number(r.mes) === mes && Number(r.anio) === anio);
+    let currentReport = buscar();
+    // Sin guardar todavía: se guarda aquí mismo, sin mandar a la unidad a buscar otro botón
+    if (!currentReport || _sinGuardar) {
+      if (!(await save())) return;
+      currentReport = buscar();
+      if (!currentReport) { toast('No se pudo guardar tu concentrado. Vuelve a intentarlo.', 'error'); return; }
+    }
     const admin = esAdminSesion();
     if (!admin && !responsableElaboracion()) {
       const campo = document.getElementById('selUsuario');
@@ -1590,7 +1595,7 @@
     if (!admin && !movimientoDeclarado(currentReport)) {
       await mostrarModal({
         titulo: 'Tu SINBA-SIS está en ceros',
-        mensaje: 'No hay dosis capturadas este mes. Si no recibiste ni aplicaste biológico, activa «Sin movimiento este mes» (arriba, junto a la ruta del mes), guarda y vuelve a enviar. Si sí hubo aplicaciones, captúralas en el paloteo SIS-06-P.',
+        mensaje: 'No hay dosis capturadas este mes. Si no recibiste ni aplicaste biológico, activa el interruptor «¿Este mes no hubo movimiento?» (arriba) y vuelve a pulsar Enviar. Si sí hubo aplicaciones, captúralas en el paloteo SIS-06-P.',
         textoAceptar: 'Entendido', sinCancelar: true
       });
       const el = document.getElementById('sisSinMovimiento');
@@ -3442,7 +3447,7 @@
         extra: `<ul style="margin:6px 0 0 18px; padding:0; font-size:12.5px; color:#78350f; line-height:1.5; text-align:left;">${caducados.map((x) => `<li><b>${_esc(x.biologico)}</b> · lote ${_esc(x.lote)} (caduca ${_esc(x.caducidad)}): ${_esc(String(x.existencia))} frasco(s)</li>`).join('')}</ul>` },
       { ok: filas !== null && !sinCuadrar, t: 'El paloteo y el Movimiento cuadran', f: filas === null ? 'Estamos revisando tus dosis…' : `En ${difs.length === 1 ? 'este biológico' : 'estos ' + difs.length + ' biológicos'} las dosis aplicadas del paloteo (SIS-06-P) no son iguales a las del Movimiento. Corrige el lado que esté mal.`,
         extra: sinCuadrar ? `<div class="sis-dif-lista" style="flex-direction:column; align-items:stretch; margin-top:6px;">${listaDiferenciasHtml(difs)}</div>` : '' },
-      { ok: movimientoDeclarado(captura), t: 'Tu SIS dice qué pasó este mes', f: 'Está en ceros. Si este mes no recibiste ni aplicaste biológico, activa «Sin movimiento este mes» (arriba), guarda y envía. Si sí aplicaste, captura las dosis en el paloteo.' },
+      { ok: movimientoDeclarado(captura), t: 'Tu SIS dice qué pasó este mes', f: 'Está en ceros. Si este mes no recibiste ni aplicaste biológico, activa el interruptor «¿Este mes no hubo movimiento?» (arriba) y pulsa Enviar. Si sí aplicaste, captura las dosis en el paloteo.' },
       { ok: Boolean(v && v.dentro_envio), t: 'Ya es fecha de envío', f: v ? `El envío se abre del ${fechaMesCorta(v.inicio_envio)} al ${fechaMesCorta(v.fin_envio)}. Mientras tanto puedes seguir capturando y guardando: no pierdes nada.` : 'El envío se abre en los últimos días del mes.' }
     ];
     const faltan = items.filter((i) => !i.ok).length;
