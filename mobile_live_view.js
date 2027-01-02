@@ -116,7 +116,8 @@
     const chips = [["todos", `Todos ${filas.length}`], ["sin", `Sin existencia ${stats.sin}`], ["prox", `Cad. próxima ${stats.prox}`]]
       .map(([k, t]) => `<button type="button" class="sv-chip sv-chip--sm${filtro === k ? " activo" : ""}" data-lvf="${k}" aria-pressed="${filtro === k}">${esc(t)}</button>`).join("");
     const tipoTag = (r) => (r.tipo === "PRESTAMO_DESABASTO" || r.tipo === "Préstamo por desabasto") ? `<span class="lv-tag lv-tag--reg">Préstamo por desabasto</span>`
-      : (r.tipo === "PRESTAMO_ARF" || r.tipo === "Préstamo por ARF") ? `<span class="lv-tag lv-tag--ok">Préstamo por ARF</span>` : "";
+      : (r.tipo === "PRESTAMO_ARF" || r.tipo === "Préstamo por ARF") ? `<span class="lv-tag lv-tag--ok">Préstamo por ARF</span>`
+      : r.tipo === "REQUISICION_NO_SIS" ? `<span class="lv-tag lv-tag--sis">No entra en SIS</span>` : "";
     const lista = visibles.length ? `<ul class="lv-lista">${visibles.map((r) => {
       const sin = num(r.cantidad) === 0;
       const v = vigencia(r.caducidad);

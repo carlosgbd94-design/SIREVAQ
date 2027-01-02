@@ -11123,6 +11123,7 @@ window.addSRRow = function (data = null) {
       <td class="p-4 py-3" data-label="Origen">
         <select class="sr-tipo-select w-full bg-slate-50 border-2 border-slate-400 rounded-xl px-2.5 py-2 text-[13px] font-black text-slate-900 focus:border-primary focus:bg-white focus:shadow-[0_4px_10px_rgba(0,51,102,0.08)] outline-none transition-all" onchange="handleSRTipoChange(this)">
           <option value="REQUISICION" ${(!data || data.tipo === 'REQUISICION' || data.tipo === 'Recibido con requisición') ? 'selected' : ''}>Requisición</option>
+          <option value="REQUISICION_NO_SIS" ${data?.tipo === 'REQUISICION_NO_SIS' ? 'selected' : ''}>Requisición (No entra en SIS)</option>
           <option value="PRESTAMO_DESABASTO" ${(data?.tipo === 'PRESTAMO_DESABASTO' || data?.tipo === 'Préstamo por desabasto') ? 'selected' : ''}>Préstamo (Desabasto)</option>
           <option value="PRESTAMO_ARF" ${(data?.tipo === 'PRESTAMO_ARF' || data?.tipo === 'Préstamo por ARF') ? 'selected' : ''}>Préstamo (ARF)</option>
         </select>
@@ -24005,7 +24006,7 @@ function groupRowsByBiologico(items) {
         }
       }
 
-      if (r.tipo === "PRESTAMO_DESABASTO" || r.tipo === "Préstamo por desabasto" || r.tipo === "PRESTAMO_ARF" || r.tipo === "Préstamo por ARF") {
+      if (r.tipo === "PRESTAMO_DESABASTO" || r.tipo === "Préstamo por desabasto" || r.tipo === "PRESTAMO_ARF" || r.tipo === "Préstamo por ARF" || r.tipo === "REQUISICION_NO_SIS") {
         g.loanTypes.add(r.tipo);
       }
 
@@ -24297,6 +24298,8 @@ window.renderLiveViewTableContent = function() {
             tipoBadge = `<span style="background: #fffbeb; color: #d97706; border: 1px solid #fde68a; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 12px; margin-left: 6px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;">🤝 P. DESABASTO</span>`;
           } else if (r.tipo === "PRESTAMO_ARF" || r.tipo === "Préstamo por ARF") {
             tipoBadge = `<span style="background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 12px; margin-left: 6px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;">🤝 P. ARF</span>`;
+          } else if (r.tipo === "REQUISICION_NO_SIS") {
+            tipoBadge = `<span style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 12px; margin-left: 6px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;">NO ENTRA EN SIS</span>`;
           }
 
           const rowStyle = nested
@@ -24336,6 +24339,7 @@ window.renderLiveViewTableContent = function() {
             "PRESTAMO_DESABASTO": `<span style="background: #fffbeb; color: #d97706; border: 1px solid #fde68a; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 12px; margin-left: 6px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;">🤝 P. DESABASTO</span>`,
             "Préstamo por desabasto": `<span style="background: #fffbeb; color: #d97706; border: 1px solid #fde68a; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 12px; margin-left: 6px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;">🤝 P. DESABASTO</span>`,
             "PRESTAMO_ARF": `<span style="background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 12px; margin-left: 6px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;">🤝 P. ARF</span>`,
+            "REQUISICION_NO_SIS": `<span style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 12px; margin-left: 6px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;">NO ENTRA EN SIS</span>`,
             "Préstamo por ARF": `<span style="background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 12px; margin-left: 6px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;">🤝 P. ARF</span>`
           };
           const loanTypesArr = Array.from(g.loanTypes);

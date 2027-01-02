@@ -1130,6 +1130,7 @@
                     <label for="${cardId}_tipo">Tipo de Biológico</label>
                     <select id="${cardId}_tipo" class="sr-tipo-select w-full" data-field="tipo">
                         <option value="REQUISICION" ${(!data || data.tipo === 'REQUISICION' || data.tipo === 'Recibido con requisición') ? 'selected' : ''}>Recibido con requisición</option>
+                        <option value="REQUISICION_NO_SIS" ${data?.tipo === 'REQUISICION_NO_SIS' ? 'selected' : ''}>Requisición (No entra en SIS)</option>
                         <option value="PRESTAMO_DESABASTO" ${(data?.tipo === 'PRESTAMO_DESABASTO' || data?.tipo === 'Préstamo por desabasto') ? 'selected' : ''}>Préstamo por desabasto</option>
                         <option value="PRESTAMO_ARF" ${(data?.tipo === 'PRESTAMO_ARF' || data?.tipo === 'Préstamo por ARF') ? 'selected' : ''}>Préstamo por ARF</option>
                     </select>
