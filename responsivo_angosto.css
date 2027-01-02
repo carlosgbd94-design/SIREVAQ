@@ -59,3 +59,12 @@
 .cs-tablas tbody td:nth-child(3) > div { flex-wrap: wrap; row-gap: 3px; }  /* si falta espacio, el estatus escrito va bajo su ícono */
 @media (max-width: 700px) { .cs-tablas { padding: 14px 10px !important; } }
 #panelCaptureSummary #summaryFecha { width: 165px; }
+/* Píldoras de campo (caja de 36 px con ícono + control, o casilla + texto): van siempre en un renglón. Las reglas de arriba
+   partían el renglón y el valor quedaba debajo de la caja, o la casilla se comía 220 px y su texto salía afuera. */
+@media (max-width: 700px) {
+  #contenidoPrincipal div.flex.h-\[36px\]:not(.flex-col) { flex-wrap: nowrap !important; }
+  #contenidoPrincipal div.flex.h-\[36px\]:not(.flex-col) > :is(select, input:not([type=checkbox]):not([type=radio])) { flex: 1 1 0; min-width: 0 !important; }
+  #contenidoPrincipal div.flex.h-\[36px\]:not(.flex-col) > input:is([type=checkbox], [type=radio]) { flex: none; min-width: 0 !important; }
+}
+/* Indicadores RDA: el selector de esquema (nombres largos) no se sale de la tarjeta */
+@media (max-width: 480px) { #rdaFilterLeftGroup { min-width: 0; max-width: 100%; } #rdaFilterEsquema { max-width: 100%; min-width: 0; text-overflow: ellipsis; } }

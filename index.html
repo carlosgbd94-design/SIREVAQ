@@ -189,9 +189,9 @@
   <link rel="stylesheet" href="dock_glass.css?v=47">
   <link rel="stylesheet" href="ayuda.css?v=9">
   <link rel="stylesheet" href="style.css?v=2027.428" type="text/css">
-  <link rel="stylesheet" href="pildoras_botones.css?v=68" type="text/css">
+  <link rel="stylesheet" href="pildoras_botones.css?v=69" type="text/css">
   <link rel="stylesheet" href="cabecera.css?v=1">
-  <link rel="stylesheet" href="responsivo_angosto.css?v=13" type="text/css">
+  <link rel="stylesheet" href="responsivo_angosto.css?v=14" type="text/css">
   <link rel="stylesheet" href="admin_panel.css?v=8">
 
   <style>
@@ -450,7 +450,7 @@
   <script defer src="recorrido.js?v=3"></script>
   <script defer src="a11y_global.js?v=8"></script>
   <script src="login_google.js?v=2026.3" defer></script>
-  <script src="dist/bundle-head.js?v=2026.472" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
+  <script src="dist/bundle-head.js?v=2026.474" defer onerror="sirevaqShowBundleLoadError('bundle-head.js')"></script>
   <script src="recordar_panel.js?v=1" defer></script>
   <!-- Botonera inferior, cabecera y píldoras -->
   <script src="nav_dock.js?v=54" defer></script>
@@ -8192,77 +8192,6 @@
     </filter>
   </svg>
 
-  <!-- 📱 NATIVE MOBILE RDA DASHBOARD -->
-  <div id="rdaMobileDashboard"
-    class="fixed inset-0 z-[99999] bg-[var(--md-sys-color-surface-container)] flex flex-col transform translate-y-full transition-transform duration-300"
-    style="display: none;">
-    <!-- Mobile Header -->
-    <div
-      class="flex-none bg-surface px-5 py-4 flex items-center justify-between shadow-[0_4px_20px_-10px_rgba(0,0,0,0.1)] relative z-20 rounded-b-[24px]">
-      <div class="flex items-center gap-3">
-        <div
-          class="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary to-[var(--md-sys-color-on-surface)] flex items-center justify-center text-primary-on shadow-lg shadow-primary/20">
-          <span class="material-symbols-rounded text-[22px] premium-anim-bar">stacked_bar_chart</span>
-        </div>
-        <div>
-          <h2 class="text-[17px] font-black text-primary leading-tight">Indicadores</h2>
-          <p class="text-[10px] font-bold text-primary uppercase tracking-[0.15em] mt-0.5">RDA 2026</p>
-        </div>
-      </div>
-      <button
-        class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 active:scale-95 transition-transform lg:hidden"
-        onclick="closeRdaMobile()">
-        <span class="material-symbols-rounded">close</span>
-      </button>
-    </div>
-
-    <!-- Scrollable Content -->
-    <div class="flex-1 overflow-y-auto overflow-x-hidden scroll-smooth pb-24 px-5 pt-6 relative" id="rdaMobileContent">
-      <!-- Filters (Muni / Unidad) -->
-      <div class="flex flex-col gap-3 mb-6">
-        <select id="rdaMobileMuni"
-          class="w-full h-11 bg-surface border border-slate-200 rounded-xl px-4 text-[13px] font-bold text-slate-700 outline-none shadow-sm focus:border-primary/50" aria-label="Municipio">
-          <option value="">Todos los municipios</option>
-        </select>
-        <select id="rdaMobileUnidad"
-          class="w-full h-11 bg-surface border border-slate-200 rounded-xl px-4 text-[13px] font-bold text-slate-700 outline-none shadow-sm focus:border-primary/50" aria-label="Unidad">
-          <option value="">Todas las unidades</option>
-        </select>
-      </div>
-
-      <!-- Swipeable Scheme Selector -->
-      <div class="flex overflow-x-auto gap-3 pb-4 mb-2 -mx-5 px-5 snap-x snap-mandatory rda-no-scrollbar"
-        id="rdaMobileEsquemas">
-        <button class="rda-scheme-btn active snap-start shrink-0" data-scheme="basico">Esquema Básico</button>
-        <button class="rda-scheme-btn snap-start shrink-0" data-scheme="adultos">Adolescentes y Adultos</button>
-        <button class="rda-scheme-btn snap-start shrink-0" data-scheme="mayores">Adultos Mayores</button>
-        <button class="rda-scheme-btn snap-start shrink-0" data-scheme="embarazadas">Embarazadas</button>
-        <button class="rda-scheme-btn snap-start shrink-0" data-scheme="invernal">Temp. Invernal</button>
-        <button class="rda-scheme-btn snap-start shrink-0" data-scheme="adicionales">Adicionales</button>
-      </div>
-
-      <!-- KPI Grid (2 Columns) -->
-      <div id="rdaMobileKpiGrid" class="grid grid-cols-2 gap-3 mb-8">
-        <!-- Injected via JS -->
-      </div>
-
-      <!-- List Title -->
-      <div class="flex items-center justify-between mb-4 px-1">
-        <h3 class="text-[15px] font-black text-primary">Detalle por Unidad de Salud</h3>
-        <span id="rdaMobileCount"
-          class="text-[11px] font-bold px-3 py-1 bg-slate-200 text-slate-700 rounded-lg">0</span>
-      </div>
-
-      <!-- Cards List -->
-      <div id="rdaMobileList" class="flex flex-col gap-4">
-        <!-- Injected via JS -->
-      </div>
-    </div>
-  </div>
-
-
-
-
   <!-- UPLOAD COMPONENT (Hidden, triggered by Admin Button) -->
   <input type="file" id="rdaCsvInput" accept=".csv,.xlsx,.xls" multiple class="hidden" aria-label="Archivo CSV de indicadores RDA">
 
@@ -8339,7 +8268,7 @@
 
   <!-- Empaquetado: bundle-body.js = rda_calculator + rda_parser + param_calculator
        + rda_ui, en ese mismo orden. Generado por build-bundle.js. -->
-  <script src="dist/bundle-body.js?v=2026.189" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
+  <script src="dist/bundle-body.js?v=2026.190" defer onerror="sirevaqShowBundleLoadError('bundle-body.js')"></script>
 
   <!-- FEEDBACK FAB & MODAL -->
   <style>

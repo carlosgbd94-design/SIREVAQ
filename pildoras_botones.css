@@ -181,7 +181,7 @@ html.dark { --pd-tab-bg: rgba(255,255,255,.07); --pd-tab-fg: #cbd5e1; --pd-tab-o
   height: 40px !important; min-height: 40px !important; padding: 0 16px !important; margin: 0;
   border: 0 !important; border-radius: 999px !important; box-shadow: none !important; filter: none !important; text-shadow: none !important;
   background: transparent !important; background-image: none !important; color: var(--pd-tab-fg) !important; -webkit-text-fill-color: currentColor !important;
-  font-family: inherit !important; font-size: 13px !important; font-weight: 700 !important; letter-spacing: 0 !important; line-height: 1 !important; text-transform: none !important;
+  font-family: inherit !important; font-size: 13px !important; font-weight: 700 !important; letter-spacing: 0 !important; line-height: 1.35 !important; text-transform: none !important;
   white-space: nowrap; cursor: pointer;
   transition: background-color .2s ease, color .2s ease;
 }

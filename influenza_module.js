@@ -4978,7 +4978,7 @@ function renderCobertura() {
       const interior = `<span class="material-symbols-rounded" aria-hidden="true">${e.icono}</span>`;
       return (c.k === "fut" || esCovid())
         ? `<td class="cob-td"><span class="cob-c cob-c--${c.k}" role="img" aria-label="${esc(aria)}" title="${esc(e.txt + dosis)}">${interior}</span></td>`
-        : `<td class="cob-td"><button type="button" class="cob-c cob-c--${c.k}" data-clues="${esc(f.u.clues)}" data-fecha="${c.w.fecha}" aria-label="${esc(aria)}" title="${esc(e.txt + dosis)}">${interior}</button></td>`;
+        : `<td class="cob-td"><button type="button" class="cob-c cob-c--${c.k}" data-pd="fuera" data-clues="${esc(f.u.clues)}" data-fecha="${c.w.fecha}" aria-label="${esc(aria)}" title="${esc(e.txt + dosis)}">${interior}</button></td>`;
     }).join("");
     const nAtr = f.atrasos.length;
     return `<tr>

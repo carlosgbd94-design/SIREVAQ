@@ -1151,7 +1151,7 @@
   `;
 
   /* ───────────────────────────── red + ventana ───────────────────────────── */
-  let cfg = null, host = null, state = null;
+  let cfg = null, host = null, state = null, temaObs = null;
   const permisos = () => permisosPlan(role(), state.meta ? state.meta.estado || 'borrador' : null, !!state.meta);
   const puedeEditar = () => { const p = permisos(); return p.editar || p.avance; };
 
@@ -1237,6 +1237,7 @@
   }
 
   function close() {
+    if (temaObs) { temaObs.disconnect(); temaObs = null; }
     if (host) { host.remove(); host = null; }
     document.removeEventListener('keydown', onKey, true);
   }
@@ -1605,7 +1606,16 @@
     const movil = enPagina && window.matchMedia('(max-width:700px)').matches;
     let clues = (opts && opts.clues) || user.clues;
     host = document.createElement('div'); host.id = 'diagnosticoUnidadHost';
-    host.classList.toggle('dark', isDark());
+    const sincTema = () => {
+      if (!host) return;
+      host.classList.toggle('dark', isDark());
+      const frio = host.shadowRoot && host.shadowRoot.querySelector('[data-frio] > div'); // Red de frío vive en su propio Shadow DOM
+      if (frio && frio.shadowRoot) frio.classList.toggle('dark', isDark());
+    };
+    sincTema();
+    // el tema se puede cambiar con el panel ya dibujado: el host lo sigue
+    temaObs = new MutationObserver(sincTema);
+    temaObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
     host.classList.toggle('pagina', enPagina);
     host.classList.toggle('en-panel', enPanel);
     host.classList.toggle('movil', movil);

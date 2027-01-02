@@ -5456,7 +5456,7 @@ function cargarDiagnosticoUnidad() {
   if (window.DiagnosticoUnidad) return Promise.resolve();
   return new Promise((ok, mal) => {
     const s = document.createElement("script");
-    s.src = "diagnostico_unidad.js?v=2027.46";
+    s.src = "diagnostico_unidad.js?v=2027.47";
     s.onload = () => ok();
     s.onerror = () => { s.remove(); mal(new Error("No se pudo cargar diagnostico_unidad.js")); };
     document.head.appendChild(s);
@@ -15639,31 +15639,13 @@ function activateMain(tab) {
     }
   }
 
-  const pRdaMob = document.getElementById("rdaMobileDashboard");
-  const isMobileRda = tab === "RDA" && (document.body.classList.contains("touch-ui") || window.innerWidth < 768);
-
   if (pRda) {
-    if ((tab === "RDA" || (tab === "ADMIN" && AppState.opsTab === "RDA")) && !isMobileRda) {
+    if (tab === "RDA" || (tab === "ADMIN" && AppState.opsTab === "RDA")) {
       pRda.classList.remove("hidden");
       pRda.style.setProperty("display", "flex", "important");
     } else {
       pRda.classList.add("hidden");
       pRda.style.setProperty("display", "none", "important");
-    }
-  }
-
-  if (pRdaMob) {
-    if (isMobileRda) {
-      pRdaMob.classList.remove("hidden");
-      pRdaMob.style.setProperty("display", "flex", "important");
-      requestAnimationFrame(() => pRdaMob.classList.remove("translate-y-full"));
-    } else {
-      pRdaMob.classList.add("translate-y-full");
-      setTimeout(() => {
-        if (pRdaMob.classList.contains("translate-y-full")) {
-          pRdaMob.style.setProperty("display", "none", "important");
-        }
-      }, 300);
     }
   }
 
@@ -15714,8 +15696,7 @@ function activateMain(tab) {
   else if (tab === "ADMIN") activePanel = pAdmin;
   else if (tab === "SEC") activePanel = pSec;
   else if (tab === "CAP") activePanel = pCap;
-  else if (tab === "RDA" && !isMobileRda) activePanel = pRda;
-  else if (isMobileRda) activePanel = pRdaMob;
+  else if (tab === "RDA") activePanel = pRda;
 
   if (activePanel) {
     void activePanel.offsetWidth; // Force reflow
@@ -16093,8 +16074,6 @@ window.activateOpsTab = function (tab) {
     "UNIDADES": "panelADMIN"
   };
 
-  const isMobileRda = tab === "RDA" && (document.body.classList.contains("touch-ui") || window.innerWidth < 768);
-
   Object.keys(panelIds).forEach(k => {
     const el = document.getElementById(panelIds[k]);
     if (el) {
@@ -16103,15 +16082,8 @@ window.activateOpsTab = function (tab) {
     }
   });
 
-  // Explicitly hide mobile dashboard too
-  const rdaMob = document.getElementById("rdaMobileDashboard");
-  if (rdaMob && tab !== "RDA") {
-    rdaMob.classList.add("translate-y-full");
-    setTimeout(() => { if (rdaMob.classList.contains("translate-y-full")) rdaMob.style.setProperty("display", "none", "important"); }, 300);
-  }
-
   // Encendido exclusivo del panel seleccionado
-  const activePanelId = isMobileRda ? "rdaMobileDashboard" : panelIds[tab];
+  const activePanelId = panelIds[tab];
   if (activePanelId) {
     const activePanel = document.getElementById(activePanelId);
     if (activePanel) {
@@ -16122,16 +16094,11 @@ window.activateOpsTab = function (tab) {
       }
       activePanel.classList.remove("hidden");
 
-      if (activePanelId === "rdaMobileDashboard") {
-        activePanel.style.setProperty("display", "flex", "important");
-        requestAnimationFrame(() => activePanel.classList.remove("translate-y-full"));
-      } else {
-        const dType = (tab === "RDA") ? "flex" : "block";
-        activePanel.style.setProperty("display", dType, "important");
-        activePanel.classList.remove("tab-panel-animated");
-        void activePanel.offsetWidth; // Force reflow
-        activePanel.classList.add("tab-panel-animated");
-      }
+      const dType = (tab === "RDA") ? "flex" : "block";
+      activePanel.style.setProperty("display", dType, "important");
+      activePanel.classList.remove("tab-panel-animated");
+      void activePanel.offsetWidth; // Force reflow
+      activePanel.classList.add("tab-panel-animated");
     }
   }
 
